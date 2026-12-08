@@ -1,0 +1,11 @@
+# Q13 How many candidate links of each type and method still need human review.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
+SELECT ?linkType ?method ?reviewStatus (COUNT(?l) AS ?links) (AVG(?c) AS ?avgConfidence) WHERE {
+  ?l a cyber:LinkAssertion ; cyber:linkType ?linkType ; cyber:method ?method ; cyber:reviewStatus ?reviewStatus ;
+     cyber:confidence ?c .
+}
+GROUP BY ?linkType ?method ?reviewStatus
+ORDER BY ?linkType ?method

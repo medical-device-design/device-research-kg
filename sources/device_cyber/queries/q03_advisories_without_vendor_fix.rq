@@ -1,0 +1,10 @@
+# Q3 Advisories in which no vulnerability has a vendor_fix remediation (only mitigations/workarounds).
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
+SELECT ?advisoryId ?year ?title WHERE {
+  ?a cyber:advisoryId ?advisoryId ; cyber:advisoryYear ?year ; cyber:title ?title .
+  FILTER NOT EXISTS { ?r cyber:inAdvisory ?a ; cyber:category "vendor_fix" }
+}
+ORDER BY ?year ?advisoryId

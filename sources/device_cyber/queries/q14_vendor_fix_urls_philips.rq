@@ -1,0 +1,10 @@
+# Q14 Where to get the fix: vendor_fix remediations with a URL for Philips products.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
+SELECT ?advisoryId ?cve ?url WHERE {
+  ?a cyber:concernsVendor/rdfs:label "Philips" ; cyber:advisoryId ?advisoryId .
+  ?r cyber:inAdvisory ?a ; cyber:category "vendor_fix" ; cyber:url ?url ; cyber:remediates/cyber:cveId ?cve .
+}
+ORDER BY ?advisoryId ?cve
