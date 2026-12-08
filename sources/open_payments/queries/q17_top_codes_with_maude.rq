@@ -1,0 +1,19 @@
+# Q17 Top-funded product codes with US adverse-event context (FDA MDR reports 2021+, via SERVICE to FRINK).
+# Needs network; run on :3040 only.
+PREFIX op: <https://bmedesign.org/open-payments-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+SELECT ?code ?total_usd ?mdr_reports_2021_on ?death_reports_2021_on WHERE {
+  { SELECT ?code (SUM(?usd) AS ?total_usd) WHERE {
+      { SELECT DISTINCT ?code ?p ?usd WHERE {
+          ?p op:amountUSD ?usd ; op:mentionsDevice/op:ofProduct ?prod .
+          ?l a op:ProductCodeLink ; op:linkSubject ?prod ; op:productCode ?code . } }
+    } GROUP BY ?code ORDER BY DESC(?total_usd) LIMIT 15 }
+  BIND(IRI(CONCAT("https://bmedesign.org/medical-device-kg/id/tplc/", LCASE(?code))) AS ?tplc)
+  OPTIONAL {
+    SERVICE <https://apps.okn.us/medical-device-kg/sparql> {
+      SELECT ?tplc (SUM(?n) AS ?mdr_reports_2021_on) (SUM(?d) AS ?death_reports_2021_on) WHERE {
+        ?st a ex:MDRStatistic ; ex:relatedTPLC ?tplc ; ex:year ?yr ; ex:reportCount ?n ; ex:deathReportCount ?d .
+        FILTER(xsd:integer(STR(?yr)) >= 2021) } GROUP BY ?tplc } }
+} ORDER BY DESC(?total_usd)

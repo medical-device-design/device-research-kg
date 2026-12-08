@@ -1,0 +1,8 @@
+# Q07 Teaching hospitals receiving the most device-research dollars.
+PREFIX op: <https://bmedesign.org/open-payments-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+SELECT ?hospital ?name ?state (COUNT(?p) AS ?payments) (SUM(?usd) AS ?total_usd) WHERE {
+  ?p op:teachingHospital ?hospital ; op:amountUSD ?usd .
+  ?hospital rdfs:label ?name . OPTIONAL { ?hospital op:state ?state }
+} GROUP BY ?hospital ?name ?state ORDER BY DESC(?total_usd) LIMIT 25

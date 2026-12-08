@@ -1,0 +1,10 @@
+# Q02 Research dollars by FDA product code and program year (via exact GUDID DI links).
+# A payment naming devices with different codes counts once under each code (not additive across codes).
+PREFIX op: <https://bmedesign.org/open-payments-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+SELECT ?code ?year (COUNT(?p) AS ?payments) (SUM(?usd) AS ?total_usd) WHERE {
+  { SELECT DISTINCT ?code ?year ?p ?usd WHERE {
+      ?p a op:ResearchPayment ; op:programYear ?year ; op:amountUSD ?usd ; op:mentionsDevice/op:ofProduct ?prod .
+      ?l a op:ProductCodeLink ; op:linkSubject ?prod ; op:productCode ?code . } }
+} GROUP BY ?code ?year ORDER BY DESC(?total_usd) LIMIT 200

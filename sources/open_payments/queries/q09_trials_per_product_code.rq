@@ -1,0 +1,9 @@
+# Q09 Registered clinical trials per FDA product code (distinct NCTs found in clinical-trials-kg).
+PREFIX op: <https://bmedesign.org/open-payments-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+SELECT ?code (COUNT(DISTINCT ?nct) AS ?trials) WHERE {
+  ?p op:forStudy ?study ; op:mentionsDevice/op:ofProduct ?prod .
+  ?study op:nctId ?nct ; op:clinicalTrialsStudy ?ct .
+  ?l a op:ProductCodeLink ; op:linkSubject ?prod ; op:productCode ?code .
+} GROUP BY ?code ORDER BY DESC(?trials) LIMIT 50

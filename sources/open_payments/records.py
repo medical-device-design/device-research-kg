@@ -1,0 +1,251 @@
+"""Pure parsing rules for CMS Open Payments research-payment rows (no I/O, no network).
+
+Every keep/drop/clean rule here is tied to a finding in eda/EDA.md and recorded in DECISIONS.md.
+Personal data never enters this module: ``KEEP_COLUMNS`` is the only list of columns read from the CSV
+(``usecols``), and it contains no ``Covered_Recipient_*`` name/NPI/profile/address/specialty/licence
+column, no ``Principal_Investigator_*`` column, no ``Recipient_*`` address column,
+no ``Noncovered_Recipient_Entity_Name`` (D4) and no ``Context_of_Research`` (D5).
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from datetime import date
+from decimal import Decimal, InvalidOperation
+
+from common.ids import is_excel_mangled, normalize_gtin14, normalize_nct, parse_date
+
+PROGRAM_YEARS_FROM = 2021  # device PDIs exist from PY2021 (D1)
+SLOTS = (1, 2, 3, 4, 5)
+DEVICE_TYPES = {"device", "medical supply"}
+
+BASE_COLUMNS = [
+    "Change_Type",
+    "Covered_Recipient_Type",
+    "Teaching_Hospital_CCN",
+    "Teaching_Hospital_ID",
+    "Teaching_Hospital_Name",
+    "Applicable_Manufacturer_or_Applicable_GPO_Making_Payment_ID",
+    "Applicable_Manufacturer_or_Applicable_GPO_Making_Payment_Name",
+    "Applicable_Manufacturer_or_Applicable_GPO_Making_Payment_State",
+    "Applicable_Manufacturer_or_Applicable_GPO_Making_Payment_Country",
+    "Related_Product_Indicator",
+    "Total_Amount_of_Payment_USDollars",
+    "Date_of_Payment",
+    "Form_of_Payment_or_Transfer_of_Value",
+    "Preclinical_Research_Indicator",
+    "Name_of_Study",
+    "Dispute_Status_for_Publication",
+    "Record_ID",
+    "Program_Year",
+    "Payment_Publication_Date",
+    "ClinicalTrials_Gov_Identifier",
+]
+SLOT_TEMPLATES = {
+    "covered": "Covered_or_Noncovered_Indicator_{i}",
+    "type": "Indicate_Drug_or_Biological_or_Device_or_Medical_Supply_{i}",
+    "category": "Product_Category_or_Therapeutic_Area_{i}",
+    "name": "Name_of_Drug_or_Biological_or_Device_or_Medical_Supply_{i}",
+    "pdi": "Associated_Device_or_Medical_Supply_PDI_{i}",
+}
+KEEP_COLUMNS = BASE_COLUMNS + [t.format(i=i) for i in SLOTS for t in SLOT_TEMPLATES.values()]
+
+# Column-name prefixes that must never be read (checked by tests and by validate.py).
+FORBIDDEN_PREFIXES = (
+    "Covered_Recipient_Profile",
+    "Covered_Recipient_NPI",
+    "Covered_Recipient_First",
+    "Covered_Recipient_Middle",
+    "Covered_Recipient_Last",
+    "Covered_Recipient_Name",
+    "Covered_Recipient_Primary",
+    "Covered_Recipient_Specialty",
+    "Covered_Recipient_License",
+    "Principal_Investigator",
+    "Recipient_",
+    "Noncovered_Recipient_Entity_Name",
+    "Context_of_Research",
+)
+
+# Reported product names that say nothing about which product it is (EDA §6): no Product node (D9).
+PLACEHOLDER_NAME_RE = re.compile(
+    r"^(clinical trial product(_ic)?|product in development|investigational (device|product)|"
+    r"n/?a|none|unknown|other|tbd|not applicable|device|medical device)$",
+    re.I,
+)
+# HIBCC / ICCBBA device identifiers are alphanumeric (GUDID issuing agencies other than GS1, EDA §5).
+NON_GS1_RE = re.compile(r"^[A-Z0-9][A-Z0-9./-]{5,23}$")
+
+
+@dataclass(frozen=True)
+class PdiResult:
+    status: str  # gtin14 | gtin_padded | non_gs1 | excel_mangled | bad_check_digit | invalid | missing
+    lookup_id: str | None  # identifierId to look up in GUDID (None = quarantined / missing)
+
+    @property
+    def linkable(self) -> bool:
+        return self.lookup_id is not None
+
+
+def classify_pdi(raw: str | None) -> PdiResult:
+    """Classify a reported PDI (D6-D8). GTIN-12/13 with leading zeros stripped are padded to 14
+    digits only if the GS1 check digit is right; Excel scientific notation is quarantined."""
+    s = (raw or "").strip()
+    if not s:
+        return PdiResult("missing", None)
+    if is_excel_mangled(s) or re.fullmatch(r"\d+\.\d+", s):
+        return PdiResult("excel_mangled", None)
+    if s.isdigit():
+        if len(s) not in (8, 12, 13, 14):
+            return PdiResult("invalid", None)
+        d14 = normalize_gtin14(s)
+        if d14 is None:
+            return PdiResult("bad_check_digit", None)
+        return PdiResult("gtin14" if len(s) == 14 else "gtin_padded", d14)
+    u = s.upper().lstrip("+")
+    # HIBCC/ICCBBA DIs mix letters and digits; words typed into the field ("Catheter", "Device") do not.
+    if NON_GS1_RE.match(u) and any(c.isalpha() for c in u) and any(c.isdigit() for c in u):
+        return PdiResult("non_gs1", u)
+    return PdiResult("invalid", None)
+
+
+def yes_no(value: str | None) -> bool | None:
+    v = (value or "").strip().lower()
+    return True if v == "yes" else False if v == "no" else None
+
+
+def to_amount(value: str | None) -> Decimal | None:
+    try:
+        d = Decimal((value or "").strip())
+    except InvalidOperation:
+        return None
+    return d if d.is_finite() else None
+
+
+def clean_text(value: str | None) -> str:
+    """Trim and collapse internal whitespace (labels must be single-line, D11)."""
+    return re.sub(r"\s+", " ", (value or "")).strip()
+
+
+def norm_category(value: str | None) -> str | None:
+    """Therapeutic area / product category: 1,632 raw spellings differ mostly by case and spacing
+    (EDA §7). Keep the text, uppercase + collapse spaces; no taxonomy mapping (D10)."""
+    v = clean_text(value).upper()
+    return v or None
+
+
+def is_placeholder_name(name: str) -> bool:
+    return not name or bool(PLACEHOLDER_NAME_RE.match(name.strip()))
+
+
+@dataclass
+class Mention:
+    slot: int
+    product_type: str  # "Device" | "Medical Supply"
+    name: str
+    category: str | None
+    covered: bool | None
+    pdi_raw: str
+    pdi: PdiResult
+
+
+@dataclass
+class Payment:
+    record_id: str
+    program_year: int
+    payment_date: date | None
+    amount: Decimal | None
+    form: str
+    preclinical: bool | None
+    related_product: bool | None
+    recipient_category: str
+    change_type: str
+    disputed: bool | None
+    publication_date: date | None
+    manufacturer_id: str
+    manufacturer_name: str
+    manufacturer_state: str
+    manufacturer_country: str
+    hospital_ccn: str
+    hospital_cms_id: str
+    hospital_name: str
+    study_name: str
+    nct_raw: str
+    nct: str | None
+    mentions: list[Mention] = field(default_factory=list)
+
+
+def device_mentions(row: dict) -> list[Mention]:
+    out = []
+    for i in SLOTS:
+        t = clean_text(row.get(SLOT_TEMPLATES["type"].format(i=i)))
+        if t.lower() not in DEVICE_TYPES:
+            continue
+        raw = (row.get(SLOT_TEMPLATES["pdi"].format(i=i)) or "").strip()
+        cov = clean_text(row.get(SLOT_TEMPLATES["covered"].format(i=i))).lower()
+        out.append(
+            Mention(
+                slot=i,
+                product_type=t.title() if t.lower() == "device" else "Medical Supply",
+                name=clean_text(row.get(SLOT_TEMPLATES["name"].format(i=i))),
+                category=norm_category(row.get(SLOT_TEMPLATES["category"].format(i=i))),
+                covered=True if cov == "covered" else False if cov == "non-covered" else None,
+                pdi_raw=raw,
+                pdi=classify_pdi(raw),
+            )
+        )
+    return out
+
+
+def parse_payment(row: dict) -> Payment | None:
+    """Return a Payment for a row naming at least one device / medical supply, else None (D2)."""
+    mentions = device_mentions(row)
+    if not mentions:
+        return None
+    g = lambda c: clean_text(row.get(c))  # noqa: E731
+    nct_raw = g("ClinicalTrials_Gov_Identifier")
+    return Payment(
+        record_id=g("Record_ID"),
+        program_year=int(g("Program_Year")),
+        payment_date=parse_date(g("Date_of_Payment"), ("%m/%d/%Y", "%Y-%m-%d")),
+        amount=to_amount(g("Total_Amount_of_Payment_USDollars")),
+        form=g("Form_of_Payment_or_Transfer_of_Value"),
+        preclinical=yes_no(g("Preclinical_Research_Indicator")),
+        related_product=yes_no(g("Related_Product_Indicator")),
+        recipient_category=g("Covered_Recipient_Type"),
+        change_type=g("Change_Type"),
+        disputed=yes_no(g("Dispute_Status_for_Publication")),
+        publication_date=parse_date(g("Payment_Publication_Date"), ("%m/%d/%Y", "%Y-%m-%d")),
+        manufacturer_id=g("Applicable_Manufacturer_or_Applicable_GPO_Making_Payment_ID"),
+        manufacturer_name=g("Applicable_Manufacturer_or_Applicable_GPO_Making_Payment_Name"),
+        manufacturer_state=g("Applicable_Manufacturer_or_Applicable_GPO_Making_Payment_State"),
+        manufacturer_country=g("Applicable_Manufacturer_or_Applicable_GPO_Making_Payment_Country"),
+        hospital_ccn=g("Teaching_Hospital_CCN"),
+        hospital_cms_id=g("Teaching_Hospital_ID"),
+        hospital_name=g("Teaching_Hospital_Name"),
+        study_name=g("Name_of_Study"),
+        nct_raw=nct_raw,
+        nct=normalize_nct(nct_raw),
+        mentions=mentions,
+    )
+
+
+def study_key(p: Payment) -> tuple[str, str] | None:
+    """('nct', NCT########) when the NCT is valid, else ('name', <manufacturer id>|<UPPER name>);
+    None when there is neither (D12)."""
+    if p.nct:
+        return ("nct", p.nct)
+    if p.study_name:
+        return ("name", f"{p.manufacturer_id}|{p.study_name.upper()}")
+    return None
+
+
+def product_key(m: Mention, manufacturer_id: str) -> tuple[str, str] | None:
+    """Products are keyed by the GUDID lookup id when the PDI is usable, else by manufacturer + name;
+    placeholder / blank names without a usable PDI get no Product node (D9)."""
+    if m.pdi.lookup_id:
+        return ("di", m.pdi.lookup_id)
+    if is_placeholder_name(m.name):
+        return None
+    return ("name", f"{manufacturer_id}|{m.name.upper()}")
