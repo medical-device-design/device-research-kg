@@ -1,0 +1,11 @@
+# Q13 Which Health Canada codes share letters with an FDA product code but were REJECTED (collisions etc.), and how many device rows do they cover?
+PREFIX hci: <https://bmedesign.org/hc-device-incidents-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX pc: <https://bmedesign.org/medical-device-kg/id/product-code/>
+SELECT ?hcCode ?hcName ?productCode ?rule (COUNT(?dev) AS ?deviceRows) WHERE {
+  ?link hci:linkStatus hci:LinkRejected ; hci:fromPrefCode ?pref ; hci:toProductCode ?productCode ; hci:matchRule ?rule .
+  ?pref skos:notation ?hcCode ; rdfs:label ?hcName .
+  ?dev hci:prefNameCode ?pref .
+} GROUP BY ?hcCode ?hcName ?productCode ?rule ORDER BY DESC(?deviceRows) ?hcCode LIMIT 15
