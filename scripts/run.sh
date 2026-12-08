@@ -36,7 +36,7 @@ PREV_RUN_ID=""
 ARGS=(--run-dir "$RUN_DIR" --mode "$MODE" --source-dir "$SOURCE_DIR" --raw-dir "$RAW_DIR" --out-dir "$OUT_DIR")
 [[ -n "$PREV_RUN_ID" ]] && ARGS+=(--prev-run-id "$PREV_RUN_ID")
 
-step() { "$DRKG_PYTHON" -m common.manifest step --run-dir "$RUN_DIR" --source "$KEY" --mode "$MODE" --name "$1" --status "$2" ${3:+--note "$3"}; }
+step() { "$DRKG_PYTHON" -m common.manifest step --run-dir "$RUN_DIR" --source "$KEY" --mode "$MODE" --name "$1" --status "$2" ${3:+"--note=$3"}; }
 fail() { step "$1" failed "${2:-}"; echo "[$KEY $RUN_ID] FAILED at $1 ${2:-}"; exit 1; }
 
 echo "[$KEY $RUN_ID] mode=$MODE prev=${PREV_RUN_ID:-none} git=$(git -C "$DRKG_REPO" rev-parse --short HEAD 2>/dev/null || echo n/a)"
@@ -65,7 +65,7 @@ set -e
 step validate ok
 
 if [[ "$NO_LOAD" == 1 ]]; then
-  step load skipped "--no-load"
+  step load skipped "no-load flag"
 else
   "$DRKG_PYTHON" -m common.fuseki load --name "$KEY" --nt-dir "$OUT_DIR" --run-id "$RUN_ID" || fail load
   step load ok
