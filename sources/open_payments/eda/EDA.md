@@ -94,8 +94,8 @@ Of the 578,762 device mentions, **448,541 (77.5%) report a PDI**; 2,263 distinct
 |---|---:|---|
 | GTIN-14 with a correct GS1 check digit (2,088) | 435,448 | look up in GUDID |
 | GTIN-12/13 written without the leading zeros (70), check digit correct | 2,963 | zero-pad to 14, look up (D7) |
-| Alphanumeric HIBCC / ICCBBA codes (e.g. `M32803140060`) (≈76) | ≈4,380 | look up as-is in GUDID (D7) |
-| Product *names* typed in the PDI field (`Catheter`, `Device`, …) | ≈180 | invalid, kept verbatim only |
+| Alphanumeric HIBCC / ICCBBA codes (letters + digits, e.g. `M32803140060`) | 4,444 | look up as-is in GUDID (D7) |
+| Product *names* or other text typed in the PDI field (`Catheter`, `Device`, …) | 126 | invalid, kept verbatim only |
 | **Excel scientific notation** (`8.02527E+11`) (12) | 5,383 | **quarantined**: digits are lost (D6) |
 | Bad GS1 check digit (3) | 177 | quarantined (D6) |
 | Too short (`101`) (1) | 8 | quarantined |
@@ -108,9 +108,10 @@ leading zeros carry no information and the check digit still verifies.)
 
 ![Resolution funnel](img/04_resolution_funnel.png)
 
-* **2,200 of 2,247 usable distinct PDIs resolve (97.9%)**; by mentions **442,531 of 442,973 (99.9%)** —
+* **2,173 of 2,214 usable distinct PDIs resolve (98.1%)**; by mentions **442,531 of 442,855 (99.93%)** —
   i.e. **76.5% of all device mentions** reach an exact GUDID identifier. Agencies: GS1 2,124, HIBCC 75,
-  ICCBBA 1.
+  ICCBBA 1. (Counts from the converter run 20261208T215649Z, which uses the final PDI rules.)
+* **321,057 of 449,559 device payments (71.4%)** reach at least one FDA product code through GUDID.
 * Through GUDID they reach **837 FDA product codes**. 398 DIs list more than one product code in GUDID
   (a device record can carry several) — every code is kept, each as its own link node (D8).
 * Unresolved examples (worth a human look): `00869582000323` Paragonix SherpaPak (61 mentions),

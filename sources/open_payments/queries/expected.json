@@ -16,7 +16,7 @@
   "q14_study_by_nct": {"min_rows": 1, "first_row_equals": {"payments": "3947", "total_usd": "35625714.83"}},
   "q15_form_of_payment": {"min_rows": 10},
   "q16_multi_device_payments": {"min_rows": 5, "first_row_equals": {"devices": "1", "payments": "409046"}},
-  "q17_top_codes_with_maude": {"min_rows": 15, "needs_network": true},
+  "q17_top_codes_with_maude": {"min_rows": 10, "needs_network": true, "first_row_equals": {"code": "NPT"}},
   "q18_device_categories": {"min_rows": 30},
   "q19_product_code_coverage": {"min_rows": 5},
   "q20_manufacturer_by_year": {"min_rows": 5}

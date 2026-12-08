@@ -1,0 +1,257 @@
+{
+ "seed": 20261210,
+ "n": 50,
+ "population": 449559,
+ "items": {
+  "OP-01": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/974967673",
+   "record_id": "974967673",
+   "study_ct": null
+  },
+  "OP-02": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/807674107",
+   "record_id": "807674107",
+   "study_ct": null
+  },
+  "OP-03": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1175093083",
+   "record_id": "1175093083",
+   "study_ct": null
+  },
+  "OP-04": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/796995987",
+   "record_id": "796995987",
+   "study_ct": "https://bmedesign.org/clinical-trials-kg/id/study/NCT01812447"
+  },
+  "OP-05": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1254635394",
+   "record_id": "1254635394",
+   "study_ct": null
+  },
+  "OP-06": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1146164728",
+   "record_id": "1146164728",
+   "study_ct": null
+  },
+  "OP-07": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/901715827",
+   "record_id": "901715827",
+   "study_ct": null
+  },
+  "OP-08": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1088933364",
+   "record_id": "1088933364",
+   "study_ct": null
+  },
+  "OP-09": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1245537772",
+   "record_id": "1245537772",
+   "study_ct": null
+  },
+  "OP-10": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1182718506",
+   "record_id": "1182718506",
+   "study_ct": null
+  },
+  "OP-11": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1153270301",
+   "record_id": "1153270301",
+   "study_ct": null
+  },
+  "OP-12": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1053777369",
+   "record_id": "1053777369",
+   "study_ct": null
+  },
+  "OP-13": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/951429797",
+   "record_id": "951429797",
+   "study_ct": null
+  },
+  "OP-14": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1233942682",
+   "record_id": "1233942682",
+   "study_ct": "https://bmedesign.org/clinical-trials-kg/id/study/NCT06217328"
+  },
+  "OP-15": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/807662645",
+   "record_id": "807662645",
+   "study_ct": null
+  },
+  "OP-16": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/914581233",
+   "record_id": "914581233",
+   "study_ct": null
+  },
+  "OP-17": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1059549957",
+   "record_id": "1059549957",
+   "study_ct": null
+  },
+  "OP-18": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/845254477",
+   "record_id": "845254477",
+   "study_ct": "https://bmedesign.org/clinical-trials-kg/id/study/NCT03566693"
+  },
+  "OP-19": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/885234999",
+   "record_id": "885234999",
+   "study_ct": null
+  },
+  "OP-20": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/914582851",
+   "record_id": "914582851",
+   "study_ct": null
+  },
+  "OP-21": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/914494587",
+   "record_id": "914494587",
+   "study_ct": null
+  },
+  "OP-22": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1103100753",
+   "record_id": "1103100753",
+   "study_ct": null
+  },
+  "OP-23": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1248849055",
+   "record_id": "1248849055",
+   "study_ct": null
+  },
+  "OP-24": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/807666535",
+   "record_id": "807666535",
+   "study_ct": null
+  },
+  "OP-25": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/937122425",
+   "record_id": "937122425",
+   "study_ct": "https://bmedesign.org/clinical-trials-kg/id/study/NCT04201132"
+  },
+  "OP-26": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/827571109",
+   "record_id": "827571109",
+   "study_ct": null
+  },
+  "OP-27": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1039624641",
+   "record_id": "1039624641",
+   "study_ct": null
+  },
+  "OP-28": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/800997417",
+   "record_id": "800997417",
+   "study_ct": null
+  },
+  "OP-29": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/807675997",
+   "record_id": "807675997",
+   "study_ct": null
+  },
+  "OP-30": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/993682901",
+   "record_id": "993682901",
+   "study_ct": null
+  },
+  "OP-31": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/855222971",
+   "record_id": "855222971",
+   "study_ct": null
+  },
+  "OP-32": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1039641971",
+   "record_id": "1039641971",
+   "study_ct": null
+  },
+  "OP-33": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1146161574",
+   "record_id": "1146161574",
+   "study_ct": null
+  },
+  "OP-34": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1253179144",
+   "record_id": "1253179144",
+   "study_ct": null
+  },
+  "OP-35": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1053083853",
+   "record_id": "1053083853",
+   "study_ct": null
+  },
+  "OP-36": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1207580122",
+   "record_id": "1207580122",
+   "study_ct": "https://bmedesign.org/clinical-trials-kg/id/study/NCT05809596"
+  },
+  "OP-37": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1242744266",
+   "record_id": "1242744266",
+   "study_ct": null
+  },
+  "OP-38": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/768162832",
+   "record_id": "768162832",
+   "study_ct": null
+  },
+  "OP-39": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1011416407",
+   "record_id": "1011416407",
+   "study_ct": null
+  },
+  "OP-40": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1242746695",
+   "record_id": "1242746695",
+   "study_ct": null
+  },
+  "OP-41": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/827562049",
+   "record_id": "827562049",
+   "study_ct": null
+  },
+  "OP-42": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1242745216",
+   "record_id": "1242745216",
+   "study_ct": null
+  },
+  "OP-43": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1192324429",
+   "record_id": "1192324429",
+   "study_ct": null
+  },
+  "OP-44": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1248141012",
+   "record_id": "1248141012",
+   "study_ct": null
+  },
+  "OP-45": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1151789209",
+   "record_id": "1151789209",
+   "study_ct": null
+  },
+  "OP-46": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1244364736",
+   "record_id": "1244364736",
+   "study_ct": null
+  },
+  "OP-47": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1192326061",
+   "record_id": "1192326061",
+   "study_ct": null
+  },
+  "OP-48": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/827572521",
+   "record_id": "827572521",
+   "study_ct": null
+  },
+  "OP-49": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1243751691",
+   "record_id": "1243751691",
+   "study_ct": "https://bmedesign.org/clinical-trials-kg/id/study/NCT06853990"
+  },
+  "OP-50": {
+   "payment": "https://bmedesign.org/open-payments-kg/id/payment/1021608879",
+   "record_id": "1021608879",
+   "study_ct": null
+  }
+ }
+}
