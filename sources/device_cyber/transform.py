@@ -547,7 +547,7 @@ def category_year(advs, product_code_candidates, reviews, kev) -> list[dict]:
                     "cves": n,
                     "cves_with_vendor_fix": fixed,
                     "share_cves_vendor_fix": f"{fixed / n:.3f}" if n else "",
-                    "max_cvss_v3": str(mx) if mx >= 0 else "",
+                    "max_cvss": str(mx) if mx >= 0 else "",
                     "critical_or_high_cves": sum(1 for x in cves.values() if x["score"] >= 7),
                     "known_exploited_cves": sum(1 for c in cves if c in kev),
                     "linked_products": len(prods),

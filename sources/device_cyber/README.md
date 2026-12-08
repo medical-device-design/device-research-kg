@@ -58,7 +58,7 @@ Env: `NVD_API_KEY` (optional, faster), `GITHUB_TOKEN` (optional), `DC_NVD_MAX_AG
 
 ## Outputs for the hub
 `out/<run>/category_year.csv` — product code × advisory year: advisories, CVEs, CVEs with vendor fix (+share),
-max CVSS v3, critical/high CVEs, known-exploited CVEs, and the link confidence/method/review status behind
+max CVSS v3 (`max_cvss`), critical/high CVEs, known-exploited CVEs, and the link confidence/method/review status behind
 the code. Only codes with a candidate link (confidence ≥ 0.25 or accepted) appear; they get a row for every
 year 2016…last (0 = observed zero). Absent code = not covered, **not** zero.
 

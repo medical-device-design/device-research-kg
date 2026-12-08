@@ -158,9 +158,7 @@ def test_contract_end_to_end(raw, tmp_path):
         cy = list(csv.DictReader(fh))
     frn = {r["year"]: r for r in cy if r["product_code"] == "FRN"}
     assert (
-        frn["2024"]["advisories"] == "1"
-        and frn["2024"]["cves"] == "1"
-        and frn["2024"]["max_cvss_v3"] == "9.8"
+        frn["2024"]["advisories"] == "1" and frn["2024"]["cves"] == "1" and frn["2024"]["max_cvss"] == "9.8"
     )
     assert frn["2023"]["advisories"] == "0"  # observed zero for a covered code
     assert not any(r["product_code"] == "NSX" for r in cy)  # never linked -> absent (not covered)
@@ -183,3 +181,34 @@ def test_review_verdicts_flow_into_graph(raw, tmp_path):
     TR.build(raw, out2 := tmp_path / "out2", tmp_path / "run2", reviews={first["item_id"]: "rejected"})
     nt = "".join(p.read_text() for p in out2.glob("*.nt"))
     assert '"rejected"' in nt
+
+
+def test_review_scorer(tmp_path, monkeypatch):
+    sys.path.insert(0, str(ROOT / "eval" / "review"))
+    import device_cyber_review as R
+
+    monkeypatch.setattr(R, "SHEET", tmp_path / "s.csv")
+    monkeypatch.setattr(R, "KEY", tmp_path / "k.csv")
+    monkeypatch.setattr(R, "SCORE", tmp_path / "score.json")
+    cand, key = tmp_path / "c.csv", tmp_path / "key.csv"
+    rows = [
+        {"item_id": f"i{i}", "vendor": "V", "product": f"P{i}", "advisories": "A", "candidate_product_code": "FRN",
+         "product_code_label": "Pump", "matched_gudid_brands": "", "verdict": "", "reviewer": "", "notes": ""}
+        for i in range(4)
+    ]  # fmt: skip
+    R.write(cand, rows, R.FIELDS)
+    R.write(key, [{"item_id": f"i{i}", "method": "brand-exact" if i < 2 else "brand-overlap",
+                   "confidence": "0.9" if i < 2 else "0.3", "evidence": ""} for i in range(4)],
+            ["item_id", "method", "confidence", "evidence"])  # fmt: skip
+    assert R.merge(cand, key)["rows"] == 4
+    sheet = R.read(R.SHEET)
+    for r, v in zip(sheet, ["correct", "correct", "wrong", "unsure"], strict=True):
+        r["verdict"] = v
+    R.write(R.SHEET, sheet, R.FIELDS)
+    assert R.merge(cand, key)["verdicts_kept"] == 4  # re-merge keeps verdicts
+    s = R.score()
+    assert s["overall"]["n"] == 3 and s["overall"]["correct"] == 2 and s["unsure"] == 1
+    assert s["by_method"]["brand-exact"]["precision"] == 1.0
+    assert s["if_threshold"][">=0.5"]["n"] == 2
+    lo, hi = s["overall"]["wilson95"]
+    assert 0 < lo < 2 / 3 < hi < 1

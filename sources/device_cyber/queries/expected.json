@@ -1,1 +1,24 @@
-{}
+{
+ "q01_infusion_pump_vulns_and_fixes": {"min_rows": 50,
+   "contains": [{"advisoryId": "ICSMA-17-250-02A", "cve": "CVE-2017-12718", "fixCategory": "vendor_fix"},
+                {"advisoryId": "ICSMA-20-170-04"}, {"advisoryId": "ICSMA-19-178-01"}]},
+ "q02_top_weaknesses_and_prevention": {"min_rows": 10, "max_rows": 10, "first": {"cweId": "CWE-287"},
+   "contains": [{"cweId": "CWE-798"}, {"cweId": "CWE-319"}]},
+ "q03_advisories_without_vendor_fix": {"equals_raw": {"rows": "advisories_without_vendor_fix"},
+   "contains": [{"advisoryId": "ICSMA-16-279-01"}]},
+ "q04_product_codes_cyber_and_recalls": {"endpoint_only": true, "min_rows": 10, "contains": [{"pc": "https://bmedesign.org/medical-device-kg/id/product-code/frn"}]},
+ "q05_cves_per_vendor_per_year": {"min_rows": 50, "contains": [{"vendor": "Animas", "year": "2016", "cves": "3"}]},
+ "q06_known_exploited_cves": {"equals_raw": {"rows": "kev_cves"}, "contains": [{"cve": "CVE-2017-0143"}]},
+ "q07_critical_without_vendor_fix": {"min_rows": 20, "contains": [{"cve": "CVE-2024-6795"}]},
+ "q08_severity_distribution": {"min_rows": 3, "max_rows": 5, "equals_raw": {"cves": "cves_with_cvss_v3"}},
+ "q09_weakness_hierarchy": {"min_rows": 3, "contains": [{"ancestorId": "CWE-287"}, {"ancestorId": "CWE-284", "abstraction": "Pillar"}]},
+ "q10_products_in_multiple_advisories": {"min_rows": 20, "first": {"product": "MicroDicom DICOM Viewer", "advisories": "5"}},
+ "q11_days_advisory_to_nvd": {"min_rows": 8},
+ "q12_vendor_fda_labeler_candidates": {"min_rows": 30, "contains": [{"vendor": "BD"}, {"vendor": "Baxter"}]},
+ "q13_links_needing_review": {"min_rows": 4, "contains": [{"linkType": "product-productcode"}, {"linkType": "vendor-labeler"}, {"linkType": "product-udidevice"}]},
+ "q14_vendor_fix_urls_philips": {"min_rows": 20},
+ "q15_cwe_disagreement_nvd_cisa": {"min_rows": 1},
+ "q16_cpe_strings_for_vendor": {"min_rows": 1},
+ "q17_udi_devices_with_advisories": {"min_rows": 10, "contains": [{"product": "BD MAX System", "advisoryId": "ICSMA-24-352-01", "cve": "CVE-2024-10476"}]},
+ "q18_product_code_year": {"min_rows": 2}
+}
