@@ -95,3 +95,11 @@ def test_iris_are_deterministic_and_namespaced():
     assert str(I.product("di", GTIN_OK)) == base + f"product/di/{GTIN_OK}"
     with pytest.raises(ValueError):
         I.payment("")
+
+
+def test_npi_shaped_free_text_is_blanked():
+    assert R.looks_like_npi("1194836676")  # valid NPI check digit (seen as a study name in PY2021-25)
+    assert not R.looks_like_npi("1194836677") and not R.looks_like_npi("0643169845")
+    p = R.parse_payment(row("5", 2023, "5", [("Device", "1194836676", "")], study="1194836676"))
+    assert p.study_name == "" and p.mentions[0].name == ""
+    assert R.study_key(p) is None

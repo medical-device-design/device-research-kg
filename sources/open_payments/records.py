@@ -128,6 +128,27 @@ def clean_text(value: str | None) -> str:
     return re.sub(r"\s+", " ", (value or "")).strip()
 
 
+def looks_like_npi(value: str) -> bool:
+    """10 digits starting 1/2 whose last digit is the NPI Luhn check digit (prefix 80840)."""
+    v = (value or "").strip()
+    if not re.fullmatch(r"[12]\d{9}", v):
+        return False
+    digits = [int(c) for c in "80840" + v[:9]]
+    total = 0
+    for i, d in enumerate(reversed(digits)):
+        if i % 2 == 0:
+            d *= 2
+            d = d - 9 if d > 9 else d
+        total += d
+    return (10 - total % 10) % 10 == int(v[9])
+
+
+def scrub_free_text(value: str | None) -> str:
+    """Free-text fields (study / product names) that are just an individual's NPI are blanked (D18)."""
+    v = clean_text(value)
+    return "" if looks_like_npi(v) else v
+
+
 def norm_category(value: str | None) -> str | None:
     """Therapeutic area / product category: 1,632 raw spellings differ mostly by case and spacing
     (EDA §7). Keep the text, uppercase + collapse spaces; no taxonomy mapping (D10)."""
@@ -188,7 +209,7 @@ def device_mentions(row: dict) -> list[Mention]:
             Mention(
                 slot=i,
                 product_type=t.title() if t.lower() == "device" else "Medical Supply",
-                name=clean_text(row.get(SLOT_TEMPLATES["name"].format(i=i))),
+                name=scrub_free_text(row.get(SLOT_TEMPLATES["name"].format(i=i))),
                 category=norm_category(row.get(SLOT_TEMPLATES["category"].format(i=i))),
                 covered=True if cov == "covered" else False if cov == "non-covered" else None,
                 pdi_raw=raw,
@@ -224,7 +245,7 @@ def parse_payment(row: dict) -> Payment | None:
         hospital_ccn=g("Teaching_Hospital_CCN"),
         hospital_cms_id=g("Teaching_Hospital_ID"),
         hospital_name=g("Teaching_Hospital_Name"),
-        study_name=g("Name_of_Study"),
+        study_name=scrub_free_text(row.get("Name_of_Study")),
         nct_raw=nct_raw,
         nct=normalize_nct(nct_raw),
         mentions=mentions,

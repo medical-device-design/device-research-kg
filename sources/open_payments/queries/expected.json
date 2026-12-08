@@ -5,7 +5,7 @@
   "q03_top_product_codes": {"min_rows": 25},
   "q04_preclinical_studies_per_device": {"min_rows": 10},
   "q05_top_funded_devices": {"min_rows": 25},
-  "q06_top_manufacturers": {"min_rows": 25, "first_row_equals": {"name": "Abbott Laboratories"}},
+  "q06_top_manufacturers": {"min_rows": 25, "first_row_equals": {"name": "ABBOTT LABORATORIES", "total_usd": "335642500.11"}},
   "q07_top_teaching_hospitals": {"min_rows": 25, "first_row_equals": {"total_usd": "30215759.70"}},
   "q08_ncts_with_papers": {"min_rows": 10},
   "q09_trials_per_product_code": {"min_rows": 20},

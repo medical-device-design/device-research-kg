@@ -40,7 +40,7 @@ HERE = Path(__file__).parent
 T = I.term
 API = "https://openpaymentsdata.cms.gov/api/1/datastore/query/{cms_id}/0"
 FRINK_URL = "https://apps.okn.us/medical-device-kg/sparql"
-STAGE_VERSION = "3"  # bump when records.py parsing rules change
+STAGE_VERSION = "4"  # bump when records.py parsing rules change
 PUB_CONFIDENCE = {"RESULT": Decimal("1.0"), "DERIVED": Decimal("0.8"), "BACKGROUND": Decimal("0.5")}
 FORBIDDEN = {str(T(n)) for n in ("recipientName", "npi", "principalInvestigator", "recipientAddress")}
 

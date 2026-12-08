@@ -382,8 +382,12 @@ def main() -> int:
 
         # 4 connections
         res_ids = stats["distinct_lookup_ids_resolved"] / max(stats["distinct_lookup_ids"], 1)
-        men_with_di = store.count(PFX + "SELECT (COUNT(*) AS ?n) WHERE { ?m op:normalizedDI ?d }")
-        men_linked = store.count(PFX + "SELECT (COUNT(DISTINCT ?m) AS ?n) WHERE { ?m op:udiIdentifier ?u }")
+        men_with_di = store.count(
+            PFX + "SELECT (COUNT(*) AS ?n) WHERE { ?m a op:DeviceMention ; op:normalizedDI ?d }"
+        )
+        men_linked = store.count(
+            PFX + "SELECT (COUNT(DISTINCT ?m) AS ?n) WHERE { ?m a op:DeviceMention ; op:udiIdentifier ?u }"
+        )
         all_men = sum(raw["device_mentions"].values())
         rep.check(
             4,
