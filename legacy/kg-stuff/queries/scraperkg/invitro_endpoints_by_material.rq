@@ -1,0 +1,7 @@
+# Which in-vitro endpoints are reported for which materials (scraper in_vitro graph).
+PREFIX pmx: <http://medicaldevice.com/ontology/pubmed/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?material ?endpointLabel (COUNT(DISTINCT ?pub) AS ?publications) WHERE {
+  ?pub pmx:inScraperTopic "in_vitro" ; pmx:studiesMaterial ?material ; pmx:evaluatesEndpoint ?ep .
+  ?ep rdfs:label ?endpointLabel .
+} GROUP BY ?material ?endpointLabel ORDER BY DESC(?publications) LIMIT 100

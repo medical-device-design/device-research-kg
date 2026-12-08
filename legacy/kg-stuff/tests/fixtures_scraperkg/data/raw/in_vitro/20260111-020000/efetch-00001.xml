@@ -1,0 +1,16 @@
+<?xml version="1.0" ?>
+<PubmedArticleSet>
+<PubmedArticle><MedlineCitation Status="MEDLINE" Owner="NLM"><PMID Version="1">930000002</PMID>
+<Article PubModel="Print"><Journal><JournalIssue CitedMedium="Internet"><PubDate><Year>2025</Year></PubDate></JournalIssue><Title>Synthetic Diagnostics</Title></Journal>
+<ArticleTitle>Revised title: a lateral flow test for procalcitonin.</ArticleTitle>
+<Abstract><AbstractText>Diagnostic accuracy of a lateral flow assay for procalcitonin: sensitivity was 91% and specificity 88%, with a limit of detection of 0.1 ng/mL.</AbstractText></Abstract>
+<Language>eng</Language><PublicationTypeList><PublicationType UI="D016428">Journal Article</PublicationType></PublicationTypeList></Article>
+<MeshHeadingList><MeshHeading><DescriptorName UI="D011010" MajorTopicYN="Y">Point-of-Care Systems</DescriptorName></MeshHeading></MeshHeadingList></MedlineCitation>
+<PubmedData><PublicationStatus>ppublish</PublicationStatus><ArticleIdList><ArticleId IdType="pubmed">930000002</ArticleId></ArticleIdList></PubmedData></PubmedArticle>
+<PubmedArticle><MedlineCitation Status="In-Process" Owner="NLM"><PMID Version="1">930000004</PMID>
+<Article PubModel="Print"><Journal><JournalIssue CitedMedium="Internet"><PubDate><Year>2025</Year></PubDate></JournalIssue><Title>Synthetic Orthopedics</Title></Journal>
+<ArticleTitle>Hemolysis testing of a PEEK spinal cage per ISO 10993-4.</ArticleTitle>
+<Abstract><AbstractText>Hemolysis and platelet adhesion were assessed in vitro.</AbstractText></Abstract>
+<Language>eng</Language><PublicationTypeList><PublicationType UI="D016428">Journal Article</PublicationType></PublicationTypeList></Article></MedlineCitation>
+<PubmedData><PublicationStatus>ppublish</PublicationStatus><ArticleIdList><ArticleId IdType="pubmed">930000004</ArticleId></ArticleIdList></PubmedData></PubmedArticle>
+</PubmedArticleSet>

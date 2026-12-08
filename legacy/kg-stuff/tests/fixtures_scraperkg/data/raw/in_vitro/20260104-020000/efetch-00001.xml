@@ -1,0 +1,29 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PubmedArticleSet PUBLIC "-//NLM//DTD PubMedArticle, 1st January 2025//EN" "https://dtd.nlm.nih.gov/ncbi/pubmed/out/pubmed_250101.dtd">
+<PubmedArticleSet>
+<PubmedArticle><MedlineCitation Status="MEDLINE" Owner="NLM"><PMID Version="1">930000001</PMID>
+<Article PubModel="Print"><Journal><ISSN IssnType="Electronic">9999-0001</ISSN><JournalIssue CitedMedium="Internet"><Volume>12</Volume><Issue>3</Issue><PubDate><Year>2025</Year><Month>Mar</Month><Day>05</Day></PubDate></JournalIssue><Title>Journal of Synthetic Biomaterials</Title><ISOAbbreviation>J Synth Biomater</ISOAbbreviation></Journal>
+<ArticleTitle>In vitro cytotoxicity of a titanium coronary stent coating.</ArticleTitle>
+<Pagination><MedlinePgn>100-110</MedlinePgn></Pagination><ELocationID EIdType="doi" ValidYN="Y">10.9999/jsb.2025.001</ELocationID>
+<Abstract><AbstractText Label="METHODS">The SYNTHOSTENT system, cleared by the FDA under 510(k) K123456 (product code NIQ), was coated with titanium and tested per ISO 10993-5 using the MTT assay and live/dead staining on L929 cells. A related MAUDE report (MDR 2023950-2025-00169) described coating delamination.</AbstractText><AbstractText Label="RESULTS">Cell viability exceeded 90%. Serum IL6 levels, a marker of inflammation, were unchanged. SENTINEL-ABSTRACT-TEXT.</AbstractText></Abstract>
+<AuthorList CompleteYN="Y"><Author ValidYN="Y"><LastName>Doe</LastName><ForeName>Jane</ForeName><Initials>J</Initials><Identifier Source="ORCID">0000-0002-1825-0097</Identifier><AffiliationInfo><Affiliation>Synthetic University, Acme Devices, Inc. collaboration.</Affiliation></AffiliationInfo></Author></AuthorList>
+<Language>eng</Language><PublicationTypeList><PublicationType UI="D016428">Journal Article</PublicationType></PublicationTypeList></Article>
+<MedlineJournalInfo><Country>United States</Country><MedlineTA>J Synth Biomater</MedlineTA><NlmUniqueID>9999991</NlmUniqueID><ISSNLinking>9999-0001</ISSNLinking></MedlineJournalInfo>
+<MeshHeadingList><MeshHeading><DescriptorName UI="D015607" MajorTopicYN="Y">Stents</DescriptorName></MeshHeading><MeshHeading><DescriptorName UI="D014025" MajorTopicYN="N">Titanium</DescriptorName></MeshHeading><MeshHeading><DescriptorName UI="D066298" MajorTopicYN="N">In Vitro Techniques</DescriptorName></MeshHeading></MeshHeadingList>
+<KeywordList Owner="NOTNLM"><Keyword MajorTopicYN="N">biocompatibility</Keyword></KeywordList></MedlineCitation>
+<PubmedData><PublicationStatus>ppublish</PublicationStatus><ArticleIdList><ArticleId IdType="pubmed">930000001</ArticleId><ArticleId IdType="doi">10.9999/jsb.2025.001</ArticleId></ArticleIdList></PubmedData></PubmedArticle>
+<PubmedArticle><MedlineCitation Status="MEDLINE" Owner="NLM"><PMID Version="1">930000002</PMID>
+<Article PubModel="Print"><Journal><JournalIssue CitedMedium="Internet"><PubDate><Year>2025</Year></PubDate></JournalIssue><Title>Synthetic Diagnostics</Title></Journal>
+<ArticleTitle>Original title: a lateral flow test for procalcitonin.</ArticleTitle>
+<Abstract><AbstractText>Diagnostic accuracy of a lateral flow assay for procalcitonin: sensitivity was 91% and specificity 88%, with a limit of detection of 0.1 ng/mL.</AbstractText></Abstract>
+<Language>eng</Language><PublicationTypeList><PublicationType UI="D016428">Journal Article</PublicationType></PublicationTypeList></Article>
+<MeshHeadingList><MeshHeading><DescriptorName UI="D011010" MajorTopicYN="Y">Point-of-Care Systems</DescriptorName></MeshHeading></MeshHeadingList></MedlineCitation>
+<PubmedData><PublicationStatus>ppublish</PublicationStatus><ArticleIdList><ArticleId IdType="pubmed">930000002</ArticleId></ArticleIdList></PubmedData></PubmedArticle>
+<PubmedArticle><MedlineCitation Status="MEDLINE" Owner="NLM"><PMID Version="1">930000003</PMID>
+<Article PubModel="Print"><Journal><JournalIssue CitedMedium="Internet"><PubDate><Year>2024</Year></PubDate></JournalIssue><Title>Synthetic Dentistry</Title></Journal>
+<ArticleTitle>Fracture resistance of zirconia crowns after thermocycling in vitro.</ArticleTitle>
+<Abstract><AbstractText>Zirconia crowns were loaded to failure; fracture resistance and marginal gap were measured.</AbstractText></Abstract>
+<Language>eng</Language><PublicationTypeList><PublicationType UI="D016428">Journal Article</PublicationType></PublicationTypeList></Article>
+<MeshHeadingList><MeshHeading><DescriptorName UI="D003442" MajorTopicYN="Y">Crowns</DescriptorName></MeshHeading></MeshHeadingList></MedlineCitation>
+<PubmedData><PublicationStatus>ppublish</PublicationStatus><ArticleIdList><ArticleId IdType="pubmed">930000003</ArticleId></ArticleIdList></PubmedData></PubmedArticle>
+</PubmedArticleSet>

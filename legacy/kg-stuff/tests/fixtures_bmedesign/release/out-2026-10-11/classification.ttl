@@ -1,0 +1,57 @@
+# REAL records copied verbatim from the bmedesign FDA release on the VM (localkg-work/fda-release-inspection-targeted.txt, 2026-10-25),
+# plus SYNTHETIC records (marked) that mirror tests/fixtures_scraperkg so the synthetic publications resolve. Not complete FDA data.
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex: <https://bmedesign.org/medical-device-kg/ns/> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+<https://bmedesign.org/medical-device-kg/id/product-code/niq>
+    a ex:ProductCode ;
+    rdfs:label "Coronary Drug-Eluting Stent" ;
+    ex:productCode "NIQ" ;
+    ex:deviceClass "3" ;
+    ex:medicalSpecialtyDescription "Unknown" ;
+    ex:implantable "true"^^xsd:boolean ;
+    ex:lifeSustaining "true"^^xsd:boolean ;
+    ex:hasClassificationRecord <https://bmedesign.org/medical-device-kg/id/classification/niq> .
+
+<https://bmedesign.org/medical-device-kg/id/classification/lzs>
+    a ex:ProductClassificationRecord ;
+    rdfs:label "Classification LZS: Excimer Laser System" ;
+    ex:productCode "LZS" ;
+    ex:deviceName "Excimer Laser System" ;
+    ex:deviceClass "3" ;
+    ex:medicalSpecialtyDescription "Unknown" ;
+    ex:reviewPanel "OP" ;
+    ex:submissionTypeId "2" ;
+    ex:gmpExemptFlag "false"^^xsd:boolean ;
+    ex:implantFlag "false"^^xsd:boolean ;
+    ex:lifeSustainSupportFlag "false"^^xsd:boolean ;
+    ex:thirdPartyFlag "false"^^xsd:boolean ;
+    ex:summaryMalfunctionReporting "Ineligible" ;
+    ex:hasProductCode <https://bmedesign.org/medical-device-kg/id/product-code/lzs> ;
+    ex:sourceDataset "device/classification" ;
+    ex:sourceRecordId "LZS" ;
+    ex:sourceUrl "https://open.fda.gov/apis/device/classification/" ;
+    ex:retrievedAt "2026-10-10"^^xsd:date .
+
+<https://bmedesign.org/medical-device-kg/id/product-code/lzs>
+    a ex:ProductCode ;
+    rdfs:label "Excimer Laser System" ;
+    ex:productCode "LZS" ;
+    ex:deviceClass "3" ;
+    ex:medicalSpecialtyDescription "Unknown" ;
+    ex:implantable "false"^^xsd:boolean ;
+    ex:lifeSustaining "false"^^xsd:boolean ;
+    ex:hasClassificationRecord <https://bmedesign.org/medical-device-kg/id/classification/lzs> .
+
+# SYNTHETIC classification for NIQ in the release's shape (the hub block below is REAL)
+<https://bmedesign.org/medical-device-kg/id/classification/niq>
+    a ex:ProductClassificationRecord ;
+    rdfs:label "Classification NIQ: Coronary Drug-Eluting Stent" ;
+    ex:productCode "NIQ" ;
+    ex:deviceName "Coronary Drug-Eluting Stent" ;
+    ex:deviceClass "3" ;
+    ex:medicalSpecialtyCode "CV" ;
+    ex:hasProductCode <https://bmedesign.org/medical-device-kg/id/product-code/niq> .

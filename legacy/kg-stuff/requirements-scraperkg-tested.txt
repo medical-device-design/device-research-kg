@@ -1,0 +1,11 @@
+# Exact versions with which tests/test_scraperkg.py (44 tests) and the demo passed on 2026-10-23.
+# Python 3.14.7 (macOS arm64, project .venv):
+#   lxml==6.1.3 pyarrow==26.0.0 pyoxigraph==0.5.12 pyshacl==0.40.1 rdflib==7.6.0
+# Python 3.10.22 (uv-managed CPython; venv created by scripts/setup_scraperkg_env.sh, + pytest):
+#   lxml==6.1.3 pyarrow==25.0.1 pyoxigraph==0.5.13 pyshacl==0.40.1 rdflib==7.6.0 pytest==9.1.1
+# For Python 3.10 (e.g. Ubuntu 22.04 on the VM) pin:
+lxml==6.1.3
+pyarrow==25.0.1
+pyoxigraph==0.5.13
+pyshacl==0.40.1
+rdflib==7.6.0

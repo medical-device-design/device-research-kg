@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SYNTHETIC daily-update fixture: one revision, one deletion, one new record. -->
+<PubmedArticleSet>
+<PubmedArticle>
+  <MedlineCitation Status="MEDLINE" Owner="NLM">
+    <PMID Version="1">910000003</PMID>
+    <Article><Journal><JournalIssue><PubDate><Year>2024</Year></PubDate></JournalIssue><Title>Synthetic Nephrology</Title></Journal>
+      <ArticleTitle>REVISED: hemodialysis catheter trial in patients</ArticleTitle>
+      <Abstract><AbstractText>Patients on maintenance hemodialysis were randomized to a tunneled dialysis catheter.</AbstractText></Abstract>
+      <Language>eng</Language></Article>
+    <MeshHeadingList><MeshHeading><DescriptorName UI="D006435" MajorTopicYN="Y">Renal Dialysis</DescriptorName></MeshHeading></MeshHeadingList>
+    <CommentsCorrectionsList><CommentsCorrections RefType="RetractionIn"><RefSource>Synthetic Nephrology 2025</RefSource><PMID Version="1">910000005</PMID></CommentsCorrections></CommentsCorrectionsList>
+  </MedlineCitation>
+  <PubmedData><PublicationStatus>ppublish</PublicationStatus><ArticleIdList><ArticleId IdType="pubmed">910000003</ArticleId></ArticleIdList></PubmedData>
+</PubmedArticle>
+<PubmedArticle>
+  <MedlineCitation Status="MEDLINE" Owner="NLM">
+    <PMID Version="1">910000005</PMID>
+    <Article><Journal><JournalIssue><PubDate><Year>2025</Year></PubDate></JournalIssue><Title>Synthetic Nephrology</Title></Journal>
+      <ArticleTitle>Retraction notice</ArticleTitle><Language>eng</Language>
+      <PublicationTypeList><PublicationType UI="D016440">Retraction of Publication</PublicationType></PublicationTypeList></Article>
+  </MedlineCitation>
+  <PubmedData><ArticleIdList><ArticleId IdType="pubmed">910000005</ArticleId></ArticleIdList></PubmedData>
+</PubmedArticle>
+<DeleteCitation><PMID Version="1">910000002</PMID></DeleteCitation>
+</PubmedArticleSet>

@@ -1,0 +1,61 @@
+# SAMPLE (bigtest6 shape) - REAL records copied verbatim from the bmedesign FDA release on the VM (localkg-work/fda-release-inspection-targeted.txt, 2026-10-25),
+# plus SYNTHETIC records (marked) that mirror tests/fixtures_scraperkg so the synthetic publications resolve. Not complete FDA data.
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex: <https://bmedesign.org/medical-device-kg/ns/> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+<https://bmedesign.org/medical-device-kg/id/udi/834b519f-a0fa-42cc-9024-c02db15b9e58>
+    a ex:UDIDeviceRecord ;
+    rdfs:label "Parker" ;
+    ex:brandName "Parker" ;
+    ex:companyName "SALTER LABS" ;
+    ex:versionModelNumber "H-PFOU-45" ;
+    ex:catalogNumber "H-PFOU-45" ;
+    ex:deviceDescription "Endotracheal Tube, Preformed, Oral, Uncuffed (PFOU), Parker, 4.5mm\nParker Original DID: 10749065071453." ;
+    ex:publicDeviceRecordKey "834b519f-a0fa-42cc-9024-c02db15b9e58" ;
+    ex:devicePublishDate "2018-07-13"^^xsd:date ;
+    ex:publicVersionDate "2020-06-19"^^xsd:date ;
+    ex:recordStatus "Published" ;
+    ex:commercialDistributionStatus "In Commercial Distribution" ;
+    ex:publicVersionNumber "2" ;
+    ex:publicVersionStatus "Update" ;
+    ex:deviceCountInBasePackage "1"^^xsd:integer ;
+    ex:isRx "true"^^xsd:boolean ;
+    ex:isOTC "false"^^xsd:boolean ;
+    ex:isSingleUse "true"^^xsd:boolean ;
+    ex:isKit "false"^^xsd:boolean ;
+    ex:isCombinationProduct "false"^^xsd:boolean ;
+    ex:isHCTP "false"^^xsd:boolean ;
+    ex:isLabeledAsNRL "false"^^xsd:boolean ;
+    ex:isLabeledAsNoNRL "true"^^xsd:boolean ;
+    ex:isDirectMarkingExempt "false"^^xsd:boolean ;
+    ex:isPremarketExempt "false"^^xsd:boolean ;
+    ex:mriSafetyStatus "Labeling does not contain MRI Safety Information" ;
+    ex:hasLotOrBatchNumber "true"^^xsd:boolean ;
+    ex:hasSerialNumber "false"^^xsd:boolean ;
+    ex:hasExpirationDate "true"^^xsd:boolean ;
+    ex:hasManufacturingDate "true"^^xsd:boolean ;
+    ex:hasDonationIdNumber "false"^^xsd:boolean ;
+    ex:isSterile "true"^^xsd:boolean ;
+    ex:requiresSterilizationPriorToUse "false"^^xsd:boolean ;
+    ex:hasLabeler <https://bmedesign.org/medical-device-kg/id/labeler/022721133> ;
+    ex:hasProductCode <https://bmedesign.org/medical-device-kg/id/product-code/btr> ;
+    ex:hasGMDNTerm <https://bmedesign.org/medical-device-kg/id/gmdn/46967> ;
+    ex:relatedK510Record <https://bmedesign.org/medical-device-kg/id/k510/k984528> ;
+    ex:hasIdentifier <https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/20607411654644> ;
+    ex:hasIdentifier <https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/00607411954641> ;
+    ex:hasIdentifier <https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/10607411954648> ;
+    ex:sourceDataset "device/udi" ;
+    ex:sourceRecordId "834b519f-a0fa-42cc-9024-c02db15b9e58" ;
+    ex:sourceUrl "https://accessgudid.nlm.nih.gov/devices/834b519f-a0fa-42cc-9024-c02db15b9e58" ;
+    ex:retrievedAt "2026-10-10"^^xsd:date .
+
+<https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/00646311550287>
+    a ex:UDIIdentifier ;
+    rdfs:label "00646311550287" ;
+    ex:identifierId "00646311550287" ;
+    ex:identifierType "Primary" ;
+    ex:issuingAgency "GS1" ;
+    ex:belongsToDevice <https://bmedesign.org/medical-device-kg/id/udi/fbf607cf-fea6-417a-84e1-ba473d42bbf9> .

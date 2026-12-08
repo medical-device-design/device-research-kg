@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SYNTHETIC test fixture (not real PubMed records). Structure follows the PubMed DTD. -->
+<PubmedArticleSet>
+<PubmedArticle>
+  <MedlineCitation Status="MEDLINE" Owner="NLM">
+    <PMID Version="1">910000001</PMID>
+    <DateCompleted><Year>2024</Year><Month>01</Month><Day>15</Day></DateCompleted>
+    <Article PubModel="Print">
+      <Journal><ISSN IssnType="Electronic">1234-5678</ISSN><JournalIssue CitedMedium="Internet"><Volume>12</Volume><Issue>3</Issue>
+        <PubDate><Year>2023</Year><Month>Mar</Month><Day>05</Day></PubDate></JournalIssue>
+        <Title>Journal of Synthetic Cardiology</Title><ISOAbbreviation>J Synth Cardiol</ISOAbbreviation></Journal>
+      <ArticleTitle>Outcomes of drug-eluting stent implantation cleared under 510(k) K123456</ArticleTitle>
+      <Pagination><MedlinePgn>100-110</MedlinePgn></Pagination>
+      <ELocationID EIdType="doi" ValidYN="Y">10.9999/jsc.2023.001</ELocationID>
+      <Abstract><AbstractText Label="BACKGROUND">SENTINEL-ABSTRACT-TEXT-1 The coronary stent (FDA product code: NIQ) was evaluated.</AbstractText>
+        <AbstractText Label="METHODS">Patients received the Synthostent device; premarket approval P654321/S012 covers the delivery system.</AbstractText></Abstract>
+      <AuthorList CompleteYN="Y">
+        <Author ValidYN="Y"><LastName>Doe</LastName><ForeName>Jane</ForeName><Initials>J</Initials>
+          <Identifier Source="ORCID">https://orcid.org/0000-0002-1825-0097</Identifier>
+          <AffiliationInfo><Affiliation>Department of Cardiology, Synthetic University Hospital, Springfield, USA.</Affiliation></AffiliationInfo></Author>
+        <Author ValidYN="Y"><LastName>Roe</LastName><ForeName>Rick</ForeName><Initials>R</Initials>
+          <AffiliationInfo><Affiliation>Acme Devices Inc, Springfield, USA.</Affiliation></AffiliationInfo></Author>
+      </AuthorList>
+      <Language>eng</Language>
+      <DataBankList CompleteYN="Y"><DataBank><DataBankName>ClinicalTrials.gov</DataBankName><AccessionNumberList><AccessionNumber>NCT01234567</AccessionNumber></AccessionNumberList></DataBank></DataBankList>
+      <GrantList CompleteYN="Y"><Grant><GrantID>R01 HL000001</GrantID><Acronym>HL</Acronym><Agency>NHLBI NIH HHS</Agency><Country>United States</Country></Grant></GrantList>
+      <PublicationTypeList><PublicationType UI="D016428">Journal Article</PublicationType><PublicationType UI="D017427">Comparative Study</PublicationType></PublicationTypeList>
+      <ArticleDate DateType="Electronic"><Year>2023</Year><Month>02</Month><Day>01</Day></ArticleDate>
+    </Article>
+    <MedlineJournalInfo><Country>United States</Country><MedlineTA>J Synth Cardiol</MedlineTA><NlmUniqueID>9999999</NlmUniqueID><ISSNLinking>1234-5678</ISSNLinking></MedlineJournalInfo>
+    <MeshHeadingList>
+      <MeshHeading><DescriptorName UI="D054855" MajorTopicYN="Y">Drug-Eluting Stents</DescriptorName><QualifierName UI="Q000009" MajorTopicYN="N">adverse effects</QualifierName></MeshHeading>
+      <MeshHeading><DescriptorName UI="D006801" MajorTopicYN="N">Humans</DescriptorName></MeshHeading>
+    </MeshHeadingList>
+    <KeywordList Owner="NOTNLM"><Keyword MajorTopicYN="N">coronary stent</Keyword></KeywordList>
+  </MedlineCitation>
+  <PubmedData>
+    <History><PubMedPubDate PubStatus="pubmed"><Year>2023</Year><Month>2</Month><Day>2</Day></PubMedPubDate></History>
+    <PublicationStatus>ppublish</PublicationStatus>
+    <ArticleIdList><ArticleId IdType="pubmed">910000001</ArticleId><ArticleId IdType="doi">10.9999/jsc.2023.001</ArticleId><ArticleId IdType="pmc">PMC9000001</ArticleId></ArticleIdList>
+    <ReferenceList><Reference><Citation>A cited paper.</Citation><ArticleIdList><ArticleId IdType="pubmed">910000002</ArticleId></ArticleIdList></Reference></ReferenceList>
+  </PubmedData>
+</PubmedArticle>
+<PubmedArticle>
+  <MedlineCitation Status="PubMed-not-MEDLINE" Owner="NLM">
+    <PMID Version="1">910000002</PMID>
+    <Article PubModel="Electronic">
+      <Journal><JournalIssue CitedMedium="Internet"><PubDate><MedlineDate>2022 Spring</MedlineDate></PubDate></JournalIssue><Title>Synthetic Materials Letters</Title></Journal>
+      <ArticleTitle>Perovskite solar cells with improved electrodes and laser annealing</ArticleTitle>
+      <Abstract><AbstractText>We report thin films for photovoltaic devices and battery electrodes using laser processing of a semiconductor device.</AbstractText></Abstract>
+      <Language>eng</Language>
+      <PublicationTypeList><PublicationType UI="D016428">Journal Article</PublicationType></PublicationTypeList>
+    </Article>
+  </MedlineCitation>
+  <PubmedData><PublicationStatus>epublish</PublicationStatus><ArticleIdList><ArticleId IdType="pubmed">910000002</ArticleId></ArticleIdList></PubmedData>
+</PubmedArticle>
+<PubmedArticle>
+  <MedlineCitation Status="Publisher" Owner="NLM">
+    <PMID Version="1">910000003</PMID>
+    <Article PubModel="Electronic">
+      <Journal><JournalIssue><PubDate><Year>2024</Year></PubDate></JournalIssue><Title>Synthetic Nephrology</Title></Journal>
+      <ArticleTitle>A randomized trial in patients</ArticleTitle>
+      <Abstract><AbstractText>Patients on maintenance hemodialysis were randomized; the HDE H123456 device and De Novo DEN654321 were compared.</AbstractText></Abstract>
+      <Language>eng</Language>
+    </Article>
+  </MedlineCitation>
+  <PubmedData><PublicationStatus>aheadofprint</PublicationStatus><ArticleIdList><ArticleId IdType="pubmed">910000003</ArticleId></ArticleIdList></PubmedData>
+</PubmedArticle>
+<PubmedArticle>
+  <MedlineCitation Status="MEDLINE" Owner="NLM">
+    <PMID Version="1">ABC</PMID>
+    <Article><ArticleTitle>Malformed record with an invalid PMID</ArticleTitle></Article>
+  </MedlineCitation>
+</PubmedArticle>
+<PubmedArticle>
+  <MedlineCitation Status="MEDLINE" Owner="NLM">
+    <PMID Version="1">910000004</PMID>
+    <Article><Journal><JournalIssue><PubDate><Year>2020</Year></PubDate></JournalIssue><Title>Synthetic Imaging</Title></Journal>
+      <ArticleTitle>First version of a duplicated record</ArticleTitle><Language>eng</Language></Article>
+  </MedlineCitation>
+  <PubmedData><ArticleIdList><ArticleId IdType="pubmed">910000004</ArticleId></ArticleIdList></PubmedData>
+</PubmedArticle>
+<PubmedArticle>
+  <MedlineCitation Status="MEDLINE" Owner="NLM">
+    <PMID Version="1">910000004</PMID>
+    <Article><Journal><JournalIssue><PubDate><Year>2020</Year></PubDate></JournalIssue><Title>Synthetic Imaging</Title></Journal>
+      <ArticleTitle>Photon-counting CT scanner image quality in patients: duplicated record, second version</ArticleTitle><Language>eng</Language></Article>
+    <MeshHeadingList><MeshHeading><DescriptorName UI="D014057" MajorTopicYN="Y">Tomography, X-Ray Computed</DescriptorName><QualifierName UI="Q000295" MajorTopicYN="Y">instrumentation</QualifierName></MeshHeading></MeshHeadingList>
+  </MedlineCitation>
+  <PubmedData><ArticleIdList><ArticleId IdType="pubmed">910000004</ArticleId></ArticleIdList></PubmedData>
+</PubmedArticle>
+</PubmedArticleSet>

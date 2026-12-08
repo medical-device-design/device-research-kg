@@ -1,0 +1,37 @@
+# REAL records copied verbatim from the bmedesign FDA release on the VM (localkg-work/fda-release-inspection-targeted.txt, 2026-10-25),
+# plus SYNTHETIC records (marked) that mirror tests/fixtures_scraperkg so the synthetic publications resolve. Not complete FDA data.
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex: <https://bmedesign.org/medical-device-kg/ns/> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+<https://bmedesign.org/medical-device-kg/id/fda-document/k192764>
+    a ex:DeviceFDARecord ;
+    rdfs:label "NeuroOne Cortical Electrode" ;
+    ex:pathway "510(k)" ;
+    ex:documentNumber "K192764" ;
+    ex:deviceName "NeuroOne Cortical Electrode" ;
+    ex:applicant "Neuroone, Inc." ;
+    ex:decisionDate "2019-11-26"^^xsd:date ;
+    ex:describesRecord <https://bmedesign.org/medical-device-kg/id/k510/k192764> ;
+    ex:productCode "GYC" ;
+    ex:hasProductCode <https://bmedesign.org/medical-device-kg/id/product-code/gyc> ;
+    ex:sourceDataset "cdrh/devicesatfda-derived" ;
+    ex:sourceRecordId "K192764" ;
+    ex:sourceUrl "https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfdevicesatfda/index.cfm" .
+
+<https://bmedesign.org/medical-device-kg/id/fda-document/den170009>
+    a ex:DeviceFDARecord ;
+    rdfs:label "Bonebridge" ;
+    ex:pathway "De Novo" ;
+    ex:documentNumber "DEN170009" ;
+    ex:deviceName "Bonebridge" ;
+    ex:applicant "Med-El Elektromedizinische Geraete GmbH" ;
+    ex:decisionDate "2018-07-20"^^xsd:date ;
+    ex:describesRecord <https://bmedesign.org/medical-device-kg/id/k510/den170009> ;
+    ex:productCode "PFO" ;
+    ex:hasProductCode <https://bmedesign.org/medical-device-kg/id/product-code/pfo> ;
+    ex:sourceDataset "cdrh/devicesatfda-derived" ;
+    ex:sourceRecordId "DEN170009" ;
+    ex:sourceUrl "https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfdevicesatfda/index.cfm" .

@@ -1,0 +1,122 @@
+# REAL records copied verbatim from the bmedesign FDA release on the VM (localkg-work/fda-release-inspection-targeted.txt, 2026-10-25; long
+# approval-order statements cut off by that output are marked "[value truncated ...]"),
+# plus SYNTHETIC records (marked) that mirror tests/fixtures_scraperkg so the synthetic publications resolve. Not complete FDA data.
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex: <https://bmedesign.org/medical-device-kg/ns/> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+<https://bmedesign.org/medical-device-kg/id/pma/p020050>
+    a ex:PMARecord ;
+    rdfs:label "P020050: WAVELIGHT ALLEGRETTO WAVE EXCIMER LASER SYSTEM" ;
+    ex:pmaNumber "P020050" ;
+    ex:applicant "Alcon Laboratories, Inc." ;
+    ex:tradeName "WAVELIGHT ALLEGRETTO WAVE EXCIMER LASER SYSTEM" ;
+    ex:deviceName "WAVELIGHT ALLEGRETTO WAVE EXCIMER LASER SYSTEM" ;
+    ex:genericName "Excimer laser system" ;
+    ex:decisionCode "APPR" ;
+    ex:decisionDate "2003-10-07"^^xsd:date ;
+    ex:dateReceived "2002-11-20"^^xsd:date ;
+    ex:advisoryCommittee "Ophthalmic" ;
+    ex:expeditedReviewFlag "false"^^xsd:boolean ;
+    ex:approvalOrderStatement "[value truncated in the inspection output]" ;
+    ex:docketNumber "03M-0491" ;
+    ex:city "Fort Worth" ;
+    ex:state "TX" ;
+    ex:postalCode "76134" ;
+    ex:address "6201 S. Fwy." ;
+    ex:fedRegNoticeDate "2003-10-28"^^xsd:date ;
+    ex:productCode "LZS" ;
+    ex:hasProductCode <https://bmedesign.org/medical-device-kg/id/product-code/lzs> ;
+    ex:sourceDataset "device/pma" ;
+    ex:sourceRecordId "P020050" ;
+    ex:sourceUrl "https://open.fda.gov/apis/device/pma/" ;
+    ex:retrievedAt "2026-10-10"^^xsd:date .
+
+<https://bmedesign.org/medical-device-kg/id/pma/p020050/supplement/s012>
+    a ex:PMARecord ;
+    rdfs:label "P020050/S012: ALLEGRETTO WAVE EYE-Q EXCIMER LASER SYSTEM" ;
+    ex:pmaNumber "P020050" ;
+    ex:supplementNumber "S012" ;
+    ex:applicant "Alcon Laboratories, Inc." ;
+    ex:tradeName "ALLEGRETTO WAVE EYE-Q EXCIMER LASER SYSTEM" ;
+    ex:deviceName "ALLEGRETTO WAVE EYE-Q EXCIMER LASER SYSTEM" ;
+    ex:genericName "Excimer laser system" ;
+    ex:decisionCode "APPR" ;
+    ex:decisionDate "2013-09-27"^^xsd:date ;
+    ex:dateReceived "2013-04-01"^^xsd:date ;
+    ex:supplementType "Panel Track" ;
+    ex:supplementReason "Change Design/Components/Specifications/Material" ;
+    ex:advisoryCommittee "Ophthalmic" ;
+    ex:expeditedReviewFlag "false"^^xsd:boolean ;
+    ex:approvalOrderStatement "[value truncated in the inspection output]" ;
+    ex:docketNumber "13M-1321" ;
+    ex:city "Fort Worth" ;
+    ex:state "TX" ;
+    ex:postalCode "76134" ;
+    ex:address "6201 S. Fwy." ;
+    ex:fedRegNoticeDate "2013-10-30"^^xsd:date ;
+    ex:supplementOf <https://bmedesign.org/medical-device-kg/id/pma/p020050> ;
+    ex:productCode "LZS" ;
+    ex:hasProductCode <https://bmedesign.org/medical-device-kg/id/product-code/lzs> ;
+    ex:sourceDataset "device/pma" ;
+    ex:sourceRecordId "P020050-S012" ;
+    ex:sourceUrl "https://open.fda.gov/apis/device/pma/" ;
+    ex:retrievedAt "2026-10-10"^^xsd:date .
+
+<https://bmedesign.org/medical-device-kg/id/pma/p020050/supplement/s043>
+    a ex:PMARecord ;
+    rdfs:label "P020050/S043: WaveLight EX500 Laser" ;
+    ex:pmaNumber "P020050" ;
+    ex:supplementNumber "S043" ;
+    ex:applicant "Alcon Laboratories, Inc." ;
+    ex:tradeName "WaveLight EX500 Laser" ;
+    ex:deviceName "WaveLight EX500 Laser" ;
+    ex:genericName "Excimer laser system" ;
+    ex:decisionCode "APPR" ;
+    ex:decisionDate "2025-03-05"^^xsd:date ;
+    ex:dateReceived "2023-10-31"^^xsd:date ;
+    ex:supplementType "Panel Track" ;
+    ex:supplementReason "Process Change - Manufacturer/Sterilizer/Packager/Supplier" ;
+    ex:advisoryCommittee "Ophthalmic" ;
+    ex:expeditedReviewFlag "false"^^xsd:boolean ;
+    ex:approvalOrderStatement "[value truncated in the inspection output]" ;
+    ex:city "Fort Worth" ;
+    ex:state "TX" ;
+    ex:postalCode "76134" ;
+    ex:address "6201 S. Fwy." ;
+    ex:supplementOf <https://bmedesign.org/medical-device-kg/id/pma/p020050> ;
+    ex:productCode "LZS" ;
+    ex:hasProductCode <https://bmedesign.org/medical-device-kg/id/product-code/lzs> ;
+    ex:sourceDataset "device/pma" ;
+    ex:sourceRecordId "P020050-S043" ;
+    ex:sourceUrl "https://open.fda.gov/apis/device/pma/" ;
+    ex:retrievedAt "2026-10-10"^^xsd:date .
+
+<https://bmedesign.org/medical-device-kg/id/pma/p100029>
+    a ex:PMARecord ;
+    rdfs:label "P100029: ST JUDE MEDICAL TRIFECTA VALVE" ;
+    ex:pmaNumber "P100029" ;
+    ex:applicant "ABBOTT MEDICAL" ;
+    ex:tradeName "ST JUDE MEDICAL TRIFECTA VALVE" ;
+    ex:deviceName "ST JUDE MEDICAL TRIFECTA VALVE" ;
+    ex:genericName "heart-valve, non-allograft tissue" ;
+    ex:decisionCode "APPR" ;
+    ex:decisionDate "2011-04-20"^^xsd:date ;
+    ex:dateReceived "2010-07-20"^^xsd:date ;
+    ex:advisoryCommittee "Cardiovascular" ;
+    ex:expeditedReviewFlag "false"^^xsd:boolean ;
+    ex:approvalOrderStatement "APPROVAL FOR THE ST. JUDE MEDICAL TRIFECTA VALVE.  THE TRIFECTA VALVE IS INTENDED AS A REPLACEMENT FOR A DISEASED, DAMAGED, OR MALFUNCTIONING NATIVE OR PROSTHETIC AORTIC HEART VALVE." ;
+    ex:docketNumber "11M-0296" ;
+    ex:city "St. Paul" ;
+    ex:state "MN" ;
+    ex:postalCode "55117" ;
+    ex:address "177 County Rd. B E." ;
+    ex:fedRegNoticeDate "2011-05-06"^^xsd:date ;
+    ex:productCode "LWR" ;
+    ex:hasProductCode <https://bmedesign.org/medical-device-kg/id/product-code/lwr> ;
+    ex:sourceDataset "device/pma" ;
+    ex:sourceRecordId "P100029" ;
+    ex:sourceUrl "https://open.fda.gov/apis/device/pma/" ;
+    ex:retrievedAt "2026-10-10"^^xsd:date .

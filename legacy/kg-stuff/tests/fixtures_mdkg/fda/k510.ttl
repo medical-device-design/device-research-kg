@@ -1,0 +1,17 @@
+# SYNTHETIC FDA fixture using the real KG-Pipelines IRI and literal conventions.
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix ex: <http://medicaldevice.com/ontology/> .
+
+<http://medicaldevice.com/ontology/product-code/niq> rdf:type ex:ProductCode ; ex:productCode "NIQ" .
+<http://medicaldevice.com/ontology/k510/k123456> rdf:type ex:K510Record ; ex:k510Number "K123456" ;
+    ex:deviceName "SYNTHOSTENT CORONARY STENT SYSTEM" ; ex:applicant "Acme Devices, Inc." ; ex:productCode "NIQ" ;
+    ex:hasProductCode <http://medicaldevice.com/ontology/product-code/niq> .
+<http://medicaldevice.com/ontology/k510/k200001> rdf:type ex:K510Record ; ex:k510Number "K200001" ;
+    ex:deviceName "CATHETER, INTRAVASCULAR" ; ex:applicant "Alpha Corp." ; ex:productCode "DQY" .
+<http://medicaldevice.com/ontology/k510/k200002> rdf:type ex:K510Record ; ex:k510Number "K200002" ;
+    ex:deviceName "CATHETER, INTRAVASCULAR" ; ex:applicant "Beta Corp." ; ex:productCode "DQY" .
+<http://medicaldevice.com/ontology/k510/k200003> rdf:type ex:K510Record ; ex:k510Number "K200003" ;
+    ex:deviceName "CATHETER, INTRAVASCULAR" ; ex:applicant "Gamma Corp." ; ex:productCode "DQY" .
+<http://medicaldevice.com/ontology/k510/den654321> rdf:type ex:K510Record ; ex:k510Number "DEN654321" ;
+    ex:deviceName "SYNTHO AI TRIAGE SOFTWARE" ; ex:applicant "Syntho AI" .

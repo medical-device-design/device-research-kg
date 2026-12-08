@@ -1,0 +1,11 @@
+# maude_same_product_code_category — run in GraphDB Workbench (repository mdkg-local) or: python -m mdkg.localkg query queries/localkg/maude_same_product_code_category.rq
+PREFIX pmx: <http://medicaldevice.com/ontology/pubmed/>
+PREFIX ex: <http://medicaldevice.com/ontology/>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX bibo: <http://purl.org/ontology/bibo/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+SELECT ?code (COUNT(DISTINCT ?p) AS ?publications) (COUNT(DISTINCT ?report) AS ?reports_with_same_product_code) WHERE {
+      { ?p pmx:mentionsProductCode ?pc . ?pc ex:productCode ?c0 } UNION { ?p pmx:mentionsFdaRecord ?r . ?r ex:productCode ?c0 }
+      BIND(UCASE(REPLACE(STR(?c0), "[^A-Za-z]", "")) AS ?code) ?report a ex:MAUDEReport ; ex:productCode ?rc . FILTER(UCASE(STR(?rc)) = ?code) }
+      GROUP BY ?code ORDER BY DESC(?maude_reports)

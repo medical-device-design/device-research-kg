@@ -1,0 +1,9 @@
+# trial_examples — run in GraphDB Workbench (repository mdkg-local) or: python -m mdkg.localkg query queries/localkg/trial_examples.rq
+PREFIX pmx: <http://medicaldevice.com/ontology/pubmed/>
+PREFIX ex: <http://medicaldevice.com/ontology/>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX bibo: <http://purl.org/ontology/bibo/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+SELECT DISTINCT ?pmid ?nct ?status ?title WHERE { ?p bibo:pmid ?pmid ; pmx:relatedTrial ?t . ?t dct:identifier ?nct .
+      OPTIONAL { ?t pmx:overallStatus ?status } OPTIONAL { ?t dct:title ?title } } ORDER BY ?pmid LIMIT 5

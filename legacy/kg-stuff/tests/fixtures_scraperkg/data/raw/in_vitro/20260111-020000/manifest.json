@@ -1,0 +1,28 @@
+{
+  "topic": "in_vitro",
+  "label": "In vitro",
+  "query": "(\"Equipment and Supplies\"[MeSH Major Topic]) AND (\"in vitro\"[tiab] OR \"In Vitro Techniques\"[MeSH Terms])",
+  "mode": "update",
+  "base_run": "20260104-020000",
+  "previous_run": "20260104-020000",
+  "since": "2026-01-03",
+  "datetype": "mdat",
+  "total_matching": 2,
+  "sample_limit": null,
+  "sort": null,
+  "pmids_requested": 2,
+  "records_returned": 2,
+  "started_at": "2026-01-11T02:00:00+00:00",
+  "finished_at": "2026-01-11T02:10:00+00:00",
+  "scraper_version": "0.1.0",
+  "files": [
+    {
+      "file": "efetch-00001.xml",
+      "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?tool=pubmed-scraper&db=pubmed&retmode=xml",
+      "pmids_requested": 2,
+      "records_returned": 2,
+      "bytes": 1867,
+      "sha256": "7eee4c21688108e67e400c9b06dcb749282adc7a7c1a7e52a20ec698c2943840"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+# fda_link_examples_with_fda_graph — run in GraphDB Workbench (repository mdkg-local) or: python -m mdkg.localkg query queries/localkg/fda_link_examples_with_fda_graph.rq
+PREFIX pmx: <http://medicaldevice.com/ontology/pubmed/>
+PREFIX ex: <http://medicaldevice.com/ontology/>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX bibo: <http://purl.org/ontology/bibo/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+SELECT DISTINCT ?pmid ?identifier ?fdaRecord ?fdaName ?applicant WHERE {
+      ?n a pmx:FdaIdentifierLink ; pmx:publication ?p ; pmx:fdaRecord ?fdaRecord ; pmx:matchedIdentifier ?identifier . ?p bibo:pmid ?pmid .
+      OPTIONAL { GRAPH <urn:mdkg:fda:subset> { ?fdaRecord ex:deviceName|ex:tradeName ?fdaName } }
+      OPTIONAL { GRAPH <urn:mdkg:fda:subset> { ?fdaRecord ex:applicant ?applicant } } } ORDER BY ?pmid LIMIT 10

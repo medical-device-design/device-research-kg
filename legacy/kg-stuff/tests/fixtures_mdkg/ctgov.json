@@ -1,0 +1,14 @@
+{"studies": [
+ {"protocolSection": {
+   "identificationModule": {"nctId": "NCT01234567", "briefTitle": "SYNTHETIC stent trial", "orgStudyIdInfo": {"id": "ACME-1"}},
+   "statusModule": {"overallStatus": "COMPLETED", "lastUpdatePostDateStruct": {"date": "2024-01-01"}},
+   "sponsorCollaboratorsModule": {"leadSponsor": {"name": "Acme Devices, Inc.", "class": "INDUSTRY"}},
+   "oversightModule": {"isFdaRegulatedDevice": true},
+   "designModule": {"studyType": "INTERVENTIONAL", "phases": ["NA"]},
+   "conditionsModule": {"conditions": ["Coronary Artery Disease"]},
+   "armsInterventionsModule": {"interventions": [
+     {"type": "DEVICE", "name": "Synthostent DES", "description": "Drug-eluting stent cleared under 510(k) K123456."},
+     {"type": "DRUG", "name": "Aspirin"}]},
+   "referencesModule": {"references": [{"pmid": "910000001", "type": "RESULT"}, {"pmid": "910000004", "type": "BACKGROUND"}]}},
+  "derivedSection": {"conditionBrowseModule": {"meshes": [{"id": "D003324"}]}}}
+]}

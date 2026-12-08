@@ -1,0 +1,8 @@
+# maude_report_cited — run in GraphDB Workbench (repository mdkg-local) or: python -m mdkg.localkg query queries/localkg/maude_report_cited.rq
+PREFIX pmx: <http://medicaldevice.com/ontology/pubmed/>
+PREFIX ex: <http://medicaldevice.com/ontology/>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX bibo: <http://purl.org/ontology/bibo/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+SELECT (COUNT(DISTINCT ?p) AS ?publications) WHERE { ?p pmx:citesMaudeReport ?r }

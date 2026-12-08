@@ -1,0 +1,2 @@
+# graphs — run in GraphDB Workbench (repository mdkg-local) or: python -m mdkg.localkg query queries/localkg/graphs.rq
+SELECT ?g (COUNT(*) AS ?triples) WHERE { GRAPH ?g { ?s ?p ?o } } GROUP BY ?g ORDER BY ?g

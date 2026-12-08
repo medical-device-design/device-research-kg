@@ -1,0 +1,7 @@
+# SYNTHETIC FDA fixture (KG-Pipelines IRI/literal conventions).
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix ex: <http://medicaldevice.com/ontology/> .
+<http://medicaldevice.com/ontology/product-code/niq> rdf:type ex:ProductCode ; ex:productCode "NIQ" .
+<http://medicaldevice.com/ontology/k510/k123456> rdf:type ex:K510Record ; ex:k510Number "K123456" ;
+    ex:deviceName "SYNTHOSTENT CORONARY STENT SYSTEM" ; ex:applicant "Acme Devices, Inc." ; ex:productCode "NIQ" ;
+    ex:hasProductCode <http://medicaldevice.com/ontology/product-code/niq> .

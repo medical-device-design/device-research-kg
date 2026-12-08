@@ -1,0 +1,8 @@
+# Dependencies of the scraper graph builder (mdkg.scraperkg) only. Python 3.10+ (tested on 3.10.22 and 3.14.7).
+# Install into a virtual environment:  pip install -r requirements-scraperkg.txt
+# Exact versions that passed the tests are recorded in requirements-scraperkg-tested.txt.
+lxml>=5.0
+pyarrow>=16.0          # pyarrow 26 needs Python >= 3.11; pip picks an older compatible release on 3.10
+pyoxigraph>=0.4.0
+pyshacl>=0.25
+rdflib>=7.0

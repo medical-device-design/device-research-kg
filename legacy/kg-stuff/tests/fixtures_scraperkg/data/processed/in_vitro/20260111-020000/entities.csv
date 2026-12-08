@@ -1,0 +1,4 @@
+﻿pmid,entity_type,identifier,database,name,mention_count,in_title,is_normalized,mentions
+930000001,Chemical,MESH:D014025,ncbi_mesh,Titanium,2,True,True,titanium
+930000001,CellLine,CVCL:0462,cvcl,0462,1,False,True,L929
+930000001,Chemical,,,coating polymer,1,False,False,coating polymer

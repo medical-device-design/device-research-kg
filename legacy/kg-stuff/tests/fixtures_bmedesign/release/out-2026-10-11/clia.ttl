@@ -1,0 +1,38 @@
+# REAL records copied verbatim from the bmedesign FDA release on the VM (localkg-work/fda-release-inspection-targeted.txt, 2026-10-25),
+# plus SYNTHETIC records (marked) that mirror tests/fixtures_scraperkg so the synthetic publications resolve. Not complete FDA data.
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex: <https://bmedesign.org/medical-device-kg/ns/> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+<https://bmedesign.org/medical-device-kg/id/clia-analyte/1>
+    a ex:CliaAnalyte ;
+    a ex:CliaWaivedAnalyte ;
+    rdfs:label "Urine qualitative dipstick ketone" ;
+    ex:analyteName "Urine qualitative dipstick ketone" ;
+    ex:analyteId "1" .
+
+<https://bmedesign.org/medical-device-kg/id/clia-categorization/cdc/k925093_7553_107>
+    a ex:CliaCategorization ;
+    rdfs:label "HIGH: Beckman System 6300 Series Amino Acid Analyzer - 1-Methylhistidine" ;
+    ex:complexity "HIGH" ;
+    ex:dateEffective "1994-11-10"^^xsd:date ;
+    ex:specialtyId "2" ;
+    ex:documentNumber "K925093" ;
+    ex:categorizedBy "CDC" ;
+    ex:hasTestSystem <https://bmedesign.org/medical-device-kg/id/clia-test-system/7553> ;
+    ex:hasAnalyte <https://bmedesign.org/medical-device-kg/id/clia-analyte/107> ;
+    ex:relatedK510Record <https://bmedesign.org/medical-device-kg/id/k510/k925093> ;
+    ex:sourceDataset "cdrh/clia" ;
+    ex:sourceRecordId "cdc:K925093-7553-107" ;
+    ex:sourceUrl "https://www.accessdata.fda.gov/premarket/ftparea/clia_cdc.zip" ;
+    ex:retrievedAt "2026-10-10"^^xsd:date .
+
+# SYNTHETIC waived analyte (mirrors the scraperkg fixture)
+<https://bmedesign.org/medical-device-kg/id/clia-analyte/999001>
+    a ex:CliaAnalyte ;
+    a ex:CliaWaivedAnalyte ;
+    rdfs:label "PROCALCITONIN" ;
+    ex:analyteName "PROCALCITONIN" ;
+    ex:analyteId "999001" .

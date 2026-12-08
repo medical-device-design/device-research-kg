@@ -1,0 +1,7 @@
+# Minimal stand-in for dq-fixes/ontology/ontology.ttl (the real file is 1,213 triples on the VM); only terms used in these fixtures.
+@prefix ex: <https://bmedesign.org/medical-device-kg/ns/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+<https://bmedesign.org/medical-device-kg/ns/> a owl:Ontology ; owl:versionInfo "rebuild-2026-09" .
+ex:K510Record a owl:Class . ex:PMARecord a owl:Class . ex:HumanitarianDeviceExemption a owl:Class . ex:ProductCode a owl:Class .
+ex:MAUDEReport a owl:Class . ex:sourceUrl a owl:DatatypeProperty . ex:sourceDataset a owl:DatatypeProperty .

@@ -1,0 +1,5 @@
+# SYNTHETIC FDA fixture.
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix ex: <http://medicaldevice.com/ontology/> .
+<http://medicaldevice.com/ontology/productcode/niq> rdf:type ex:ProductClassificationRecord ; ex:productCode "NIQ" ;
+    ex:deviceName "Coronary Drug-Eluting Stent" ; ex:medicalSpecialty "CV" ; ex:deviceClass "3" .

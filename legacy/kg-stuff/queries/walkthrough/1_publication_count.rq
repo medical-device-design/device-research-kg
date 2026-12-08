@@ -1,0 +1,3 @@
+# How many publications (papers) are in the graph?
+PREFIX pmx: <http://medicaldevice.com/ontology/pubmed/>
+SELECT (COUNT(DISTINCT ?paper) AS ?publications) WHERE { ?paper a pmx:Publication . }

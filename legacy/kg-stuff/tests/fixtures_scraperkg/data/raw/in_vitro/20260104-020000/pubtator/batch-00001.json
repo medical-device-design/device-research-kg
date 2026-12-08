@@ -1,0 +1,17 @@
+{"PubTator3": [
+ {"_id": "930000001|None", "id": "930000001", "pmid": 930000001, "passages": [
+   {"infons": {"type": "title"}, "offset": 0, "text": "In vitro cytotoxicity of a titanium coronary stent coating.", "annotations": [
+     {"infons": {"identifier": "MESH:D014025", "type": "Chemical", "valid": true, "database": "ncbi_mesh", "name": "Titanium"}, "text": "titanium", "locations": [{"offset": 27, "length": 8}]}], "relations": []},
+   {"infons": {"type": "abstract"}, "offset": 60, "text": "Cell viability exceeded 90%. Serum IL6 levels, a marker of inflammation, were unchanged. L929 cells were used.", "annotations": [
+     {"infons": {"identifier": "3569", "type": "Gene", "valid": true, "database": "ncbi_gene", "name": "IL6"}, "text": "IL6", "locations": [{"offset": 95, "length": 3}]},
+     {"infons": {"identifier": "MESH:D007249", "type": "Disease", "valid": true, "database": "ncbi_mesh", "name": "Inflammation"}, "text": "inflammation", "locations": [{"offset": 120, "length": 12}]},
+     {"infons": {"identifier": "CVCL:0462", "type": "CellLine", "valid": true, "database": "cvcl", "name": "0462"}, "text": "L929", "locations": [{"offset": 149, "length": 4}]},
+     {"infons": {"type": "Chemical", "valid": false}, "text": "coating polymer", "locations": [{"offset": 160, "length": 15}]}], "relations": []}],
+  "relations": [{"id": "R1", "infons": {"score": "0.9100", "type": "Association",
+     "role1": {"identifier": "MESH:D014025", "type": "Chemical", "valid": true, "database": "ncbi_mesh", "name": "Titanium"},
+     "role2": {"identifier": "MESH:D007249", "type": "Disease", "valid": true, "database": "ncbi_mesh", "name": "Inflammation"}}}]},
+ {"_id": "930000002|None", "id": "930000002", "pmid": 930000002, "passages": [
+   {"infons": {"type": "title"}, "offset": 0, "text": "Original title: a lateral flow test for procalcitonin.", "annotations": [
+     {"infons": {"identifier": "680", "type": "Gene", "valid": true, "database": "ncbi_gene", "name": "CALCA"}, "text": "procalcitonin", "locations": [{"offset": 40, "length": 13}]}], "relations": []}],
+  "relations": []}
+]}

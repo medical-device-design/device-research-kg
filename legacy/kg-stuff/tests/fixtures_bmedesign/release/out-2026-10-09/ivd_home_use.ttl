@@ -1,0 +1,28 @@
+# REAL records copied verbatim from the bmedesign FDA release on the VM (localkg-work/fda-release-inspection-targeted.txt, 2026-10-25),
+# plus SYNTHETIC records (marked) that mirror tests/fixtures_scraperkg so the synthetic publications resolve. Not complete FDA data.
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex: <https://bmedesign.org/medical-device-kg/ns/> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+<https://bmedesign.org/medical-device-kg/id/ivd-home-use-test/121>
+    a ex:IVDHomeUseTest ;
+    rdfs:label "23andMe  Inc.  Oragene®•Dx OGD-500.001  {23andMe® Personal Genome Service} Parkinson’s Disease - N370S (rs76763715) variant" ;
+    ex:testName "23andMe  Inc.  Oragene®•Dx OGD-500.001  {23andMe® Personal Genome Service} Parkinson’s Disease - N370S (rs76763715) variant" ;
+    ex:documentNumber "DEN160026" ;
+    ex:analyteName "Beta-glucocerebrosidase (GBA)" ;
+    ex:dateEffective "2017-05-15"^^xsd:date ;
+    ex:relatedK510Record <https://bmedesign.org/medical-device-kg/id/k510/den160026> ;
+    ex:sourceDataset "cdrh/cfivd" ;
+    ex:sourceRecordId "121" ;
+    ex:sourceUrl "https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfivd/detail.cfm?id=121" .
+
+# SYNTHETIC IVD test for K123456
+<https://bmedesign.org/medical-device-kg/id/ivd-home-use-test/999001>
+    a ex:IVDHomeUseTest ;
+    rdfs:label "Synthetic Home Test" ;
+    ex:testName "Synthetic Home Test" ;
+    ex:documentNumber "K123456" ;
+    ex:analyteName "Synthetic analyte" ;
+    ex:relatedK510Record <https://bmedesign.org/medical-device-kg/id/k510/k123456> .

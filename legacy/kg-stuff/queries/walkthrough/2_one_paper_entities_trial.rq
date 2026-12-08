@@ -1,0 +1,21 @@
+# One paper (PMID 23413981): title, PubTator3 entities, linked clinical trial and its interventions
+PREFIX pmx:  <http://medicaldevice.com/ontology/pubmed/>
+PREFIX bibo: <http://purl.org/ontology/bibo/>
+PREFIX dct:  <http://purl.org/dc/terms/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?what ?value WHERE {
+  ?paper bibo:pmid "23413981" .
+  {
+    ?paper dct:title ?value .                       BIND("1 title" AS ?what)
+  } UNION {
+    ?paper pmx:mentionsDisease ?value .             BIND("2 disease (PubTator3, MeSH ID)" AS ?what)
+  } UNION {
+    ?paper pmx:mentionsChemical ?value .            BIND("3 chemical (PubTator3, MeSH ID)" AS ?what)
+  } UNION {
+    ?paper pmx:relatedTrial ?trial .
+    ?trial dct:identifier ?id ; dct:title ?t ; pmx:overallStatus ?s .
+    BIND(CONCAT(?id, " - ", ?t, " (", ?s, ")") AS ?value)  BIND("4 clinical trial" AS ?what)
+  } UNION {
+    ?paper pmx:relatedTrial/pmx:hasIntervention ?i . ?i rdfs:label ?value .  BIND("5 trial intervention" AS ?what)
+  }
+} ORDER BY ?what

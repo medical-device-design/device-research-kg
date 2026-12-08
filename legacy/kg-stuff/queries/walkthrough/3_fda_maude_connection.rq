@@ -1,0 +1,16 @@
+# Paper -> FDA record it cites (asserted) -> MAUDE device DERIVED by rule to be the same device -> reports about that device.
+# The reports are about the matched device in MAUDE; the paper does not report these adverse events (pmx 2.0.0).
+PREFIX pmx:  <http://medicaldevice.com/ontology/pubmed/>
+PREFIX bibo: <http://purl.org/ontology/bibo/>
+PREFIX ex:   <http://medicaldevice.com/ontology/>
+SELECT ?pmid ?citedFdaNumber ?fdaDeviceName ?derivedMaudeDevice ?matchStatus ?whyMatched ?reportAboutMatchedDevice ?eventType WHERE {
+  ?m a pmx:MaudeDeviceMatch ; pmx:publication ?paper ; pmx:matchedIdentifier ?citedFdaNumber ; pmx:viaFdaRecord ?fda ;
+     pmx:maudeDevice ?device ; pmx:linkStatus ?matchStatus ; pmx:matchSignal ?whyMatched .
+  FILTER(STRSTARTS(?whyMatched, "distinctive-name-match"))
+  ?paper bibo:pmid ?pmid .
+  OPTIONAL { GRAPH <urn:mdkg:fda:subset> { ?fda ex:tradeName ?fdaDeviceName } }
+  ?device ex:label ?derivedMaudeDevice .
+  ?report a ex:MAUDEReport ; ex:involvesDevice ?device .
+  OPTIONAL { ?report ex:eventType ?eventType }
+  BIND(STRAFTER(STR(?report), "/report/") AS ?reportAboutMatchedDevice)
+} ORDER BY ?citedFdaNumber

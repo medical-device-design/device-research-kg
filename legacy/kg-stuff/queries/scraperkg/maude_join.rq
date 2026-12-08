@@ -1,0 +1,12 @@
+# Publications (scraper graph) -> FDA product code -> MAUDE reports, via the ex:productCode literal.
+# Needs: the scraper graph + FDA product_classification/k510/pma/de_novo/hde + maude.ttl in one repository (or federation).
+PREFIX pmx: <http://medicaldevice.com/ontology/pubmed/>
+PREFIX ex: <http://medicaldevice.com/ontology/>
+SELECT ?code (COUNT(DISTINCT ?pub) AS ?publications) (COUNT(DISTINCT ?report) AS ?maude_reports) WHERE {
+  { ?pub pmx:mentionsProductCode ?pc . ?pc ex:productCode ?code0 . }
+  UNION
+  { ?pub pmx:mentionsFdaRecord ?rec . ?rec ex:productCode ?code0 . }
+  BIND(UCASE(REPLACE(STR(?code0), "[^A-Za-z]", "")) AS ?code)
+  ?report a ex:MAUDEReport ; ex:productCode ?rcode .
+  FILTER(UCASE(STR(?rcode)) = ?code)
+} GROUP BY ?code ORDER BY DESC(?maude_reports)

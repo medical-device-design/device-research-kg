@@ -1,0 +1,14 @@
+# SYNTHETIC FDA fixture: De Novo, HDE, product classification (second product-code IRI form, dirty code),
+# and the design-change supplement form.
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix ex: <http://medicaldevice.com/ontology/> .
+
+<http://medicaldevice.com/ontology/denovo/den654321> rdf:type ex:DeNovoRecord ; ex:deNovoNumber "DEN654321" ;
+    ex:deviceName "Syntho AI Triage Software" ; ex:applicant "Syntho AI" ;
+    ex:hasProductCode <http://medicaldevice.com/ontology/productcode/qas_andnbsp_andnbsp> .
+<http://medicaldevice.com/ontology/productcode/qas_andnbsp_andnbsp> rdf:type ex:ProductCode ; ex:productCode "QAS &nbsp;&nbsp;" .
+<http://medicaldevice.com/ontology/hde/h123456__s001> rdf:type ex:HumanitarianDeviceExemption ; ex:hdeNumber "H123456" ; ex:supplementNumber "S001" ;
+    ex:tradeName "SYNTHO HUMANITARIAN PUMP" ; ex:applicant "Rare Co." .
+<http://medicaldevice.com/ontology/productcode/niq> rdf:type ex:ProductClassificationRecord ; ex:productCode "NIQ" ;
+    ex:deviceName "Coronary Drug-Eluting Stent" ; ex:medicalSpecialty "CV" ; ex:deviceClass "3" .
+<http://medicaldevice.com/ontology/pma/p654321_s012> rdf:type ex:PMAChangeMemo ; ex:pmaNumber "P654321" ; ex:supplementNumber "S012" .

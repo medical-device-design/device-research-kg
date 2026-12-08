@@ -1,0 +1,8 @@
+out-2026-10-11/classification.ttl
+out-2026-10-11/clia.ttl
+out-2026-10-09/devices_fda.ttl
+out-2026-10-11/hde.ttl
+out-2026-10-09/ivd_home_use.ttl
+out-2026-10-11/k510.ttl
+ontology/ontology.ttl
+out-2026-10-11/pma.ttl

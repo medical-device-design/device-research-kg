@@ -1,0 +1,20 @@
+{
+  "data_dir": "mdkg-data",
+  "fda_ttl_dir": "KG-Pipelines/FDA_Parse_TPLC_Pipeline/output/digest_ttl",
+  "reserve_free_gib": 10,
+  "max_data_gib": 18,
+  "workers": 4,
+  "download_concurrency": 3,
+  "batch_records": 5000,
+  "keep_raw": false,
+  "abstracts": "transient",
+  "metadata_profile": "compact",
+  "compact_min_score": 1.0,
+  "pubtator_batch": 100,
+  "rdf_scope": "device",
+  "rdf_min_level": "candidate",
+  "rdf_partition_articles": 200000,
+  "rdf_include_name_candidates": false,
+  "rdf_include_authors": true,
+  "rdf_reference_citations": false
+}

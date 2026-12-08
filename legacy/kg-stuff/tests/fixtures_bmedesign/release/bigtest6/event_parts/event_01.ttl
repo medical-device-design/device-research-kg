@@ -1,0 +1,142 @@
+# SAMPLE (bigtest6 shape) - REAL records copied verbatim from the bmedesign FDA release on the VM (localkg-work/fda-release-inspection-targeted.txt, 2026-10-25),
+# plus SYNTHETIC records (marked) that mirror tests/fixtures_scraperkg so the synthetic publications resolve. Not complete FDA data.
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex: <https://bmedesign.org/medical-device-kg/ns/> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+<https://bmedesign.org/medical-device-kg/id/report/72>
+    a ex:MAUDEReport ;
+    rdfs:label "MAUDE 72 (Malfunction)" ;
+    ex:reportNumber "72" ;
+    ex:mdrReportKey "72" ;
+    ex:eventType "Malfunction" ;
+    ex:adverseEventFlag "false"^^xsd:boolean ;
+    ex:productProblemFlag "true"^^xsd:boolean ;
+    ex:summaryReportFlag "false"^^xsd:boolean ;
+    ex:reportSourceCode "User Facility report" ;
+    ex:eventLocation "HOSPITAL" ;
+    ex:dateReceived "1992-03-18"^^xsd:date ;
+    ex:dateOfEvent "1992-02-23"^^xsd:date ;
+    ex:reportDate "1992-02-24"^^xsd:date ;
+    ex:typeOfReport "Initial submission" ;
+    ex:patientOutcome "Other" ;
+    ex:hasProductCode <https://bmedesign.org/medical-device-kg/id/product-code/dsp> ;
+    ex:productCode "DSP" ;
+    ex:deviceName "DATASCOPE PERCOR STAT DL 9.5 FR 40CC" ;
+    ex:genericName "INTRA AORTIC BALLOON CATHETER" ;
+    ex:modelNumber "9.5 FR 40CC SHEATLESS VERSION" ;
+    ex:catalogNumber "0684-00-0255-01" ;
+    ex:deviceManufacturerName "DATASCOPE" ;
+    ex:deviceOperator "OTHER HEALTH CARE PROFESSIONAL" ;
+    ex:deviceAvailability "Yes" ;
+    ex:deviceAgeText "01-NOV-91" ;
+    ex:sourceDataset "device/event" ;
+    ex:sourceRecordId "72" ;
+    ex:sourceUrl "https://open.fda.gov/apis/device/event/" ;
+    ex:retrievedAt "2026-10-10"^^xsd:date .
+
+<https://bmedesign.org/medical-device-kg/id/report/1219856-2006-00324>
+    a ex:MAUDEReport ;
+    rdfs:label "MAUDE 1219856-2006-00324 (Injury)" ;
+    ex:reportNumber "1219856-2006-00324" ;
+    ex:mdrReportKey "765519" ;
+    ex:eventType "Injury" ;
+    ex:adverseEventFlag "true"^^xsd:boolean ;
+    ex:productProblemFlag "false"^^xsd:boolean ;
+    ex:summaryReportFlag "false"^^xsd:boolean ;
+    ex:reportSourceCode "Manufacturer report" ;
+    ex:reporterOccupation "INVALID DATA" ;
+    ex:reporterCountry "GM" ;
+    ex:dateReceived "2006-09-26"^^xsd:date ;
+    ex:dateOfEvent "2006-09-22"^^xsd:date ;
+    ex:reportDate "2006-09-25"^^xsd:date ;
+    ex:sourceType "Foreign" ;
+    ex:sourceType "Health Professional" ;
+    ex:sourceType "User facility" ;
+    ex:sourceType "Distributor" ;
+    ex:typeOfReport "Initial submission" ;
+    ex:deviceProblem "Air Leak" ;
+    ex:deviceProblem "Replace" ;
+    ex:patientOutcome "Required Intervention" ;
+    ex:patientProblem "Therapy/non-surgical treatment, additional" ;
+    ex:relatedK510Record <https://bmedesign.org/medical-device-kg/id/k510/k040801> ;
+    ex:hasProductCode <https://bmedesign.org/medical-device-kg/id/product-code/dsp> ;
+    ex:productCode "DSP" ;
+    ex:deviceName "IAB: 8 FR - 40 CC FOS" ;
+    ex:genericName "INTRA-AORTIC BALLOON PRODUCTS" ;
+    ex:catalogNumber "IAB-05840-LWS" ;
+    ex:deviceManufacturerName "ARROW INTERNATIONAL, INC." ;
+    ex:deviceManufacturerCountry "US" ;
+    ex:deviceOperator "HEALTH PROFESSIONAL" ;
+    ex:deviceAvailability "Yes" ;
+    ex:deviceEvaluatedByManufacturer "N" ;
+    ex:sourceDataset "device/event" ;
+    ex:sourceRecordId "1219856-2006-00324" ;
+    ex:sourceUrl "https://open.fda.gov/apis/device/event/" ;
+    ex:retrievedAt "2026-10-10"^^xsd:date .
+
+<https://bmedesign.org/medical-device-kg/id/report/2183502-2016-01089>
+    a ex:MAUDEReport ;
+    rdfs:label "MAUDE 2183502-2016-01089 (Malfunction)" ;
+    ex:reportNumber "2183502-2016-01089" ;
+    ex:mdrReportKey "5678651" ;
+    ex:eventType "Malfunction" ;
+    ex:adverseEventFlag "false"^^xsd:boolean ;
+    ex:productProblemFlag "true"^^xsd:boolean ;
+    ex:summaryReportFlag "false"^^xsd:boolean ;
+    ex:reportSourceCode "Manufacturer report" ;
+    ex:reporterOccupation "OTHER" ;
+    ex:reporterCountry "FI" ;
+    ex:eventLocation "I" ;
+    ex:dateReceived "2016-05-25"^^xsd:date ;
+    ex:reportDate "2017-08-14"^^xsd:date ;
+    ex:dateManufacturerReceived "2016-05-25"^^xsd:date ;
+    ex:sourceType "DISTRIBUTOR" ;
+    ex:sourceType "FOREIGN" ;
+    ex:typeOfReport "Initial submission" ;
+    ex:typeOfReport "Followup" ;
+    ex:deviceProblem "Bent" ;
+    ex:deviceProblem "Occlusion Within Device" ;
+    ex:patientProblem "No Consequences Or Impact To Patient" ;
+    ex:relatedK510Record <https://bmedesign.org/medical-device-kg/id/k510/k081086> ;
+    ex:hasProductCode <https://bmedesign.org/medical-device-kg/id/product-code/btr> ;
+    ex:productCode "BTR" ;
+    ex:deviceName "PORTEX SACETT SUCTION ABOVE CUFF ENDOTRACHEAL TUBE" ;
+    ex:genericName "ENDOTRACHEAL TUBE" ;
+    ex:catalogNumber "100/189/080" ;
+    ex:lotNumber "2976496" ;
+    ex:udiDI "35019315059548" ;
+    ex:udiPublic "35019315059548" ;
+    ex:deviceManufacturerName "SMITHS MEDICAL ASD, INC." ;
+    ex:deviceManufacturerCountry "US" ;
+    ex:deviceOperator "0" ;
+    ex:deviceAvailability "No" ;
+    ex:deviceAgeText "DA" ;
+    ex:sourceDataset "device/event" ;
+    ex:sourceRecordId "2183502-2016-01089" ;
+    ex:sourceUrl "https://open.fda.gov/apis/device/event/" ;
+    ex:retrievedAt "2026-10-10"^^xsd:date .
+
+# SYNTHETIC reports in the release's shape: the scraperkg fixture's report numbers, linked to synthetic K123456 / NIQ
+<https://bmedesign.org/medical-device-kg/id/report/2023950-2025-00169>
+    a ex:MAUDEReport ;
+    rdfs:label "MAUDE 2023950-2025-00169 (Malfunction)" ;
+    ex:reportNumber "2023950-2025-00169" ;
+    ex:eventType "Malfunction" ;
+    ex:dateReceived "2025-08-19"^^xsd:date ;
+    ex:relatedK510Record <https://bmedesign.org/medical-device-kg/id/k510/k123456> ;
+    ex:hasProductCode <https://bmedesign.org/medical-device-kg/id/product-code/niq> ;
+    ex:productCode "NIQ" ;
+    ex:deviceName "SYNTHOSTENT" .
+
+<https://bmedesign.org/medical-device-kg/id/report/MW5000001>
+    a ex:MAUDEReport ;
+    rdfs:label "MAUDE MW5000001 (Injury)" ;
+    ex:reportNumber "MW5000001" ;
+    ex:eventType "Injury" ;
+    ex:dateReceived "2025-09-01"^^xsd:date ;
+    ex:hasProductCode <https://bmedesign.org/medical-device-kg/id/product-code/niq> ;
+    ex:productCode "NIQ" ;
+    ex:deviceName "SYNTHOSTENT" .

@@ -1,0 +1,150 @@
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix pmx: <http://medicaldevice.com/ontology/pubmed/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix bibo: <http://purl.org/ontology/bibo/> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+# pmx shapes 2.1.0 (see MIGRATION_PMX_2.md; FDA targets may use the mdkg-legacy or bmedesign-2026-10 namespace). SHACL checks shape, not truth: a conforming link can still be wrong.
+
+pmx:PublicationShape a sh:NodeShape ;
+    sh:targetClass pmx:Publication ;
+    sh:pattern "^https://pubmed\\.ncbi\\.nlm\\.nih\\.gov/[1-9][0-9]*/$" ;
+    sh:property [ sh:path bibo:pmid ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^[1-9][0-9]*$" ] ;
+    sh:property [ sh:path dcterms:title ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path bibo:doi ; sh:maxCount 1 ; sh:pattern "^10\\." ] ;
+    sh:property [ sh:path pmx:pmcid ; sh:maxCount 1 ; sh:pattern "^PMC[0-9]+$" ] ;
+    sh:property [ sh:path prov:wasDerivedFrom ; sh:minCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path dcterms:subject ; sh:nodeKind sh:IRI ; sh:pattern "^http://id\\.nlm\\.nih\\.gov/mesh/[DCQ][0-9]+$" ] ;
+    sh:property [ sh:path pmx:deviceRelevance ; sh:maxCount 1 ; sh:in ( "high" "candidate" "weak" "none" ) ] ;
+    sh:property [ sh:path pmx:deviceRelevanceScore ; sh:maxCount 1 ; sh:datatype xsd:decimal ] ;
+    sh:property [ sh:path dcterms:issued ; sh:maxCount 1 ] .
+
+pmx:EvidenceShape a sh:NodeShape ;
+    sh:targetClass pmx:DeviceEvidence, pmx:DeviceMention ;
+    sh:property [ sh:path pmx:detectionMethod ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path pmx:evidenceLocation ; sh:minCount 1 ] ;
+    sh:property [ sh:path pmx:evidenceWeight ; sh:minCount 1 ; sh:datatype xsd:decimal ] ;
+    sh:property [ sh:path pmx:linkStatus ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "machine-extracted" ) ] ;
+    sh:property [ sh:path prov:wasAttributedTo ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:pattern "^http://medicaldevice\\.com/ontology/pubmed/agent/" ] .
+
+pmx:AuthorshipShape a sh:NodeShape ;
+    sh:targetClass pmx:Authorship ;
+    sh:property [ sh:path pmx:authorPosition ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ] ;
+    sh:property [ sh:path pmx:author ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+
+pmx:HeadingShape a sh:NodeShape ;
+    sh:targetClass pmx:MeshHeading ;
+    sh:property [ sh:path pmx:descriptor ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+
+pmx:FdaLinkShape a sh:NodeShape ;
+    sh:targetClass pmx:FdaIdentifierLink, pmx:ProductCodeMention ;
+    sh:property [ sh:path pmx:publication ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path pmx:fdaRecord ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^(http://medicaldevice\\.com/ontology/|https://bmedesign\\.org/medical-device-kg/id/)" ] ;
+    sh:property [ sh:path pmx:matchedIdentifier ; sh:minCount 1 ] ;
+    sh:property [ sh:path pmx:linkStatus ; sh:minCount 1 ; sh:in ( "asserted" "category" ) ] ;
+    sh:property [ sh:path prov:wasDerivedFrom ; sh:minCount 1 ] .
+
+pmx:FdaIdentifierLinkShape a sh:NodeShape ;
+    sh:targetClass pmx:FdaIdentifierLink ;
+    sh:property [ sh:path pmx:linkStatus ; sh:in ( "asserted" ) ] ;
+    sh:property [ sh:path pmx:regulatoryContext ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .
+
+pmx:ProductCodeMentionShape a sh:NodeShape ;
+    sh:targetClass pmx:ProductCodeMention ;
+    sh:property [ sh:path pmx:linkStatus ; sh:in ( "category" ) ] ;
+    sh:property [ sh:path pmx:regulatoryContext ; sh:maxCount 0 ] .
+
+pmx:FdaReferenceCitationShape a sh:NodeShape ;
+    sh:targetClass pmx:FdaReferenceCitation ;
+    sh:property [ sh:path pmx:publication ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path pmx:fdaRecord ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^(http://medicaldevice\\.com/ontology/|https://bmedesign\\.org/medical-device-kg/id/)" ] ;
+    sh:property [ sh:path pmx:matchedIdentifier ; sh:minCount 1 ] ;
+    sh:property [ sh:path pmx:evidenceLocation ; sh:minCount 1 ; sh:pattern "^reference" ] ;
+    sh:property [ sh:path pmx:linkStatus ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "cited-in-references" ) ] ;
+    sh:property [ sh:path pmx:regulatoryContext ; sh:maxCount 0 ] ;
+    sh:property [ sh:path prov:wasDerivedFrom ; sh:minCount 1 ] .
+
+pmx:MaudeDeviceMatchShape a sh:NodeShape ;
+    sh:targetClass pmx:MaudeDeviceMatch ;
+    sh:property [ sh:path pmx:publication ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path pmx:viaFdaRecord ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^(http://medicaldevice\\.com/ontology/|https://bmedesign\\.org/medical-device-kg/id/)" ] ;
+    sh:property [ sh:path pmx:maudeDevice ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^http://medicaldevice\\.com/resource/device/" ] ;
+    sh:property [ sh:path pmx:matchedIdentifier ; sh:minCount 1 ] ;
+    sh:property [ sh:path pmx:matchSignal ; sh:minCount 3 ] ;
+    sh:property [ sh:path pmx:linkStatus ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "derived" ) ] ;
+    sh:property [ sh:path prov:wasAttributedTo ; sh:minCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path prov:wasDerivedFrom ; sh:minCount 1 ] .
+
+# deprecated in 2.0.0: no node may still use these terms
+pmx:DeprecatedMaudeLinkShape a sh:NodeShape ;
+    sh:targetClass pmx:MaudeDeviceLink ;
+    sh:in ( ) ;
+    sh:message "pmx:MaudeDeviceLink is deprecated (2.0.0); use pmx:MaudeDeviceMatch" .
+
+pmx:DeprecatedMentionsMaudeDeviceShape a sh:NodeShape ;
+    sh:targetSubjectsOf pmx:mentionsMaudeDevice ;
+    sh:property [ sh:path pmx:mentionsMaudeDevice ; sh:maxCount 0 ; sh:message "pmx:mentionsMaudeDevice is deprecated (2.0.0)" ] .
+
+pmx:TrialLinkShape a sh:NodeShape ;
+    sh:targetClass pmx:TrialLink ;
+    sh:property [ sh:path pmx:publication ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path pmx:trial ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^https://clinicaltrials\\.gov/study/NCT[0-9]{8}$" ] ;
+    sh:property [ sh:path pmx:matchMethod ; sh:minCount 1 ; sh:in ( "pubmed-databank" "text-mention" "ctgov-reference" ) ] ;
+    sh:property [ sh:path pmx:linkStatus ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "asserted" ) ] .
+
+pmx:ClinicalTrialShape a sh:NodeShape ;
+    sh:targetClass pmx:ClinicalTrial ;
+    sh:pattern "^https://clinicaltrials\\.gov/study/NCT[0-9]{8}$" ;
+    sh:property [ sh:path dcterms:identifier ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^NCT[0-9]{8}$" ] ;
+    sh:property [ sh:path pmx:registryVerified ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .
+
+pmx:UnnormalizedMentionShape a sh:NodeShape ;
+    sh:targetClass pmx:UnnormalizedMention ;
+    sh:property [ sh:path pmx:entityType ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+pmx:ScraperPublicationShape a sh:NodeShape ;
+    sh:targetSubjectsOf pmx:inScraperTopic ;
+    sh:property [ sh:path pmx:inScraperTopic ; sh:minCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path pmx:studyModel ; sh:nodeKind sh:IRI ; sh:pattern "^http://medicaldevice\\.com/ontology/pubmed/study-model/" ] ;
+    sh:property [ sh:path pmx:evaluatesEndpoint ; sh:nodeKind sh:IRI ; sh:pattern "^http://medicaldevice\\.com/ontology/pubmed/endpoint/" ] ;
+    sh:property [ sh:path pmx:studiesMaterial ; sh:nodeKind sh:IRI ; sh:pattern "^(http://id\\.nlm\\.nih\\.gov/mesh/D[0-9]+|http://medicaldevice\\.com/ontology/pubmed/material/.+)$" ] .
+
+pmx:ExtractionEvidenceShape a sh:NodeShape ;
+    sh:targetClass pmx:ExtractionEvidence ;
+    sh:property [ sh:path pmx:extractedConcept ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path pmx:extractionMethod ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path pmx:evidenceLocation ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path pmx:linkStatus ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "machine-extracted" ) ] ;
+    sh:property [ sh:path prov:wasAttributedTo ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:pattern "^http://medicaldevice\\.com/ontology/pubmed/agent/" ] .
+
+pmx:TextMinedRelationShape a sh:NodeShape ;
+    sh:targetClass pmx:TextMinedRelation ;
+    sh:property [ sh:path pmx:relationType ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path pmx:relationSubject ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path pmx:relationObject ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path pmx:linkStatus ; sh:in ( "text-mined" ) ] .
+
+pmx:AssertedRegulatoryLinkShape a sh:NodeShape ;
+    sh:targetClass pmx:MaudeReportMention, pmx:IvdTestLink ;
+    sh:property [ sh:path pmx:publication ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path pmx:matchedIdentifier ; sh:minCount 1 ] ;
+    sh:property [ sh:path pmx:linkStatus ; sh:minCount 1 ; sh:in ( "asserted" ) ] ;
+    sh:property [ sh:path prov:wasDerivedFrom ; sh:minCount 1 ] .
+
+pmx:CandidateShape a sh:NodeShape ;
+    sh:targetClass pmx:FdaNameCandidate, pmx:FdaIdentifierCandidate, pmx:ProductCodeCandidate, pmx:MaudeDeviceCandidate, pmx:AnalyteCandidate, pmx:BiomarkerCandidate ;
+    sh:property [ sh:path pmx:publication ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path pmx:linkStatus ; sh:minCount 1 ; sh:in ( "candidate" ) ] .
+
+pmx:ProductCodeCandidateShape a sh:NodeShape ;
+    sh:targetClass pmx:ProductCodeCandidate ;
+    sh:property [ sh:path pmx:candidateLevel ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "strong" "weak" ) ] ;
+    sh:property [ sh:path pmx:candidateProductCode ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^(http://medicaldevice\\.com/ontology/product-?code/|https://bmedesign\\.org/medical-device-kg/id/product-code/)" ] .
+
+pmx:MaudeDeviceCandidateShape a sh:NodeShape ;
+    sh:targetClass pmx:MaudeDeviceCandidate ;
+    sh:property [ sh:path pmx:candidateLevel ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "strong" ) ] ;
+    sh:property [ sh:path pmx:candidateMaudeDevice ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^http://medicaldevice\\.com/resource/device/" ] .

@@ -1,0 +1,10 @@
+# maude_candidate_device_strong — run in GraphDB Workbench (repository mdkg-local) or: python -m mdkg.localkg query queries/localkg/maude_candidate_device_strong.rq
+PREFIX pmx: <http://medicaldevice.com/ontology/pubmed/>
+PREFIX ex: <http://medicaldevice.com/ontology/>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX bibo: <http://purl.org/ontology/bibo/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+SELECT (COUNT(DISTINCT ?p) AS ?publications) (COUNT(DISTINCT ?d) AS ?devices) (COUNT(DISTINCT ?report) AS ?reports_for_candidate_devices) WHERE {
+      ?c a pmx:MaudeDeviceCandidate ; pmx:publication ?p ; pmx:candidateMaudeDevice ?d ; pmx:candidateLevel "strong" .
+      ?report a ex:MAUDEReport ; ex:involvesDevice ?d }

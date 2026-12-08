@@ -1,0 +1,5 @@
+# Confirmed (asserted/category) FDA links vs review-only candidates; candidates live in ...:candidates-bNNN graphs.
+PREFIX pmx: <http://medicaldevice.com/ontology/pubmed/>
+SELECT ?class ?status (COUNT(*) AS ?n) WHERE {
+  ?node pmx:linkStatus ?status ; a ?class .
+} GROUP BY ?class ?status ORDER BY ?class ?status

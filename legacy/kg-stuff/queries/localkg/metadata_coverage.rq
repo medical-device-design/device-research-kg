@@ -1,0 +1,14 @@
+# metadata_coverage — run in GraphDB Workbench (repository mdkg-local) or: python -m mdkg.localkg query queries/localkg/metadata_coverage.rq
+PREFIX pmx: <http://medicaldevice.com/ontology/pubmed/>
+PREFIX ex: <http://medicaldevice.com/ontology/>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX bibo: <http://purl.org/ontology/bibo/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+SELECT (COUNT(DISTINCT ?p) AS ?publications) (COUNT(DISTINCT ?t) AS ?with_title) (COUNT(DISTINCT ?j) AS ?with_journal)
+      (COUNT(DISTINCT ?d) AS ?with_date) (COUNT(DISTINCT ?pt) AS ?with_pubtype) (COUNT(DISTINCT ?m) AS ?with_mesh) (COUNT(DISTINCT ?g) AS ?with_grant)
+      (COUNT(DISTINCT ?doi) AS ?with_doi) (COUNT(DISTINCT ?pmc) AS ?with_pmcid) (COUNT(DISTINCT ?nct) AS ?with_nct) WHERE {
+      ?p a pmx:Publication ; bibo:pmid ?pmid .
+      OPTIONAL { ?p dct:title ?x1 . BIND(?p AS ?t) } OPTIONAL { ?p dct:isPartOf ?x2 . BIND(?p AS ?j) } OPTIONAL { ?p dct:issued ?x3 . BIND(?p AS ?d) }
+      OPTIONAL { ?p pmx:publicationType ?x4 . BIND(?p AS ?pt) } OPTIONAL { ?p dct:subject ?x5 . BIND(?p AS ?m) } OPTIONAL { ?p pmx:fundedBy ?x6 . BIND(?p AS ?g) }
+      OPTIONAL { ?p bibo:doi ?x7 . BIND(?p AS ?doi) } OPTIONAL { ?p pmx:pmcid ?x8 . BIND(?p AS ?pmc) } OPTIONAL { ?p pmx:relatedTrial ?x9 . BIND(?p AS ?nct) } }

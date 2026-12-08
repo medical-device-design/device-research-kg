@@ -1,0 +1,14 @@
+{
+  "scraper_data_dir": "../pubmed-scraper/data",
+  "out_dir": "../scraperkg-out/in_vitro",
+  "fda_catalog_dir": "../mdkg-data/fda",
+  "fda_ttl_dir": "../KG-Pipelines/FDA_Parse_TPLC_Pipeline/output/digest_ttl",
+  "topic": "in_vitro",
+  "source": "auto",
+  "buckets": 64,
+  "workers": 4,
+  "include_authors": true,
+  "reserve_free_gib": 5,
+  "max_out_gib": 10,
+  "reference_citations": false
+}

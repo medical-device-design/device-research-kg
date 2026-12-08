@@ -1,0 +1,5 @@
+# SYNTHETIC IVD home-use fixture.
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix ex: <http://medicaldevice.com/ontology/> .
+<http://medicaldevice.com/ontology/ivd_home_use_test/k123456> rdf:type ex:IVDHomeUseTest ; ex:testName "Synthetic Home Test" ;
+    ex:document "K123456" ; ex:testType "Synthetic analyte" .

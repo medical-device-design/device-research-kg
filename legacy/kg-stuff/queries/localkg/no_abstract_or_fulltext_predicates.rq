@@ -1,0 +1,9 @@
+# no_abstract_or_fulltext_predicates — run in GraphDB Workbench (repository mdkg-local) or: python -m mdkg.localkg query queries/localkg/no_abstract_or_fulltext_predicates.rq
+PREFIX pmx: <http://medicaldevice.com/ontology/pubmed/>
+PREFIX ex: <http://medicaldevice.com/ontology/>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX bibo: <http://purl.org/ontology/bibo/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+SELECT (COUNT(*) AS ?abstract_triples) WHERE {
+      ?s ?p ?o . FILTER(?p IN (dct:abstract, bibo:abstract, <http://purl.org/spar/fabio/hasAbstract>, pmx:abstract, pmx:fullText, bibo:content)) }

@@ -1,0 +1,11 @@
+{
+  "records": 2,
+  "duplicates_skipped": 0,
+  "book_articles_skipped": 0,
+  "with_abstract": 2,
+  "runs": [
+    "20260104-020000",
+    "20260111-020000"
+  ],
+  "note": "SYNTHETIC: shape of pubmed_scraper.export summary.json"
+}

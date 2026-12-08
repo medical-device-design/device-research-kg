@@ -1,0 +1,89 @@
+# REAL records copied verbatim from the bmedesign FDA release on the VM (localkg-work/fda-release-inspection-targeted.txt, 2026-10-25),
+# plus SYNTHETIC records (marked) that mirror tests/fixtures_scraperkg so the synthetic publications resolve. Not complete FDA data.
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex: <https://bmedesign.org/medical-device-kg/ns/> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+<https://bmedesign.org/medical-device-kg/id/hde/h980008>
+    a ex:HumanitarianDeviceExemption ;
+    ex:hdeNumber "H980008" ;
+    ex:applicant "Mdci Medical Device Consultants, Inc." ;
+    ex:tradeName "NEUROCONTROL VOCARE BLADDER SYSTEM" ;
+    rdfs:label "NEUROCONTROL VOCARE BLADDER SYSTEM" ;
+    ex:genericName "Electrical Stimulation  Bladder System" ;
+    ex:productCode "PAZ" ;
+    ex:advisoryCommittee "GU" ;
+    ex:supplementType "HDE Original" ;
+    ex:reviewGranted "false"^^xsd:boolean ;
+    ex:dateReceived "1998-12-08"^^xsd:date ;
+    ex:decisionDate "1999-02-19"^^xsd:date ;
+    ex:decisionCode "APPR" ;
+    ex:docketNumber "99M-0255" ;
+    ex:approvalOrderStatement "FOR VOCARE(R) BLADDER SYSTEM, FOR THE SECONDARY INDICATION FOR USE OF \"TO AID IN BOWEL EVACUATION.\"" ;
+    ex:city "North Attleboro" ;
+    ex:state "MA" ;
+    ex:postalCode "02276" ;
+    ex:hasProductCode <https://bmedesign.org/medical-device-kg/id/product-code/paz> ;
+    ex:hasApplicantFirm <https://bmedesign.org/medical-device-kg/id/firm-name/mdci_medical_device_consultants> ;
+    ex:sourceDataset "cdrh/hde" ;
+    ex:sourceRecordId "H980008" ;
+    ex:sourceUrl "https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfHDE/hde.cfm" ;
+    ex:retrievedAt "2026-10-10"^^xsd:date .
+
+<https://bmedesign.org/medical-device-kg/id/hde/h980008/supplement/s001>
+    a ex:HumanitarianDeviceExemption ;
+    ex:hdeNumber "H980008" ;
+    ex:supplementNumber "S001" ;
+    ex:applicant "Mdci Medical Device Consultants, Inc." ;
+    ex:tradeName "NEUROCONTROL VOCARE BLADDER SYSTEM" ;
+    rdfs:label "NEUROCONTROL VOCARE BLADDER SYSTEM" ;
+    ex:genericName "Stimulator, electrical, implantable, for incontinence" ;
+    ex:productCode "EZW" ;
+    ex:advisoryCommittee "GU" ;
+    ex:supplementType "Normal 75 Day Track" ;
+    ex:supplementReason "Labeling Change - Indications/instructions/shelf life/tradename" ;
+    ex:reviewGranted "false"^^xsd:boolean ;
+    ex:dateReceived "2000-01-07"^^xsd:date ;
+    ex:decisionDate "2000-01-10"^^xsd:date ;
+    ex:decisionCode "APPR" ;
+    ex:approvalOrderStatement "Approval for replacing the current MRI (Magnetic Resonance Imaging) Warning in the labeling with a Precaution statement." ;
+    ex:city "North Attleboro" ;
+    ex:state "MA" ;
+    ex:postalCode "02276" ;
+    ex:hasProductCode <https://bmedesign.org/medical-device-kg/id/product-code/ezw> ;
+    ex:hasApplicantFirm <https://bmedesign.org/medical-device-kg/id/firm-name/mdci_medical_device_consultants> ;
+    ex:supplementOf <https://bmedesign.org/medical-device-kg/id/hde/h980008> ;
+    ex:sourceDataset "cdrh/hde" ;
+    ex:sourceRecordId "H980008/S001" ;
+    ex:sourceUrl "https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfHDE/hde.cfm" ;
+    ex:retrievedAt "2026-10-10"^^xsd:date .
+
+<https://bmedesign.org/medical-device-kg/id/hde/h000001/supplement/s001>
+    a ex:HumanitarianDeviceExemption ;
+    ex:hdeNumber "H000001" ;
+    ex:supplementNumber "S001" ;
+    ex:applicant "Abbott Vascular Devices" ;
+    ex:tradeName "JOMED JOSTENT CORONARY STENT GRAFT" ;
+    rdfs:label "JOMED JOSTENT CORONARY STENT GRAFT" ;
+    ex:genericName "STENT, CORONARY" ;
+    ex:productCode "MAF" ;
+    ex:advisoryCommittee "CV" ;
+    ex:supplementType "Normal 75 Day Track" ;
+    ex:supplementReason "Location Change - Manufacturer/Sterilizer/Packager/Supplier" ;
+    ex:reviewGranted "false"^^xsd:boolean ;
+    ex:dateReceived "2001-03-27"^^xsd:date ;
+    ex:decisionDate "2001-04-12"^^xsd:date ;
+    ex:decisionCode "APPR" ;
+    ex:approvalOrderStatement "APPROVAL FOR AN ALTERNATIVE STERILIZATION SITE, MEDICAL MANUFACTURING CORP., WHOLLY OWNED SUBSIDIARY OF EHTOX CORP., ERIE, PA" ;
+    ex:city "Temecula" ;
+    ex:state "CA" ;
+    ex:postalCode "92591" ;
+    ex:hasProductCode <https://bmedesign.org/medical-device-kg/id/product-code/maf> ;
+    ex:hasApplicantFirm <https://bmedesign.org/medical-device-kg/id/firm-name/abbott_vascular_devices> ;
+    ex:supplementOf <https://bmedesign.org/medical-device-kg/id/hde/h000001> ;
+    ex:sourceDataset "cdrh/hde" ;
+    ex:sourceRecordId "H000001/S001" ;
+    ex:sourceUrl "https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfHDE/hde.cfm" ;
+    ex:retrievedAt "2026-10-10"^^xsd:date .

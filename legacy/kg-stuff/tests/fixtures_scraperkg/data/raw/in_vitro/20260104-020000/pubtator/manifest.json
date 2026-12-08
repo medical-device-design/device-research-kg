@@ -1,0 +1,23 @@
+{
+  "source": "PubTator3",
+  "api": "https://www.ncbi.nlm.nih.gov/research/pubtator3-api/publications/export/biocjson",
+  "run": "20260104-020000",
+  "pmids_requested": 3,
+  "papers_returned": 2,
+  "pmids_not_in_pubtator": [
+    "930000003"
+  ],
+  "started_at": "2026-01-04T02:00:00+00:00",
+  "finished_at": "2026-01-04T02:10:00+00:00",
+  "scraper_version": "0.1.0",
+  "files": [
+    {
+      "file": "batch-00001.json",
+      "pmids_requested": 3,
+      "documents_returned": 2,
+      "reused": false,
+      "bytes": 2103,
+      "sha256": "a2d9a7573ca07806bd9dc9e537feb18d732e99028c3ce22d1cd744a3b0ea3542"
+    }
+  ]
+}

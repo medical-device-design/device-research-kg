@@ -1,0 +1,12 @@
+# maude_derived_device_match — run in GraphDB Workbench (repository mdkg-local) or: python -m mdkg.localkg query queries/localkg/maude_derived_device_match.rq
+PREFIX pmx: <http://medicaldevice.com/ontology/pubmed/>
+PREFIX ex: <http://medicaldevice.com/ontology/>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX bibo: <http://purl.org/ontology/bibo/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+SELECT DISTINCT ?pmid ?citedFdaIdentifier ?matchedMaudeDevice ?status ?reportForMatchedDevice ?event WHERE {
+      ?m a pmx:MaudeDeviceMatch ; pmx:publication ?p ; pmx:matchedIdentifier ?citedFdaIdentifier ; pmx:maudeDevice ?device ; pmx:linkStatus ?status .
+      ?p bibo:pmid ?pmid . OPTIONAL { ?device ex:label ?matchedMaudeDevice }
+      ?report a ex:MAUDEReport ; ex:involvesDevice ?device . OPTIONAL { ?report ex:eventType ?event }
+      BIND(STRAFTER(STR(?report), "/report/") AS ?reportForMatchedDevice) } ORDER BY ?pmid ?citedFdaIdentifier

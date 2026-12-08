@@ -1,0 +1,10 @@
+# SYNTHETIC FDA fixture: PMA original + supplement (pma.ttl form), N-prefixed PMA.
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix ex: <http://medicaldevice.com/ontology/> .
+
+<http://medicaldevice.com/ontology/pma/p654321> rdf:type ex:PMARecord ; ex:pmaNumber "P654321" ;
+    ex:deviceName "Stent, Coronary, Drug-Eluting" ; ex:tradeName "SYNTHOSTENT DES" ; ex:applicant "Acme Devices, Inc." ; ex:productCode "NIQ" .
+<http://medicaldevice.com/ontology/pma/p654321/supplement/s012> rdf:type ex:PMARecord ; ex:pmaNumber "P654321" ; ex:supplementNumber "S012" ;
+    ex:deviceName "Stent, Coronary, Drug-Eluting" ; ex:tradeName "SYNTHOSTENT DES DELIVERY SYSTEM" ; ex:applicant "Acme Devices, Inc." .
+<http://medicaldevice.com/ontology/pma/n12345> rdf:type ex:PMARecord ; ex:pmaNumber "N12345" ;
+    ex:deviceName "Lens, Contact" ; ex:tradeName "OLDLENS" ; ex:applicant "Lens Co." .

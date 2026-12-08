@@ -1,0 +1,11 @@
+# trials_linked — run in GraphDB Workbench (repository mdkg-local) or: python -m mdkg.localkg query queries/localkg/trials_linked.rq
+PREFIX pmx: <http://medicaldevice.com/ontology/pubmed/>
+PREFIX ex: <http://medicaldevice.com/ontology/>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX bibo: <http://purl.org/ontology/bibo/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+SELECT (COUNT(DISTINCT ?p) AS ?publications) (COUNT(DISTINCT ?t) AS ?trials) (COUNT(DISTINCT ?v) AS ?in_registry_cache)
+      (COUNT(DISTINCT ?nv) AS ?not_in_registry_cache) (COUNT(DISTINCT ?unchecked) AS ?registry_not_checked) WHERE {
+      ?p pmx:relatedTrial ?t . OPTIONAL { ?t pmx:registryVerified true . BIND(?t AS ?v) } OPTIONAL { ?t pmx:registryVerified false . BIND(?t AS ?nv) }
+      OPTIONAL { FILTER NOT EXISTS { ?t pmx:registryVerified ?any } BIND(?t AS ?unchecked) } }

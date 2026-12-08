@@ -1,0 +1,7 @@
+# SYNTHETIC MAUDE fixture (maude_to_rdf.py conventions).
+@prefix ex: <http://medicaldevice.com/ontology/> .
+<http://medicaldevice.com/resource/report/2023950-2025-00169> a ex:MAUDEReport ; ex:dateReceived "20250819" ; ex:eventType "Malfunction" ;
+    ex:involvesDevice <http://medicaldevice.com/resource/device/synthostent> ; ex:productCode "NIQ" .
+<http://medicaldevice.com/resource/report/MW5000001> a ex:MAUDEReport ; ex:dateReceived "20250901" ; ex:eventType "Injury" ;
+    ex:involvesDevice <http://medicaldevice.com/resource/device/synthostent> ; ex:productCode "NIQ" .
+<http://medicaldevice.com/resource/device/synthostent> a ex:MedicalDevice ; ex:label "SYNTHOSTENT" .

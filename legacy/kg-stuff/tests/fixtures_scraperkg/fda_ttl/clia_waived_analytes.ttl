@@ -1,0 +1,4 @@
+# SYNTHETIC CLIA fixture.
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix ex: <http://medicaldevice.com/ontology/> .
+<http://medicaldevice.com/ontology/clia_waived_analyte/procalcitonin> rdf:type ex:CliaWaivedAnalyte ; ex:analyteName "PROCALCITONIN" .

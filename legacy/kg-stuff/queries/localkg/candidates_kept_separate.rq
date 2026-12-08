@@ -1,0 +1,10 @@
+# candidates_kept_separate — run in GraphDB Workbench (repository mdkg-local) or: python -m mdkg.localkg query queries/localkg/candidates_kept_separate.rq
+PREFIX pmx: <http://medicaldevice.com/ontology/pubmed/>
+PREFIX ex: <http://medicaldevice.com/ontology/>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX bibo: <http://purl.org/ontology/bibo/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+SELECT ?graphKind ?status (COUNT(*) AS ?nodes) WHERE { GRAPH ?g { ?n pmx:linkStatus ?status }
+      BIND(IF(CONTAINS(STR(?g), "candidates") || CONTAINS(STR(?g), "review-candidates"), "candidate graphs", "main graphs") AS ?graphKind) }
+      GROUP BY ?graphKind ?status ORDER BY ?graphKind ?status

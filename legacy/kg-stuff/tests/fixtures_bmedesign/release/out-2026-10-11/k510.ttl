@@ -1,0 +1,98 @@
+# REAL records copied verbatim from the bmedesign FDA release on the VM (localkg-work/fda-release-inspection-targeted.txt, 2026-10-25),
+# plus SYNTHETIC records (marked) that mirror tests/fixtures_scraperkg so the synthetic publications resolve. Not complete FDA data.
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex: <https://bmedesign.org/medical-device-kg/ns/> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+<https://bmedesign.org/medical-device-kg/id/k510/k192764>
+    a ex:K510Record ;
+    rdfs:label "K192764: NeuroOne Cortical Electrode" ;
+    ex:kNumber "K192764" ;
+    ex:applicant "Neuroone, Inc." ;
+    ex:deviceName "NeuroOne Cortical Electrode" ;
+    ex:decisionCode "SESE" ;
+    ex:decisionDescription "Substantially Equivalent" ;
+    ex:decisionDate "2019-11-26"^^xsd:date ;
+    ex:dateReceived "2019-09-30"^^xsd:date ;
+    ex:clearanceType "Traditional" ;
+    ex:reviewAdvisoryCommittee "Neurology" ;
+    ex:thirdPartyFlag "false"^^xsd:boolean ;
+    ex:city "Minnetonka" ;
+    ex:state "MN" ;
+    ex:postalCode "55343" ;
+    ex:country "US" ;
+    ex:address "10901 Red Cir. Dr., Suite 150" ;
+    ex:reviewPanel "NE" ;
+    ex:statementOrSummary "Summary" ;
+    ex:productCode "GYC" ;
+    ex:hasProductCode <https://bmedesign.org/medical-device-kg/id/product-code/gyc> ;
+    ex:hasRegulationNumber <https://bmedesign.org/medical-device-kg/id/regulation/882_1310> ;
+    ex:sourceDataset "device/510k" ;
+    ex:sourceRecordId "K192764" ;
+    ex:sourceUrl "https://open.fda.gov/apis/device/510k/" ;
+    ex:retrievedAt "2026-10-10"^^xsd:date .
+
+<https://bmedesign.org/medical-device-kg/id/k510/den170009>
+    a ex:K510Record ;
+    rdfs:label "DEN170009: Bonebridge" ;
+    ex:kNumber "DEN170009" ;
+    ex:applicant "Med-El Elektromedizinische Geraete GmbH" ;
+    ex:deviceName "Bonebridge" ;
+    ex:decisionCode "DENG" ;
+    ex:decisionDescription "Unknown" ;
+    ex:decisionDate "2018-07-20"^^xsd:date ;
+    ex:dateReceived "2017-02-13"^^xsd:date ;
+    ex:clearanceType "Direct" ;
+    ex:reviewAdvisoryCommittee "Ear, Nose, Throat" ;
+    ex:thirdPartyFlag "false"^^xsd:boolean ;
+    ex:city "Innsbruck" ;
+    ex:postalCode "6020" ;
+    ex:country "AT" ;
+    ex:address "Fuerstenweg 77a" ;
+    ex:reviewPanel "EN" ;
+    ex:productCode "PFO" ;
+    ex:hasProductCode <https://bmedesign.org/medical-device-kg/id/product-code/pfo> ;
+    ex:hasRegulationNumber <https://bmedesign.org/medical-device-kg/id/regulation/874_3340> ;
+    ex:sourceDataset "device/510k" ;
+    ex:sourceRecordId "DEN170009" ;
+    ex:sourceUrl "https://open.fda.gov/apis/device/510k/" ;
+    ex:retrievedAt "2026-10-10"^^xsd:date .
+
+<https://bmedesign.org/medical-device-kg/id/k510/k162491>
+    a ex:K510Record ;
+    rdfs:label "K162491: Nitrile Powder Free Examination Glove with Low Dermatitis Potential Claim (Blue)" ;
+    ex:kNumber "K162491" ;
+    ex:applicant "Hartalega Sdn Bhd" ;
+    ex:deviceName "Nitrile Powder Free Examination Glove with Low Dermatitis Potential Claim (Blue)" ;
+    ex:decisionCode "SESE" ;
+    ex:decisionDescription "Substantially Equivalent" ;
+    ex:decisionDate "2017-02-08"^^xsd:date ;
+    ex:dateReceived "2016-09-07"^^xsd:date ;
+    ex:clearanceType "Traditional" ;
+    ex:reviewAdvisoryCommittee "General Hospital" ;
+    ex:thirdPartyFlag "false"^^xsd:boolean ;
+    ex:city "Bandar Sri Damansara" ;
+    ex:postalCode "52200" ;
+    ex:country "MY" ;
+    ex:address "Dataran Sd Pju9" ;
+    ex:reviewPanel "HO" ;
+    ex:statementOrSummary "Statement" ;
+    ex:productCode "LZA" ;
+    ex:hasProductCode <https://bmedesign.org/medical-device-kg/id/product-code/lza> ;
+    ex:hasRegulationNumber <https://bmedesign.org/medical-device-kg/id/regulation/880_6250> ;
+    ex:sourceDataset "device/510k" ;
+    ex:sourceRecordId "K162491" ;
+    ex:sourceUrl "https://open.fda.gov/apis/device/510k/" ;
+    ex:retrievedAt "2026-10-10"^^xsd:date .
+
+# SYNTHETIC (mirrors the scraperkg fixture K123456 / NIQ)
+<https://bmedesign.org/medical-device-kg/id/k510/k123456>
+    a ex:K510Record ;
+    rdfs:label "K123456: SYNTHOSTENT CORONARY STENT SYSTEM" ;
+    ex:kNumber "K123456" ;
+    ex:applicant "Acme Devices, Inc." ;
+    ex:deviceName "SYNTHOSTENT CORONARY STENT SYSTEM" ;
+    ex:productCode "NIQ" ;
+    ex:hasProductCode <https://bmedesign.org/medical-device-kg/id/product-code/niq> .

@@ -1,0 +1,309 @@
+@prefix pmx: <http://medicaldevice.com/ontology/pubmed/> .
+@prefix ex: <http://medicaldevice.com/ontology/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+
+<http://medicaldevice.com/ontology/pubmed/> a owl:Ontology ;
+    rdfs:label "PubMed extension of the Medical Device Knowledge Graph ontology" ;
+    rdfs:comment "Publication, trial, evidence and link terms used by the mdkg PubMed pipeline. FDA entities keep their ex: IRIs; this vocabulary only adds literature-side terms. Reused external vocabularies: dcterms, bibo, foaf, prov, cito, org." ;
+    owl:versionInfo "2.0.0" ;
+    owl:versionIRI <http://medicaldevice.com/ontology/pubmed/2.0.0> ;
+    owl:priorVersion <http://medicaldevice.com/ontology/pubmed/1.2.0> ;
+    dcterms:modified "2026-10-25"^^xsd:date ;
+    rdfs:seeAlso "MIGRATION_PMX_2.md" .
+
+pmx:Publication a rdfs:Class, owl:Class ; rdfs:label "Publication" ; rdfs:comment "A PubMed citation (journal article or book record), identified by its canonical PubMed URL." .
+pmx:MeshHeading a rdfs:Class, owl:Class ; rdfs:label "Mesh Heading" ; rdfs:comment "A MeSH descriptor assignment with qualifiers for one publication." .
+pmx:Grant a rdfs:Class, owl:Class ; rdfs:label "Grant" ; rdfs:comment "A grant or funding award listed on a publication." .
+pmx:Authorship a rdfs:Class, owl:Class ; rdfs:label "Authorship" ; rdfs:comment "The role of one author (person or collective) at one position on one publication." .
+pmx:DeviceEvidence a rdfs:Class, owl:Class ; rdfs:label "Device Evidence" ; rdfs:comment "Machine-extracted (rule-based device detector): a stored signal (MeSH, lexicon term, regulatory identifier) that a publication concerns a medical device. Carries linkStatus machine-extracted and prov:wasAttributedTo the detector version." .
+pmx:DeviceMention a rdfs:Class, owl:Class ; rdfs:label "Device Mention" ; rdfs:comment "A device term found in the title, abstract or keywords (text itself is not stored)." ; rdfs:subClassOf pmx:DeviceEvidence .
+pmx:UnnormalizedMention a rdfs:Class, owl:Class ; rdfs:label "Unnormalized Mention" ; rdfs:comment "A PubTator3 entity mention without a normalized identifier; distinct per mention, never merged." .
+pmx:FdaIdentifierLink a rdfs:Class, owl:Class ; rdfs:label "Fda Identifier Link" ; rdfs:comment "Asserted: the publication states this exact FDA identifier (510(k), PMA, De Novo, HDE) in its title, abstract, keywords, other IDs or DataBank list, and the identifier resolves to this existing FDA record." .
+pmx:ProductCodeMention a rdfs:Class, owl:Class ; rdfs:label "Product Code Mention" ; rdfs:comment "A labeled FDA product code in a publication: a device-category association, not device identity." .
+pmx:FdaNameCandidate a rdfs:Class, owl:Class ; rdfs:label "Fda Name Candidate" ; rdfs:comment "A name-based candidate match to an FDA record. Review required; never an asserted link." .
+pmx:TrialLink a rdfs:Class, owl:Class ; rdfs:label "Trial Link" ; rdfs:comment "Asserted: an exact NCT number in the publication (PubMed DataBank list or text) or a ClinicalTrials.gov reference to the publication. Same shape from both RDF generators." .
+pmx:ClinicalTrial a rdfs:Class, owl:Class ; rdfs:label "Clinical Trial" ; rdfs:comment "A ClinicalTrials.gov registered study." .
+pmx:TrialIntervention a rdfs:Class, owl:Class ; rdfs:label "Trial Intervention" ; rdfs:comment "An intervention arm element of a registered study." .
+pmx:DeviceIntervention a rdfs:Class, owl:Class ; rdfs:label "Device Intervention" ; rdfs:comment "A trial intervention of type DEVICE. Not assumed to be any specific FDA-cleared device." ; rdfs:subClassOf pmx:TrialIntervention .
+pmx:DeviceCategory a rdfs:Class, owl:Class ; rdfs:label "Device Category" ; rdfs:comment "A device category used by the PubMed device detector (imaging, dialysis, software, ...)." .
+pmx:FdaIdentifierCandidate a rdfs:Class, owl:Class ; rdfs:label "Fda Identifier Candidate" ; rdfs:comment "An FDA identifier found without regulatory context. Review required; never an asserted link." .
+pmx:ScraperRun a rdfs:Class, owl:Class ; rdfs:label "Scraper Run" ; rdfs:comment "A finished pubmed-scraper fetch run (raw/<topic>/<run>/ with manifest.json) that supplied publications." .
+pmx:ExtractionEvidence a rdfs:Class, owl:Class ; rdfs:label "Extraction Evidence" ; rdfs:comment "Machine-extracted (rule-based, not curated): evidence that a publication reports a concept (study model, model system, device type, method, endpoint, material, standard); matched labels only, no text. Carries linkStatus machine-extracted and prov:wasAttributedTo the extractor version." .
+pmx:InVitroEndpoint a rdfs:Class, owl:Class ; rdfs:label "In Vitro Endpoint" ; rdfs:comment "An in-vitro test endpoint family (cytotoxicity, hemocompatibility, mechanical, analytical performance ...)." .
+pmx:StudyModel a rdfs:Class, owl:Class ; rdfs:label "Study Model" ; rdfs:comment "The kind of evidence a publication reports: in vitro, in vivo, ex vivo, in silico, clinical." .
+pmx:TestStandard a rdfs:Class, owl:Class ; rdfs:label "Test Standard" ; rdfs:comment "A test standard cited in title/abstract (ISO 10993-5, ASTM F2129, CLSI EP17 ...)." .
+pmx:Material a rdfs:Class, owl:Class ; rdfs:label "Material" ; rdfs:comment "A curated biomaterial concept used when no MeSH descriptor matches the material term exactly." .
+pmx:TextMinedRelation a rdfs:Class, owl:Class ; rdfs:label "Text Mined Relation" ; rdfs:comment "A PubTator3 relation between two normalized entities in one publication. Machine-extracted, not curated." .
+pmx:MaudeReportMention a rdfs:Class, owl:Class ; rdfs:label "Maude Report Mention" ; rdfs:comment "Asserted: the publication cites (with MAUDE/MDR context) a MAUDE report number that exists in the FDA graph." .
+pmx:IvdTestLink a rdfs:Class, owl:Class ; rdfs:label "Ivd Test Link" ; rdfs:comment "Asserted: an exact FDA document number in the publication matches an FDA IVD home-use test record." .
+pmx:ModelSystemType a rdfs:Class, owl:Class ; rdfs:label "Model System Type" ; rdfs:comment "An experimental system used by an in-vitro / bench study (cell line, primary cells, microbial culture, tissue model, simulated environment, bench test rig, phantom ...)." .
+pmx:DeviceType a rdfs:Class, owl:Class ; rdfs:label "Device Type" ; rdfs:comment "A kind of medical device, device component or diagnostic product (dental implant, stent, catheter, diagnostic assay ...). Not a specific commercial product." .
+pmx:AssayMethod a rdfs:Class, owl:Class ; rdfs:label "Assay Method" ; rdfs:comment "A measurement, imaging, molecular or computational method (SEM, micro-CT, ELISA, qPCR, finite element analysis ...). Methods are never device types." .
+pmx:MaudeDeviceLink a rdfs:Class, owl:Class ; rdfs:label "Maude Device Link" ; rdfs:comment "DEPRECATED in 2.0.0 (replaced by pmx:MaudeDeviceMatch): overstated a rule-based match as an asserted mention." .
+pmx:MaudeDeviceMatch a rdfs:Class, owl:Class ; rdfs:label "Maude Device Match" ; rdfs:comment "Derived, not stated by the publication: the FDA record the publication cites by exact identifier (pmx:viaFdaRecord) was matched by rule to a MAUDE device resource (same product code; distinctive trade-name words agree; product-line matches are possible). It does not mean the publication mentions this MAUDE device, studied that specific unit, or reports any of its adverse events. MAUDE device resources group reports by device label." .
+pmx:FdaReferenceCitation a rdfs:Class, owl:Class ; rdfs:label "Fda Reference Citation" ; rdfs:comment "The publication reference list cites an FDA document (510(k) summary, PMA SSED, De Novo decision ...) for this FDA record. Cited, not studied: does not imply the publication studied, used or evaluated the device, and is never a pmx:FdaIdentifierLink. Exported only when reference citations are enabled." .
+pmx:MaudeDeviceCandidate a rdfs:Class, owl:Class ; rdfs:label "Maude Device Candidate" ; rdfs:comment "Candidate: an FDA brand-name alias from the publication occurs in a MAUDE device label. Review required; never asserted." .
+pmx:ProductCodeCandidate a rdfs:Class, owl:Class ; rdfs:label "Product Code Candidate" ; rdfs:comment "An FDA product-classification name found in the text, proposing a product code (category). Review required; never asserted." .
+pmx:AnalyteCandidate a rdfs:Class, owl:Class ; rdfs:label "Analyte Candidate" ; rdfs:comment "A CLIA-waived analyte name found in an IVD-evaluation publication. Review required; never asserted." .
+pmx:BiomarkerCandidate a rdfs:Class, owl:Class ; rdfs:label "Biomarker Candidate" ; rdfs:comment "A PubTator3 gene/protein mentioned within biomarker/assay context. Review required; never asserted." .
+
+[] a owl:AllDisjointClasses ; owl:members ( pmx:Publication pmx:ClinicalTrial pmx:FdaIdentifierLink pmx:ProductCodeMention pmx:FdaReferenceCitation pmx:MaudeDeviceMatch pmx:MaudeReportMention pmx:IvdTestLink pmx:TrialLink pmx:DeviceEvidence pmx:ExtractionEvidence pmx:TextMinedRelation pmx:FdaIdentifierCandidate pmx:FdaNameCandidate pmx:ProductCodeCandidate pmx:MaudeDeviceCandidate pmx:AnalyteCandidate pmx:BiomarkerCandidate ) .
+pmx:MaudeDeviceLink owl:deprecated true ; dcterms:isReplacedBy pmx:MaudeDeviceMatch .
+pmx:mentionsMaudeDevice owl:deprecated true ; dcterms:isReplacedBy pmx:MaudeDeviceMatch .
+
+pmx:pmcid a rdf:Property, owl:DatatypeProperty ; rdfs:label "pmcid" ; rdfs:comment "PubMed Central identifier (PMC...). Presence does not imply open-access reuse rights." ; rdfs:domain pmx:Publication ; rdfs:range xsd:string .
+pmx:publicationStatus a rdf:Property, owl:DatatypeProperty ; rdfs:label "publication status" ; rdfs:comment "PubMed PublicationStatus (ppublish, epublish, aheadofprint ...)." ; rdfs:domain pmx:Publication ; rdfs:range xsd:string .
+pmx:citationStatus a rdf:Property, owl:DatatypeProperty ; rdfs:label "citation status" ; rdfs:comment "MEDLINE citation status (MEDLINE, PubMed-not-MEDLINE, In-Process, Publisher ...)." ; rdfs:domain pmx:Publication ; rdfs:range xsd:string .
+pmx:majorTopic a rdf:Property, owl:ObjectProperty ; rdfs:label "major topic" ; rdfs:comment "MeSH descriptor marked as a major topic." ; rdfs:domain pmx:Publication .
+pmx:meshHeading a rdf:Property, owl:ObjectProperty ; rdfs:label "mesh heading" ; rdfs:comment "MeSH heading with qualifiers." ; rdfs:domain pmx:Publication ; rdfs:range pmx:MeshHeading .
+pmx:descriptor a rdf:Property, owl:ObjectProperty ; rdfs:label "descriptor" ; rdfs:comment "MeSH descriptor of the heading." ; rdfs:domain pmx:MeshHeading .
+pmx:qualifier a rdf:Property, owl:ObjectProperty ; rdfs:label "qualifier" ; rdfs:comment "MeSH qualifier of the heading." ; rdfs:domain pmx:MeshHeading .
+pmx:majorQualifier a rdf:Property, owl:ObjectProperty ; rdfs:label "major qualifier" ; rdfs:comment "MeSH qualifier marked major topic." ; rdfs:domain pmx:MeshHeading .
+pmx:publicationType a rdf:Property, owl:ObjectProperty ; rdfs:label "publication type" ; rdfs:comment "MeSH publication type." ; rdfs:domain pmx:Publication .
+pmx:isRetracted a rdf:Property, owl:DatatypeProperty ; rdfs:label "is retracted" ; rdfs:comment "True when PubMed lists a retraction or the Retracted Publication type." ; rdfs:domain pmx:Publication ; rdfs:range xsd:boolean .
+pmx:publisherItemId a rdf:Property, owl:DatatypeProperty ; rdfs:label "publisher item id" ; rdfs:comment "Publisher item identifier (PII)." ; rdfs:domain pmx:Publication ; rdfs:range xsd:string .
+pmx:nihmsId a rdf:Property, owl:DatatypeProperty ; rdfs:label "nihms id" ; rdfs:comment "NIH Manuscript Submission identifier." ; rdfs:domain pmx:Publication ; rdfs:range xsd:string .
+pmx:fundedBy a rdf:Property, owl:ObjectProperty ; rdfs:label "funded by" ; rdfs:comment "Grant listed on the publication." ; rdfs:domain pmx:Publication ; rdfs:range pmx:Grant .
+pmx:grantId a rdf:Property, owl:DatatypeProperty ; rdfs:label "grant id" ; rdfs:comment "Grant number as listed." ; rdfs:domain pmx:Grant ; rdfs:range xsd:string .
+pmx:fundingAgency a rdf:Property, owl:DatatypeProperty ; rdfs:label "funding agency" ; rdfs:comment "Funding agency as listed." ; rdfs:domain pmx:Grant ; rdfs:range xsd:string .
+pmx:fundingCountry a rdf:Property, owl:DatatypeProperty ; rdfs:label "funding country" ; rdfs:comment "Funding agency country as listed." ; rdfs:domain pmx:Grant ; rdfs:range xsd:string .
+pmx:keyword a rdf:Property, owl:DatatypeProperty ; rdfs:label "keyword" ; rdfs:comment "Author or NLM keyword." ; rdfs:domain pmx:Publication ; rdfs:range xsd:string .
+pmx:authorship a rdf:Property, owl:ObjectProperty ; rdfs:label "authorship" ; rdfs:comment "Authorship role on the publication." ; rdfs:domain pmx:Publication ; rdfs:range pmx:Authorship .
+pmx:authorPosition a rdf:Property, owl:DatatypeProperty ; rdfs:label "author position" ; rdfs:comment "1-based author position." ; rdfs:domain pmx:Authorship ; rdfs:range xsd:integer .
+pmx:author a rdf:Property, owl:ObjectProperty ; rdfs:label "author" ; rdfs:comment "Person (ORCID IRI when available) or collective." ; rdfs:domain pmx:Authorship .
+pmx:affiliation a rdf:Property, owl:ObjectProperty ; rdfs:label "affiliation" ; rdfs:comment "Organization (affiliation string) for this authorship." ; rdfs:domain pmx:Authorship .
+pmx:deviceRelevance a rdf:Property, owl:DatatypeProperty ; rdfs:label "device relevance" ; rdfs:comment "Detector level: high or candidate (exported scopes only)." ; rdfs:domain pmx:Publication ; rdfs:range xsd:string .
+pmx:deviceRelevanceScore a rdf:Property, owl:DatatypeProperty ; rdfs:label "device relevance score" ; rdfs:comment "Category-capped sum of evidence weights." ; rdfs:domain pmx:Publication ; rdfs:range xsd:decimal .
+pmx:deviceCategory a rdf:Property, owl:ObjectProperty ; rdfs:label "device category" ; rdfs:comment "Device category supported by evidence." ; rdfs:range pmx:DeviceCategory .
+pmx:deviceEvidence a rdf:Property, owl:ObjectProperty ; rdfs:label "device evidence" ; rdfs:comment "Strongest stored detection evidence (top 5)." ; rdfs:domain pmx:Publication ; rdfs:range pmx:DeviceEvidence .
+pmx:detectionMethod a rdf:Property, owl:DatatypeProperty ; rdfs:label "detection method" ; rdfs:comment "mesh-descriptor, mesh-qualifier, lexicon, mesh-entry-term, fda-product-term, fda-brand-name, regulatory-id ..." ; rdfs:domain pmx:DeviceEvidence ; rdfs:range xsd:string .
+pmx:evidenceKey a rdf:Property, owl:DatatypeProperty ; rdfs:label "evidence key" ; rdfs:comment "Identifier of the matched vocabulary item (MeSH UI, lexicon label, FDA phrase, identifier)." ; rdfs:range xsd:string .
+pmx:evidenceLocation a rdf:Property, owl:DatatypeProperty ; rdfs:label "evidence location" ; rdfs:comment "Where the evidence was found: title, abstract, keyword, mesh, mesh-major, databank ..." ; rdfs:range xsd:string .
+pmx:evidenceWeight a rdf:Property, owl:DatatypeProperty ; rdfs:label "evidence weight" ; rdfs:comment "Evidence weight used in scoring." ; rdfs:domain pmx:DeviceEvidence ; rdfs:range xsd:decimal .
+pmx:meshDescriptor a rdf:Property, owl:ObjectProperty ; rdfs:label "mesh descriptor" ; rdfs:comment "MeSH descriptor behind MeSH-based evidence." ; rdfs:domain pmx:DeviceEvidence .
+pmx:mentionsDisease a rdf:Property, owl:ObjectProperty ; rdfs:label "mentions disease" ; rdfs:comment "Normalized PubTator3 disease (MeSH/OMIM IRI). Co-occurrence only." ; rdfs:domain pmx:Publication .
+pmx:mentionsChemical a rdf:Property, owl:ObjectProperty ; rdfs:label "mentions chemical" ; rdfs:comment "Normalized PubTator3 chemical (MeSH IRI). Co-occurrence only." ; rdfs:domain pmx:Publication .
+pmx:mentionsGene a rdf:Property, owl:ObjectProperty ; rdfs:label "mentions gene" ; rdfs:comment "Normalized PubTator3 gene (NCBI Gene IRI)." ; rdfs:domain pmx:Publication .
+pmx:mentionsSpecies a rdf:Property, owl:ObjectProperty ; rdfs:label "mentions species" ; rdfs:comment "Normalized PubTator3 species (NCBI Taxonomy IRI)." ; rdfs:domain pmx:Publication .
+pmx:mentionsVariant a rdf:Property, owl:ObjectProperty ; rdfs:label "mentions variant" ; rdfs:comment "Normalized PubTator3 variant (dbSNP IRI)." ; rdfs:domain pmx:Publication .
+pmx:mentionsCellLine a rdf:Property, owl:ObjectProperty ; rdfs:label "mentions cell line" ; rdfs:comment "Normalized PubTator3 cell line (Cellosaurus IRI)." ; rdfs:domain pmx:Publication .
+pmx:mentionsEntity a rdf:Property, owl:ObjectProperty ; rdfs:label "mentions entity" ; rdfs:comment "Other normalized PubTator3 entity." ; rdfs:domain pmx:Publication .
+pmx:hasUnnormalizedMention a rdf:Property, owl:ObjectProperty ; rdfs:label "has unnormalized mention" ; rdfs:comment "PubTator3 mention without a normalized identifier." ; rdfs:domain pmx:Publication ; rdfs:range pmx:UnnormalizedMention .
+pmx:entityType a rdf:Property, owl:DatatypeProperty ; rdfs:label "entity type" ; rdfs:comment "PubTator3 entity type." ; rdfs:domain pmx:UnnormalizedMention ; rdfs:range xsd:string .
+pmx:mentionPassage a rdf:Property, owl:DatatypeProperty ; rdfs:label "mention passage" ; rdfs:comment "Passage type (title/abstract) of the mention." ; rdfs:domain pmx:UnnormalizedMention ; rdfs:range xsd:string .
+pmx:mentionsFdaRecord a rdf:Property, owl:ObjectProperty ; rdfs:label "mentions fda record" ; rdfs:comment "Asserted: the publication cites this FDA record by exact identifier (see FdaIdentifierLink for provenance)." ; rdfs:domain pmx:Publication .
+pmx:mentionsProductCode a rdf:Property, owl:ObjectProperty ; rdfs:label "mentions product code" ; rdfs:comment "The publication cites this FDA product code (category association)." ; rdfs:domain pmx:Publication .
+pmx:publication a rdf:Property, owl:ObjectProperty ; rdfs:label "publication" ; rdfs:comment "Publication the link/candidate is about." ; rdfs:range pmx:Publication .
+pmx:fdaRecord a rdf:Property, owl:ObjectProperty ; rdfs:label "fda record" ; rdfs:comment "Existing FDA graph resource (IRI copied from the FDA catalog)." .
+pmx:matchedIdentifier a rdf:Property, owl:DatatypeProperty ; rdfs:label "matched identifier" ; rdfs:comment "Identifier as normalized (K123456, P123456/S001, DEN123456, H123456, product code)." ; rdfs:range xsd:string .
+pmx:identifierScheme a rdf:Property, owl:DatatypeProperty ; rdfs:label "identifier scheme" ; rdfs:comment "510k, pma, denovo, hde, product-code." ; rdfs:range xsd:string .
+pmx:matchMethod a rdf:Property, owl:DatatypeProperty ; rdfs:label "match method" ; rdfs:comment "exact-identifier, labeled-product-code, pubmed-databank, text-mention, ctgov-reference ..." ; rdfs:range xsd:string .
+pmx:regulatoryContext a rdf:Property, owl:DatatypeProperty ; rdfs:label "regulatory context" ; rdfs:comment "Regulatory words (FDA, 510(k), PMA, De Novo, HDE) occur near the identifier. Used only on pmx:FdaIdentifierLink. Deliberately has no rdfs:domain (since 2.0.0): a domain would make RDFS reasoners re-type any node carrying it." ; rdfs:range xsd:boolean .
+pmx:linkStatus a rdf:Property, owl:DatatypeProperty ; rdfs:label "link status" ; rdfs:comment "How the statement was obtained: asserted = the publication states the exact identifier (FDA number, NCT number, MAUDE report number); category = the publication states a labeled FDA product code: device category, not device identity; derived = inferred by a rule from asserted links plus FDA data; not stated by the publication; machine-extracted = rule-based text extraction (pmx extractor / device detector); not curated; text-mined = PubTator3 machine annotation; co-occurrence, not curated; cited-in-references = the publication reference list cites the document; cited, not studied; candidate = proposed match; review required; never used as a fact." ; rdfs:range xsd:string .
+pmx:confidence a rdf:Property, owl:DatatypeProperty ; rdfs:label "confidence" ; rdfs:comment "high or medium." ; rdfs:range xsd:string .
+pmx:relatedTrial a rdf:Property, owl:ObjectProperty ; rdfs:label "related trial" ; rdfs:comment "Publication associated with a registered trial (see TrialLink for method)." ; rdfs:domain pmx:Publication ; rdfs:range pmx:ClinicalTrial .
+pmx:trial a rdf:Property, owl:ObjectProperty ; rdfs:label "trial" ; rdfs:comment "Trial of the link (https://clinicaltrials.gov/study/{NCT}). Every TrialLink carries linkStatus asserted and one or more matchMethod values (pubmed-databank, text-mention, ctgov-reference)." ; rdfs:domain pmx:TrialLink ; rdfs:range pmx:ClinicalTrial .
+pmx:referenceType a rdf:Property, owl:DatatypeProperty ; rdfs:label "reference type" ; rdfs:comment "ClinicalTrials.gov reference type (RESULT, BACKGROUND, DERIVED)." ; rdfs:domain pmx:TrialLink ; rdfs:range xsd:string .
+pmx:overallStatus a rdf:Property, owl:DatatypeProperty ; rdfs:label "overall status" ; rdfs:comment "Recruitment status." ; rdfs:domain pmx:ClinicalTrial ; rdfs:range xsd:string .
+pmx:studyType a rdf:Property, owl:DatatypeProperty ; rdfs:label "study type" ; rdfs:comment "INTERVENTIONAL, OBSERVATIONAL ..." ; rdfs:domain pmx:ClinicalTrial ; rdfs:range xsd:string .
+pmx:isFdaRegulatedDevice a rdf:Property, owl:DatatypeProperty ; rdfs:label "is fda regulated device" ; rdfs:comment "ClinicalTrials.gov oversight flag: studies a U.S. FDA-regulated device product." ; rdfs:domain pmx:ClinicalTrial ; rdfs:range xsd:boolean .
+pmx:leadSponsor a rdf:Property, owl:ObjectProperty ; rdfs:label "lead sponsor" ; rdfs:comment "Lead sponsor organization." ; rdfs:domain pmx:ClinicalTrial .
+pmx:sponsorClass a rdf:Property, owl:DatatypeProperty ; rdfs:label "sponsor class" ; rdfs:comment "INDUSTRY, NIH, OTHER ..." ; rdfs:range xsd:string .
+pmx:hasIntervention a rdf:Property, owl:ObjectProperty ; rdfs:label "has intervention" ; rdfs:comment "Intervention of the trial." ; rdfs:domain pmx:ClinicalTrial ; rdfs:range pmx:TrialIntervention .
+pmx:interventionType a rdf:Property, owl:DatatypeProperty ; rdfs:label "intervention type" ; rdfs:comment "DEVICE, DRUG, PROCEDURE ..." ; rdfs:domain pmx:TrialIntervention ; rdfs:range xsd:string .
+pmx:condition a rdf:Property, owl:DatatypeProperty ; rdfs:label "condition" ; rdfs:comment "Condition as registered." ; rdfs:domain pmx:ClinicalTrial ; rdfs:range xsd:string .
+pmx:interventionFdaRecord a rdf:Property, owl:ObjectProperty ; rdfs:label "intervention fda record" ; rdfs:comment "Asserted: exact FDA identifier in the intervention record." ; rdfs:domain pmx:TrialIntervention .
+pmx:candidateFdaRecord a rdf:Property, owl:ObjectProperty ; rdfs:label "candidate fda record" ; rdfs:comment "FDA record proposed by a name match or an identifier without context (not asserted)." .
+pmx:matchedName a rdf:Property, owl:DatatypeProperty ; rdfs:label "matched name" ; rdfs:comment "Normalized FDA name that matched." ; rdfs:range xsd:string .
+pmx:manufacturerInAffiliation a rdf:Property, owl:DatatypeProperty ; rdfs:label "manufacturer in affiliation" ; rdfs:comment "The FDA applicant name occurs in an author affiliation." ; rdfs:domain pmx:FdaNameCandidate ; rdfs:range xsd:boolean .
+pmx:inScraperTopic a rdf:Property, owl:DatatypeProperty ; rdfs:label "in scraper topic" ; rdfs:comment "pubmed-scraper topic the publication was collected under (e.g. in_vitro)." ; rdfs:domain pmx:Publication ; rdfs:range xsd:string .
+pmx:scraperRunMode a rdf:Property, owl:DatatypeProperty ; rdfs:label "scraper run mode" ; rdfs:comment "full, sample or update (from the run manifest)." ; rdfs:domain pmx:ScraperRun ; rdfs:range xsd:string .
+pmx:scraperQuery a rdf:Property, owl:DatatypeProperty ; rdfs:label "scraper query" ; rdfs:comment "PubMed query recorded in the run manifest." ; rdfs:domain pmx:ScraperRun ; rdfs:range xsd:string .
+pmx:manifestSha256 a rdf:Property, owl:DatatypeProperty ; rdfs:label "manifest sha256" ; rdfs:comment "SHA-256 of the run manifest.json the build used." ; rdfs:domain pmx:ScraperRun ; rdfs:range xsd:string .
+pmx:baseRun a rdf:Property, owl:ObjectProperty ; rdfs:label "base run" ; rdfs:comment "Full run that an update run builds on." ; rdfs:domain pmx:ScraperRun ; rdfs:range pmx:ScraperRun .
+pmx:studyModel a rdf:Property, owl:ObjectProperty ; rdfs:label "study model" ; rdfs:comment "Machine-extracted: kind of evidence reported (in vitro, in vivo, ex vivo, in silico, clinical)." ; rdfs:subPropertyOf pmx:machineExtractedFinding ; rdfs:domain pmx:Publication ; rdfs:range pmx:StudyModel .
+pmx:evaluatesEndpoint a rdf:Property, owl:ObjectProperty ; rdfs:label "evaluates endpoint" ; rdfs:comment "Machine-extracted: in-vitro test endpoint the publication reports (see ExtractionEvidence for matched assay labels)." ; rdfs:subPropertyOf pmx:machineExtractedFinding ; rdfs:domain pmx:Publication ; rdfs:range pmx:InVitroEndpoint .
+pmx:citesStandard a rdf:Property, owl:ObjectProperty ; rdfs:label "cites standard" ; rdfs:comment "Machine-extracted: test standard cited in title/abstract." ; rdfs:subPropertyOf pmx:machineExtractedFinding ; rdfs:domain pmx:Publication ; rdfs:range pmx:TestStandard .
+pmx:standardDesignation a rdf:Property, owl:DatatypeProperty ; rdfs:label "standard designation" ; rdfs:comment "Normalized designation, e.g. ISO 10993-5." ; rdfs:domain pmx:TestStandard ; rdfs:range xsd:string .
+pmx:studiesMaterial a rdf:Property, owl:ObjectProperty ; rdfs:label "studies material" ; rdfs:comment "Machine-extracted: material studied or used (MeSH descriptor IRI when one matches exactly, else a pmx:Material)." ; rdfs:subPropertyOf pmx:machineExtractedFinding ; rdfs:domain pmx:Publication .
+pmx:extractionEvidence a rdf:Property, owl:ObjectProperty ; rdfs:label "extraction evidence" ; rdfs:comment "Evidence node for an extracted concept." ; rdfs:domain pmx:Publication ; rdfs:range pmx:ExtractionEvidence .
+pmx:extractedConcept a rdf:Property, owl:ObjectProperty ; rdfs:label "extracted concept" ; rdfs:comment "Concept the evidence supports." ; rdfs:domain pmx:ExtractionEvidence .
+pmx:extractionMethod a rdf:Property, owl:DatatypeProperty ; rdfs:label "extraction method" ; rdfs:comment "lexicon, pattern, mesh-descriptor, publication-type, pubtator-mesh-d25." ; rdfs:domain pmx:ExtractionEvidence ; rdfs:range xsd:string .
+pmx:matchedTerm a rdf:Property, owl:DatatypeProperty ; rdfs:label "matched term" ; rdfs:comment "Curated label that matched (assay name, material term, standard). The source text is not stored." ; rdfs:range xsd:string .
+pmx:textMinedRelation a rdf:Property, owl:ObjectProperty ; rdfs:label "text mined relation" ; rdfs:comment "PubTator3 relation extracted from this publication." ; rdfs:domain pmx:Publication ; rdfs:range pmx:TextMinedRelation .
+pmx:relationType a rdf:Property, owl:DatatypeProperty ; rdfs:label "relation type" ; rdfs:comment "PubTator3 relation type (Association, Positive_Correlation, Comparison ...)." ; rdfs:domain pmx:TextMinedRelation ; rdfs:range xsd:string .
+pmx:relationSubject a rdf:Property, owl:ObjectProperty ; rdfs:label "relation subject" ; rdfs:comment "First normalized entity (role1)." ; rdfs:domain pmx:TextMinedRelation .
+pmx:relationObject a rdf:Property, owl:ObjectProperty ; rdfs:label "relation object" ; rdfs:comment "Second normalized entity (role2)." ; rdfs:domain pmx:TextMinedRelation .
+pmx:relationScore a rdf:Property, owl:DatatypeProperty ; rdfs:label "relation score" ; rdfs:comment "PubTator3 relation confidence score." ; rdfs:domain pmx:TextMinedRelation ; rdfs:range xsd:decimal .
+pmx:citesMaudeReport a rdf:Property, owl:ObjectProperty ; rdfs:label "cites maude report" ; rdfs:comment "Asserted: the publication cites this MAUDE report (IRI from the FDA graph)." ; rdfs:domain pmx:Publication .
+pmx:maudeReport a rdf:Property, owl:ObjectProperty ; rdfs:label "maude report" ; rdfs:comment "MAUDE report resource in the FDA graph." ; rdfs:domain pmx:MaudeReportMention .
+pmx:mentionsIvdTest a rdf:Property, owl:ObjectProperty ; rdfs:label "mentions ivd test" ; rdfs:comment "Asserted: the publication cites the FDA document number of this IVD home-use test record." ; rdfs:domain pmx:Publication .
+pmx:ivdTest a rdf:Property, owl:ObjectProperty ; rdfs:label "ivd test" ; rdfs:comment "IVD home-use test resource in the FDA graph." ; rdfs:domain pmx:IvdTestLink .
+pmx:registryVerified a rdf:Property, owl:DatatypeProperty ; rdfs:label "registry verified" ; rdfs:comment "Written only when a ClinicalTrials.gov registry cache was consulted for the build: true = the study is in that cache; false = not in that cache (not proof that the study is unregistered)." ; rdfs:domain pmx:ClinicalTrial ; rdfs:range xsd:boolean .
+pmx:usesModelSystem a rdf:Property, owl:ObjectProperty ; rdfs:label "uses model system" ; rdfs:comment "Machine-extracted: experimental system used (see ExtractionEvidence for the matched term)." ; rdfs:subPropertyOf pmx:machineExtractedFinding ; rdfs:domain pmx:Publication ; rdfs:range pmx:ModelSystemType .
+pmx:studiesDeviceType a rdf:Property, owl:ObjectProperty ; rdfs:label "studies device type" ; rdfs:comment "Machine-extracted (title/abstract/keyword rules): kind of medical device / component / diagnostic product that appears to be a subject of the study." ; rdfs:subPropertyOf pmx:machineExtractedFinding ; rdfs:domain pmx:Publication ; rdfs:range pmx:DeviceType .
+pmx:usesMethod a rdf:Property, owl:ObjectProperty ; rdfs:label "uses method" ; rdfs:comment "Machine-extracted: measurement or computational method used." ; rdfs:subPropertyOf pmx:machineExtractedFinding ; rdfs:domain pmx:Publication ; rdfs:range pmx:AssayMethod .
+pmx:candidateLevel a rdf:Property, owl:DatatypeProperty ; rdfs:label "candidate level" ; rdfs:comment "strong or weak (candidate links only; see matchSignal)." ; rdfs:range xsd:string .
+pmx:matchSignal a rdf:Property, owl:DatatypeProperty ; rdfs:label "match signal" ; rdfs:comment "Independent signal supporting a candidate link (term, device-type agreement, brand, manufacturer, specificity ...)." ; rdfs:range xsd:string .
+pmx:mentionsMaudeDevice a rdf:Property, owl:ObjectProperty ; rdfs:label "mentions maude device" ; rdfs:comment "DEPRECATED in 2.0.0 and no longer written: implied the publication mentions a MAUDE device. Use pmx:MaudeDeviceMatch nodes." ; rdfs:domain pmx:Publication .
+pmx:maudeDevice a rdf:Property, owl:ObjectProperty ; rdfs:label "maude device" ; rdfs:comment "MAUDE device resource (http://medicaldevice.com/resource/device/...) of a derived match." ; rdfs:domain pmx:MaudeDeviceMatch .
+pmx:viaFdaRecord a rdf:Property, owl:ObjectProperty ; rdfs:label "via fda record" ; rdfs:comment "FDA record (cited by the publication through an asserted pmx:FdaIdentifierLink) from which the MAUDE device match was derived." ; rdfs:domain pmx:MaudeDeviceMatch .
+pmx:citesFdaDocument a rdf:Property, owl:ObjectProperty ; rdfs:label "cites fda document" ; rdfs:comment "The publication reference list cites an FDA document for this FDA record (see pmx:FdaReferenceCitation). Cited, not studied; not a device link. Only when reference citations are enabled." ; rdfs:domain pmx:Publication .
+pmx:machineExtractedFinding a rdf:Property, owl:ObjectProperty ; rdfs:label "machine extracted finding" ; rdfs:comment "Super-property of every rule-based extraction edge (studyModel, usesModelSystem, studiesDeviceType, usesMethod, evaluatesEndpoint, studiesMaterial, citesStandard): machine-extracted, not curated; provenance on the matching pmx:ExtractionEvidence node. No domain or range by design." .
+pmx:softwareVersion a rdf:Property, owl:DatatypeProperty ; rdfs:label "software version" ; rdfs:comment "Version of the rule set (prov:SoftwareAgent) that produced a machine-extracted finding or a derived match." ; rdfs:range xsd:string .
+pmx:candidateMaudeDevice a rdf:Property, owl:ObjectProperty ; rdfs:label "candidate maude device" ; rdfs:comment "MAUDE device resource proposed by a brand-name match (candidate)." ; rdfs:domain pmx:MaudeDeviceCandidate .
+pmx:candidateProductCode a rdf:Property, owl:ObjectProperty ; rdfs:label "candidate product code" ; rdfs:comment "Canonical FDA product-code IRI proposed by a product-classification name match (candidate)." ; rdfs:domain pmx:ProductCodeCandidate .
+pmx:candidateAnalyte a rdf:Property, owl:ObjectProperty ; rdfs:label "candidate analyte" ; rdfs:comment "CLIA-waived analyte resource in the FDA graph (candidate)." ; rdfs:domain pmx:AnalyteCandidate .
+pmx:candidateBiomarker a rdf:Property, owl:ObjectProperty ; rdfs:label "candidate biomarker" ; rdfs:comment "NCBI Gene IRI of the candidate biomarker." ; rdfs:domain pmx:BiomarkerCandidate .
+pmx:retractedIn a rdf:Property, owl:ObjectProperty ; rdfs:label "retracted in" ; rdfs:comment "PubMed CommentsCorrections relation." ; rdfs:domain pmx:Publication ; rdfs:range pmx:Publication .
+pmx:retractionOf a rdf:Property, owl:ObjectProperty ; rdfs:label "retraction of" ; rdfs:comment "PubMed CommentsCorrections relation." ; rdfs:domain pmx:Publication ; rdfs:range pmx:Publication .
+pmx:erratumIn a rdf:Property, owl:ObjectProperty ; rdfs:label "erratum in" ; rdfs:comment "PubMed CommentsCorrections relation." ; rdfs:domain pmx:Publication ; rdfs:range pmx:Publication .
+pmx:erratumFor a rdf:Property, owl:ObjectProperty ; rdfs:label "erratum for" ; rdfs:comment "PubMed CommentsCorrections relation." ; rdfs:domain pmx:Publication ; rdfs:range pmx:Publication .
+pmx:expressionOfConcernIn a rdf:Property, owl:ObjectProperty ; rdfs:label "expression of concern in" ; rdfs:comment "PubMed CommentsCorrections relation." ; rdfs:domain pmx:Publication ; rdfs:range pmx:Publication .
+pmx:expressionOfConcernFor a rdf:Property, owl:ObjectProperty ; rdfs:label "expression of concern for" ; rdfs:comment "PubMed CommentsCorrections relation." ; rdfs:domain pmx:Publication ; rdfs:range pmx:Publication .
+pmx:updatedIn a rdf:Property, owl:ObjectProperty ; rdfs:label "updated in" ; rdfs:comment "PubMed CommentsCorrections relation." ; rdfs:domain pmx:Publication ; rdfs:range pmx:Publication .
+pmx:updateOf a rdf:Property, owl:ObjectProperty ; rdfs:label "update of" ; rdfs:comment "PubMed CommentsCorrections relation." ; rdfs:domain pmx:Publication ; rdfs:range pmx:Publication .
+pmx:commentedIn a rdf:Property, owl:ObjectProperty ; rdfs:label "commented in" ; rdfs:comment "PubMed CommentsCorrections relation." ; rdfs:domain pmx:Publication ; rdfs:range pmx:Publication .
+pmx:commentOn a rdf:Property, owl:ObjectProperty ; rdfs:label "comment on" ; rdfs:comment "PubMed CommentsCorrections relation." ; rdfs:domain pmx:Publication ; rdfs:range pmx:Publication .
+pmx:republishedIn a rdf:Property, owl:ObjectProperty ; rdfs:label "republished in" ; rdfs:comment "PubMed CommentsCorrections relation." ; rdfs:domain pmx:Publication ; rdfs:range pmx:Publication .
+pmx:republishedFrom a rdf:Property, owl:ObjectProperty ; rdfs:label "republished from" ; rdfs:comment "PubMed CommentsCorrections relation." ; rdfs:domain pmx:Publication ; rdfs:range pmx:Publication .
+pmx:reprintIn a rdf:Property, owl:ObjectProperty ; rdfs:label "reprint in" ; rdfs:comment "PubMed CommentsCorrections relation." ; rdfs:domain pmx:Publication ; rdfs:range pmx:Publication .
+pmx:reprintOf a rdf:Property, owl:ObjectProperty ; rdfs:label "reprint of" ; rdfs:comment "PubMed CommentsCorrections relation." ; rdfs:domain pmx:Publication ; rdfs:range pmx:Publication .
+pmx:partiallyRetractedIn a rdf:Property, owl:ObjectProperty ; rdfs:label "partially retracted in" ; rdfs:comment "PubMed CommentsCorrections relation." ; rdfs:domain pmx:Publication ; rdfs:range pmx:Publication .
+pmx:partialRetractionOf a rdf:Property, owl:ObjectProperty ; rdfs:label "partial retraction of" ; rdfs:comment "PubMed CommentsCorrections relation." ; rdfs:domain pmx:Publication ; rdfs:range pmx:Publication .
+
+<http://medicaldevice.com/ontology/pubmed/category/ablation> a pmx:DeviceCategory ; rdfs:label "ablation" .
+<http://medicaldevice.com/ontology/pubmed/category/biomaterials> a pmx:DeviceCategory ; rdfs:label "biomaterials" .
+<http://medicaldevice.com/ontology/pubmed/category/cardiac_rhythm> a pmx:DeviceCategory ; rdfs:label "cardiac rhythm" .
+<http://medicaldevice.com/ontology/pubmed/category/cardiovascular> a pmx:DeviceCategory ; rdfs:label "cardiovascular" .
+<http://medicaldevice.com/ontology/pubmed/category/catheter> a pmx:DeviceCategory ; rdfs:label "catheter" .
+<http://medicaldevice.com/ontology/pubmed/category/clinical_trial_device> a pmx:DeviceCategory ; rdfs:label "clinical trial device" .
+<http://medicaldevice.com/ontology/pubmed/category/dental> a pmx:DeviceCategory ; rdfs:label "dental" .
+<http://medicaldevice.com/ontology/pubmed/category/diagnostic_equipment> a pmx:DeviceCategory ; rdfs:label "diagnostic equipment" .
+<http://medicaldevice.com/ontology/pubmed/category/diagnostic_ivd> a pmx:DeviceCategory ; rdfs:label "diagnostic ivd" .
+<http://medicaldevice.com/ontology/pubmed/category/dialysis_renal> a pmx:DeviceCategory ; rdfs:label "dialysis renal" .
+<http://medicaldevice.com/ontology/pubmed/category/digital_health> a pmx:DeviceCategory ; rdfs:label "digital health" .
+<http://medicaldevice.com/ontology/pubmed/category/electromedical> a pmx:DeviceCategory ; rdfs:label "electromedical" .
+<http://medicaldevice.com/ontology/pubmed/category/endoscopy> a pmx:DeviceCategory ; rdfs:label "endoscopy" .
+<http://medicaldevice.com/ontology/pubmed/category/extracorporeal> a pmx:DeviceCategory ; rdfs:label "extracorporeal" .
+<http://medicaldevice.com/ontology/pubmed/category/fda-brand> a pmx:DeviceCategory ; rdfs:label "fda-brand" .
+<http://medicaldevice.com/ontology/pubmed/category/general_equipment> a pmx:DeviceCategory ; rdfs:label "general equipment" .
+<http://medicaldevice.com/ontology/pubmed/category/hearing_sensory> a pmx:DeviceCategory ; rdfs:label "hearing sensory" .
+<http://medicaldevice.com/ontology/pubmed/category/imaging> a pmx:DeviceCategory ; rdfs:label "imaging" .
+<http://medicaldevice.com/ontology/pubmed/category/imaging_radiation> a pmx:DeviceCategory ; rdfs:label "imaging radiation" .
+<http://medicaldevice.com/ontology/pubmed/category/implant_prosthesis> a pmx:DeviceCategory ; rdfs:label "implant prosthesis" .
+<http://medicaldevice.com/ontology/pubmed/category/implantable_electronic> a pmx:DeviceCategory ; rdfs:label "implantable electronic" .
+<http://medicaldevice.com/ontology/pubmed/category/infusion_drug_delivery> a pmx:DeviceCategory ; rdfs:label "infusion drug delivery" .
+<http://medicaldevice.com/ontology/pubmed/category/lab_equipment> a pmx:DeviceCategory ; rdfs:label "lab equipment" .
+<http://medicaldevice.com/ontology/pubmed/category/laser> a pmx:DeviceCategory ; rdfs:label "laser" .
+<http://medicaldevice.com/ontology/pubmed/category/lithotripsy> a pmx:DeviceCategory ; rdfs:label "lithotripsy" .
+<http://medicaldevice.com/ontology/pubmed/category/monitoring_wearable> a pmx:DeviceCategory ; rdfs:label "monitoring wearable" .
+<http://medicaldevice.com/ontology/pubmed/category/neurostimulation> a pmx:DeviceCategory ; rdfs:label "neurostimulation" .
+<http://medicaldevice.com/ontology/pubmed/category/ophthalmic> a pmx:DeviceCategory ; rdfs:label "ophthalmic" .
+<http://medicaldevice.com/ontology/pubmed/category/optical> a pmx:DeviceCategory ; rdfs:label "optical" .
+<http://medicaldevice.com/ontology/pubmed/category/orthopedic> a pmx:DeviceCategory ; rdfs:label "orthopedic" .
+<http://medicaldevice.com/ontology/pubmed/category/phototherapy> a pmx:DeviceCategory ; rdfs:label "phototherapy" .
+<http://medicaldevice.com/ontology/pubmed/category/protective> a pmx:DeviceCategory ; rdfs:label "protective" .
+<http://medicaldevice.com/ontology/pubmed/category/radiotherapy> a pmx:DeviceCategory ; rdfs:label "radiotherapy" .
+<http://medicaldevice.com/ontology/pubmed/category/regulatory_safety> a pmx:DeviceCategory ; rdfs:label "regulatory safety" .
+<http://medicaldevice.com/ontology/pubmed/category/rehabilitation> a pmx:DeviceCategory ; rdfs:label "rehabilitation" .
+<http://medicaldevice.com/ontology/pubmed/category/respiratory> a pmx:DeviceCategory ; rdfs:label "respiratory" .
+<http://medicaldevice.com/ontology/pubmed/category/robotic_computer_surgery> a pmx:DeviceCategory ; rdfs:label "robotic computer surgery" .
+<http://medicaldevice.com/ontology/pubmed/category/software_ai> a pmx:DeviceCategory ; rdfs:label "software ai" .
+<http://medicaldevice.com/ontology/pubmed/category/surgical> a pmx:DeviceCategory ; rdfs:label "surgical" .
+<http://medicaldevice.com/ontology/pubmed/category/wound_care> a pmx:DeviceCategory ; rdfs:label "wound care" .
+<http://medicaldevice.com/ontology/pubmed/endpoint/cytotoxicity> a pmx:InVitroEndpoint ; rdfs:label "Cytotoxicity / cell viability" .
+<http://medicaldevice.com/ontology/pubmed/endpoint/hemocompatibility> a pmx:InVitroEndpoint ; rdfs:label "Hemocompatibility" .
+<http://medicaldevice.com/ontology/pubmed/endpoint/antimicrobial> a pmx:InVitroEndpoint ; rdfs:label "Antibacterial / antimicrobial activity" .
+<http://medicaldevice.com/ontology/pubmed/endpoint/biofilm> a pmx:InVitroEndpoint ; rdfs:label "Biofilm formation" .
+<http://medicaldevice.com/ontology/pubmed/endpoint/osteogenic> a pmx:InVitroEndpoint ; rdfs:label "Osteogenic differentiation / mineralization" .
+<http://medicaldevice.com/ontology/pubmed/endpoint/cell_adhesion_proliferation> a pmx:InVitroEndpoint ; rdfs:label "Cell adhesion / proliferation" .
+<http://medicaldevice.com/ontology/pubmed/endpoint/inflammation_immune> a pmx:InVitroEndpoint ; rdfs:label "Inflammatory / immune response" .
+<http://medicaldevice.com/ontology/pubmed/endpoint/genotoxicity> a pmx:InVitroEndpoint ; rdfs:label "Genotoxicity" .
+<http://medicaldevice.com/ontology/pubmed/endpoint/sensitization_irritation> a pmx:InVitroEndpoint ; rdfs:label "Sensitization / irritation" .
+<http://medicaldevice.com/ontology/pubmed/endpoint/mechanical> a pmx:InVitroEndpoint ; rdfs:label "Mechanical / bench performance" .
+<http://medicaldevice.com/ontology/pubmed/endpoint/dimensional_accuracy> a pmx:InVitroEndpoint ; rdfs:label "Dimensional accuracy / fit" .
+<http://medicaldevice.com/ontology/pubmed/endpoint/angiogenesis> a pmx:InVitroEndpoint ; rdfs:label "Angiogenesis / vascularization" .
+<http://medicaldevice.com/ontology/pubmed/endpoint/wound_healing> a pmx:InVitroEndpoint ; rdfs:label "Wound healing" .
+<http://medicaldevice.com/ontology/pubmed/endpoint/oxidative_stress> a pmx:InVitroEndpoint ; rdfs:label "Oxidative stress / antioxidant activity" .
+<http://medicaldevice.com/ontology/pubmed/endpoint/corrosion_degradation> a pmx:InVitroEndpoint ; rdfs:label "Corrosion / degradation" .
+<http://medicaldevice.com/ontology/pubmed/endpoint/drug_release> a pmx:InVitroEndpoint ; rdfs:label "Drug / agent release" .
+<http://medicaldevice.com/ontology/pubmed/endpoint/surface_characterization> a pmx:InVitroEndpoint ; rdfs:label "Surface / material characterization" .
+<http://medicaldevice.com/ontology/pubmed/endpoint/physicochemical> a pmx:InVitroEndpoint ; rdfs:label "Physicochemical properties" .
+<http://medicaldevice.com/ontology/pubmed/endpoint/optical_color> a pmx:InVitroEndpoint ; rdfs:label "Color / optical properties" .
+<http://medicaldevice.com/ontology/pubmed/endpoint/sealing_leakage> a pmx:InVitroEndpoint ; rdfs:label "Sealing / leakage" .
+<http://medicaldevice.com/ontology/pubmed/endpoint/electrical> a pmx:InVitroEndpoint ; rdfs:label "Electrical properties" .
+<http://medicaldevice.com/ontology/pubmed/endpoint/flow_hemodynamics> a pmx:InVitroEndpoint ; rdfs:label "Flow / hemodynamic bench model" .
+<http://medicaldevice.com/ontology/pubmed/endpoint/imaging_performance> a pmx:InVitroEndpoint ; rdfs:label "Imaging performance" .
+<http://medicaldevice.com/ontology/pubmed/endpoint/diagnostic_accuracy> a pmx:InVitroEndpoint ; rdfs:label "Diagnostic accuracy" .
+<http://medicaldevice.com/ontology/pubmed/endpoint/analytical_performance> a pmx:InVitroEndpoint ; rdfs:label "Analytical performance (IVD)" .
+<http://medicaldevice.com/ontology/pubmed/endpoint/sterilization_cleaning> a pmx:InVitroEndpoint ; rdfs:label "Sterilization / cleaning / reprocessing" .
+<http://medicaldevice.com/ontology/pubmed/study-model/in_vitro> a pmx:StudyModel ; rdfs:label "in vitro" .
+<http://medicaldevice.com/ontology/pubmed/study-model/in_vivo> a pmx:StudyModel ; rdfs:label "in vivo" .
+<http://medicaldevice.com/ontology/pubmed/study-model/ex_vivo> a pmx:StudyModel ; rdfs:label "ex vivo" .
+<http://medicaldevice.com/ontology/pubmed/study-model/in_silico> a pmx:StudyModel ; rdfs:label "in silico" .
+<http://medicaldevice.com/ontology/pubmed/study-model/clinical> a pmx:StudyModel ; rdfs:label "clinical" .
+<http://medicaldevice.com/ontology/pubmed/model-type/cell_line> a pmx:ModelSystemType ; rdfs:label "cell line" ; rdfs:comment "Established/immortalized cell lines (e.g. L929, MC3T3-E1, HaCaT, Caco-2, HUVEC lines)." .
+<http://medicaldevice.com/ontology/pubmed/model-type/primary_cells> a pmx:ModelSystemType ; rdfs:label "primary cells" ; rdfs:comment "Primary cells or stem cells isolated from donors/animals (e.g. human gingival fibroblasts, BMSCs, PBMCs)." .
+<http://medicaldevice.com/ontology/pubmed/model-type/microbial_culture> a pmx:ModelSystemType ; rdfs:label "microbial culture" ; rdfs:comment "Bacteria, fungi or biofilms cultured in the laboratory." .
+<http://medicaldevice.com/ontology/pubmed/model-type/tissue_model> a pmx:ModelSystemType ; rdfs:label "tissue model" ; rdfs:comment "Tissue explants, engineered tissue constructs, 3D cultures, spheroids, organoids, organ-on-chip / microfluidic tissue models." .
+<http://medicaldevice.com/ontology/pubmed/model-type/blood_in_vitro> a pmx:ModelSystemType ; rdfs:label "blood in vitro" ; rdfs:comment "Whole blood, plasma or blood components exposed to materials/devices in vitro." .
+<http://medicaldevice.com/ontology/pubmed/model-type/simulated_environment> a pmx:ModelSystemType ; rdfs:label "simulated environment" ; rdfs:comment "Artificial physiological media or ageing: simulated body fluid, artificial saliva, thermocycling, chewing simulators, artificial ageing." .
+<http://medicaldevice.com/ontology/pubmed/model-type/bench_test_rig> a pmx:ModelSystemType ; rdfs:label "bench test rig" ; rdfs:comment "Mechanical/physical bench testing of a device or material (test machines, flow loops, mock circulation, test fixtures, typodonts)." .
+<http://medicaldevice.com/ontology/pubmed/model-type/phantom> a pmx:ModelSystemType ; rdfs:label "phantom" ; rdfs:comment "Physical phantoms or anatomical models for imaging, dosimetry or procedure simulation." .
+<http://medicaldevice.com/ontology/pubmed/model-type/clinical_specimens> a pmx:ModelSystemType ; rdfs:label "clinical specimens" ; rdfs:comment "Patient samples (serum, urine, swabs, tissue) used to evaluate a diagnostic test or assay." .
+<http://medicaldevice.com/ontology/pubmed/device-type/dental_implant> a pmx:DeviceType ; rdfs:label "dental implant" ; rdfs:comment "Dental implants, abutments, implant-abutment connections, scan bodies." .
+<http://medicaldevice.com/ontology/pubmed/device-type/dental_restoration> a pmx:DeviceType ; rdfs:label "dental restoration" ; rdfs:comment "Crowns, bridges, veneers, inlays/onlays, CAD-CAM restorations, posts and cores." .
+<http://medicaldevice.com/ontology/pubmed/device-type/denture> a pmx:DeviceType ; rdfs:label "denture" ; rdfs:comment "Complete or partial dentures, denture bases, liners." .
+<http://medicaldevice.com/ontology/pubmed/device-type/orthodontic_device> a pmx:DeviceType ; rdfs:label "orthodontic device" ; rdfs:comment "Brackets, aligners, orthodontic wires, retainers, mini-implants." .
+<http://medicaldevice.com/ontology/pubmed/device-type/endodontic_device> a pmx:DeviceType ; rdfs:label "endodontic device" ; rdfs:comment "Endodontic files/instruments, root canal sealers and obturation materials." .
+<http://medicaldevice.com/ontology/pubmed/device-type/dental_restorative_material> a pmx:DeviceType ; rdfs:label "dental restorative material" ; rdfs:comment "Direct restorative/adhesive dental materials as products: composites, cements, adhesives, sealants, liners." .
+<http://medicaldevice.com/ontology/pubmed/device-type/orthopedic_implant> a pmx:DeviceType ; rdfs:label "orthopedic implant" ; rdfs:comment "Bone screws, plates, nails, joint prostheses (hip/knee/shoulder), spinal cages and rods." .
+<http://medicaldevice.com/ontology/pubmed/device-type/bone_graft_substitute> a pmx:DeviceType ; rdfs:label "bone graft substitute" ; rdfs:comment "Bone grafts, bone substitutes, bone cements, bone fillers." .
+<http://medicaldevice.com/ontology/pubmed/device-type/cardiovascular_stent> a pmx:DeviceType ; rdfs:label "cardiovascular stent" ; rdfs:comment "Coronary/peripheral/other stents, stent grafts." .
+<http://medicaldevice.com/ontology/pubmed/device-type/heart_valve> a pmx:DeviceType ; rdfs:label "heart valve" ; rdfs:comment "Prosthetic or transcatheter heart valves." .
+<http://medicaldevice.com/ontology/pubmed/device-type/vascular_graft> a pmx:DeviceType ; rdfs:label "vascular graft" ; rdfs:comment "Vascular grafts and patches." .
+<http://medicaldevice.com/ontology/pubmed/device-type/catheter> a pmx:DeviceType ; rdfs:label "catheter" ; rdfs:comment "Catheters, cannulas, sheaths, guidewires, central lines." .
+<http://medicaldevice.com/ontology/pubmed/device-type/circulatory_support> a pmx:DeviceType ; rdfs:label "circulatory support" ; rdfs:comment "Blood pumps, ventricular assist devices, ECMO/oxygenators, extracorporeal circuits, dialyzers." .
+<http://medicaldevice.com/ontology/pubmed/device-type/cardiac_rhythm_device> a pmx:DeviceType ; rdfs:label "cardiac rhythm device" ; rdfs:comment "Pacemakers, defibrillators, leads." .
+<http://medicaldevice.com/ontology/pubmed/device-type/neural_device> a pmx:DeviceType ; rdfs:label "neural device" ; rdfs:comment "Neural electrodes, neurostimulators, cochlear implants, brain-computer interfaces." .
+<http://medicaldevice.com/ontology/pubmed/device-type/ophthalmic_device> a pmx:DeviceType ; rdfs:label "ophthalmic device" ; rdfs:comment "Intraocular lenses, contact lenses, glaucoma drainage devices, ocular implants." .
+<http://medicaldevice.com/ontology/pubmed/device-type/hearing_device> a pmx:DeviceType ; rdfs:label "hearing device" ; rdfs:comment "Hearing aids and middle-ear implants." .
+<http://medicaldevice.com/ontology/pubmed/device-type/wound_dressing> a pmx:DeviceType ; rdfs:label "wound dressing" ; rdfs:comment "Wound dressings, hemostats, skin substitutes." .
+<http://medicaldevice.com/ontology/pubmed/device-type/surgical_mesh_suture> a pmx:DeviceType ; rdfs:label "surgical mesh suture" ; rdfs:comment "Hernia/pelvic meshes, sutures, staples, tissue adhesives/sealants." .
+<http://medicaldevice.com/ontology/pubmed/device-type/tissue_scaffold> a pmx:DeviceType ; rdfs:label "tissue scaffold" ; rdfs:comment "Tissue-engineering scaffolds, membranes and implantable constructs intended as medical products." .
+<http://medicaldevice.com/ontology/pubmed/device-type/drug_delivery_device> a pmx:DeviceType ; rdfs:label "drug delivery device" ; rdfs:comment "Microneedles, drug-eluting implants/coatings, depots, inhalers, infusion devices." .
+<http://medicaldevice.com/ontology/pubmed/device-type/breast_soft_tissue_implant> a pmx:DeviceType ; rdfs:label "breast soft tissue implant" ; rdfs:comment "Breast implants, soft-tissue fillers or implants." .
+<http://medicaldevice.com/ontology/pubmed/device-type/urological_gyn_device> a pmx:DeviceType ; rdfs:label "urological gyn device" ; rdfs:comment "Ureteral stents, urinary catheters, IUDs, pessaries, condoms." .
+<http://medicaldevice.com/ontology/pubmed/device-type/respiratory_device> a pmx:DeviceType ; rdfs:label "respiratory device" ; rdfs:comment "Ventilators, airway devices, tracheostomy tubes, masks, respirators, nebulizers." .
+<http://medicaldevice.com/ontology/pubmed/device-type/surgical_instrument> a pmx:DeviceType ; rdfs:label "surgical instrument" ; rdfs:comment "Surgical instruments, drills, saws, energy devices, robotic instruments, surgical guides." .
+<http://medicaldevice.com/ontology/pubmed/device-type/endoscope_imaging_device> a pmx:DeviceType ; rdfs:label "endoscope imaging device" ; rdfs:comment "Endoscopes, imaging systems/scanners, ultrasound probes, intraoral scanners." .
+<http://medicaldevice.com/ontology/pubmed/device-type/diagnostic_assay> a pmx:DeviceType ; rdfs:label "diagnostic assay" ; rdfs:comment "In-vitro diagnostic tests, assays, test kits, lateral flow tests, PCR/molecular tests as products." .
+<http://medicaldevice.com/ontology/pubmed/device-type/biosensor> a pmx:DeviceType ; rdfs:label "biosensor" ; rdfs:comment "Biosensors and wearable or point-of-care sensors." .
+<http://medicaldevice.com/ontology/pubmed/device-type/radiotherapy_device> a pmx:DeviceType ; rdfs:label "radiotherapy device" ; rdfs:comment "Radiotherapy applicators, brachytherapy sources, radiation shielding devices." .
+<http://medicaldevice.com/ontology/pubmed/device-type/prosthesis_external> a pmx:DeviceType ; rdfs:label "prosthesis external" ; rdfs:comment "External prostheses, orthoses, sockets, exoskeletons." .
+<http://medicaldevice.com/ontology/pubmed/device-type/medical_software_ai> a pmx:DeviceType ; rdfs:label "medical software ai" ; rdfs:comment "Medical software or AI tools evaluated as products." .
+<http://medicaldevice.com/ontology/pubmed/method/electron_microscopy> a pmx:AssayMethod ; rdfs:label "electron microscopy" .
+<http://medicaldevice.com/ontology/pubmed/method/atomic_force_microscopy> a pmx:AssayMethod ; rdfs:label "atomic force microscopy" .
+<http://medicaldevice.com/ontology/pubmed/method/micro_ct> a pmx:AssayMethod ; rdfs:label "micro ct" .
+<http://medicaldevice.com/ontology/pubmed/method/spectroscopy> a pmx:AssayMethod ; rdfs:label "spectroscopy" .
+<http://medicaldevice.com/ontology/pubmed/method/x_ray_diffraction> a pmx:AssayMethod ; rdfs:label "x ray diffraction" .
+<http://medicaldevice.com/ontology/pubmed/method/confocal_fluorescence_microscopy> a pmx:AssayMethod ; rdfs:label "confocal fluorescence microscopy" .
+<http://medicaldevice.com/ontology/pubmed/method/elisa_immunoassay> a pmx:AssayMethod ; rdfs:label "elisa immunoassay" .
+<http://medicaldevice.com/ontology/pubmed/method/pcr_gene_expression> a pmx:AssayMethod ; rdfs:label "pcr gene expression" .
+<http://medicaldevice.com/ontology/pubmed/method/western_blot> a pmx:AssayMethod ; rdfs:label "western blot" .
+<http://medicaldevice.com/ontology/pubmed/method/flow_cytometry> a pmx:AssayMethod ; rdfs:label "flow cytometry" .
+<http://medicaldevice.com/ontology/pubmed/method/histology_ihc> a pmx:AssayMethod ; rdfs:label "histology ihc" .
+<http://medicaldevice.com/ontology/pubmed/method/sequencing_omics> a pmx:AssayMethod ; rdfs:label "sequencing omics" .
+<http://medicaldevice.com/ontology/pubmed/method/finite_element_analysis> a pmx:AssayMethod ; rdfs:label "finite element analysis" .
+<http://medicaldevice.com/ontology/pubmed/method/computational_fluid_dynamics> a pmx:AssayMethod ; rdfs:label "computational fluid dynamics" .
+<http://medicaldevice.com/ontology/pubmed/method/universal_testing_machine> a pmx:AssayMethod ; rdfs:label "universal testing machine" .
+<http://medicaldevice.com/ontology/pubmed/method/nanoindentation> a pmx:AssayMethod ; rdfs:label "nanoindentation" .
+<http://medicaldevice.com/ontology/pubmed/method/thermal_analysis> a pmx:AssayMethod ; rdfs:label "thermal analysis" .
+<http://medicaldevice.com/ontology/pubmed/method/profilometry> a pmx:AssayMethod ; rdfs:label "profilometry" .
+<http://medicaldevice.com/ontology/pubmed/method/machine_learning> a pmx:AssayMethod ; rdfs:label "machine learning" .

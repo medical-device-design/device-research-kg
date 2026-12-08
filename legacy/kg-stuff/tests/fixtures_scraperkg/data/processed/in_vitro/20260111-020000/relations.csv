@@ -1,0 +1,2 @@
+﻿pmid,relation_type,score,entity1_type,entity1_id,entity1_name,entity2_type,entity2_id,entity2_name
+930000001,Association,0.91,Chemical,MESH:D014025,Titanium,Disease,MESH:D007249,Inflammation
