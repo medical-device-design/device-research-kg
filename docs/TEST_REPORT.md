@@ -4,7 +4,7 @@ Dr. Romanelli asked: "What would passing these tests tell us, and what would we 
 This report answers that for each data source. It lists every step of our validation ladder with its real result
 and where the evidence is. The last section states plainly what the tests do not establish.
 
-Status as of this draft: the October PubMed graph (legacy) is reported in full. The three new sources and the hub
+Status as of this draft: the October PubMed graph (built by the October prototype) is reported in full. The three new sources and the hub
 are filled in as their pull requests land.
 
 ## 1. The validation ladder
@@ -79,7 +79,8 @@ from `eval/reports/`._
 The October graph (68,845 in-vitro papers, 16,547,948 triples) was built before this ladder existed. Below, its own
 reports are placed on the ladder, so the old and new work can be compared on equal terms. Sources: the release's
 `validation.json` as summarised in Raham's notebook `kg_data_quality.ipynb` on the VM (cell outputs, §§1–11);
-`tdb2-mdkg-integrated.verify.json`; `legacy/kg-stuff/IN_VITRO_FINAL_REPORT.md` (PR #2).
+`tdb2-mdkg-integrated.verify.json`; the October prototype's `IN_VITRO_FINAL_REPORT.md`. The prototype is not in this
+repository; a read-only copy is on the VM at `/srv/medical-device-kg/pubmed-kg-legacy/pubmed-kg-transfer-v3-20261026T010720Z/KG-stuff`.
 
 | Step | Result | Evidence |
 |---|---|---|
@@ -91,12 +92,11 @@ reports are placed on the ladder, so the old and new work can be compared on equ
 | 5 Human review | **Not done.** 0 of 316 human review rows are filled in (100 extraction, 137 in-vitro links, 79 known-positive links). All accuracy figures are estimates from three LLM reviewers on 150 held-out records. Extraction: precision 0.81, recall 0.78 overall. Strong product-code candidates: precision 0.54 (95% CI 0.39–0.68, n = 39). | notebook §§5–6; `IN_VITRO_FINAL_REPORT.md` §§3–4 |
 | 6 Competency queries | The requirement queries ran on the combined store (catalog, metadata coverage, PubTator3 entities, trial links, candidate separation). Example timings are in [WALKTHROUGH.md](WALKTHROUGH.md) §A5 (0.5–1.6 s). No expected-answer benchmark existed. | `verify.json` |
 
-**Software tests.** The legacy test suite has 221 test functions in 12 files (`legacy/kg-stuff/tests/`, counted in PR #2).
-The October report states that 99 passed in the latest VM integration run. We did not find that run's log in the VM
-transfer folder. Earlier recorded runs show 59 passed (`docs/test-results-v2-final.txt`), 79 passed
-(`reports/corpus-v04/tests.txt`) and 108 passed (`reports/release-v06/tests.txt`). These tests use synthetic fixtures,
-for example fake PMIDs in the 93000000 range. They show that the code behaves as designed on inputs we wrote. They say
-nothing about how accurate it is on real papers.
+**Software tests.** The October prototype's test suite has 221 test functions in 12 files (`KG-stuff/tests/` in the VM
+copy). The October report states that 99 passed in the latest VM integration run. We did not find that run's log on the VM.
+The only recorded run in the VM copy shows 59 passed (`docs/test-results-v2-final.txt`). These tests use synthetic
+fixtures, for example fake PMIDs in the 93000000 range. They show that the code behaves as designed on inputs we wrote.
+They say nothing about how accurate it is on real papers.
 
 **Note on one October number.** The October report says 44 catalog-matched FDA citations. The final build tables
 show 45 reference-citation rows (42 distinct identifiers). The difference probably comes from a later build;

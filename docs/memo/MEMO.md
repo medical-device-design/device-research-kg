@@ -55,7 +55,7 @@ queries.
 measured. **It does not tell us** (a) the accuracy of name-matched or extracted links, which only human review measures;
 (b) causation, because incident reports are suspected associations; (c) rates, because we have no exposure denominators;
 (d) the completeness of the sources themselves.
-For the October graph: the 221 legacy test functions (99 passing in the run the October report cites) are software
+For the October graph: the October prototype's 221 test functions (99 passing in the run the October report cites) are software
 tests on synthetic fixtures. The October accuracy figures came from three LLM reviewers, and 0 of 316 human review rows have been filled in.
 This week the team fills in the new review sheets on Thursday morning and reports precision with 95% intervals (†).
 
@@ -93,7 +93,7 @@ compared with research funding per product code; and categories with many incide
 
 Done. `medical-device-design/device-research-kg` is public. All four students and you (`marcoromanelli-github`) have
 write access, and Raham has read access. `main` is protected: changes go through pull requests with CI (lint, unit
-tests, RDF and SHACL checks on fixtures). The October prototype is being imported with its history (PR #2).
+tests, RDF and SHACL checks on fixtures).
 No data, abstracts or secrets are stored in the repository.
 
 ## 7. *The Elements of Statistical Learning*
@@ -134,5 +134,5 @@ October roles are from the October report. The assignments for the coming weeks 
 |---|---|---|
 | Prabhjot Singh | Pipeline and VM integration | Coordination, repository and VM; Open Payments review sample; SBIR/STTR source |
 | Mustafa Bukhari | Preprocessing and extraction | Health Canada review sample; failure-mode profiles (ESL ch. 14) |
-| Joshua Ishridas | Ontology and FDA integration | Review of the legacy import (PR #2); IRIs and namespaces with the PI; cyber review sample |
+| Joshua Ishridas | Ontology and FDA integration | Ontology review; IRIs and namespaces with the PI; cyber review sample |
 | Ajay Shekar | Testing and documentation | Validation ladder and test report; benchmark and scorer; temporal validation protocol (ESL ch. 7) |

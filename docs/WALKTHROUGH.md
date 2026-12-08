@@ -7,7 +7,7 @@ kept, what was dropped, and what can go wrong.
 
 | Trace | Source | Record | Status |
 |---|---|---|---|
-| A | PubMed paper (October in-vitro graph) | PMID 18602078 | Done: legacy build on the VM, Fuseki `:3031` |
+| A | PubMed paper (October in-vitro graph) | PMID 18602078 | Done: October prototype build on the VM, Fuseki `:3031` |
 | B | Health Canada medical device incident | _filled from the `hc_incidents` PR_ | Pending |
 | C | CMS Open Payments research payment | _filled from the `open_payments` PR_ | Pending |
 
@@ -24,6 +24,9 @@ flowchart LR
   C --> G
   G --> Q[SPARQL question,<br/>category page,<br/>product code x year row]
 ```
+
+Code paths in trace A refer to the team's **October prototype** (`KG-stuff`). It is not part of this repository. A read-only copy
+is on the VM at `/srv/medical-device-kg/pubmed-kg-legacy/pubmed-kg-transfer-v3-20261026T010720Z/KG-stuff`, and paths below are relative to that folder.
 
 The rule that matters most: **a link made by matching names or words is never stored as a fact.** It is stored as a
 separate "candidate" or "link assertion" node that says how it was made and how much we trust it, so a user (or a
@@ -65,7 +68,7 @@ Raham's scraper (`medical-device-design/pubmed-scraper`) runs this PubMed query:
 The full run `20261022-161958` returned 68,829 records in 348 efetch files of up to 200 records each. Two later update
 runs (`20261023-191135`, 53 records; `20261023-201525`, 42 records) bring the graph to 68,845 unique papers.
 The run manifest stores the byte size and sha256 of every file. The graph builder refuses any file whose checksum does not
-match (`legacy/kg-stuff/src/mdkg/scraperkg/source.py`, `verify_run`).
+match (October prototype, `src/mdkg/scraperkg/source.py`, `verify_run`).
 
 Our paper is in `data/raw/in_vitro/20261022-161958/efetch-00100.xml`. The record contains:
 
@@ -99,7 +102,7 @@ are kept as `pmx:UnnormalizedMention` nodes, so they cannot be joined to anythin
 
 ### A2. Extraction (what the paper is about)
 
-`legacy/kg-stuff/src/mdkg/scraperkg/invitro.py` (`extract()`, extractor version 2.5) applies a frozen vocabulary of
+The October prototype's extractor (`src/mdkg/scraperkg/invitro.py`, `extract()`, version 2.5) applies a frozen vocabulary of
 5 study models, 9 model systems, 31 device types, 26 endpoints, 67 materials and 19 method families. For each label it keeps the
 **first** source that supports it, in this order: MeSH, PubTator3, title, keywords, abstract.
 
@@ -119,7 +122,7 @@ the device". It is the kind of error the October accuracy figures do not show, a
 
 In-vitro abstracts almost never cite FDA numbers (510(k), PMA). The October audit found **0** exact FDA identifier links
 in the 68,845 papers. So the only route to FDA data is to match words in the paper to FDA product-code names.
-`legacy/kg-stuff/src/mdkg/scraperkg/pcmatch.py` (`classify()`) scores every product-code name that appears in the text:
+The prototype's matcher (`src/mdkg/scraperkg/pcmatch.py`, `classify()`) scores every product-code name that appears in the text:
 
 | Code | FDA name | Matched text | Decision | Why |
 |---|---|---|---|---|
@@ -146,7 +149,7 @@ pmx:productcodecandidate/2ac5a86281580670
 ```
 
 How far can this link be trusted? On a held-out sample, three LLM reviewers judged 21 of 39 strong candidates correct:
-precision 0.54, Wilson 95% interval 0.39–0.68 (`legacy/kg-stuff/IN_VITRO_FINAL_REPORT.md` §4). These were LLM
+precision 0.54, Wilson 95% interval 0.39–0.68 (October prototype, `IN_VITRO_FINAL_REPORT.md` §4). These were LLM
 reviewers, not people, and the 316 rows of the human review templates have not been filled in yet
 (Raham's `kg_data_quality.ipynb`, §6). This is why product-code links from papers stay "review-only".
 
