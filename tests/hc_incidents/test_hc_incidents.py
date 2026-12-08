@@ -203,32 +203,106 @@ def test_safe_unzip_flattens_and_rejects_traversal(tmp_path):
         fetch.safe_unzip(bad, tmp_path / "y")
 
 
+def test_frink_snapshot_decoded_as_utf8(tmp_path, monkeypatch):
+    """FRINK sends TSV without a charset; requests' r.text would be ISO-8859-1 mojibake."""
+    body = '?code\t?label\n"ABC"\t"Manufacturer\u2019s test"\n'.encode()
+
+    class Resp:
+        content = body
+        text = body.decode("latin-1")
+
+        def raise_for_status(self):
+            pass
+
+    class Session:
+        def post(self, *a, **k):
+            return Resp()
+
+    monkeypatch.setattr(fetch, "make_session", lambda **k: Session())
+    dest = tmp_path / "codes.tsv"
+    assert fetch.fetch_fda_codes(dest) == 1
+    assert "Manufacturer\u2019s" in dest.read_text(encoding="utf-8")
+
+
 # ---------------- review scorer ----------------
-def test_review_scorer():
+def _scorer():
     import importlib.util
 
     p = Path(__file__).resolve().parents[2] / "eval" / "review" / "hc_incidents_score.py"
     spec = importlib.util.spec_from_file_location("hc_score", p)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    sheet = pd.DataFrame(
-        {
-            "item_id": ["L1", "L2", "L3", "I1"],
-            "verdict": ["yes", "no", "no", "unsure"],
-            "hc_code": "",
-            "fda_code": "",
-            "incident_id": "",
-            "notes": "",
-        }
-    )
-    key = pd.DataFrame(
-        {
-            "item_id": ["L1", "L2", "L3", "I1"],
-            "system_status": ["accepted", "accepted", "rejected", "incident"],
-        }
-    )
-    res = mod.score(sheet, key)
-    assert res["link_precision"]["correct"] == 1 and res["link_precision"]["n"] == 2
-    assert res["rejection_accuracy"]["precision"] == 1.0
-    assert res["incident_agreement"]["unsure"] == 1
+    return mod
+
+
+# tiny fake filled sheet: 3 accepted pairs, 2 rejected candidates, 1 incident; two reviewers
+REVIEW_KEY = pd.DataFrame(
+    {
+        "item_id": ["L1", "L2", "L3", "L4", "L5", "I1"],
+        "system_status": ["accepted", "accepted", "accepted", "rejected", "rejected", "incident"],
+        "device_rows": ["10", "90", "100", "5", "50", "1"],
+        "stratum_pairs": ["1547", "1547", "1547", "308", "308", "327430"],
+    }
+)
+
+
+def _sheet(reviewer, verdicts, **extra):
+    d = {
+        "item_id": list(REVIEW_KEY["item_id"]),
+        "hc_code": "",
+        "fda_code": "",
+        "incident_id": "",
+        "verdict": verdicts,
+        "reviewer": reviewer,
+        "notes": "",
+    }
+    d.update(extra)
+    return pd.DataFrame(d)
+
+
+def test_review_scorer_per_pair_weighted_and_kappa():
+    mod = _scorer()
+    a = _sheet("ana", ["yes", "no", "yes", "no", "yes", "yes"])
+    b = _sheet("ben", ["y", "n", "yes", "no", "no", "unsure"])
+    res = mod.score([a, b], REVIEW_KEY)
     json.dumps(res)
+    # per pair: L5 and I1 disagree -> excluded and listed for adjudication
+    lp = res["link_precision"]
+    assert (lp["correct"], lp["n"]) == (2, 3) and lp["wilson95_low"] < 2 / 3 < lp["wilson95_high"]
+    assert res["false_rejection_rate"]["n"] == 1 and res["false_rejection_rate"]["correct"] == 0
+    assert res["rejection_accuracy"]["precision"] == 1.0
+    assert res["incident_agreement"]["disagree"] == 1
+    assert sorted(res["to_adjudicate"]) == ["I1", "L5"]
+    assert [e["item_id"] for e in res["errors"]] == ["L2"] and res["errors"][0]["device_rows"] == 90
+    # row weighted: (10 + 100) / (10 + 90 + 100); the big wrong pair pulls it below per-pair 2/3
+    w = res["link_precision_row_weighted"]
+    assert w["estimate"] == 0.55 and w["device_rows_reviewed"] == 200 and w["population_pairs"] == 1547
+    # linearised: d = w*(y-R) = [4.5, -49.5, 45], s_d^2 = 2247.75, se^2 = fpc * s_d^2 / (n * mean(w)^2)
+    se = ((1 - 3 / 1547) * 2247.75 / (3 * (200 / 3) ** 2)) ** 0.5
+    assert w["linearised_se"] == round(se, 4)
+    assert w["linearised95_low"] == 0.0 and w["linearised95_high"] == 1.0  # clipped at n=3
+    assert 0.0 <= w["bootstrap95_low"] <= 0.55 <= w["bootstrap95_high"] <= 1.0
+    assert mod.score([a, b], REVIEW_KEY)["link_precision_row_weighted"] == w  # seeded
+    # kappa over 6 double-reviewed items: po = 4/6, pe = (4/6)(2/6) + (2/6)(3/6) = 14/36
+    k = res["reviewer_agreement"]
+    assert k["double_reviewed_items"] == 6
+    assert k["pooled"]["kappa"] == round((4 / 6 - 14 / 36) / (1 - 14 / 36), 4) == 0.4545
+    assert k["pairs"]["ana|ben"] == k["pooled"]
+    assert k["by_check_type"]["link"]["n"] == 5 and k["by_check_type"]["incident"]["n"] == 1
+
+
+def test_review_scorer_adjudication_single_reviewer_and_degenerate():
+    mod = _scorer()
+    a = _sheet("ana", ["yes", "no", "yes", "no", "yes", "yes"])
+    b = _sheet("ben", ["yes", "no", "yes", "no", "no", "yes"], adjudicated=["", "", "", "", "yes", ""])
+    res = mod.score([a, b], REVIEW_KEY)
+    assert res["to_adjudicate"] == []
+    assert (res["false_rejection_rate"]["correct"], res["false_rejection_rate"]["n"]) == (1, 2)
+    assert res["false_rejection_rate_row_weighted"]["estimate"] == round(50 / 55, 4)
+    # one reviewer, all accepted links judged correct: weighted interval collapses -> note
+    solo = mod.score(_sheet("", ["yes", "yes", "yes", "", "", ""]), REVIEW_KEY)
+    assert solo["reviewers"] == ["sheet1"] and solo["reviewer_agreement"]["double_reviewed_items"] == 0
+    assert solo["link_precision"]["precision"] == 1.0 and solo["link_precision"]["wilson95_low"] < 0.5
+    ws = solo["link_precision_row_weighted"]
+    assert ws["estimate"] == 1.0 and ws["bootstrap95_low"] == 1.0 and "note" in ws
+    assert mod.cohen_kappa(["yes", "no"], ["yes", "no"])["kappa"] == 1.0

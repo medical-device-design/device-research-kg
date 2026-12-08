@@ -82,9 +82,12 @@ def fetch_fda_codes(dest: Path) -> int:
     s = make_session(min_interval=2.5, timeout=300)
     r = s.post(FRINK_MDKG, data={"query": FDA_CODES_QUERY}, headers={"Accept": "text/tab-separated-values"})
     r.raise_for_status()
+    # FRINK sends TSV without a charset, so requests would fall back to ISO-8859-1 and garble
+    # non-ASCII labels; SPARQL results are UTF-8 by spec.
+    text = r.content.decode("utf-8")
     dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(r.text, encoding="utf-8")
-    return r.text.count("\n") - 1
+    dest.write_text(text, encoding="utf-8")
+    return text.count("\n") - 1
 
 
 def main() -> int:

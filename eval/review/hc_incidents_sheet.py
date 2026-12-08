@@ -2,7 +2,10 @@
 
 Writes
   eval/review/hc_incidents.csv      what reviewers fill in (no system answer shown)
-  eval/review/hc_incidents_key.csv  the blind key (system status / confidence per item)
+  eval/review/hc_incidents_key.csv  the blind key: system status / confidence per item, plus
+                                    device_rows (raw INCIDENT_DEVICE rows carrying the HC code) and
+                                    stratum_pairs (how many pairs the item was sampled from), used by the
+                                    scorer for incident-row-weighted precision
 
 Items (seed 20261208):
   L001-L100  product-code link candidates: 80 accepted + 20 rejected, shuffled. Question: do the Health Canada
@@ -32,6 +35,10 @@ SEARCH = "https://hpr-rps.hres.ca/mdi_landing.php"
 def build(extract: Path, links_csv: Path, out_dir: Path, n_acc: int = 80, n_rej: int = 20, n_inc: int = 50):
     links = pd.read_csv(links_csv, dtype=str, keep_default_na=False)
     cand = links[links["fda_code"] != ""]
+    D = read_all(extract)
+    rows_per_code = D["INCIDENT_DEVICE"]["PREF_NAME_CODE"].value_counts()
+    n_acc_pairs = int((cand["linked"] == "True").sum())
+    n_rej_pairs = int((cand["linked"] != "True").sum())
     acc = cand[cand["linked"] == "True"].sample(n_acc, random_state=SEED)
     rej = cand[cand["linked"] != "True"].sample(
         min(n_rej, (cand["linked"] != "True").sum()), random_state=SEED
@@ -71,10 +78,11 @@ def build(extract: Path, links_csv: Path, out_dir: Path, n_acc: int = 80, n_rej:
                 "confidence": r.confidence,
                 "match_class": r.match_class,
                 "rule": r.rule,
+                "device_rows": int(rows_per_code.get(r.pref_code, 0)),
+                "stratum_pairs": n_acc_pairs if r.linked == "True" else n_rej_pairs,
             }
         )
 
-    D = read_all(extract)
     inc = D["INCIDENT"].sample(n_inc, random_state=SEED)
     dev, comp, asg = D["INCIDENT_DEVICE"], D["INCIDENT_COMPANY"], D["INCIDENT_PATIENT_DEVICE_CODE"]
     codes = parse_code_table(D["PATIENT_DEVICE_CODE_TABLE"])
@@ -111,7 +119,15 @@ def build(extract: Path, links_csv: Path, out_dir: Path, n_acc: int = 80, n_rej:
             }
         )
         key.append(
-            {"item_id": iid, "system_status": "incident", "confidence": "", "match_class": "", "rule": ""}
+            {
+                "item_id": iid,
+                "system_status": "incident",
+                "confidence": "",
+                "match_class": "",
+                "rule": "",
+                "device_rows": len(d),
+                "stratum_pairs": len(D["INCIDENT"]),
+            }
         )
     out_dir.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(sheet).to_csv(out_dir / "hc_incidents.csv", index=False)
