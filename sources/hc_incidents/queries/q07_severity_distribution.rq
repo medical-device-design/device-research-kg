@@ -1,0 +1,11 @@
+# Q07 Distribution of hazard severity over all incidents (blank severity shown as 'not recorded').
+PREFIX hci: <https://bmedesign.org/hc-device-incidents-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX pc: <https://bmedesign.org/medical-device-kg/id/product-code/>
+SELECT ?severity (COUNT(?inc) AS ?incidents) WHERE {
+  ?inc a hci:Incident .
+  OPTIONAL { ?inc hci:hazardSeverity/rdfs:label ?s }
+  BIND(COALESCE(?s, "not recorded") AS ?severity)
+} GROUP BY ?severity ORDER BY DESC(?incidents)

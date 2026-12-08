@@ -1,0 +1,136 @@
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix core: <https://bmedesign.org/core/ns/> .
+@prefix ex:   <https://bmedesign.org/medical-device-kg/ns/> .
+@prefix hci:  <https://bmedesign.org/hc-device-incidents-kg/ns/> .
+
+<https://bmedesign.org/hc-device-incidents-kg/ns/> a owl:Ontology ;
+  rdfs:label "Health Canada medical device incident vocabulary" ;
+  rdfs:comment "Vocabulary for the Health Canada Medical Devices System incident extract. Reports are suspected associations; counts are not incidence or risk estimates (publisher's terms of use)." ;
+  dcterms:source <https://hpr-rps.hres.ca/files/extract.zip> .
+
+# ---------------- classes ----------------
+hci:Incident a owl:Class ; rdfs:label "Incident" ;
+  rdfs:comment "One incident as recorded by Health Canada (one or more problem reports about one event, merged by Health Canada)." .
+hci:IncidentDevice a owl:Class ; rdfs:label "Device involved in an incident" ;
+  rdfs:comment "One row of INCIDENT_DEVICE: a device listed on an incident, with the preferred-name code and risk class recorded for it." .
+hci:Device a owl:Class ; rdfs:label "Health Canada device" ; rdfs:comment "A device identified by Health Canada's DEVICE_ID." .
+hci:Company a owl:Class ; rdfs:subClassOf core:Organization ; rdfs:label "Company or facility" .
+hci:IncidentCompanyRole a owl:Class ; rdfs:label "Company role in an incident" ;
+  rdfs:comment "How a company is involved in an incident (manufacturer, importer, hospital ...) and whether it submitted a report." .
+hci:ImdrfCode a owl:Class ; rdfs:subClassOf skos:Concept ; rdfs:label "Patient / device code" ;
+  rdfs:comment "A Health Canada patient or device code: an IMDRF adverse-event term (device problem A, investigation B/C/D, health effect E/F) or a retired legacy term." .
+hci:PreferredNameCode a owl:Class ; rdfs:label "Health Canada preferred-name code" ;
+  rdfs:comment "Five-character device-group code: 2-digit FDA review panel + 3 letters, harmonised with FDA product codes where feasible." .
+hci:ProductCodeLink a owl:Class ; rdfs:label "Product-code link assertion" ;
+  rdfs:comment "Name-checked candidate link from a Health Canada preferred-name code to an FDA product code, with method, confidence and evidence. Only links with linkStatus LinkAccepted should be used as joins." .
+hci:IncidentType a owl:Class ; rdfs:label "Incident report type" .
+hci:HazardSeverity a owl:Class ; rdfs:label "Hazard severity" .
+hci:CodeType a owl:Class ; rdfs:label "Code type" .
+hci:CompanyRole a owl:Class ; rdfs:label "Company role" .
+hci:LinkStatus a owl:Class ; rdfs:label "Link status" .
+
+# ---------------- incident properties ----------------
+hci:incidentType a owl:ObjectProperty ; rdfs:label "incident type" ; rdfs:domain hci:Incident ; rdfs:range hci:IncidentType .
+hci:mandatory a owl:DatatypeProperty ; rdfs:label "includes a mandatory report" ; rdfs:range xsd:boolean .
+hci:voluntary a owl:DatatypeProperty ; rdfs:label "includes a voluntary report" ; rdfs:range xsd:boolean .
+hci:recallLinked a owl:DatatypeProperty ; rdfs:label "linked to a recall" ; rdfs:range xsd:boolean .
+hci:batchForeign a owl:DatatypeProperty ; rdfs:label "batch entry of compiled foreign reports" ; rdfs:range xsd:boolean .
+hci:summaryReport a owl:DatatypeProperty ; rdfs:label "summary mandatory report" ; rdfs:range xsd:boolean .
+hci:receiptDate a owl:DatatypeProperty ; rdfs:label "receipt date" ; rdfs:comment "Date the first report for the incident was received." ; rdfs:range xsd:date .
+hci:receiptYear a owl:DatatypeProperty ; rdfs:label "receipt year" ; rdfs:range xsd:gYear .
+hci:awarenessDate a owl:DatatypeProperty ; rdfs:label "awareness date" ; rdfs:range xsd:date .
+hci:incidentDate a owl:DatatypeProperty ; rdfs:label "incident date" ; rdfs:comment "Only populated from 2018." ; rdfs:range xsd:date .
+hci:hazardSeverity a owl:ObjectProperty ; rdfs:label "hazard severity" ; rdfs:range hci:HazardSeverity .
+hci:regionOfOccurrence a owl:DatatypeProperty ; rdfs:label "region of occurrence" ; rdfs:comment "Source column SOURCE_OF_RECALL; the glossary defines it as the region in which the incident occurred." ; rdfs:range xsd:string .
+hci:mandatoryReportDays a owl:DatatypeProperty ; rdfs:label "mandatory reporting deadline (days)" ; rdfs:range xsd:integer .
+hci:manufacturer a owl:ObjectProperty ; rdfs:label "manufacturer" ; rdfs:comment "Shortcut: a company with a manufacturer role on this incident." ; rdfs:domain hci:Incident ; rdfs:range hci:Company .
+hci:deviceProblem a owl:ObjectProperty ; rdfs:label "device problem code" ; rdfs:range hci:ImdrfCode .
+hci:healthEffect a owl:ObjectProperty ; rdfs:label "health effect code" ; rdfs:range hci:ImdrfCode .
+hci:investigationMethod a owl:ObjectProperty ; rdfs:label "investigation method code" ; rdfs:range hci:ImdrfCode .
+hci:investigationFinding a owl:ObjectProperty ; rdfs:label "investigation finding code" ; rdfs:range hci:ImdrfCode .
+hci:investigationConclusion a owl:ObjectProperty ; rdfs:label "investigation conclusion code" ; rdfs:range hci:ImdrfCode .
+hci:unspecifiedCode a owl:ObjectProperty ; rdfs:label "code without code type" ; rdfs:range hci:ImdrfCode .
+
+# ---------------- device / company properties ----------------
+hci:incident a owl:ObjectProperty ; rdfs:label "incident" ; rdfs:range hci:Incident .
+hci:device a owl:ObjectProperty ; rdfs:label "device" ; rdfs:domain hci:IncidentDevice ; rdfs:range hci:Device .
+hci:tradeName a owl:DatatypeProperty ; rdfs:label "trade name" ; rdfs:range xsd:string .
+hci:prefNameCode a owl:ObjectProperty ; rdfs:label "preferred-name code" ; rdfs:range hci:PreferredNameCode .
+hci:riskClass a owl:DatatypeProperty ; rdfs:label "Canadian risk class (1-4)" ; rdfs:range xsd:integer .
+hci:riskClassRecorded a owl:DatatypeProperty ; rdfs:label "risk class as recorded" ; rdfs:comment "Raw value incl. 0 (not a Canadian class)." ; rdfs:range xsd:integer .
+hci:usageSpecialty a owl:DatatypeProperty ; rdfs:label "usage specialty" ; rdfs:range xsd:string .
+hci:company a owl:ObjectProperty ; rdfs:label "company" ; rdfs:domain hci:IncidentCompanyRole ; rdfs:range hci:Company .
+hci:role a owl:ObjectProperty ; rdfs:label "role" ; rdfs:range hci:CompanyRole .
+hci:submitter a owl:DatatypeProperty ; rdfs:label "submitted a report" ; rdfs:range xsd:boolean .
+
+# ---------------- code properties ----------------
+hci:codeType a owl:ObjectProperty ; rdfs:label "code type" ; rdfs:range hci:CodeType .
+hci:term a owl:DatatypeProperty ; rdfs:label "term (without code)" ; rdfs:range xsd:string .
+hci:level a owl:DatatypeProperty ; rdfs:label "IMDRF hierarchy level" ; rdfs:range xsd:integer .
+hci:level1 a owl:ObjectProperty ; rdfs:label "IMDRF level-1 category" ; rdfs:range hci:ImdrfCode .
+hci:retired a owl:DatatypeProperty ; rdfs:label "retired" ; rdfs:range xsd:boolean .
+hci:replacedBy a owl:ObjectProperty ; rdfs:label "replaced by" ; rdfs:comment "Final active replacement of a retired code (chains followed)." ; rdfs:range hci:ImdrfCode .
+hci:resolvedTo a owl:ObjectProperty ; rdfs:label "resolved to" ; rdfs:comment "The code itself when active; its replacement when retired; absent when a retired code has no replacement." ; rdfs:range hci:ImdrfCode .
+hci:placeholder a owl:DatatypeProperty ; rdfs:label "placeholder / non-informative" ; rdfs:range xsd:boolean .
+hci:termInSource a owl:DatatypeProperty ; rdfs:label "term listed by Health Canada" ; rdfs:range xsd:boolean .
+
+# ---------------- preferred-name code and link properties ----------------
+hci:panelNumber a owl:DatatypeProperty ; rdfs:label "FDA review-panel number" ; rdfs:range xsd:string .
+hci:matchClass a owl:DatatypeProperty ; rdfs:label "product-code match class" ; rdfs:range xsd:string .
+hci:fromPrefCode a owl:ObjectProperty ; rdfs:label "from preferred-name code" ; rdfs:domain hci:ProductCodeLink ; rdfs:range hci:PreferredNameCode .
+hci:toProductCode a owl:ObjectProperty ; rdfs:label "to FDA product code" ; rdfs:domain hci:ProductCodeLink ; rdfs:range ex:ProductCode .
+hci:method a owl:DatatypeProperty ; rdfs:label "link method" ; rdfs:range xsd:string .
+hci:confidence a owl:DatatypeProperty ; rdfs:label "confidence (0-1)" ; rdfs:range xsd:decimal .
+hci:nameSimilarity a owl:DatatypeProperty ; rdfs:label "name similarity (0-1)" ; rdfs:range xsd:decimal .
+hci:evidence a owl:DatatypeProperty ; rdfs:label "evidence" ; rdfs:range xsd:string .
+hci:matchRule a owl:DatatypeProperty ; rdfs:label "match rule" ; rdfs:range xsd:string .
+hci:panelAgreement a owl:DatatypeProperty ; rdfs:label "panel agrees with FDA specialty" ; rdfs:range xsd:boolean .
+hci:linkStatus a owl:ObjectProperty ; rdfs:label "link status" ; rdfs:range hci:LinkStatus .
+
+# ---------------- dataset properties ----------------
+hci:extractFolderDate a owl:DatatypeProperty ; rdfs:label "extract folder date" ; rdfs:range xsd:date .
+hci:sourceSha256 a owl:DatatypeProperty ; rdfs:label "sha256 of extract.zip" ; rdfs:range xsd:string .
+
+# ---------------- controlled values ----------------
+hci:TypeMandatory a hci:IncidentType ; rdfs:label "Mandatory problem report" .
+hci:TypeMandatoryRecall a hci:IncidentType ; rdfs:label "Mandatory problem report linked to a recall" .
+hci:TypeVoluntary a hci:IncidentType ; rdfs:label "Voluntary problem report" .
+hci:TypeVoluntaryRecall a hci:IncidentType ; rdfs:label "Voluntary problem report linked to a recall" .
+hci:TypeVoluntaryAndMandatory a hci:IncidentType ; rdfs:label "Voluntary and Mandatory problem reports" .
+hci:TypeVoluntaryAndMandatoryRecall a hci:IncidentType ; rdfs:label "Voluntary and Mandatory problem reports linked to a recall" .
+hci:TypeBatchForeign a hci:IncidentType ; rdfs:label "Batch entries (compiled foreign mandatory reports)" .
+hci:TypeSummaryMandatory a hci:IncidentType ; rdfs:label "Summary mandatory reports" .
+hci:TypeNoDeviceLicence a hci:IncidentType ; rdfs:label "No device licence" .
+hci:TypeOther a hci:IncidentType ; rdfs:label "Other" .
+
+hci:SeverityDeath a hci:HazardSeverity ; rdfs:label "Death" .
+hci:SeverityInjury a hci:HazardSeverity ; rdfs:label "Injury" .
+hci:SeverityPotentialDeathInjury a hci:HazardSeverity ; rdfs:label "Potential for death/injury" .
+hci:SeverityMinimal a hci:HazardSeverity ; rdfs:label "Minimal/no adverse health consequences" .
+hci:SeverityUnassigned a hci:HazardSeverity ; rdfs:label "Unassigned" .
+
+hci:CodeTypeDeviceProblem a hci:CodeType ; rdfs:label "Medical device problem" .
+hci:CodeTypeHealthEffect a hci:CodeType ; rdfs:label "Health effect" .
+hci:CodeTypeInvestigationMethod a hci:CodeType ; rdfs:label "Manufacturer investigation method" .
+hci:CodeTypeInvestigationFinding a hci:CodeType ; rdfs:label "Manufacturer investigation findings" .
+hci:CodeTypeInvestigationConclusion a hci:CodeType ; rdfs:label "Manufacturer investigation conclusion" .
+hci:CodeTypeUnspecified a hci:CodeType ; rdfs:label "Code type not given" .
+
+hci:RoleManufacturer a hci:CompanyRole ; rdfs:label "Manufacturer" .
+hci:RoleImporter a hci:CompanyRole ; rdfs:label "Importer" .
+hci:RoleDistributor a hci:CompanyRole ; rdfs:label "Distributor" .
+hci:RoleHospital a hci:CompanyRole ; rdfs:label "Hospital" .
+hci:RoleOtherHealthCareFacility a hci:CompanyRole ; rdfs:label "Other health care facility" .
+hci:RoleCommunity a hci:CompanyRole ; rdfs:label "Community" .
+hci:RoleClinicalStudy a hci:CompanyRole ; rdfs:label "Clinical study" .
+hci:RoleMarketAuthorizationHolder a hci:CompanyRole ; rdfs:label "Market authorization holder" .
+hci:RoleOther a hci:CompanyRole ; rdfs:label "Other" .
+hci:RoleUnknown a hci:CompanyRole ; rdfs:label "Unknown" .
+
+hci:LinkAccepted a hci:LinkStatus ; rdfs:label "accepted (confidence >= 0.6)" .
+hci:LinkRejected a hci:LinkStatus ; rdfs:label "rejected candidate (collision, unverifiable or possible rename)" .

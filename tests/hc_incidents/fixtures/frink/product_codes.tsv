@@ -1,0 +1,5 @@
+?pc	?code	?label	?spec	?reg	?cls	?alts
+<https://bmedesign.org/medical-device-kg/id/product-code/frn>	"FRN"	"Pump, Infusion"	"General Hospital"	<https://bmedesign.org/medical-device-kg/id/regulation/880_5725>	"2"	"Pump, Infusion"
+<https://bmedesign.org/medical-device-kg/id/product-code/qkq>	"QKQ"	"Digital Pathology Image Viewing And Management Software"	"Pathology"	<https://bmedesign.org/medical-device-kg/id/regulation/864_3700>	"2"	""
+<https://bmedesign.org/medical-device-kg/id/product-code/maf>	"MAF"	"Stent, Coronary"	"Unknown"		"3"	""
+<https://bmedesign.org/medical-device-kg/id/product-code/zzz>	"ZZZ"					""
