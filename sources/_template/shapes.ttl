@@ -1,0 +1,11 @@
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix core: <https://bmedesign.org/core/ns/> .
+@prefix t:    <https://bmedesign.org/test-kg/ns/> .
+
+t:WidgetShape a sh:NodeShape ;
+  sh:targetClass t:Widget ;
+  sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+  sh:property [ sh:path core:sourceRecordId ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path t:amount ; sh:maxCount 1 ; sh:datatype xsd:decimal ] .
