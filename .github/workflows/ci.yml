@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-test:
+    name: lint-test (py${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - name: ruff
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: pytest (no network)
+        run: pytest
+      - name: shell syntax
+        run: for f in scripts/*.sh; do bash -n "$f"; done
+
+  rdf:
+    name: rdf-fixtures (riot + SHACL)
+    runs-on: ubuntu-latest
+    env:
+      JENA_VERSION: "5.2.0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: cache Jena
+        id: jena-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/jena
+          key: jena-${{ env.JENA_VERSION }}
+      - name: install Jena riot
+        if: steps.jena-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/jena
+          curl -fsSL --retry 3 "https://archive.apache.org/dist/jena/binaries/apache-jena-${JENA_VERSION}.tar.gz" \
+            | tar -xz -C ~/jena --strip-components=1
+      - run: echo "JENA_HOME=$HOME/jena" >> "$GITHUB_ENV"
+      - name: riot --validate every Turtle fixture, ontology and shapes file
+        run: |
+          mapfile -t files < <(find tests/fixtures sources hub -name '*.ttl' -not -path '*/legacy/*' 2>/dev/null | sort)
+          echo "${#files[@]} files"
+          [ "${#files[@]}" -eq 0 ] || "$JENA_HOME/bin/riot" --validate "${files[@]}"
+      - run: pip install -e ".[dev]"
+      - name: pytest with riot available
+        run: pytest
