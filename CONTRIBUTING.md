@@ -1,6 +1,6 @@
 # Contributing
 
-Everyone on the team (and Dr. Romanelli) has push access. `main` is protected: all changes go through a
+Everyone on the team (and our faculty advisor) has push access. `main` is protected: all changes go through a
 pull request with green CI.
 
 ## Workflow
@@ -9,7 +9,7 @@ pull request with green CI.
 3. Commit small, focused changes. Message: imperative summary line (≤ 72 chars), blank line, why.
 4. `ruff check . && pytest` locally (CI runs the same).
 5. Push and open a PR into `main`; fill in the template (ladder steps covered, which of
-   Dr. Romanelli's concerns it addresses, how you tested it).
+   the advisor feedback items it addresses, how you tested it).
 6. Another team member reviews; the coordinator (Prabhjot) merges. Squash or merge commits are both fine.
 
 ## Rules

@@ -17,7 +17,7 @@ which FDA product codes / GUDID devices they concern. Exploratory analysis: [EDA
 | CISA Known Exploited Vulnerabilities (JSON) | flag + date added for our CVEs | public domain |
 | FRINK medical-device-kg (read-only SPARQL snapshots) | product codes + labels, GUDID company names × labelers, brands × product codes, device records of exact brands | reference only (no FDA data copied into our graph except labels in link evidence) |
 
-## How raw content becomes usable information (Romanelli concern 2)
+## How raw content becomes usable information (advisor feedback item 2)
 1. **fetch.py** — GitHub tree of one pinned CSAF commit → 193 JSON files; every CVE → NVD (6.5 s apart,
    cached); CWE zip; KEV JSON; FRINK snapshots (TSV). Cursor = commit sha + blob shas, NVD check time and
    max lastModified, CWE sha256, KEV hits. `update` downloads only changed files and NVD changes; exit 3 if

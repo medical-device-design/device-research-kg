@@ -3,7 +3,7 @@
 Every session working on this project follows this file. If something here is wrong or blocks you,
 say so in your report instead of silently diverging.
 
-**Deadline:** Thursday 2026-12-10 11:59 PM (America/New_York). Memo for Dr. Romanelli's meeting by Thursday 12:00 PM.
+**Deadline:** Thursday 2026-12-10 11:59 PM (America/New_York). Memo for the Thursday advisor meeting by Thursday 12:00 PM.
 
 ## 1. What we are building
 A medical-device hub on top of the team's existing knowledge graph (PubMed papers + FDA device data).
@@ -17,13 +17,13 @@ Singh (GitHub Prabhadeus, lead), Mustafa Bukhari (MustafaSBny), Joshua Ishridas 
 Ajay Shekar (Ajay-Bet). Supervisors: Dr. Marco Romanelli (marcoromanelli-github), Raham A. Butt (raham24).
 PI / master control: Roche de Guzman (Roche619), private repo medical-device-design/bmedesign-kg.
 
-Dr. Romanelli's concerns (every deliverable should address the ones it touches):
+Advisor feedback (every deliverable should address the ones it touches):
 1. Querying must be as easy as finding a Wikipedia page through Google.
 2. "Walk me through how content is parsed and processed into usable information."
 3. "What would passing tests tell us, and what would we still not know?" (tests ≠ accuracy)
 4. Preprocessing decisions were made before understanding the data → exploratory analysis FIRST.
 5. What evidence shows the data supports a meaningful research contribution?
-6. Shared GitHub repo, everyone can push, plus marcoromanelli-github.
+6. Shared GitHub repo, everyone can push, plus our faculty advisor.
 7. Serious study (Elements of Statistical Learning) and participation.
 
 ## 2. The three new sources (no new PubMed/FDA sources)

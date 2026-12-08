@@ -1,6 +1,6 @@
 """Exploratory pass over CMS Open Payments research-payment CSVs (PY2021-2025).
 
-Run BEFORE any converter (Romanelli concern 4). Streams each CSV in chunks, reads
+Run BEFORE any converter (advisor feedback item 4). Streams each CSV in chunks, reads
 only the columns we might keep (plus Covered_Recipient_Type, a category), and writes
 eda_stats.json + distinct_pdis.csv + distinct_ncts.csv to --out.
 
