@@ -71,8 +71,18 @@ _Pending the Session 4 pull request._
 
 ### 2.4 Hub and querying
 
-_Pending the Session 5 pull request: product code × year table checks, search index, benchmark accuracy and latency
-from `eval/reports/`._
+**Product code × year table** (PR #5, `hub/category_year/`). _Preliminary_: VM run `20261208T220946Z` merged an
+unvalidated Health Canada test export; the final numbers come from the rebuild after the source PRs pass.
+
+| Step | Result | Evidence |
+|---|---|---|
+| 1 Format | Every hub predicate is declared; the summary graph (2,286,831 triples) loaded into the `:3040` test store `hub` in 10.9 s | run manifest |
+| 2 Identifiers | Product codes well formed; rows with bad years are dropped and counted | `validation.json`: `codes_well_formed` |
+| 3 Reconciliation | 377,043 rows = 7,393 product codes × 51 years (1976–2026); unique keys; no negative counts; 0 zero-vs-missing violations (0 means observed zero, empty means not covered) | `validation.json` |
+| 4–6 | Search index, query templates and benchmark not yet built | `steps.search`: "not implemented yet" |
+
+Search, the MCP server and the benchmark (`eval/questions.jsonl`, accuracy and latency in `eval/reports/`) follow in
+later Session 5 PRs.
 
 ## 3. The October PubMed graph, on the same ladder
 
