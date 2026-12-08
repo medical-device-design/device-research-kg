@@ -126,6 +126,24 @@ def test_product_code_and_publication_link_nodes(built):
     assert g.value(p4, OP.preclinicalResearch) == Literal(True)
 
 
+def test_category_year_export_for_hub(built):
+    import csv
+
+    src, run_dir, out, g = built
+    rows = list(csv.DictReader(open(out / "category_year.csv", encoding="utf-8")))
+    assert rows and list(rows[0])[:2] == ["product_code", "year"]
+    codes = {r["product_code"] for r in rows}
+    years = {r["year"] for r in rows}
+    linked = {str(o) for o in g.objects(None, OP.productCode)}
+    assert codes == linked  # only codes the graph links
+    assert len(rows) == len(codes) * len(years)  # every covered (code, year), zeros included
+    assert all(len(c) == 3 and c.isupper() for c in codes)
+    assert any(r["payments"] == "0" and r["amount_usd"] == "0.00" for r in rows) or len(years) == 1
+    for r in rows:
+        assert int(r["payments"]) >= 0 and Decimal(r["amount_usd"]) >= 0
+        assert (int(r["payments"]) == 0) == (Decimal(r["amount_usd"]) == 0 and r["manufacturers"] == "0")
+
+
 def test_every_record_has_provenance_and_one_label(built):
     _, _, _, g = built
     from rdflib.namespace import RDFS

@@ -11,6 +11,7 @@ Env: OP_VALIDATE_OFFLINE=1 skips the FRINK re-check (unit tests); OP_KEEP_TDB=1 
 
 from __future__ import annotations
 
+import csv
 import json
 import os
 import random
@@ -418,6 +419,22 @@ def main() -> int:
             payments_with_code=pay_pc,
             payments=sum(raw["device_rows"].values()),
             rate=round(pay_pc / max(sum(raw["device_rows"].values()), 1), 4),
+        )
+        cy = a.out_dir / "category_year.csv"
+        cy_rows = list(csv.DictReader(open(cy, encoding="utf-8"))) if cy.exists() else []
+        cy_codes = {r["product_code"] for r in cy_rows}
+        cy_years = {r["year"] for r in cy_rows}
+        rep.check(
+            4,
+            "category_year.csv: every linked code x program year, zeros included",
+            bool(cy_rows)
+            and len(cy_codes) == pc_n
+            and len(cy_rows) == len(cy_codes) * len(raw["device_rows"])
+            and cy_years == set(raw["device_rows"]),
+            rows=len(cy_rows),
+            codes=len(cy_codes),
+            product_codes_in_graph=pc_n,
+            years=sorted(cy_years),
         )
         ct_in = stats["distinct_ncts_in_ct"]
         rep.check(

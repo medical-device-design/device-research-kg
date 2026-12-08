@@ -5,7 +5,7 @@
    under <source-dir>/stage/ so re-runs and updates do not re-parse unchanged years.
 2. Resolve exact identifiers: PDI -> GUDID UDI identifier (FRINK), NCT -> clinical-trials-kg (:3032).
 3. Write payments + device mentions (streamed) and entities (manufacturers, teaching hospitals,
-   studies, products, link nodes), plus ontology.ttl and void.ttl.
+   studies, products, link nodes), plus ontology.ttl, void.ttl and category_year.csv (hub export).
 
 Also writes <run-dir>/raw_stats.json: the raw-side numbers validate.py reconciles against SPARQL.
 """
@@ -23,6 +23,7 @@ from decimal import Decimal
 from pathlib import Path
 from urllib.parse import quote
 
+import category_year
 import iri as I  # noqa: N812
 import pandas as pd
 import records as R  # noqa: N812
@@ -95,8 +96,7 @@ def read_profiles(raw_dir: Path, info: list[dict]) -> tuple[dict, dict]:
     return mfr, th
 
 
-def code_of(pc_iri: str) -> str:
-    return pc_iri.rstrip("/").rsplit("/", 1)[1].upper()
+code_of = category_year.code_of
 
 
 def main() -> int:
@@ -372,6 +372,11 @@ def main() -> int:
             counts["products"] += 1
     entities_summary = w.summary()
 
+    # ---------- hub export: product code x program year ----------
+    cy_rows = category_year.build_rows(payments, gudid, [int(e["year"]) for e in research])
+    cy_path = category_year.write_csv(cy_rows, a.out_dir / "category_year.csv")
+    counts["category_year_rows"] = len(cy_rows)
+
     # ---------- ontology + void ----------
     shutil.copyfile(HERE / "ontology.ttl", a.out_dir / "ontology.ttl")
     v = Graph()
@@ -449,6 +454,7 @@ def main() -> int:
         for f in summ["files"]:
             m.add_output(f["path"], triples=f["triples"])
     m.add_output(a.out_dir / "void.ttl")
+    m.add_output(cy_path)
     m.add_output(a.out_dir / "ontology.ttl")
     m.data.setdefault("notes", {})["transform_counts"] = dict(counts)
     m.save()

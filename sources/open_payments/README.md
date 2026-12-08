@@ -29,6 +29,7 @@ No personal data: recipients and principal investigators are never read (column 
 | `records.py` | Pure parsing rules (column allow-list, PDI classification, NCT, keys). |
 | `resolve.py` | Exact lookups: PDI → GUDID on FRINK (≤150 per query, 2.5 s apart, cached 7 days); NCT → clinical-trials-kg (:3032). |
 | `transform.py` | Stream CSVs → stage device rows (cached per file sha256) → N-Triples (`payments-*.nt`, `entities-*.nt`) + `ontology.ttl` + `void.ttl`; writes `raw_stats.json`. |
+| `category_year.py` | Hub export: FDA product code × program year (`payments`, `amount_usd`, `studies`, `manufacturers`, zeros included) → `out/<run>/category_year.csv`. Called by `transform.py`; can run alone for an existing run. |
 | `validate.py` | Ladder steps 0–4 + 6 on a temporary TDB2 of the exact output (see below). |
 | `ontology.ttl`, `shapes.ttl`, `iri.py` | Vocabulary, SHACL shapes, IRI minting (via `common.iri`). |
 | `queries/*.rq`, `queries/expected.json` | 20 competency questions; exact expected values come from the independent EDA pass. |
