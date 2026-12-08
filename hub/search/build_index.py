@@ -214,26 +214,49 @@ def _rows_clearances(con) -> pd.DataFrame:
     )
 
 
-def _rows_sources(src: pd.DataFrame) -> pd.DataFrame:
+def _rows_sources(src: pd.DataFrame, popularity: dict | None = None) -> pd.DataFrame:
     from hub.details import SOURCE_CLASSES
 
     kinds = {cls.split(":")[1]: kind for classes in SOURCE_CLASSES.values() for cls, kind in classes.items()}
     s = src.copy()
+    if "alias" not in s.columns:
+        s["alias"] = None
     s["local"] = s["type"].astype(str).str.rsplit("/", n=1).str[-1]
     s["kind"] = s["local"].map(kinds).fillna("entity")
     s = s[s["kind"] != "company"]  # companies are merged into the company entities
+    ident = s["alias"].fillna("").astype(str)
+    short = {"cve": "/cve/", "cwe": "/cwe/", "advisory": "/advisory/"}
+    url = [
+        f"{short[k]}{i}" if k in short and i else "/entity?iri=" + str(iri)
+        for k, i, iri in zip(s["kind"], ident, s["s"], strict=True)
+    ]
     return pd.DataFrame(
         {
             "title": s["label"],
-            "aliases": s["s"].astype(str).str.rsplit("/", n=1).str[-1],
-            "context": s["dataset"],
+            "aliases": (ident + " | " + s["s"].astype(str).str.rsplit("/", n=1).str[-1]).str.strip(" |"),
+            "context": s["dataset"].str.replace("_", " ") + " " + s["local"],
             "kind": s["kind"],
             "key": s["s"],
             "code": "",
-            "popularity": 1,
-            "url": "/entity?iri=" + s["s"].astype(str),
+            "popularity": s["s"].map(popularity or {}).fillna(1),
+            "url": url,
         }
     )
+
+
+def _source_popularity(con) -> dict:
+    """Studies: research payments; CVEs: advisories naming them; advisories: CVEs listed."""
+    pop: dict = {}
+    for sql in (
+        "SELECT study AS s, SUM(payments) AS n FROM op_studies GROUP BY study",
+        "SELECT vuln AS s, COUNT(*) AS n FROM cyber_cves GROUP BY vuln",
+        "SELECT advisory AS s, COUNT(*) AS n FROM cyber_cves GROUP BY advisory",
+    ):
+        try:
+            pop.update(dict(con.execute(sql).fetchall()))
+        except sqlite3.Error:  # an older hub.sqlite without the source lists
+            pass
+    return pop
 
 
 def build(db: Path) -> dict:
@@ -250,7 +273,7 @@ def build(db: Path) -> dict:
         "device": _rows_devices(con),
         "clearance": _rows_clearances(con),
         "paper": _rows_papers(con),
-        "sources": _rows_sources(src),
+        "sources": _rows_sources(src, _source_popularity(con)),
     }
     counts = {}
     for name, df in parts.items():

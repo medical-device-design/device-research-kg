@@ -12,6 +12,11 @@ Tables (all keyed by ``product_code``):
   papers                            :3031 candidate paper links (pmid, title, year, level, matched name)
   paper_titles                      :3031 every pmx:Publication (pmid, title, year) -> search index
   source_entities                   :3040 new-source datasets: every labelled instance of key classes
+  cyber_links                       :3040 device_cyber product -> product code CANDIDATE links (conf >= 0.25,
+                                    not rejected; all unreviewed today) with the advisories naming the product
+  cyber_cves                        :3040 device_cyber advisory -> CVE (severity, max CVSS, KEV, vendor fix)
+  op_studies / op_manufacturers /   :3040 open_payments research payments per product code (exact GUDID DI
+  op_products                       links): distinct payments and dollars per study / paying company / device
 """
 
 from __future__ import annotations
@@ -109,12 +114,110 @@ PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
 """
 
 
-def q_source_entities(classes: list[str]) -> str:
+# identifier worth finding exactly (NCT, CVE, CWE, advisory id) -> stored as the search alias
+SOURCE_IDS = {"open_payments": "op:nctId", "device_cyber": "cyber:cveId|cyber:cweId|cyber:advisoryId"}
+
+
+def q_source_entities(classes: list[str], dataset: str | None = None) -> str:
     vals = " ".join(classes)
+    path = SOURCE_IDS.get(dataset or "")
+    alias = f"OPTIONAL {{ ?s {path} ?a }} " if path else ""
     return (
-        SRC_PFX
-        + f"SELECT ?s ?type ?label WHERE {{ VALUES ?type {{ {vals} }} ?s a ?type ; rdfs:label ?label }}"
+        SRC_PFX + f"SELECT ?s ?type ?label (SAMPLE(?a) AS ?alias) WHERE {{ VALUES ?type {{ {vals} }} "
+        f"?s a ?type ; rdfs:label ?label . {alias}}} GROUP BY ?s ?type ?label"
     )
+
+
+CYBER_MIN_CONFIDENCE = 0.25  # the source's own cut-off for its category_year export (sources/device_cyber)
+
+Q_CYBER_LINKS = (
+    SRC_PFX
+    + """SELECT ?pc ?product ?product_name ?vendor ?confidence ?method ?status ?advisory ?advisory_id
+       ?advisory_title ?year WHERE {
+  ?l cyber:linkType "product-productcode" ; cyber:linkSubject ?product ; cyber:linkObject ?pc ;
+     cyber:confidence ?confidence ; cyber:reviewStatus ?status .
+  FILTER(?confidence >= MIN_CONF && ?status != "rejected")
+  OPTIONAL { ?l cyber:method ?method }
+  OPTIONAL { ?product rdfs:label ?product_name }
+  OPTIONAL { ?product cyber:madeBy/rdfs:label ?vendor }
+  ?ap cyber:ofProduct ?product ; cyber:inAdvisory ?advisory .
+  ?advisory cyber:advisoryId ?advisory_id .
+  OPTIONAL { ?advisory rdfs:label ?advisory_title }
+  OPTIONAL { ?advisory cyber:advisoryYear ?year }
+}"""
+).replace("MIN_CONF", str(CYBER_MIN_CONFIDENCE))
+Q_CYBER_CVES = (
+    SRC_PFX
+    + """SELECT ?advisory ?cve ?vuln (SAMPLE(?sev) AS ?severity) (MAX(?score) AS ?max_cvss)
+       (MAX(?k) AS ?kev) (MAX(?vf) AS ?vendor_fix) WHERE {
+  ?advisory a cyber:Advisory ; cyber:hasVulnerability ?vuln . ?vuln cyber:cveId ?cve .
+  OPTIONAL { ?vuln cyber:severity ?sev }
+  OPTIONAL { ?vuln cyber:knownExploited ?kev0 . BIND(IF(?kev0, 1, 0) AS ?k) }
+  OPTIONAL { ?vuln cyber:hasScore/cyber:baseScore ?score }
+  OPTIONAL { ?r cyber:remediates ?vuln ; cyber:inAdvisory ?advisory ; cyber:isVendorFix ?vf0 .
+             BIND(IF(?vf0, 1, 0) AS ?vf) }
+} GROUP BY ?advisory ?cve ?vuln"""
+)
+Q_OP_STUDIES = (
+    SRC_PFX
+    + """SELECT ?code ?study ?name ?nct (COUNT(DISTINCT ?p) AS ?payments) (SUM(?amt) AS ?usd)
+       (MIN(?y) AS ?first) (MAX(?y) AS ?last) WHERE {
+  { SELECT DISTINCT ?code ?study ?p ?amt ?y WHERE {
+      ?l a op:ProductCodeLink ; op:linkSubject ?prod ; op:productCode ?code .
+      ?m op:ofProduct ?prod ; op:inPayment ?p . ?p op:forStudy ?study ; op:amountUSD ?amt ; op:programYear ?y } }
+  ?study rdfs:label ?name . OPTIONAL { ?study op:nctId ?nct }
+} GROUP BY ?code ?study ?name ?nct"""
+)
+Q_OP_MANUFACTURERS = (
+    SRC_PFX
+    + """SELECT ?code ?mfr ?name (COUNT(DISTINCT ?p) AS ?payments) (SUM(?amt) AS ?usd) WHERE {
+  { SELECT DISTINCT ?code ?mfr ?p ?amt WHERE {
+      ?l a op:ProductCodeLink ; op:linkSubject ?prod ; op:productCode ?code .
+      ?m op:ofProduct ?prod ; op:inPayment ?p . ?p op:paidBy ?mfr ; op:amountUSD ?amt } }
+  ?mfr rdfs:label ?name
+} GROUP BY ?code ?mfr ?name"""
+)
+Q_OP_PRODUCTS = (
+    SRC_PFX
+    + """SELECT ?code ?product ?name (COUNT(DISTINCT ?p) AS ?payments) (SUM(?amt) AS ?usd) WHERE {
+  { SELECT DISTINCT ?code ?product ?p ?amt WHERE {
+      ?l a op:ProductCodeLink ; op:linkSubject ?product ; op:productCode ?code .
+      ?m op:ofProduct ?product ; op:inPayment ?p . ?p op:amountUSD ?amt } }
+  ?product rdfs:label ?name
+} GROUP BY ?code ?product ?name"""
+)
+# name -> (dataset, query, columns); each optional: an empty / missing dataset gives an empty table
+SOURCE_LISTS = {
+    "cyber_links": (
+        "device_cyber",
+        Q_CYBER_LINKS,
+        [
+            "pc",
+            "product",
+            "product_name",
+            "vendor",
+            "confidence",
+            "method",
+            "status",
+            "advisory",
+            "advisory_id",
+            "advisory_title",
+            "year",
+        ],
+    ),
+    "cyber_cves": (
+        "device_cyber",
+        Q_CYBER_CVES,
+        ["advisory", "cve", "vuln", "severity", "max_cvss", "kev", "vendor_fix"],
+    ),
+    "op_studies": (
+        "open_payments",
+        Q_OP_STUDIES,
+        ["code", "study", "name", "nct", "payments", "usd", "first", "last"],
+    ),
+    "op_manufacturers": ("open_payments", Q_OP_MANUFACTURERS, ["code", "mfr", "name", "payments", "usd"]),
+    "op_products": ("open_payments", Q_OP_PRODUCTS, ["code", "product", "name", "payments", "usd"]),
+}
 
 
 def _code(iri: str) -> str:
@@ -150,15 +253,22 @@ def fetch(raw_dir: Path, frink: SparqlClient, legacy: SparqlClient, local_url: s
     for ds, classes in SOURCE_CLASSES.items():
         try:
             rows = SparqlClient(local_url.format(dataset=ds), timeout=300).select(
-                q_source_entities(list(classes))
+                q_source_entities(list(classes), ds)
             )
         except Exception as e:  # a source not loaded yet must not break the hub
             print(f"warn: {ds}: {e}")
             rows = []
-        f = _df(rows, ["s", "type", "label"])
+        f = _df(rows, ["s", "type", "label", "alias"])
         f["dataset"] = ds
         frames.append(f)
     out["source_entities"] = pd.concat(frames, ignore_index=True)
+    for name, (ds, query, cols) in SOURCE_LISTS.items():
+        try:
+            rows = SparqlClient(local_url.format(dataset=ds), timeout=600).select(query)
+        except Exception as e:  # a source not loaded yet must not break the hub
+            print(f"warn: {name}: {e}")
+            rows = []
+        out[name] = _df(rows, cols)
     raw_dir.mkdir(parents=True, exist_ok=True)
     for name, df in out.items():
         df.to_csv(raw_dir / f"details_{name}.csv", index=False)
@@ -176,10 +286,20 @@ def load_raw(raw_dir: Path) -> dict:
         "paper_titles",
         "source_entities",
     ]
-    return {
+    out = {
         n: pd.read_csv(raw_dir / f"details_{n}.csv", dtype=str, keep_default_na=False, na_values=[""])
         for n in names
     }
+    for n, (_ds, _q, cols) in SOURCE_LISTS.items():  # older raw runs predate these lists
+        f = raw_dir / f"details_{n}.csv"
+        out[n] = (
+            pd.read_csv(f, dtype=str, keep_default_na=False, na_values=[""])
+            if f.exists()
+            else pd.DataFrame(columns=cols)
+        )
+    if "alias" not in out["source_entities"].columns:
+        out["source_entities"]["alias"] = None
+    return out
 
 
 def tidy(frames: dict) -> dict:
@@ -200,11 +320,36 @@ def tidy(frames: dict) -> dict:
     pt = f["paper_titles"].copy()
     pt["year"] = pd.to_numeric(pt["issued"].astype(str).str[:4], errors="coerce")
     f["paper_titles"] = pt
+    f.update(tidy_sources(f))
     for df in f.values():  # FDA free text (recall actions, firms) can carry contact e-mails
         for c in df.columns:
             if df[c].dtype == object or str(df[c].dtype) == "string":
                 df[c] = df[c].map(config.redact, na_action="ignore")
     return f
+
+
+def tidy_sources(f: dict) -> dict:
+    out = {}
+    num = lambda df, cols: df.assign(**{c: pd.to_numeric(df[c], errors="coerce") for c in cols})  # noqa: E731
+    cl = f.get("cyber_links", pd.DataFrame(columns=SOURCE_LISTS["cyber_links"][2])).copy()
+    cl.insert(0, "product_code", cl.pop("pc").astype(str).map(_code))
+    cl = num(cl, ["confidence", "year"])
+    # several matching methods per link give several rows: keep one, methods joined
+    if len(cl):
+        meth = cl.groupby(["product_code", "product"])["method"].agg(
+            lambda m: " ".join(sorted({x for x in m.dropna().astype(str)}))
+        )
+        cl = cl.drop_duplicates(["product_code", "product", "advisory"]).copy()
+        cl["method"] = [meth.get((a, b), "") for a, b in zip(cl["product_code"], cl["product"], strict=True)]
+    out["cyber_links"] = cl
+    out["cyber_cves"] = num(
+        f.get("cyber_cves", pd.DataFrame(columns=SOURCE_LISTS["cyber_cves"][2])),
+        ["max_cvss", "kev", "vendor_fix"],
+    )
+    for name in ("op_studies", "op_manufacturers", "op_products"):
+        d = f.get(name, pd.DataFrame(columns=SOURCE_LISTS[name][2])).rename(columns={"code": "product_code"})
+        out[name] = num(d, [c for c in ("payments", "usd", "first", "last") if c in d.columns])
+    return out
 
 
 INDEXES = {
@@ -216,6 +361,11 @@ INDEXES = {
     "devices": ["product_code"],
     "problems": ["product_code"],
     "papers": ["product_code"],
+    "cyber_links": ["product_code"],
+    "cyber_cves": ["advisory"],
+    "op_studies": ["product_code"],
+    "op_manufacturers": ["product_code"],
+    "op_products": ["product_code"],
 }
 
 
@@ -238,6 +388,10 @@ def write_sqlite(db: Path, frames: dict, table: pd.DataFrame, dim: pd.DataFrame)
             con.execute(f"CREATE INDEX idx_{name} ON {name} ({', '.join(INDEXES[name])})")
     con.execute("CREATE INDEX idx_devices_company ON devices (company)")
     con.execute("CREATE INDEX idx_paper_titles_pmid ON paper_titles (pmid)")
+    con.execute("CREATE INDEX idx_source_entities_s ON source_entities (s)")
+    con.execute("CREATE INDEX idx_cyber_links_advisory ON cyber_links (advisory)")
+    con.execute("CREATE INDEX idx_cyber_cves_vuln ON cyber_cves (vuln)")
+    con.execute("CREATE INDEX idx_op_studies_study ON op_studies (study)")
     con.commit()
     con.close()
     tmp.replace(db)

@@ -5,11 +5,11 @@ Owner: Session 5 — Hub & querying (see docs/PLAN.md §9, §11).
 | Folder | What | Status |
 |---|---|---|
 | [`category_year/`](category_year/README.md) | product code × year table (Parquet/CSV + RDF summary in :3040 `hub`) | built |
-| `details.py` | per-code lists for the pages (recalls, 510(k)s, PMAs, GUDID brands, MDR problems, papers) → `hub.sqlite` | built |
+| `details.py` | per-code lists for the pages (recalls, 510(k)s, PMAs, GUDID brands, MDR problems, papers; cyber candidate links + CVEs; Open Payments studies / payers / devices) → `hub.sqlite` | built |
 | [`search/`](search/README.md) | SQLite FTS5 index: product codes, GUDID brands, companies, 510(k)/PMA, papers, new-source entities (CVEs/CWEs, studies, IMDRF, Canadian devices) | built |
 | [`web/`](web/README.md) | Door 1: FastAPI search box + one page per product code, entity pages (VM `127.0.0.1:8090`) | running |
 | [`mcp/`](mcp/README.md) | Door 2: MCP server for Claude Desktop (find_entity, category_summary, verified templates, read-only SPARQL, schema) | tested over SSH |
-| `queries/` | Door 3: 36 verified SPARQL templates with expected-shape checks (`python -m hub.queries.verify`) | 31 verified, 5 pending (Open Payments, cyber not loaded yet) |
+| `queries/` | Door 3: 42 verified SPARQL templates with expected-shape checks (`python -m hub.queries.verify`) | all verified (FDA, papers, hub, Health Canada, Open Payments, cyber) |
 
 Benchmark (60 questions, gold answers from verified SPARQL): [`eval/reports/benchmark.md`](../eval/reports/benchmark.md).
 

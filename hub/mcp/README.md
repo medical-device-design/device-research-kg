@@ -5,9 +5,9 @@ from the hub: it resolves names, picks a verified query, runs read-only SPARQL a
 
 | Tool | What it does |
 |---|---|
-| `find_entity(text, type?)` | the search box (FTS5, typo-tolerant): product codes, devices, companies, papers, 510(k)/PMA numbers, studies, CVEs/CWEs, IMDRF codes |
+| `find_entity(text, type?)` | the search box (FTS5, typo-tolerant): product codes, devices, companies, papers, 510(k)/PMA numbers, studies (by name or NCT), CVEs, CWEs, CISA advisories, IMDRF codes, teaching hospitals |
 | `category_summary(product_code)` | the category page as JSON (precomputed table; < 0.1 s) |
-| `list_templates(audience?)` | ~36 verified SPARQL templates (research / troubleshooting / design / student) |
+| `list_templates(audience?)` | 42 verified SPARQL templates incl. Open Payments and cyber (research / troubleshooting / design / student) |
 | `run_verified_query(template_id, params)` | runs a template with validated parameters; returns rows + the exact SPARQL |
 | `run_sparql(query, endpoint)` | free SPARQL, read-only: rejects INSERT/DELETE/LOAD/CLEAR/DROP/CREATE/ADD/MOVE/COPY (via `common/sparql.py`), SELECT/ASK only, LIMIT capped at 1000, 60 s timeout, endpoints limited to `frink`, `legacy`, `local:<hub|hc_incidents|open_payments|device_cyber>` |
 | `describe_schema(source?)` | classes/properties with labels (FDA, papers, hub, each new source's ontology) |

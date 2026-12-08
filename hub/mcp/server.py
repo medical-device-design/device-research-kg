@@ -38,7 +38,9 @@ How to answer: (1) find_entity to resolve names to IDs (a product code is 3 lett
 (2) category_summary for an overview, or list_templates + run_verified_query for a specific question;
 (3) run_sparql only when no template fits (read-only, LIMIT <= 1000). Always cite the source and the
 query/template used. Caveats to state: adverse-event and incident counts are passive reports, not failure
-rates, and do not prove causation; paper links are CANDIDATE text matches (strong/weak), not verified;
+rates, and do not prove causation; paper links are CANDIDATE text matches (strong/weak), not verified; cyber advisory -> product code links
+are CANDIDATE name matches nobody has reviewed yet (say "candidate (unreviewed)"), and an advisory is a
+disclosure, not an incident; Open Payments research payments are funding, not evidence about a device;
 empty means not covered, 0 means covered and none recorded; 2026 is a partial year."""
 
 mcp = FastMCP("medical-device-hub", instructions=INSTRUCTIONS)
@@ -130,8 +132,39 @@ def category_summary(product_code: str) -> dict:
         },
         "canada_incidents": {k: v for k, v in c["canada"].items() if k != "series"}
         | ({"by_year": yearly(c["canada"]["series"])} if c["canada"].get("covered") else {}),
-        "cybersecurity": {k: v for k, v in c["cyber"].items() if k != "series"},
-        "research_payments": {k: v for k, v in c["payments"].items() if k != "series"},
+        "cybersecurity_candidate_links": {k: v for k, v in c["cyber"].items() if k not in ("series", "items")}
+        | {
+            "advisories": [
+                {
+                    k: a.get(k)
+                    for k in (
+                        "advisory_id",
+                        "advisory_title",
+                        "year",
+                        "products",
+                        "confidence",
+                        "cves",
+                        "max_cvss",
+                        "kev",
+                        "vendor_fix",
+                    )
+                }
+                for a in c["cyber"].get("items", [])[:15]
+            ],
+            "note": "candidate (unreviewed) product -> product code name matches; use /cve/<id> or cve_fixes for fixes",
+        },
+        "research_payments": {k: v for k, v in c["payments"].items() if k not in ("series", "lists")}
+        | {
+            "top_studies": [
+                {k: r.get(k) for k in ("name", "nct", "payments", "usd")}
+                for r in c["payments"].get("lists", {}).get("studies", [])[:8]
+            ],
+            "top_paying_companies": [
+                {k: r.get(k) for k in ("name", "payments", "usd")}
+                for r in c["payments"].get("lists", {}).get("companies", [])[:8]
+            ],
+            "note": "CMS Open Payments research payments 2021-2025 via exact device identifier; funding, not evidence",
+        },
         "papers_candidate_links": {
             "strong": c["papers"]["strong"],
             "weak": c["papers"]["weak"],

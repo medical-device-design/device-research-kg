@@ -1,0 +1,12 @@
+# title: Device categories with the most industry research funding
+# description: FDA product codes ranked by CMS Open Payments research dollars for devices in the code (program years 2021-2025, exact GUDID device identifier links). A payment naming devices from two codes counts under both.
+# audience: research, student
+# endpoint: local:open_payments
+# param: limit int 20
+# expect: columns=code,payments,usd; min_rows=5
+PREFIX op: <https://bmedesign.org/open-payments-kg/ns/>
+SELECT ?code (COUNT(?p) AS ?payments) (SUM(?amt) AS ?usd) WHERE {
+  { SELECT DISTINCT ?code ?p ?amt WHERE {
+      ?l a op:ProductCodeLink ; op:linkSubject ?prod ; op:productCode ?code .
+      ?m op:ofProduct ?prod ; op:inPayment ?p . ?p op:amountUSD ?amt } }
+} GROUP BY ?code ORDER BY DESC(?usd) LIMIT {{limit}}

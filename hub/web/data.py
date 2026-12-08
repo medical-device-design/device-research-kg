@@ -246,9 +246,28 @@ class HubData:
         else:
             out["canada"] = {"covered": False}
         out["payments"] = self._source_block(ys, cols, "op")
+        out["payments"]["lists"] = self.payment_items(code)
         out["cyber"] = self._source_block(ys, cols, "cyber")
+        out["cyber"]["items"] = self.cyber_items(code)
         out["coverage"] = self.coverage_notes()
         return out
+
+    # measures summed over years / taken as the max; others (shares, link confidence) are per-year only
+    SOURCE_MEASURES = {
+        "op": {"sum": ["payments", "amount_usd"], "max": [], "series": "payments", "first_year": 2021},
+        "cyber": {
+            "sum": [
+                "advisories",
+                "cves",
+                "cves_with_vendor_fix",
+                "critical_or_high_cves",
+                "known_exploited_cves",
+            ],
+            "max": ["max_cvss"],
+            "series": "advisories",
+            "first_year": 2016,
+        },
+    }
 
     def _source_block(self, ys, cols, prefix) -> dict:
         flag = f"cov_{prefix}"
@@ -256,22 +275,75 @@ class HubData:
             key = {"op": "open_payments", "cyber": "device_cyber", "ca": "hc_incidents"}[prefix]
             loaded = any(
                 s.get("key") == key and s.get("status") == "ok" for s in self.meta.get("sources", [])
-            )
+            ) or self._has_rows({"op": "op_products", "cyber": "cyber_links"}.get(prefix))
             return {"covered": False, "source_loaded": loaded}
-        measures = [c for c in sorted(cols) if c.startswith(prefix + "_")]
-        totals = {}
-        for c in measures:
-            vals = [r[c] for r in ys if r.get(flag) and isinstance(r.get(c), int | float)]
-            if vals:
-                totals[c.split("_", 1)[1]] = round(sum(vals), 2)
-        first = measures[0] if measures else None
+        spec = self.SOURCE_MEASURES[prefix]
+        cov = [r for r in ys if r.get(flag)]
+
+        def vals(m):
+            return [r[f"{prefix}_{m}"] for r in cov if isinstance(r.get(f"{prefix}_{m}"), int | float)]
+
+        totals = {m: round(sum(vals(m)), 2) for m in spec["sum"] if f"{prefix}_{m}" in cols}
+        totals |= {m: max(vals(m)) for m in spec["max"] if f"{prefix}_{m}" in cols and vals(m)}
+        col = f"{prefix}_{spec['series']}"
+        years = [r["year"] for r in cov]
         return {
             "covered": True,
             "totals": totals,
-            "series": [{"year": r["year"], "value": r.get(first) if r.get(flag) else None} for r in ys]
-            if first
-            else [],
-            "series_label": first.split("_", 1)[1].replace("_", " ") if first else "",
+            "years": [min(years), max(years)] if years else None,
+            "first_year": spec["first_year"],
+            "series": [{"year": r["year"], "value": r.get(col) if r.get(flag) else None} for r in ys],
+            "series_label": spec["series"].replace("_", " "),
+        }
+
+    def _has_rows(self, table: str | None) -> bool:
+        if not table:
+            return False
+        try:
+            return bool(self.q(f"SELECT 1 AS x FROM {table} LIMIT 1"))
+        except sqlite3.Error:
+            return False
+
+    def _try(self, sql: str, args: tuple = ()) -> list[dict]:
+        try:
+            return self.q(sql, args)
+        except sqlite3.Error:  # hub.sqlite from an older build without the source lists
+            return []
+
+    def cyber_items(self, code: str) -> list[dict]:
+        """Advisories reaching this code through a candidate product link, with their CVE summary."""
+        return self._try(
+            "SELECT l.advisory, l.advisory_id, l.advisory_title, l.year, "
+            "GROUP_CONCAT(DISTINCT l.product_name) AS products, MAX(l.confidence) AS confidence, "
+            "GROUP_CONCAT(DISTINCT l.method) AS method, "
+            "(SELECT COUNT(*) FROM cyber_cves c WHERE c.advisory = l.advisory) AS cves, "
+            "(SELECT MAX(max_cvss) FROM cyber_cves c WHERE c.advisory = l.advisory) AS max_cvss, "
+            "(SELECT SUM(kev) FROM cyber_cves c WHERE c.advisory = l.advisory) AS kev, "
+            "(SELECT SUM(vendor_fix) FROM cyber_cves c WHERE c.advisory = l.advisory) AS vendor_fix "
+            "FROM cyber_links l WHERE l.product_code = ? GROUP BY l.advisory ORDER BY l.year DESC, l.advisory_id DESC",
+            (code,),
+        )
+
+    def payment_items(self, code: str) -> dict:
+        lim = 15
+        return {
+            "studies": self._try(
+                "SELECT study, name, nct, payments, usd, first, last FROM op_studies WHERE product_code = ? "
+                "ORDER BY usd DESC LIMIT ?",
+                (code, lim),
+            ),
+            "n_studies": (
+                self._try("SELECT COUNT(*) AS n FROM op_studies WHERE product_code = ?", (code,))
+                or [{"n": 0}]
+            )[0]["n"],
+            "companies": self._try(
+                "SELECT mfr, name, payments, usd FROM op_manufacturers WHERE product_code = ? ORDER BY usd DESC LIMIT ?",
+                (code, lim),
+            ),
+            "devices": self._try(
+                "SELECT product, name, payments, usd FROM op_products WHERE product_code = ? ORDER BY usd DESC LIMIT ?",
+                (code, lim),
+            ),
         }
 
     def coverage_notes(self) -> list[dict]:

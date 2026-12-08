@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% macro cell(x) -%}
+{%- if x is mapping and x.href %}<a href="{{ x.href }}">{{ x.text }}</a>{% elif x is mapping %}{{ x.text }}{% else %}{{ x if x is not none else "" }}{% endif -%}
+{%- endmacro %}
+{% block title %}{{ v.title }} – Medical Device Hub{% endblock %}
+{% block main %}
+<article class="entity">
+<p class="eyebrow">{{ v.eyebrow }}</p>
+<h1>{{ v.title }}</h1>
+{% for n in v.notes %}<p class="note">{{ n }}</p>{% endfor %}
+{% if v.facts %}<table class="facts"><tbody>
+{% for label, value in v.facts if value %}<tr><th scope="row">{{ label }}</th><td>{{ cell(value) }}</td></tr>{% endfor %}
+</tbody></table>{% endif %}
+{% for s in v.sections %}
+<section>
+<h2>{{ s.title }}{% if s.badge %} <span class="badge cand">{{ s.badge }}</span>{% endif %}</h2>
+{% if s.note %}<p class="muted">{{ s.note }}</p>{% endif %}
+{% if s.error %}<p class="note">{{ s.error }}</p>
+{% elif s.rows %}<div class="scroll"><table class="list wraps"><thead><tr>{% for k, h in s.columns %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead><tbody>
+{% for r in s.rows %}<tr>{% for k, h in s.columns %}<td>{{ cell(r.get(k)) }}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div>
+{% else %}<p class="muted">None recorded.</p>{% endif %}
+<p class="src">Source: {{ s.dataset }}{% if s.sparql %} · <details class="sparql"><summary>Copy the SPARQL</summary><pre>{{ s.sparql }}</pre><p class="muted">Run on the VM: <code>http://localhost:3040/{{ v.dataset }}/sparql</code></p></details>{% endif %}</p>
+</section>
+{% endfor %}
+<p class="src">{% if v.source_url %}Original record: <a href="{{ v.source_url }}">{{ v.source_url }}</a> · {% endif %}Live from the test SPARQL endpoint (:3040, dataset {{ v.dataset }}) · <a href="/entity?iri={{ quote(iri, safe='') }}">identifier</a> <code>{{ iri }}</code></p>
+</article>
+{% endblock %}

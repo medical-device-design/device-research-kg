@@ -38,6 +38,8 @@ from hub import config  # noqa: E402
 from hub.queries import catalog  # noqa: E402
 
 QFILE = ROOT / "eval" / "questions.jsonl"
+SOURCE_KINDS = {"cve", "cwe", "advisory", "study"}
+SPOT_PAGES = "/code/FRN,/code/LZG,/code/DZE,/cve/CVE-2016-5084,/advisory/ICSMA-16-279-01,/cwe/CWE-798,/entity?iri=https%3A%2F%2Fbmedesign.org%2Fopen-payments-kg%2Fid%2Fstudy%2Fnct%2Fnct03735667,/search?q=insulin+pump"
 STOP = set(
     "a an the of for in on to and or is are was were be by with what which who how many much does do did "
     "each per give me i my it its this that these there their from as at any most more usually recently".split()
@@ -193,6 +195,7 @@ def benchmark(args) -> dict:
         for k in (
             "web_search",
             "web_category",
+            "web_source_entity",
             "mcp_find_entity",
             "mcp_category_summary",
             "mcp_run_verified_query",
@@ -222,6 +225,10 @@ def benchmark(args) -> dict:
                 None,
             )
             row["search_rank"] = rank
+            if args.web and rank and exp["kind"] in SOURCE_KINDS:  # the entity page the hit opens
+                s, st = http_time(f"{args.web}{hits[rank - 1]['url']}")
+                if s is not None and st == 200:
+                    lat["web_source_entity"].append(s)
         # (c) door 3 + reproducibility
         try:
             t0 = time.monotonic()
@@ -276,6 +283,22 @@ def benchmark(args) -> dict:
         }
     res["latency"] = {k: {"n": len(v), "p50": pct(v, 0.5), "p95": pct(v, 0.95)} for k, v in lat.items()}
     res["per_question"] = per_q
+    if args.web:  # named pages, 5 requests each (first one may be a cold cache)
+        res["spot"] = []
+        for path in args.spot.split(","):
+            times, status = [], None
+            for _ in range(5):
+                t, status = http_time(f"{args.web}{path}")
+                if t is not None:
+                    times.append(t)
+            res["spot"].append(
+                {
+                    "path": path,
+                    "status": status,
+                    "first": round(times[0], 3) if times else None,
+                    "p50": pct(times, 0.5),
+                }
+            )
 
     # performance: category page (precomputed) vs raw aggregate SPARQL on Fuseki
     if not args.skip_raw:
@@ -343,6 +366,7 @@ def report(res: dict, args) -> str:
     names = {
         "web_search": "Door 1 web: search page (HTTP)",
         "web_category": "Door 1 web: category page (HTTP)",
+        "web_source_entity": "Door 1 web: CVE / CWE / study page (HTTP, live :3040)",
         "mcp_find_entity": "Door 2 MCP: find_entity",
         "mcp_category_summary": "Door 2 MCP: category_summary",
         "mcp_run_verified_query": "Door 2 MCP: run_verified_query",
@@ -351,6 +375,15 @@ def report(res: dict, args) -> str:
     L += ["", "## (c) Latency per door (seconds)", "", "| Door | n | p50 | p95 |", "|---|---|---|---|"]
     for k, v in res["latency"].items():
         L.append(f"| {names[k]} | {v['n']} | {v['p50']} | {v['p95']} |")
+    if res.get("spot"):
+        L += [
+            "",
+            "## Spot-checked pages (5 requests each, seconds)",
+            "",
+            "| Page | HTTP | first | p50 |",
+            "|---|---|---|---|",
+        ]
+        L += [f"| `{x['path']}` | {x['status']} | {x['first']} | {x['p50']} |" for x in res["spot"]]
     if res.get("perf"):
         L += [
             "",
@@ -402,10 +435,14 @@ def report(res: dict, args) -> str:
         "* Search success@5 is measured on the entity phrases written with the questions (not on real user logs).",
         "* Gold answers are what the graph returns today; they prove the queries are reproducible, not that the "
         "underlying FDA / Health Canada data are complete or correct, nor that report counts measure risk.",
-        "* No question uses the Open Payments or cyber templates yet: their datasets were not on :3040 when the "
-        "questions were written (template status: `eval/reports/templates_verify.json`). Add questions once they load.",
+        "* Questions on cyber advisories answer from name-matched product -> product code links that nobody has "
+        "reviewed (candidate); Open Payments questions count research funding, which says nothing about a "
+        "device's safety. Template status: `eval/reports/templates_verify.json`.",
         "",
     ]
+    hist = ROOT / "eval" / "reports" / "history.md"
+    if hist.exists():
+        L += [hist.read_text().rstrip(), ""]
     return "\n".join(L)
 
 
@@ -532,6 +569,7 @@ def main(argv=None) -> int:
     ap.add_argument("--web", default=os.environ.get("HUB_WEB", "http://127.0.0.1:8090"))
     ap.add_argument("--perf-codes", default="DZE,FRN,LZG,DQY,QKQ")
     ap.add_argument("--skip-raw", action="store_true")
+    ap.add_argument("--spot", default=SPOT_PAGES, help="comma-separated paths timed on the web app")
     ap.add_argument("--out", type=Path, default=ROOT / "eval" / "reports" / "benchmark.md")
     a = ap.parse_args(argv)
     if a.make_gold:
