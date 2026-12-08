@@ -43,10 +43,11 @@ def fetch_raw(raw_dir: Path, frink: SparqlClient, legacy: SparqlClient) -> dict[
 
 def load_raw(raw_dir: Path) -> dict[str, pd.DataFrame]:
     names = [*RAW_FILES, "tplc_codes", "papers"]
-    return {
-        n: pd.read_csv(raw_dir / f"{n}.csv", dtype={"code": str}, keep_default_na=False, na_values=[""])
-        for n in names
-    }
+    out = {}
+    for n in names:
+        dtype = str if n == "product_codes" else {"code": str}
+        out[n] = pd.read_csv(raw_dir / f"{n}.csv", dtype=dtype, keep_default_na=False, na_values=[""])
+    return out
 
 
 def assemble(frames: dict[str, pd.DataFrame], root: Path | None = None) -> tuple[pd.DataFrame, list, dict]:
@@ -84,6 +85,7 @@ def column_doc(groups) -> list[dict]:
         {
             "column": m.column,
             "group": g.name,
+            "group_label": g.label,
             "coverage_flag": f"cov_{g.name}",
             "label": m.label,
             "source": m.source,

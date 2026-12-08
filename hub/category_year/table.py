@@ -203,7 +203,11 @@ def fda_groups(mdr, tplc_codes, k510, pma, recalls, papers) -> tuple[list[Group]
         )
     )
     pw.columns.name = None
-    pyears = (int(pw["year"].min()), int(pw["year"].max())) if len(pw) else (LAST_YEAR, LAST_YEAR)
+    pyears = (
+        (max(FIRST_YEAR, int(pw["year"].min())), min(LAST_YEAR, int(pw["year"].max())))
+        if len(pw)
+        else (LAST_YEAR, LAST_YEAR)
+    )
 
     def ms(group):
         return [x for x in FDA_MEASURES + PAPER_MEASURES if x.group == group]
