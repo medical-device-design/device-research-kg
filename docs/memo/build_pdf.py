@@ -2,6 +2,7 @@
 
 Usage: python docs/memo/build_pdf.py   (needs `pip install markdown` and Google Chrome or Chromium)
 """
+
 import pathlib
 import shutil
 import subprocess
@@ -25,7 +26,9 @@ a { color: #0b4f9c; text-decoration: none; }
 
 CHROMES = [
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    "chromium", "chromium-browser", "google-chrome",
+    "chromium",
+    "chromium-browser",
+    "google-chrome",
 ]
 
 
@@ -37,9 +40,18 @@ def main():
     chrome = next((c for c in CHROMES if shutil.which(c) or pathlib.Path(c).exists()), None)
     if not chrome:
         sys.exit("No Chrome/Chromium found; MEMO.html written, PDF skipped.")
-    subprocess.run([chrome, "--headless", "--disable-gpu", "--no-pdf-header-footer",
-                    f"--print-to-pdf={HERE / 'MEMO.pdf'}", (HERE / "MEMO.html").as_uri()],
-                   check=True, capture_output=True)
+    subprocess.run(
+        [
+            chrome,
+            "--headless",
+            "--disable-gpu",
+            "--no-pdf-header-footer",
+            f"--print-to-pdf={HERE / 'MEMO.pdf'}",
+            (HERE / "MEMO.html").as_uri(),
+        ],
+        check=True,
+        capture_output=True,
+    )
     print("wrote", HERE / "MEMO.pdf")
 
 
