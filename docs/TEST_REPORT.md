@@ -1,6 +1,6 @@
 # Test report: what our checks show, and what they do not
 
-Dr. Romanelli asked: "What would passing these tests tell us, and what would we still not know?"
+Our advisor asked: "What would passing these tests tell us, and what would we still not know?"
 This report answers that for each data source. It lists every step of our validation ladder with its real result
 and where the evidence is. The last section states plainly what the tests do not establish.
 
@@ -85,7 +85,7 @@ mitigations), 148 CWEs used, 12 known-exploited CVEs, 83 vendors and 616 product
 | 2 Identifiers | Pass. ICSMA, CVE and CWE ids, release dates, CPE 2.3 strings, product codes and the GS1 check digit of linked UDI records | step 2 |
 | 3 Reconciliation | Pass. Counts recomputed from the raw files equal the graph on 23 metrics (advisories, CVEs, remediations, products, scores, CWEs, KEV, NVD) | step 3; PR #9 |
 | 4 Connections | **Warn.** 532 of 532 CVEs found in NVD. 6 CWE ids named by NVD are retired categories missing from CWE 5.0 (CWE-16, -17, -255, -264, -310, -388). All 137 linked product codes, 227 labelers and 138 UDI records exist on FRINK. 13 guard queries = 0, including e-mail literals and `owl:sameAs`. Name-based candidate links: 50 of 83 vendors to a GUDID labeler; 311 of 616 products to a product code at confidence ≥ 0.25 | step 4 |
-| 5 Human review | **Not yet.** 0 of 843 product → product-code candidates reviewed. Blind sheet of all 843 with a separate key: `eval/review/device_cyber.csv` | step 5 = skip |
+| 5 Human review | **Not yet.** 0 of 843 product → product-code candidates reviewed. Blind sheet: a 200-row sample stratified by confidence band (seed 20261209), 40 rows double-reviewed for Cohen's kappa; the scorer gives Wilson 95% CIs and a band-weighted estimate. The full 843-row sheet stays available | step 5 = skip; `eval/review/device_cyber_sample.csv`; D18; PR #10 |
 | 6 Competency | 18/18 queries pass on `:3040`, 0.01–3.4 s (one query federates to the October recalls on `:3031`) | `cq_fuseki.json` |
 
 What this source cannot tell us (from the EDA): no remediation carries a date and no product has a "fixed" status, so

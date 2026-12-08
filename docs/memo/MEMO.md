@@ -101,7 +101,7 @@ incidents in 2021–2024, 20 have no linked CMS research payment. This may refle
 
 ## 6. Shared GitHub repository
 
-Done. `medical-device-design/device-research-kg` is public. All four students and you (`marcoromanelli-github`) have
+Done. `medical-device-design/device-research-kg` is public. All four students and you have
 write access, and Raham has read access. `main` is protected: changes go through pull requests with CI (lint, unit
 tests, RDF and SHACL checks on fixtures).
 No data, abstracts or secrets are stored in the repository.

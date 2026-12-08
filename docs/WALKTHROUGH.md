@@ -1,6 +1,6 @@
 # How content becomes information: three records traced end to end
 
-Dr. Romanelli asked us to "walk me through how the content is parsed and processed, and how that turns it into
+Our advisor asked us to "walk me through how the content is parsed and processed, and how that turns it into
 information we can use." This document follows three real records, one from each kind of source, from the raw file
 to a question the graph can answer. Every identifier below is real and can be looked up. Each step says what was
 kept, what was dropped, and what can go wrong.

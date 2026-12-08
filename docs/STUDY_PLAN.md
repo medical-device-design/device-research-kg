@@ -1,6 +1,6 @@
 # Study plan: *The Elements of Statistical Learning*
 
-Dr. Romanelli asked us to study *The Elements of Statistical Learning* and to take part seriously. This is our plan
+Our advisor asked us to study *The Elements of Statistical Learning* and to take part seriously. This is our plan
 for the spring 2027 semester. It covers what we will read, who leads each week, the exercises we will do, how each
 chapter applies to our product code × year data, and our attendance commitments.
 
@@ -22,7 +22,7 @@ face when we do:
 | H2 failure-mechanism prediction across nine classes | Ch. 4.4 (multinomial logistic), Ch. 10 (boosting with multiclass loss) |
 | H3 risk estimate (counts without exposure denominators) | Ch. 3, Ch. 10 (loss functions for counts); Ch. 7 (honest error estimates) |
 | Training on earlier years and testing on later ones, with no leakage | Ch. 7 (model assessment; 7.10.2 "the wrong and right way to do cross-validation") |
-| Exploratory analysis *before* preprocessing (Dr. Romanelli's 4th comment) | Ch. 14 (clustering, PCA, association rules) |
+| Exploratory analysis *before* preprocessing (advisor feedback item 4) | Ch. 14 (clustering, PCA, association rules) |
 | Many problem codes and few product codes with data | Ch. 18 (p ≫ N, lasso, multiple testing) |
 
 ## Weekly schedule and owner rotation
@@ -49,7 +49,7 @@ Joshua → Ajay, so each of us leads 3–4 times. **Everyone reads every assigne
 | 14 | Review | all | – | Each of us presents one method applied to the table, with the honest test error from week 6–7's protocol |
 
 "One exercise chosen by the owner" means the owner picks one end-of-chapter exercise by the Tuesday before the meeting
-and posts it. We will ask Dr. Romanelli whether he wants to assign specific exercises instead.
+and posts it. We will ask our advisor whether to assign specific exercises instead.
 
 **Rules for the data exercises.** They are for learning, not results. They use the product code × year table from
 `hub/category_year/` only after it passes its tests. They always hold out the latest years. They are never reported as
@@ -72,7 +72,7 @@ model performance, and they keep observed zeros and missing values apart, as the
 - **Ch. 9–10, trees and boosting.** These handle mixed feature types, interactions and missing values (9.6), and they are the
   likely strong baselines. Partial dependence (10.13) gives the "why" a category page needs.
 - **Ch. 14, unsupervised learning for exploratory analysis.** Clustering failure-mode profiles (IMDRF problem codes
-  per product code) is the exploratory step Dr. Romanelli asked for *before* we fix categories. It can show whether
+  per product code) is the exploratory step our advisor asked for *before* we fix categories. It can show whether
   the nine H2 mechanism classes are supported by the data or need to change.
 - **Ch. 18, high-dimensional problems.** Problem codes (608 Medical Device Problem codes in the Health Canada table), MeSH terms and CWE
   weaknesses give far more features than product codes with data. The lasso, nearest-shrunken-centroid ideas and FDR
@@ -81,13 +81,13 @@ model performance, and they keep observed zeros and missing values apart, as the
 ## Participation commitments
 
 1. **Thursday 1:00 PM meetings (CSC-185).** All four of us attend every week. If one of us cannot attend, they tell the team and
-   Dr. Romanelli in advance and send their notes and questions in writing before the meeting.
+   the advisor in advance and send their notes and questions in writing before the meeting.
 2. **Preparation.** By Tuesday 9 PM the week's owner posts a one-page summary, the chosen exercise and two discussion
    questions as a GitHub issue labelled `study` in `medical-device-design/device-research-kg`. Everyone else comments
    with at least one question or correction before Thursday.
 3. **Exercises.** Everyone attempts the book exercise. The owner presents a worked solution. Data exercises are code in
    the repository, reviewed through a pull request like any other code.
-4. **Record.** Each issue records who attended and which exercises each person submitted. This gives Dr. Romanelli
+4. **Record.** Each issue records who attended and which exercises each person submitted. This gives the advisor
    a simple way to check participation.
-5. **Questions to Dr. Romanelli.** We collect questions we cannot resolve as a team and bring them to him at the
+5. **Questions for the advisor.** We collect questions we cannot resolve as a team and bring them to the Thursday
    meeting, instead of guessing.
