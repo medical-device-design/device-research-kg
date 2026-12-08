@@ -54,7 +54,7 @@ python sources/device_cyber/cq.py --endpoint http://localhost:3040/device_cyber/
 python eval/review/device_cyber_review.py merge --candidates <run>/review_candidates.csv --key <run>/review_key.csv
 python eval/review/device_cyber_review.py score
 ```
-Env: `NVD_API_KEY` (optional, faster), `GITHUB_TOKEN` (optional), `DC_NVD_MAX_AGE_DAYS` (default 7).
+Env: `NVD_API_KEY` (optional, faster), `DC_NVD_MAX_AGE_DAYS` (default 7).
 
 ## Outputs for the hub
 `out/<run>/category_year.csv` — product code × advisory year: advisories, CVEs, CVEs with vendor fix (+share),

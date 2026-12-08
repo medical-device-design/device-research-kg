@@ -2,7 +2,8 @@
 name-lookup snapshots, into --raw-dir. Exit 3 in update mode when nothing changed upstream.
 
 raw layout
-  csaf/<year>/icsma-*.json   advisories at one pinned commit of github.com/cisagov/CSAF (branch develop)
+  csaf/<year>/icsma-*.json   advisories at one pinned commit of github.com/cisagov/CSAF (branch develop;
+                             listed with a tree-only git clone, bytes from raw.githubusercontent.com)
   csaf_index.json            commit sha, path -> blob sha
   nvd/<CVE>.json             NVD API 2.0 `cve` object (or {"_not_found": true})
   cwe/cwec_latest.xml.zip    MITRE CWE catalog
@@ -13,7 +14,7 @@ raw layout
 Cursor = {csaf_commit, advisories: {path: blob sha}, nvd_checked_at, nvd_max_last_modified, cwe_sha256,
           kev_cves}. NVD responses are cached in <source-dir>/cache/nvd/ (reused in `full` mode when younger
 than DC_NVD_MAX_AGE_DAYS, default 7; refreshed in `update` mode from NVD's lastModified range query).
-Env: GITHUB_TOKEN (optional), NVD_API_KEY (optional; without it we sleep 6.5 s between requests),
+Env: NVD_API_KEY (optional; without it we sleep 6.5 s between requests),
 DC_STAGES (comma list, default csaf,nvd,cwe,kev,frink), DC_OFFLINE_DIR (copy raw from a folder instead
 of the network — used by tests).
 """
@@ -23,6 +24,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import subprocess
 import sys
 import time
 from datetime import datetime, timedelta, timezone
@@ -41,7 +43,6 @@ import frink  # noqa: E402
 REPO = "cisagov/CSAF"
 BRANCH = "develop"
 PREFIX = "csaf_files/OT/white/"
-GH_API = "https://api.github.com/repos/" + REPO
 RAW_GH = "https://raw.githubusercontent.com/" + REPO + "/{sha}/{path}"
 NVD_API = "https://services.nvd.nist.gov/rest/json/cves/2.0"
 CWE_URL = "https://cwe.mitre.org/data/xml/cwec_latest.xml.zip"
@@ -62,26 +63,55 @@ def iso(dt: datetime) -> str:
 
 
 # --- CSAF ------------------------------------------------------------------------------------
-def gh_session():
-    h = {"Accept": "application/vnd.github+json"}
-    if os.environ.get("GITHUB_TOKEN"):
-        h["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
-    return make_session(min_interval=0.2, headers=h)
+def csaf_listing(work: Path) -> tuple[str, dict[str, str]]:
+    """(commit sha, {path: blob sha}) of the ICSMA files on BRANCH, from a shallow tree-only clone.
+
+    We list with git rather than the REST API: GitHub throttles anonymous API calls from the VM
+    (HTTP 429 "temporarily being throttled"), while a blob-less clone downloads only trees."""
+    shutil.rmtree(work, ignore_errors=True)
+    git = ["git", "-c", "advice.detachedHead=false"]
+    subprocess.run(
+        [
+            *git,
+            "clone",
+            "-q",
+            "--depth",
+            "1",
+            "--branch",
+            BRANCH,
+            "--filter=blob:none",
+            "--no-checkout",
+            f"https://github.com/{REPO}.git",
+            str(work),
+        ],
+        check=True,
+    )
+    try:
+        commit = subprocess.run(
+            [*git, "-C", str(work), "rev-parse", "HEAD"], check=True, capture_output=True, text=True
+        ).stdout.strip()
+        out = subprocess.run(
+            [*git, "-C", str(work), "ls-tree", "-r", "HEAD", "--", PREFIX],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    files = {}
+    for line in out.splitlines():
+        meta, path = line.split("\t", 1)
+        _mode, kind, blob = meta.split()
+        name = path.rsplit("/", 1)[-1]
+        if kind == "blob" and name.startswith("icsma-") and name.endswith(".json"):
+            files[path] = blob
+    if not files:
+        raise RuntimeError(f"no ICSMA files under {PREFIX} at {commit}")
+    return commit, files
 
 
 def fetch_csaf(raw: Path, prev_raw: Path | None, before: dict | None, m: Manifest) -> dict:
-    s = gh_session()
-    commit = s.get(f"{GH_API}/commits/{BRANCH}").json()["sha"]
-    tree = s.get(f"{GH_API}/git/trees/{commit}", params={"recursive": "1"}).json()
-    if tree.get("truncated"):
-        raise RuntimeError("GitHub tree listing truncated; use a sparse clone instead")
-    files = {
-        t["path"]: t["sha"]
-        for t in tree["tree"]
-        if t["path"].startswith(PREFIX)
-        and t["path"].rsplit("/", 1)[-1].startswith("icsma-")
-        and t["path"].endswith(".json")
-    }
+    commit, files = csaf_listing(raw / ".csaf_git")
     old = (before or {}).get("advisories", {})
     raw_s = make_session(min_interval=0.05)
     changed = 0
