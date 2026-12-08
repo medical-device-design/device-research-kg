@@ -1,0 +1,14 @@
+# title: Cybersecurity advisories for devices in a category
+# description: CISA medical advisories whose affected products were linked (name-based, human-reviewed) to this product code, with CVEs.
+# audience: troubleshooting, design
+# endpoint: local:device_cyber
+# param: code product_code FRN
+# expect: columns=advisory,title,cve; min_rows=1
+PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT DISTINCT ?advisory ?title ?cve WHERE {
+  ?ln a cyber:LinkAssertion ; cyber:linkType "product-productcode" ; cyber:linkObject {{code_iri}} ; cyber:linkSubject ?prod .
+  ?ap cyber:product ?prod ; cyber:inAdvisory ?a .
+  ?a cyber:advisoryId ?advisory ; rdfs:label ?title .
+  OPTIONAL { ?a cyber:hasVulnerability ?v . ?v cyber:cveId ?cve }
+} ORDER BY DESC(?advisory)

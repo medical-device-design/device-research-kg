@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}About the data – Medical Device Hub{% endblock %}
+{% block main %}
+<h1>About the data</h1>
+<p>The hub joins the team's FDA knowledge graph (medical-device-kg, published on FRINK), the in-vitro PubMed slice and three new sources, organised by <strong>FDA product code × year</strong>. Pages read a precomputed build so they open in well under two seconds; every number links to the query that produced it.</p>
+<h2>Coverage</h2>
+<table><thead><tr><th scope="col">Source</th><th scope="col">Years</th><th scope="col">Categories</th></tr></thead><tbody>
+{% for g in cov %}<tr><td>{{ g.source }}</td><td>{{ g.years[0] }}–{{ g.years[1] }}</td><td>{{ g.codes }}</td></tr>{% endfor %}
+</tbody></table>
+<h2>New-source exports used by this build</h2>
+<ul>{% for s in meta.sources %}<li>{{ s.key }}: {{ s.status }}{% if s.path %} ({{ "validated run" if s.validated else "not yet validated" }}, {{ s.codes }} categories){% endif %}</li>{% endfor %}</ul>
+<h2>What the numbers mean — and don't</h2>
+<ul>
+<li>Adverse-event reports (FDA MAUDE) and incidents (Health Canada) are <strong>passive reports</strong>: they depend on use volume, publicity and reporting rules; they are not failure rates and do not establish causation.</li>
+<li><strong>0 vs empty</strong>: 0 means the source covers that category and year and recorded none; empty means it is not covered.</li>
+<li>Paper links are <strong>candidate</strong> text matches (strong/weak), not verified, and only from the in-vitro slice.</li>
+<li>Canadian codes are linked to FDA codes only when the code letters and device names agree; mismatches (5%) are rejected.</li>
+<li>2026 is a partial year in every source.</li>
+</ul>
+{% endblock %}

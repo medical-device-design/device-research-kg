@@ -1,0 +1,14 @@
+# title: What happened to patients (top reported outcomes)
+# description: Patient-problem terms most often coded in adverse-event reports for this product code (TPLC).
+# audience: troubleshooting, research
+# endpoint: frink
+# param: code product_code DZE
+# param: limit int 15
+# expect: columns=outcome,reports; min_rows=3
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?outcome ?reports WHERE {
+  ?t a ex:TPLCRecord ; ex:productCode "{{code}}" ; ex:hasPatientOutcome ?p .
+  ?p rdfs:label ?outcome ; ex:reportCount ?reports .
+} ORDER BY DESC(?reports) LIMIT {{limit}}

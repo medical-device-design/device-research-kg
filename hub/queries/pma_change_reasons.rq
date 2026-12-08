@@ -1,0 +1,12 @@
+# title: Why approved high-risk devices were changed (PMA supplements)
+# description: Reasons given for PMA supplements for this product code (design, labeling, manufacturing changes...), with counts: the fix-and-improve history of Class III devices.
+# audience: troubleshooting, design
+# endpoint: frink
+# param: code product_code LWP
+# expect: columns=reason,supplements; min_rows=1
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?reason (COUNT(DISTINCT ?s) AS ?supplements) WHERE {
+  ?s a ex:PMARecord ; ex:hasProductCode {{code_iri}} ; ex:supplementReason ?reason .
+} GROUP BY ?reason ORDER BY DESC(?supplements)

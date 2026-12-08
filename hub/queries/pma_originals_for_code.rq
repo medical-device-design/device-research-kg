@@ -1,0 +1,14 @@
+# title: Approved PMAs (high-risk approvals) in a category
+# description: Original PMA approvals for this product code: trade name, applicant and decision date.
+# audience: design, research
+# endpoint: frink
+# param: code product_code LWP
+# expect: columns=number,trade,applicant,date; min_rows=1
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?number ?trade ?applicant ?date WHERE {
+  ?k a ex:PMARecord ; ex:hasProductCode {{code_iri}} ; ex:pmaNumber ?number .
+  FILTER NOT EXISTS { ?k ex:supplementNumber ?s }
+  OPTIONAL { ?k ex:tradeName ?trade } OPTIONAL { ?k ex:applicant ?applicant } OPTIONAL { ?k ex:decisionDate ?date }
+} ORDER BY DESC(?date)

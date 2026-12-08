@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ e.label }} – Medical Device Hub{% endblock %}
+{% block main %}
+<p class="eyebrow">{{ e.type.rsplit("/", 1)[-1] }} · {{ e.dataset | replace("_", " ") }}</p>
+<h1>{{ e.label }}</h1>
+{% if err %}<p class="note">{{ err }}</p>{% endif %}
+<table class="facts"><tbody>
+{% for p in props %}<tr><th scope="row">{{ p.label }}</th><td>{% for v in p["values"][:20] %}{% if v.iri and v.iri.startswith("https://bmedesign.org/medical-device-kg/id/product-code/") %}<a href="/code/{{ v.iri.rsplit('/',1)[-1]|upper }}">{{ v.text }}</a>{% elif v.iri and v.iri.startswith("https://bmedesign.org/") %}<a href="/entity?iri={{ quote(v.iri, safe='') }}">{{ v.text }}</a>{% elif v.iri %}<a href="{{ v.iri }}">{{ v.text }}</a>{% else %}{{ v.text }}{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}{% if p["values"]|length > 20 %}<br><span class="muted">… {{ p["values"]|length - 20 }} more</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table>
+<p class="src">Live from the test SPARQL endpoint (:3040, dataset {{ e.dataset }}).</p>
+{% endblock %}

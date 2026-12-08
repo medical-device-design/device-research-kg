@@ -1,0 +1,12 @@
+# title: High-risk implant categories
+# description: Product codes that are Class III and flagged as implants: the categories that need PMA approval.
+# audience: student, research
+# endpoint: frink
+# expect: columns=code,name,specialty; min_rows=50
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?code ?name ?specialty WHERE {
+  ?c a ex:ProductClassificationRecord ; ex:productCode ?code ; ex:deviceClass "3" ; ex:implantFlag true .
+  OPTIONAL { ?c ex:deviceName ?name } OPTIONAL { ?c ex:medicalSpecialtyDescription ?specialty }
+} ORDER BY ?code

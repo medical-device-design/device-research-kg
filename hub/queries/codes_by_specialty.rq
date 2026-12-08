@@ -1,0 +1,14 @@
+# title: Device categories in a medical specialty
+# description: Every FDA product code whose classification lists this medical specialty (e.g. Cardiovascular, Dental, Orthopedic), with its device class.
+# audience: student, design
+# endpoint: frink
+# param: specialty text Dental
+# expect: columns=code,name,device_class; min_rows=10
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?code ?name ?device_class WHERE {
+  ?c a ex:ProductClassificationRecord ; ex:productCode ?code ; ex:medicalSpecialtyDescription ?s .
+  FILTER(LCASE(STR(?s)) = "{{specialty_lc}}")
+  OPTIONAL { ?c ex:deviceName ?name } OPTIONAL { ?c ex:deviceClass ?device_class }
+} ORDER BY ?code

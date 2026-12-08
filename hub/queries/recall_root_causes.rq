@@ -1,0 +1,12 @@
+# title: Root causes behind recalls in a category
+# description: FDA root-cause categories of recalls for this product code (e.g. device design, process control, software design), with counts: where fixes were needed.
+# audience: troubleshooting, design, research
+# endpoint: frink
+# param: code product_code DZE
+# expect: columns=root_cause,recalls; min_rows=1
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?root_cause (COUNT(DISTINCT ?r) AS ?recalls) WHERE {
+  ?r a ex:RecallRecord ; ex:hasProductCode {{code_iri}} ; ex:rootCauseDescription ?root_cause .
+} GROUP BY ?root_cause ORDER BY DESC(?recalls)

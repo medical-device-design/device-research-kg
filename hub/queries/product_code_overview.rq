@@ -1,0 +1,16 @@
+# title: What is this device category? (FDA product code facts)
+# description: Name, device class (risk), regulation number and title, review panel, medical specialty and implant / life-sustaining flags for one FDA product code.
+# audience: student, design
+# endpoint: frink
+# param: code product_code DZE
+# expect: columns=code,name,device_class,regulation,regulation_title,review_panel,specialty,implant,life_sustaining; min_rows=1
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?code ?name ?device_class ?regulation ?regulation_title ?review_panel ?specialty ?implant ?life_sustaining WHERE {
+  ?c a ex:ProductClassificationRecord ; ex:hasProductCode {{code_iri}} ; ex:productCode ?code .
+  OPTIONAL { ?c ex:deviceName ?name } OPTIONAL { ?c ex:deviceClass ?device_class }
+  OPTIONAL { ?c ex:reviewPanel ?review_panel } OPTIONAL { ?c ex:medicalSpecialtyDescription ?specialty }
+  OPTIONAL { ?c ex:implantFlag ?implant } OPTIONAL { ?c ex:lifeSustainSupportFlag ?life_sustaining }
+  OPTIONAL { ?c ex:hasRegulationNumber ?r . OPTIONAL { ?r skos:notation ?regulation } OPTIONAL { ?r rdfs:label ?regulation_title } }
+} LIMIT 5

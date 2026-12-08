@@ -1,0 +1,15 @@
+# title: Look up a device by its barcode (UDI device identifier)
+# description: GUDID record for a 14-digit device identifier: brand, company, model, product code, MRI safety, sterility.
+# audience: troubleshooting, student
+# endpoint: frink
+# param: di di 08806344381971
+# expect: columns=brand,company,model,code,mri; min_rows=1
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?brand ?company ?model ?code ?mri ?sterile WHERE {
+  ?u a ex:UDIDeviceRecord ; ex:hasIdentifier <https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/{{di}}> .
+  OPTIONAL { ?u ex:brandName ?brand } OPTIONAL { ?u ex:companyName ?company } OPTIONAL { ?u ex:versionModelNumber ?model }
+  OPTIONAL { ?u ex:hasProductCode ?pc . BIND(UCASE(STRAFTER(STR(?pc), "/product-code/")) AS ?code) }
+  OPTIONAL { ?u ex:mriSafetyStatus ?mri } OPTIONAL { ?u ex:isSterile ?sterile }
+}

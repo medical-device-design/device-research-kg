@@ -1,0 +1,14 @@
+# title: How devices in this category fail (top reported problems)
+# description: FDA device-problem terms most often coded in adverse-event reports for this product code (TPLC). Shows reported failure modes, not root causes.
+# audience: troubleshooting, research, design
+# endpoint: frink
+# param: code product_code DZE
+# param: limit int 15
+# expect: columns=problem,reports; min_rows=3
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?problem ?reports WHERE {
+  ?t a ex:TPLCRecord ; ex:productCode "{{code}}" ; ex:hasDeviceProblem ?p .
+  ?p rdfs:label ?problem ; ex:reportCount ?reports .
+} ORDER BY DESC(?reports) LIMIT {{limit}}

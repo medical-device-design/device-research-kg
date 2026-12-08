@@ -1,0 +1,17 @@
+# title: Research papers that may concern a category
+# description: In-vitro PubMed papers whose abstract text-matches this product code's device name. CANDIDATE links (strong = full name match, weak = partial), not verified; only the 68,845-paper in-vitro slice.
+# audience: research, student
+# endpoint: legacy
+# param: code product_code DQY
+# expect: columns=pmid,title,issued,level,matched; min_rows=1
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX pmx: <http://medicaldevice.com/ontology/pubmed/>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX bibo: <http://purl.org/ontology/bibo/>
+SELECT ?pmid ?title ?issued ?level ?matched WHERE {
+  ?c pmx:candidateProductCode {{code_iri}} ; pmx:publication ?pub ; pmx:candidateLevel ?level .
+  OPTIONAL { ?c pmx:matchedName ?matched }
+  ?pub bibo:pmid ?pmid . OPTIONAL { ?pub dct:title ?title } OPTIONAL { ?pub dct:issued ?issued }
+} ORDER BY ?level DESC(?issued)

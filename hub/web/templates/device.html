@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ d.brand }} – Medical Device Hub{% endblock %}
+{% block main %}
+<p class="eyebrow">Device (GUDID brand)</p>
+<h1>{{ d.brand }}</h1>
+<table class="facts"><tbody>
+<tr><th scope="row">Company</th><td><a href="/company/{{ d.company_key }}">{{ d.company }}</a></td></tr>
+<tr><th scope="row">Device category</th><td><a href="/code/{{ d.code }}">{{ d.code }}</a> {{ d.code_name or "" }}</td></tr>
+<tr><th scope="row">Device identifiers (sizes/versions)</th><td>{{ d.n | num }}</td></tr>
+<tr><th scope="row">Look it up</th><td><a href="https://accessgudid.nlm.nih.gov/devices/search?query={{ quote(d.brand) }}">AccessGUDID search</a></td></tr>
+</tbody></table>
+{% if d.other_codes %}<h2>Also registered under</h2><ul>{% for r in d.other_codes %}<li><a href="/code/{{ r.product_code }}">{{ r.product_code }}</a> {{ r.name or "" }} ({{ r.n }} identifiers)</li>{% endfor %}</ul>{% endif %}
+<p>For adverse events, recalls and research on this kind of device, see the <a href="/code/{{ d.code }}">{{ d.code }} category page</a> (FDA reports and recalls are filed by category and firm, not reliably by brand).</p>
+<p class="src">Source: <a href="{{ SOURCES['udi'][1] }}">{{ SOURCES['udi'][0] }}</a> · <a href="/sparql/devices_for_code?code={{ d.code }}&amp;limit=25">Copy the SPARQL</a></p>
+{% endblock %}

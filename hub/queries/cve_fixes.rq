@@ -1,0 +1,13 @@
+# title: How a vulnerability was fixed (remediations)
+# description: Remediations CISA published for a CVE in medical advisories: vendor fix, mitigation or workaround, with details and links.
+# audience: troubleshooting, design, student
+# endpoint: local:device_cyber
+# param: cve cve CVE-2019-10964
+# expect: columns=category,vendor_fix,details,url; min_rows=1
+PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?category ?vendor_fix ?details ?url ?advisory WHERE {
+  ?v cyber:cveId "{{cve}}" . ?r cyber:remediates ?v ; cyber:category ?category .
+  OPTIONAL { ?r cyber:isVendorFix ?vendor_fix } OPTIONAL { ?r cyber:details ?details } OPTIONAL { ?r cyber:url ?url }
+  OPTIONAL { ?r cyber:inAdvisory ?a . ?a cyber:advisoryId ?advisory }
+}

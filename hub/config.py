@@ -53,3 +53,17 @@ ENDPOINT_NAMES = ("frink", "legacy", *(f"local:{d}" for d in LOCAL_DATASETS))
 def hub_data_dir() -> Path:
     """The build the web app / MCP server read (``hub/latest`` -> ``hub/out/<run-id>``)."""
     return Path(os.environ.get("HUB_DATA", str(HUB_ROOT / "latest")))
+
+
+def redact(value):
+    """Remove e-mail addresses from text shown or stored by the hub (FDA recall text carries contact
+    addresses). Non-strings pass through."""
+    from common.rdfio import EMAIL_RE
+
+    if isinstance(value, str) and "@" in value:
+        return EMAIL_RE.sub("[e-mail removed]", value)
+    return value
+
+
+def redact_rows(rows: list[dict]) -> list[dict]:
+    return [{k: redact(v) for k, v in r.items()} for r in rows]

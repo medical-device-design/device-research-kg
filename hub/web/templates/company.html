@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ co.title }} – Medical Device Hub{% endblock %}
+{% block main %}
+<p class="eyebrow">Company</p>
+<h1>{{ co.title }}</h1>
+{% if co.names|length > 1 %}<p class="muted">Also recorded as: {{ co.names[1:]|join("; ") }}</p>{% endif %}
+<p class="note">Company records are matched by normalised name across GUDID, FDA recalls and 510(k) applicants; different legal entities with similar names may be merged.</p>
+<section><h2>Device categories</h2>
+{% if co.codes %}<table><thead><tr><th scope="col">Category</th><th scope="col">Brands</th><th scope="col">Device identifiers</th></tr></thead><tbody>
+{% for r in co.codes %}<tr><td><a href="/code/{{ r.product_code }}">{{ r.product_code }}</a> {{ r.name or "" }}</td><td class="n">{{ r.brands }}</td><td class="n">{{ r.n | num }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="muted">No GUDID devices under these names.</p>{% endif %}
+<p class="src">Source: <a href="{{ SOURCES['udi'][1] }}">{{ SOURCES['udi'][0] }}</a></p></section>
+<section><h2>Recalls</h2>
+{% if co.recalls %}<table class="list"><thead><tr><th scope="col">Recall</th><th scope="col">Date</th><th scope="col">Class</th><th scope="col">Category</th><th scope="col">Reason</th></tr></thead><tbody>
+{% for r in co.recalls %}<tr><td>{% if r.url %}<a href="{{ r.url }}">{{ r.number or "record" }}</a>{% else %}{{ r.number }}{% endif %}</td><td>{{ r.date }}</td><td>{{ r.cls }}</td><td><a href="/code/{{ r.product_code }}">{{ r.product_code }}</a></td><td>{{ r.reason }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="muted">No recalls under these names.</p>{% endif %}
+<p class="src">Source: <a href="{{ SOURCES['recall'][1] }}">{{ SOURCES['recall'][0] }}</a></p></section>
+<section><h2>510(k) / De Novo decisions</h2>
+{% if co.clearances %}<table class="list"><thead><tr><th scope="col">Number</th><th scope="col">Date</th><th scope="col">Category</th><th scope="col">Device</th></tr></thead><tbody>
+{% for k in co.clearances %}<tr><td><a href="{{ k.link }}">{{ k.number }}</a></td><td>{{ k.date }}</td><td><a href="/code/{{ k.product_code }}">{{ k.product_code }}</a></td><td>{{ k.device }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="muted">None under these names.</p>{% endif %}
+<p class="src">Source: <a href="{{ SOURCES['k510'][1] }}">{{ SOURCES['k510'][0] }}</a></p></section>
+{% endblock %}

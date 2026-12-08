@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Query catalog – Medical Device Hub{% endblock %}
+{% block main %}
+<h1>Query catalog</h1>
+<p>{{ templates|length }} verified SPARQL templates. Each runs with the example shown; the MCP server exposes the same set (<code>list_templates</code>, <code>run_verified_query</code>).</p>
+<table class="list"><thead><tr><th scope="col">Question</th><th scope="col">For</th><th scope="col">Endpoint</th><th scope="col">Example</th></tr></thead><tbody>
+{% for t in templates %}<tr><td><strong>{{ t.title }}</strong><br><span class="muted">{{ t.description }}</span></td><td>{{ t.audience|join(", ") }}</td><td>{{ t.endpoint }}</td><td><a href="/sparql/{{ t.id }}?{{ urlencode(t.example) }}">{{ t.id }}</a></td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}
