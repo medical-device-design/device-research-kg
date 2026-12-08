@@ -1,6 +1,6 @@
 # Open Payments research payments — exploratory analysis (ladder step 0)
 
-Done **before** writing the converter (Dr. Romanelli, concern 4). Every number below comes from one pass
+Done **before** writing the converter (advisor feedback item 4). Every number below comes from one pass
 over the raw CMS files with [`eda_scan.py`](eda_scan.py) (which never loads any personal column), plus
 [`resolve_frink.py`](resolve_frink.py) (PDI → GUDID on FRINK), [`nct_overlap.py`](nct_overlap.py)
 (NCT → clinical-trials-kg and papers) and [`eda_charts.py`](eda_charts.py). The decisions these findings
