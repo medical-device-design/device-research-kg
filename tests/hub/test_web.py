@@ -77,3 +77,36 @@ def test_chart_distinguishes_zero_and_missing():
     assert svg.count('class="bar"') == 1  # zero draws no bar, missing draws a dotted tick
     assert 'class="nocov"' in svg
     assert "not covered for this category" in charts.bar_chart([{"year": 2000, "value": None}], "X")
+
+
+def test_category_page_cyber_candidates_and_payments(client):
+    r = client.get("/code/LZG")
+    assert r.status_code == 200
+    assert "candidate (unreviewed)" in r.text
+    assert "/advisory/ICSMA-19-178-01" in r.text
+    r = client.get("/code/DZE")
+    assert "Implant stability registry" in r.text
+    assert "NCT04580160" in r.text
+    assert "Nobel Biocare USA" in r.text
+
+
+def test_source_lists_tidy(details_frames):
+    from hub import details
+
+    t = details.tidy_sources(details_frames)
+    links = t["cyber_links"]
+    assert list(links["product_code"]) == ["LZG"]  # two methods -> one row, methods joined
+    assert links["method"].iloc[0] == "brand-in-product brand-overlap"
+    assert t["op_studies"]["usd"].iloc[0] == 45000.5
+
+
+def test_cve_route_validates_id(client):
+    assert client.get("/cve/not-a-cve").status_code == 400
+    assert client.get("/advisory/xyz").status_code == 400
+
+
+def test_exact_source_id_search_opens_its_page(client):
+    r = client.get("/search", params={"q": "cve-2019-10964"}, follow_redirects=False)
+    assert r.status_code == 302 and r.headers["location"] == "/cve/CVE-2019-10964"
+    r = client.get("/search", params={"q": "ICSMA-19-178-01"}, follow_redirects=False)
+    assert r.status_code == 302 and r.headers["location"] == "/advisory/ICSMA-19-178-01"

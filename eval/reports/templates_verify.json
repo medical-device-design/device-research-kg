@@ -5,7 +5,7 @@
   "params": {
    "code": "DZE"
   },
-  "seconds": 0.02,
+  "seconds": 0.03,
   "rows": 5,
   "status": "verified",
   "sample": [
@@ -44,7 +44,7 @@
   "id": "class3_implants",
   "endpoint": "frink",
   "params": {},
-  "seconds": 0.08,
+  "seconds": 0.07,
   "rows": 235,
   "status": "verified",
   "sample": [
@@ -66,7 +66,7 @@
   "params": {
    "number": "K033394"
   },
-  "seconds": 0.07,
+  "seconds": 0.05,
   "rows": 1,
   "status": "verified",
   "sample": [
@@ -136,7 +136,7 @@
   "params": {
    "code": "DZE"
   },
-  "seconds": 0.06,
+  "seconds": 0.05,
   "rows": 3,
   "status": "verified",
   "sample": [
@@ -179,10 +179,50 @@
   "id": "cve_fixes",
   "endpoint": "local:device_cyber",
   "params": {
-   "cve": "CVE-2019-10964"
+   "cve": "CVE-2016-5084"
   },
-  "status": "pending",
-  "reason": "dataset empty on :3040 (source not loaded yet)"
+  "seconds": 0.01,
+  "rows": 7,
+  "status": "verified",
+  "sample": [
+   {
+    "category": "mitigation",
+    "vendor_fix": "false",
+    "details": "Animas also suggests turning on the Vibrating Alert feature of the OneTouch Ping system, as described in Chapter 4 of Section I. This notifies the user that a bolus dose is being initiated by the meter remote, which gives the patient the option of canceling the bolus.",
+    "advisory": "ICSMA-16-279-01"
+   },
+   {
+    "category": "mitigation",
+    "vendor_fix": "false",
+    "details": "Animas does not plan to release a firmware update to address the identified vulnerabilities. Animas reports that customer notifications are being sent to patients and HealthCare professionals, which is available on Animas\u2019 web site at the following location: (https://www.animas.com/sites/default/files/pdf/FINAL%20Letter%20to%20patients%20regarding%20OTP_10.04.16.16_WEB%20VERSION.PDF)",
+    "url": "https://www.animas.com/sites/default/files/pdf/FINAL%20Letter%20to%20patients%20regarding%20OTP_10.04.16.16_WEB%20VERSION.PDF",
+    "advisory": "ICSMA-16-279-01"
+   }
+  ]
+ },
+ {
+  "id": "cwe_mitigations",
+  "endpoint": "local:device_cyber",
+  "params": {
+   "cwe": "CWE-798"
+  },
+  "seconds": 0.01,
+  "rows": 5,
+  "status": "verified",
+  "sample": [
+   {
+    "cwe": "CWE-798",
+    "name": "Use of Hard-coded Credentials",
+    "mitigation": "Architecture and Design: For front-end to back-end connections: Three solutions are possible, although none are complete. The first suggestion involves the use of generated passwords or keys that are changed automatically and must be entered at given time intervals by a system administrator. These passwords will be held in memory and only be valid for the time intervals. Next, the passwords or keys should be limited at the back end to only performing actions valid for the front end, as opposed to having full access. Finally, the messages sent should be tagged and checksummed with time sensitive values so as to prevent replay-style attacks.",
+    "cves": "44"
+   },
+   {
+    "cwe": "CWE-798",
+    "name": "Use of Hard-coded Credentials",
+    "mitigation": "Architecture and Design: For outbound authentication: store passwords, keys, and other credentials outside of the code in a strongly-protected, encrypted configuration file or database that is protected from access by all outsiders, including other local users on the same system. Properly protect the key (CWE-320). If you cannot use encryption to protect the file, then make sure that the permissions are as restrictive as possible [REF-7]. In Windows environments, the Encrypted File System (EFS) may provide some protection.",
+    "cves": "44"
+   }
+  ]
  },
  {
   "id": "cwe_most_common",
@@ -190,8 +230,23 @@
   "params": {
    "limit": "15"
   },
-  "status": "pending",
-  "reason": "dataset empty on :3040 (source not loaded yet)"
+  "seconds": 0.02,
+  "rows": 15,
+  "status": "verified",
+  "sample": [
+   {
+    "cwe": "CWE-287",
+    "name": "Improper Authentication",
+    "cves": "44",
+    "advisories": "22"
+   },
+   {
+    "cwe": "CWE-798",
+    "name": "Use of Hard-coded Credentials",
+    "cves": "26",
+    "advisories": "22"
+   }
+  ]
  },
  {
   "id": "cyber_advisories_for_code",
@@ -199,8 +254,75 @@
   "params": {
    "code": "FRN"
   },
-  "status": "pending",
-  "reason": "dataset empty on :3040 (source not loaded yet)"
+  "seconds": 0.01,
+  "rows": 9,
+  "status": "verified",
+  "sample": [
+   {
+    "advisory": "ICSMA-23-194-01",
+    "title": "BD Alaris System with Guardrails Suite MX",
+    "year": "2023",
+    "cves": "8",
+    "product": "BD Alaris Point-of-Care Unit (PCU) Model 8015",
+    "confidence": "0.5",
+    "review_status": "unreviewed"
+   },
+   {
+    "advisory": "ICSMA-22-251-01",
+    "title": "Baxter Sigma Spectrum Infusion Pump (Update A)",
+    "year": "2022",
+    "cves": "4",
+    "product": "Baxter Spectrum IQ LVP",
+    "confidence": "0.5",
+    "review_status": "unreviewed"
+   }
+  ]
+ },
+ {
+  "id": "cyber_known_exploited",
+  "endpoint": "local:device_cyber",
+  "params": {},
+  "seconds": 0.01,
+  "rows": 13,
+  "status": "verified",
+  "sample": [
+   {
+    "cve": "CVE-2008-4250",
+    "severity": "CRITICAL",
+    "kev_added": "2026-05-20",
+    "advisory": "ICSMA-17-215-01",
+    "title": "ICSMA-17-215-01_Siemens Molecular Imaging Vulnerabilities"
+   },
+   {
+    "cve": "CVE-2017-0147",
+    "severity": "MEDIUM",
+    "kev_added": "2022-05-24",
+    "advisory": "ICSMA-18-058-02",
+    "title": "Philips Intellispace Portal ISP Vulnerabilities"
+   }
+  ]
+ },
+ {
+  "id": "cyber_no_vendor_fix",
+  "endpoint": "local:device_cyber",
+  "params": {},
+  "seconds": 0.03,
+  "rows": 106,
+  "status": "verified",
+  "sample": [
+   {
+    "cve": "CVE-2026-125130",
+    "severity": "CRITICAL",
+    "advisory": "ICSMA-26-335-02",
+    "title": "OFFIS DCMTK (DICOM Toolkit)"
+   },
+   {
+    "cve": "CVE-2026-105279",
+    "severity": "CRITICAL",
+    "advisory": "ICSMA-26-288-02",
+    "title": "J4Care dcm4che"
+   }
+  ]
  },
  {
   "id": "design_features_for_code",
@@ -292,7 +414,7 @@
   "endpoint": "local:hub",
   "params": {},
   "seconds": 0.01,
-  "rows": 30,
+  "rows": 46,
   "status": "verified",
   "sample": [
    {
@@ -364,7 +486,7 @@
   "params": {
    "limit": "20"
   },
-  "seconds": 0.08,
+  "seconds": 0.05,
   "rows": 20,
   "status": "verified",
   "sample": [
@@ -388,7 +510,7 @@
   "params": {
    "code": "DZE"
   },
-  "seconds": 0.08,
+  "seconds": 0.05,
   "rows": 34,
   "status": "verified",
   "sample": [
@@ -414,7 +536,7 @@
   "params": {
    "code": "DZE"
   },
-  "seconds": 0.09,
+  "seconds": 0.05,
   "rows": 4,
   "status": "verified",
   "sample": [
@@ -425,6 +547,29 @@
    {
     "mri_status": "MR Conditional",
     "records": "9996"
+   }
+  ]
+ },
+ {
+  "id": "op_companies_for_code",
+  "endpoint": "local:open_payments",
+  "params": {
+   "code": "DZE",
+   "limit": "20"
+  },
+  "seconds": 0.01,
+  "rows": 4,
+  "status": "verified",
+  "sample": [
+   {
+    "company": "ZIMVIE INC.",
+    "payments": "71",
+    "usd": "750440.16"
+   },
+   {
+    "company": "DENTSPLY IH SWEDEN",
+    "payments": "58",
+    "usd": "597870.67"
    }
   ]
  },
@@ -446,7 +591,7 @@
    {
     "year": "2022",
     "payments": "58",
-    "usd": "749169.29"
+    "usd": "656200.29"
    }
   ]
  },
@@ -468,6 +613,47 @@
    {
     "study": "Prospective Post Market Clinical Follow-Up Study of the Zimmer Trabecular Metal Reverse Shoulder System",
     "payments": "30"
+   }
+  ]
+ },
+ {
+  "id": "op_study_by_nct",
+  "endpoint": "local:open_payments",
+  "params": {
+   "nct": "NCT04580160"
+  },
+  "seconds": 0.02,
+  "rows": 1,
+  "status": "verified",
+  "sample": [
+   {
+    "study": "Venous Stent for the Iliofemoral Vein Investigational Clinical Trial Using the DUO Venous Stent System (VIVID)",
+    "payments": "274",
+    "usd": "1542928.44",
+    "companies": "VESPER MEDICAL",
+    "years": "2021,2022,2023"
+   }
+  ]
+ },
+ {
+  "id": "op_top_codes",
+  "endpoint": "local:open_payments",
+  "params": {
+   "limit": "20"
+  },
+  "seconds": 5.85,
+  "rows": 20,
+  "status": "verified",
+  "sample": [
+   {
+    "code": "NPT",
+    "payments": "14731",
+    "usd": "82415270.69"
+   },
+   {
+    "code": "NGV",
+    "payments": "9643",
+    "usd": "62155826.66"
    }
   ]
  },
@@ -523,7 +709,7 @@
   "params": {
    "code": "LWP"
   },
-  "seconds": 0.05,
+  "seconds": 0.06,
   "rows": 9,
   "status": "verified",
   "sample": [
@@ -543,7 +729,7 @@
   "params": {
    "code": "LWP"
   },
-  "seconds": 0.05,
+  "seconds": 0.06,
   "rows": 18,
   "status": "verified",
   "sample": [
@@ -567,7 +753,7 @@
   "params": {
    "code": "DZE"
   },
-  "seconds": 0.23,
+  "seconds": 0.08,
   "rows": 1,
   "status": "verified",
   "sample": [
@@ -613,7 +799,7 @@
   "params": {
    "code": "DZE"
   },
-  "seconds": 0.1,
+  "seconds": 0.05,
   "rows": 22,
   "status": "verified",
   "sample": [
@@ -634,7 +820,7 @@
    "code": "DZE",
    "limit": "25"
   },
-  "seconds": 0.39,
+  "seconds": 0.05,
   "rows": 25,
   "status": "verified",
   "sample": [
@@ -662,7 +848,7 @@
   "params": {
    "code": "QKQ"
   },
-  "seconds": 0.09,
+  "seconds": 0.05,
   "rows": 5,
   "status": "verified",
   "sample": [
@@ -682,7 +868,7 @@
   "id": "software_recalls_by_year",
   "endpoint": "frink",
   "params": {},
-  "seconds": 0.05,
+  "seconds": 0.06,
   "rows": 24,
   "status": "verified",
   "sample": [
@@ -703,7 +889,7 @@
    "code": "DZE",
    "limit": "15"
   },
-  "seconds": 0.05,
+  "seconds": 0.06,
   "rows": 15,
   "status": "verified",
   "sample": [
@@ -724,7 +910,7 @@
    "code": "DZE",
    "limit": "15"
   },
-  "seconds": 0.06,
+  "seconds": 0.05,
   "rows": 15,
   "status": "verified",
   "sample": [
@@ -744,7 +930,7 @@
   "params": {
    "di": "08806344381971"
   },
-  "seconds": 0.05,
+  "seconds": 0.07,
   "rows": 1,
   "status": "verified",
   "sample": [

@@ -7,11 +7,11 @@
   "student": 15
  },
  "route_top1": [
-  46,
+  49,
   60
  ],
  "route_top3": [
-  55,
+  56,
   60
  ],
  "reproduced": [
@@ -19,18 +19,18 @@
   60
  ],
  "search_at5": [
-  46,
-  49
+  44,
+  47
  ],
  "search_at1": [
-  30,
-  49
+  27,
+  47
  ],
- "search_mrr": 0.753,
+ "search_mrr": 0.729,
  "by_cat": {
   "research": {
    "route_top1": [
-    10,
+    12,
     15
    ],
    "route_top3": [
@@ -38,8 +38,8 @@
     15
    ],
    "search_at5": [
-    9,
-    9
+    8,
+    8
    ],
    "reproduced": [
     15,
@@ -48,7 +48,7 @@
   },
   "troubleshooting": {
    "route_top1": [
-    14,
+    15,
     15
    ],
    "route_top3": [
@@ -56,8 +56,8 @@
     15
    ],
    "search_at5": [
-    11,
-    14
+    10,
+    13
    ],
    "reproduced": [
     15,
@@ -88,7 +88,7 @@
     15
    ],
    "route_top3": [
-    10,
+    11,
     15
    ],
    "search_at5": [
@@ -103,34 +103,39 @@
  },
  "latency": {
   "web_search": {
-   "n": 50,
-   "p50": 0.068,
-   "p95": 0.136
+   "n": 48,
+   "p50": 0.076,
+   "p95": 0.19
   },
   "web_category": {
-   "n": 47,
-   "p50": 0.011,
+   "n": 42,
+   "p50": 0.014,
    "p95": 0.023
   },
+  "web_source_entity": {
+   "n": 3,
+   "p50": 0.081,
+   "p95": 0.128
+  },
   "mcp_find_entity": {
-   "n": 49,
-   "p50": 0.057,
-   "p95": 0.177
+   "n": 47,
+   "p50": 0.064,
+   "p95": 0.205
   },
   "mcp_category_summary": {
-   "n": 47,
-   "p50": 0.005,
-   "p95": 0.013
+   "n": 42,
+   "p50": 0.007,
+   "p95": 0.014
   },
   "mcp_run_verified_query": {
    "n": 60,
-   "p50": 0.057,
-   "p95": 0.451
+   "p50": 0.053,
+   "p95": 0.448
   },
   "sparql_template": {
    "n": 60,
-   "p50": 0.06,
-   "p95": 0.449
+   "p50": 0.05,
+   "p95": 0.452
   }
  },
  "per_question": [
@@ -212,8 +217,8 @@
    "id": "R08",
    "category": "research",
    "gold_template": "hub_code_years",
-   "route_top1": "papers_for_code",
-   "route_ok1": false,
+   "route_top1": "hub_code_years",
+   "route_ok1": true,
    "route_ok3": true,
    "search_rank": 1,
    "answer_reproduced": true,
@@ -254,13 +259,12 @@
   {
    "id": "R12",
    "category": "research",
-   "gold_template": "papers_for_code",
-   "route_top1": "papers_for_code",
+   "gold_template": "cwe_most_common",
+   "route_top1": "cwe_most_common",
    "route_ok1": true,
    "route_ok3": true,
-   "search_rank": 1,
    "answer_reproduced": true,
-   "rows": 203
+   "rows": 15
   },
   {
    "id": "R13",
@@ -270,24 +274,24 @@
    "route_ok1": true,
    "route_ok3": true,
    "answer_reproduced": true,
-   "rows": 30
+   "rows": 46
   },
   {
    "id": "R14",
    "category": "research",
    "gold_template": "ca_incidents_by_severity",
-   "route_top1": "ca_top_problems",
-   "route_ok1": false,
+   "route_top1": "ca_incidents_by_severity",
+   "route_ok1": true,
    "route_ok3": true,
-   "search_rank": 3,
+   "search_rank": 4,
    "answer_reproduced": true,
    "rows": 6
   },
   {
    "id": "R15",
    "category": "research",
-   "gold_template": "hub_top_codes_mdr_year",
-   "route_top1": "hub_top_codes_mdr_year",
+   "gold_template": "op_top_codes",
+   "route_top1": "op_top_codes",
    "route_ok1": true,
    "route_ok3": true,
    "answer_reproduced": true,
@@ -438,24 +442,23 @@
   {
    "id": "T14",
    "category": "troubleshooting",
-   "gold_template": "top_device_problems",
-   "route_top1": "top_patient_outcomes",
-   "route_ok1": false,
-   "route_ok3": true,
-   "search_rank": 1,
-   "answer_reproduced": true,
-   "rows": 15
-  },
-  {
-   "id": "T15",
-   "category": "troubleshooting",
-   "gold_template": "recall_actions_for_code",
-   "route_top1": "recall_actions_for_code",
+   "gold_template": "cve_fixes",
+   "route_top1": "cve_fixes",
    "route_ok1": true,
    "route_ok3": true,
    "search_rank": 1,
    "answer_reproduced": true,
-   "rows": 20
+   "rows": 7
+  },
+  {
+   "id": "T15",
+   "category": "troubleshooting",
+   "gold_template": "cyber_known_exploited",
+   "route_top1": "cyber_known_exploited",
+   "route_ok1": true,
+   "route_ok3": true,
+   "answer_reproduced": true,
+   "rows": 13
   },
   {
    "id": "D01",
@@ -592,24 +595,24 @@
   {
    "id": "D13",
    "category": "design",
-   "gold_template": "design_features_for_code",
-   "route_top1": "design_features_for_code",
-   "route_ok1": true,
-   "route_ok3": true,
-   "search_rank": 1,
-   "answer_reproduced": true,
-   "rows": 1
-  },
-  {
-   "id": "D14",
-   "category": "design",
-   "gold_template": "review_time_by_year",
-   "route_top1": "review_time_by_year",
+   "gold_template": "cwe_mitigations",
+   "route_top1": "cwe_mitigations",
    "route_ok1": true,
    "route_ok3": true,
    "search_rank": 1,
    "answer_reproduced": true,
    "rows": 5
+  },
+  {
+   "id": "D14",
+   "category": "design",
+   "gold_template": "cyber_advisories_for_code",
+   "route_top1": "cyber_advisories_for_code",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 9
   },
   {
    "id": "D15",
@@ -691,8 +694,8 @@
    "gold_template": "product_code_overview",
    "route_top1": "codes_same_regulation",
    "route_ok1": false,
-   "route_ok3": false,
-   "search_rank": 3,
+   "route_ok3": true,
+   "search_rank": 4,
    "answer_reproduced": true,
    "rows": 1
   },
@@ -742,8 +745,8 @@
   {
    "id": "S12",
    "category": "student",
-   "gold_template": "product_code_overview",
-   "route_top1": "product_code_overview",
+   "gold_template": "op_study_by_nct",
+   "route_top1": "op_study_by_nct",
    "route_ok1": true,
    "route_ok3": true,
    "search_rank": 1,
@@ -775,56 +778,106 @@
   {
    "id": "S15",
    "category": "student",
-   "gold_template": "product_code_overview",
-   "route_top1": "class3_implants",
+   "gold_template": "op_payments_for_code",
+   "route_top1": "op_top_codes",
    "route_ok1": false,
    "route_ok3": false,
-   "search_rank": 1,
+   "search_rank": 2,
    "answer_reproduced": true,
-   "rows": 1
+   "rows": 5
   }
  ],
- "raw_all_codes_recalls_by_year_s": 2.1,
+ "spot": [
+  {
+   "path": "/code/FRN",
+   "status": 200,
+   "first": 0.013,
+   "p50": 0.012
+  },
+  {
+   "path": "/code/LZG",
+   "status": 200,
+   "first": 0.009,
+   "p50": 0.009
+  },
+  {
+   "path": "/code/DZE",
+   "status": 200,
+   "first": 0.017,
+   "p50": 0.017
+  },
+  {
+   "path": "/cve/CVE-2016-5084",
+   "status": 200,
+   "first": 0.077,
+   "p50": 0.043
+  },
+  {
+   "path": "/advisory/ICSMA-16-279-01",
+   "status": 200,
+   "first": 0.068,
+   "p50": 0.046
+  },
+  {
+   "path": "/cwe/CWE-798",
+   "status": 200,
+   "first": 0.036,
+   "p50": 0.034
+  },
+  {
+   "path": "/entity?iri=https%3A%2F%2Fbmedesign.org%2Fopen-payments-kg%2Fid%2Fstudy%2Fnct%2Fnct03735667",
+   "status": 200,
+   "first": 0.149,
+   "p50": 0.134
+  },
+  {
+   "path": "/search?q=insulin+pump",
+   "status": 200,
+   "first": 0.006,
+   "p50": 0.005
+  }
+ ],
+ "raw_all_codes_recalls_by_year_s": 1.5,
  "perf": [
   {
    "code": "DZE",
-   "recalls_by_year": 0.18,
-   "k510_by_year": 0.18,
+   "recalls_by_year": 0.16,
+   "k510_by_year": 0.04,
    "mdr_by_year": 0.02,
-   "raw_total": 0.38,
-   "page": 0.017
+   "raw_total": 0.22,
+   "page": 0.019
   },
   {
    "code": "FRN",
-   "recalls_by_year": 0.1,
-   "k510_by_year": 0.1,
+   "recalls_by_year": 0.03,
+   "k510_by_year": 0.03,
    "mdr_by_year": 0.01,
-   "raw_total": 0.22,
-   "page": 0.012
+   "raw_total": 0.07,
+   "page": 0.013
   },
   {
    "code": "LZG",
-   "recalls_by_year": 0.02,
-   "k510_by_year": 0.02,
+   "recalls_by_year": 0.01,
+   "k510_by_year": 0.01,
    "mdr_by_year": 0.01,
-   "raw_total": 0.05,
-   "page": 0.009
+   "raw_total": 0.03,
+   "page": 0.01
   },
   {
    "code": "DQY",
-   "recalls_by_year": 0.06,
-   "k510_by_year": 0.08,
+   "recalls_by_year": 0.03,
+   "k510_by_year": 0.03,
    "mdr_by_year": 0.01,
-   "raw_total": 0.15,
-   "page": 0.013
+   "raw_total": 0.07,
+   "page": 0.014
   },
   {
    "code": "QKQ",
    "recalls_by_year": 0.01,
-   "k510_by_year": 0.01,
-   "mdr_by_year": 0.01,
-   "raw_total": 0.02,
-   "page": 0.006
+   "k510_by_year": 0.35,
+   "mdr_by_year": 0.15,
+   "raw_total": 0.51,
+   "page": 0.007
   }
  ]
 }
