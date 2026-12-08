@@ -118,6 +118,7 @@ CTKG_ID = BASE + "clinical-trials-kg/id/"
 PUBMED_KG_ID = BASE + "pubmed-kg/id/"
 PMX = Namespace("http://medicaldevice.com/ontology/pubmed/")  # legacy local PubMed namespace (:3031)
 IDENTIFIERS_PUBMED = "https://identifiers.org/pubmed:"
+PUBMED_URL = "https://pubmed.ncbi.nlm.nih.gov/"
 SCHEMA = Namespace("https://schema.org/")
 
 PREFIXES: dict[str, str] = {
@@ -217,6 +218,7 @@ def ref_pubmed_identifiers(pmid: str | int) -> URIRef:
     return URIRef(IDENTIFIERS_PUBMED + ref_publication(pmid).rsplit("/", 1)[1])
 
 
-def ref_legacy_pmx_publication(pmid: str | int) -> URIRef:
-    """Legacy local (:3031) PubMed publication IRI in the ``pmx:`` namespace (read-only use)."""
-    return URIRef(str(PMX) + "publication/" + ref_publication(pmid).rsplit("/", 1)[1])
+def ref_pubmed_url(pmid: str | int) -> URIRef:
+    """``https://pubmed.ncbi.nlm.nih.gov/<pmid>/`` — the publication subject used by the legacy local store
+    (:3031 ``pmx:Publication`` nodes, verified 2026-12-08) and kept as an alias by pubmed-kg (P-04)."""
+    return URIRef(PUBMED_URL + ref_publication(pmid).rsplit("/", 1)[1] + "/")
