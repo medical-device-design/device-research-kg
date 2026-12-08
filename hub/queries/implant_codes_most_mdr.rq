@@ -1,0 +1,13 @@
+# title: Implant categories with the most FDA adverse-event reports
+# description: Implant product codes ranked by total MDR reports (all years, TPLC). Useful as a starting list; normalise by device volume before comparing risk.
+# audience: research, student
+# endpoint: frink
+# param: limit int 20
+# expect: columns=code,name,reports,deaths; min_rows=10
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?code ?name ?reports ?deaths WHERE {
+  ?c a ex:ProductClassificationRecord ; ex:implantFlag true ; ex:productCode ?code . OPTIONAL { ?c ex:deviceName ?name }
+  ?t a ex:TPLCRecord ; ex:productCode ?code ; ex:reportCount ?reports . OPTIONAL { ?t ex:deathReportCount ?deaths }
+} ORDER BY DESC(?reports) LIMIT {{limit}}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ q }} – search – Medical Device Hub{% endblock %}
+{% block main %}
+<h1>Results for “{{ q }}”</h1>
+{% if res.corrected %}<p class="note">Showing results for <strong>{{ res.corrected }}</strong> (spelling corrected).</p>{% endif %}
+<nav class="filters" aria-label="Filter by type">
+  <a href="/search?q={{ quote(q) }}" {% if not kind %}aria-current="page"{% endif %}>All</a>
+  {% for k, lab in [("product_code","Categories"),("device","Devices"),("company","Companies"),("paper","Papers"),("clearance","Clearances"),("cve","CVEs"),("study","Studies"),("imdrf","IMDRF codes")] %}
+  <a href="/search?q={{ quote(q) }}&amp;kind={{ k }}" {% if kind == k %}aria-current="page"{% endif %}>{{ lab }}</a>
+  {% endfor %}
+</nav>
+{% if not res.hits %}<p>No matches. Try fewer words, a product code (3 letters) or a company name.</p>{% endif %}
+<ol class="results">
+{% for h in res.hits %}
+  <li>
+    <span class="kind">{{ h.kind_label }}</span>
+    <a class="title" href="{{ h.url }}">{{ h.title }}</a>
+    {% if h.context %}<div class="ctx">{{ h.context }}</div>{% endif %}
+    {% if h.code and h.kind not in ("product_code",) %}<div class="ctx">Category: <a href="/code/{{ h.code }}">{{ h.code }}</a></div>{% endif %}
+  </li>
+{% endfor %}
+</ol>
+{% endblock %}

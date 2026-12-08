@@ -1,0 +1,13 @@
+# Q17 Specific FDA UDI device records (brand-exact candidates) whose product family has a cyber advisory.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
+SELECT ?product ?device ?advisoryId ?cve WHERE {
+  ?l cyber:linkType "product-udidevice" ; cyber:linkSubject ?p ; cyber:linkObject ?device ; cyber:reviewStatus ?st .
+  FILTER(?st != "rejected")
+  ?p rdfs:label ?product . ?ap cyber:ofProduct ?p ; cyber:inAdvisory ?a . ?a cyber:advisoryId ?advisoryId .
+  ?v cyber:affects ?ap ; cyber:cveId ?cve .
+}
+ORDER BY ?product ?advisoryId ?cve
+LIMIT 200

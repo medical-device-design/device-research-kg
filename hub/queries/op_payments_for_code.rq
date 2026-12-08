@@ -1,0 +1,13 @@
+# title: Research payments for devices in a category (Open Payments)
+# description: CMS Open Payments research payments that name a device linked to this product code (exact GUDID device identifier), by program year: payments and US dollars.
+# audience: research, design
+# endpoint: local:open_payments
+# param: code product_code DZE
+# expect: columns=year,payments,usd; min_rows=1
+PREFIX op: <https://bmedesign.org/open-payments-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?year (COUNT(DISTINCT ?pay) AS ?payments) (SUM(?amt) AS ?usd) WHERE {
+  ?ln a op:ProductCodeLink ; op:productCode "{{code}}" ; op:linkSubject ?prod .
+  ?m op:ofProduct ?prod ; op:inPayment ?pay .
+  ?pay op:amountUSD ?amt ; op:programYear ?year .
+} GROUP BY ?year ORDER BY ?year

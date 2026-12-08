@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Medical Device Hub{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/">Medical Device Hub</a>
+  {% block topsearch %}
+  <form class="search small" action="/search" role="search">
+    <label for="q-top" class="sr">Search devices, companies, papers</label>
+    <input id="q-top" name="q" type="search" value="{{ q or '' }}" placeholder="Search a device, company, code…" autocomplete="off">
+    <button type="submit">Search</button>
+  </form>
+  {% endblock %}
+  <nav aria-label="Main"><a href="/queries">Query catalog</a> <a href="/about">About the data</a></nav>
+</header>
+<main id="main">
+{% block main %}{% endblock %}
+</main>
+<footer>
+  Hofstra senior design · Medical Device Hub · build <code>{{ run_id }}</code> ·
+  data: FDA (openFDA via the team's medical-device-kg on FRINK), PubMed in-vitro slice, Health Canada MDI, CMS Open Payments, CISA/NVD.
+  Counts are reports, not rates; links marked “candidate” are unverified.
+</footer>
+</body>
+</html>

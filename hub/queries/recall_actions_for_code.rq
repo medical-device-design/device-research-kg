@@ -1,0 +1,14 @@
+# title: What firms did to fix recalled devices
+# description: Recall actions (what consignees were told to do) for this product code, newest first.
+# audience: troubleshooting
+# endpoint: frink
+# param: code product_code DZE
+# param: limit int 20
+# expect: columns=number,date,action; min_rows=1
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?number ?date ?action WHERE {
+  ?r a ex:RecallRecord ; ex:hasProductCode {{code_iri}} ; ex:recallAction ?action .
+  OPTIONAL { ?r ex:recallNumber ?number } OPTIONAL { ?r ex:recallInitiationDate ?date }
+} ORDER BY DESC(?date) LIMIT {{limit}}

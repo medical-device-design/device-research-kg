@@ -1,0 +1,111 @@
+@prefix sh:    <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:  <http://www.w3.org/2004/02/skos/core#> .
+@prefix core:  <https://bmedesign.org/core/ns/> .
+@prefix cyber: <https://bmedesign.org/device-cyber-kg/ns/> .
+@prefix dcs:   <https://bmedesign.org/device-cyber-kg/shapes/> .
+
+# Every record: exactly one label, one record id, one retrieval time, >= 1 source dataset (spec §4).
+dcs:RecordShape a sh:NodeShape ;
+  sh:targetClass cyber:Advisory , cyber:Revision , cyber:Vulnerability , cyber:CvssScore , cyber:Weakness ,
+                 cyber:Remediation , cyber:Vendor , cyber:Product , cyber:AffectedProduct , cyber:CpeMatch ,
+                 cyber:LinkAssertion ;
+  sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+  sh:property [ sh:path core:sourceRecordId ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+  sh:property [ sh:path core:retrievedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+  sh:property [ sh:path core:sourceDataset ; sh:minCount 1 ; sh:nodeKind sh:IRI ] ;
+  sh:property [ sh:path core:sourceUrl ; sh:maxCount 1 ; sh:datatype xsd:anyURI ] .
+
+dcs:AdvisoryShape a sh:NodeShape ;
+  sh:targetClass cyber:Advisory ;
+  sh:property [ sh:path cyber:advisoryId ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^ICSMA-\\d{2}-\\d{3}-\\d{2}[A-Z]?$" ] ;
+  sh:property [ sh:path cyber:initialReleaseDate ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:date ] ;
+  sh:property [ sh:path cyber:currentReleaseDate ; sh:maxCount 1 ; sh:datatype xsd:date ] ;
+  sh:property [ sh:path cyber:advisoryYear ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:gYear ] ;
+  sh:property [ sh:path cyber:revisionCount ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ] ;
+  sh:property [ sh:path cyber:hasVulnerability ; sh:minCount 1 ; sh:class cyber:Vulnerability ] ;
+  sh:property [ sh:path cyber:hasAffectedProduct ; sh:minCount 1 ; sh:class cyber:AffectedProduct ] ;
+  sh:property [ sh:path cyber:concernsVendor ; sh:minCount 1 ; sh:class cyber:Vendor ] ;
+  sh:property [ sh:path cyber:hasRevision ; sh:class cyber:Revision ] .
+
+dcs:RevisionShape a sh:NodeShape ;
+  sh:targetClass cyber:Revision ;
+  sh:property [ sh:path cyber:revisionNumber ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path cyber:revisionDate ; sh:maxCount 1 ; sh:datatype xsd:date ] .
+
+dcs:VulnerabilityShape a sh:NodeShape ;
+  sh:targetClass cyber:Vulnerability ;
+  sh:property [ sh:path cyber:cveId ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^CVE-\\d{4}-\\d{4,}$" ] ;
+  sh:property [ sh:path cyber:hasWeakness ; sh:class cyber:Weakness ] ;
+  sh:property [ sh:path cyber:nvdWeakness ; sh:class cyber:Weakness ] ;
+  sh:property [ sh:path cyber:maxCvssV3 ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxInclusive 10 ] ;
+  sh:property [ sh:path cyber:nvdCvssV3 ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxInclusive 10 ] ;
+  sh:property [ sh:path cyber:severity ; sh:maxCount 1 ; sh:in ( "NONE" "LOW" "MEDIUM" "HIGH" "CRITICAL" ) ] ;
+  sh:property [ sh:path cyber:inNvd ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ;
+  sh:property [ sh:path cyber:knownExploited ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ;
+  sh:property [ sh:path cyber:kevDateAdded ; sh:maxCount 1 ; sh:datatype xsd:date ] ;
+  sh:property [ sh:path cyber:nvdPublished ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+  sh:property [ sh:path cyber:nvdLastModified ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+  sh:property [ sh:path cyber:nvdReference ; sh:datatype xsd:anyURI ] ;
+  sh:property [ sh:path cyber:hasCpeMatch ; sh:class cyber:CpeMatch ] ;
+  sh:property [ sh:path cyber:hasScore ; sh:class cyber:CvssScore ] ;
+  sh:property [ sh:path cyber:affects ; sh:class cyber:AffectedProduct ] .
+
+dcs:ScoreShape a sh:NodeShape ;
+  sh:targetClass cyber:CvssScore ;
+  sh:property [ sh:path cyber:baseScore ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxInclusive 10 ] ;
+  sh:property [ sh:path cyber:cvssVersion ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "2.0" "3.0" "3.1" "4.0" ) ] ;
+  sh:property [ sh:path cyber:inAdvisory ; sh:minCount 1 ; sh:maxCount 1 ; sh:class cyber:Advisory ] .
+
+dcs:WeaknessShape a sh:NodeShape ;
+  sh:targetClass cyber:Weakness ;
+  sh:property [ sh:path cyber:cweId ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^CWE-\\d{1,5}$" ] ;
+  sh:property [ sh:path skos:broader ; sh:class cyber:Weakness ] ;
+  sh:property [ sh:path cyber:usedInAdvisory ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ;
+  sh:property [ sh:path cyber:abstraction ; sh:maxCount 1 ; sh:in ( "Pillar" "Class" "Base" "Variant" "Compound" ) ] .
+
+dcs:RemediationShape a sh:NodeShape ;
+  sh:targetClass cyber:Remediation ;
+  sh:property [ sh:path cyber:category ; sh:minCount 1 ; sh:maxCount 1 ;
+                sh:in ( "vendor_fix" "mitigation" "workaround" "none_available" "no_fix_planned" ) ] ;
+  sh:property [ sh:path cyber:isVendorFix ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ;
+  sh:property [ sh:path cyber:details ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+  sh:property [ sh:path cyber:url ; sh:maxCount 1 ; sh:datatype xsd:anyURI ] ;
+  sh:property [ sh:path cyber:remediates ; sh:minCount 1 ; sh:maxCount 1 ; sh:class cyber:Vulnerability ] ;
+  sh:property [ sh:path cyber:inAdvisory ; sh:minCount 1 ; sh:maxCount 1 ; sh:class cyber:Advisory ] ;
+  sh:property [ sh:path cyber:appliesTo ; sh:class cyber:AffectedProduct ] .
+
+dcs:VendorShape a sh:NodeShape ;
+  sh:targetClass cyber:Vendor ;
+  sh:property [ sh:path cyber:nameAsPublished ; sh:minCount 1 ] .
+
+dcs:ProductShape a sh:NodeShape ;
+  sh:targetClass cyber:Product ;
+  sh:property [ sh:path cyber:madeBy ; sh:minCount 1 ; sh:maxCount 1 ; sh:class cyber:Vendor ] ;
+  sh:property [ sh:path cyber:productName ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+dcs:AffectedProductShape a sh:NodeShape ;
+  sh:targetClass cyber:AffectedProduct ;
+  sh:property [ sh:path cyber:inAdvisory ; sh:minCount 1 ; sh:maxCount 1 ; sh:class cyber:Advisory ] ;
+  sh:property [ sh:path cyber:csafProductId ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path cyber:ofProduct ; sh:class cyber:Product ] ;
+  sh:property [ sh:path cyber:versionKind ; sh:maxCount 1 ; sh:in ( "product_version" "product_version_range" ) ] .
+
+dcs:CpeMatchShape a sh:NodeShape ;
+  sh:targetClass cyber:CpeMatch ;
+  sh:property [ sh:path cyber:criteria ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^cpe:2\\.3:[aho]:" ] ;
+  sh:property [ sh:path cyber:vulnerable ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .
+
+dcs:LinkShape a sh:NodeShape ;
+  sh:targetClass cyber:LinkAssertion ;
+  sh:property [ sh:path cyber:linkType ; sh:minCount 1 ; sh:maxCount 1 ;
+                sh:in ( "vendor-labeler" "product-productcode" "product-udidevice" ) ] ;
+  sh:property [ sh:path cyber:linkSubject ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+  sh:property [ sh:path cyber:linkObject ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+                sh:pattern "^https://bmedesign\\.org/medical-device-kg/id/(labeler/\\d{9}|product-code/[a-z]{3}|udi/[0-9a-f-]{36})$" ] ;
+  sh:property [ sh:path cyber:method ; sh:minCount 1 ; sh:maxCount 1 ;
+                sh:in ( "curated-alias" "name-prefix" "brand-exact" "brand-containment" "brand-overlap" "brand-in-product" "code-label-keyword" ) ] ;
+  sh:property [ sh:path cyber:confidence ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxInclusive 1 ] ;
+  sh:property [ sh:path cyber:evidence ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path cyber:reviewStatus ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "unreviewed" "accepted" "rejected" "unsure" ) ] .

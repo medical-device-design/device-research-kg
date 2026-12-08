@@ -1,0 +1,12 @@
+# title: US FDA reports vs Canadian incidents per year
+# description: For one product code: FDA MDR reports and Health Canada incidents side by side per year (only years both cover). Different reporting systems; compare trends, not levels.
+# audience: research
+# endpoint: local:hub
+# param: code product_code DZE
+# expect: columns=year,us_reports,ca_incidents,ca_deaths; min_rows=1
+PREFIX hub: <https://bmedesign.org/device-hub/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?year ?us_reports ?ca_incidents ?ca_deaths WHERE {
+  ?n hub:productCode {{code_iri}} ; hub:year ?year ; hub:fdaMdrReports ?us_reports ; hub:caIncidents ?ca_incidents .
+  OPTIONAL { ?n hub:caDeaths ?ca_deaths }
+} ORDER BY ?year

@@ -1,0 +1,13 @@
+# title: Companies with devices in a category
+# description: Companies (GUDID labeler names) with device identifiers registered under this product code, ranked by number of device identifiers.
+# audience: research, design
+# endpoint: frink
+# param: code product_code DZE
+# param: limit int 25
+# expect: columns=company,device_identifiers; min_rows=3
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?company (COUNT(?u) AS ?device_identifiers) WHERE {
+  ?u a ex:UDIDeviceRecord ; ex:hasProductCode {{code_iri}} ; ex:companyName ?company .
+} GROUP BY ?company ORDER BY DESC(?device_identifiers) LIMIT {{limit}}

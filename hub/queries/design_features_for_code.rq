@@ -1,0 +1,17 @@
+# title: Common design/labeling features in a category
+# description: Share of GUDID device records in this product code that are sterile, single-use, prescription, kits or contain latex labeling; the MRI-safety labels used.
+# audience: design
+# endpoint: frink
+# param: code product_code DZE
+# expect: columns=records,sterile,single_use,rx_only,kit; min_rows=1
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT (COUNT(DISTINCT ?u) AS ?records) (COUNT(DISTINCT ?st) AS ?sterile) (COUNT(DISTINCT ?su) AS ?single_use)
+       (COUNT(DISTINCT ?rx) AS ?rx_only) (COUNT(DISTINCT ?k) AS ?kit) WHERE {
+  ?u a ex:UDIDeviceRecord ; ex:hasProductCode {{code_iri}} .
+  OPTIONAL { ?u ex:isSterile true . BIND(?u AS ?st) }
+  OPTIONAL { ?u ex:isSingleUse true . BIND(?u AS ?su) }
+  OPTIONAL { ?u ex:isRx true . BIND(?u AS ?rx) }
+  OPTIONAL { ?u ex:isKit true . BIND(?u AS ?k) }
+}

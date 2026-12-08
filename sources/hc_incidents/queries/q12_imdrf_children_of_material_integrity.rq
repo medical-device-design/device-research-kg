@@ -1,0 +1,12 @@
+# Q12 Drill-down: sub-categories of IMDRF A04 'Material Integrity Problem' and how many incidents each has.
+PREFIX hci: <https://bmedesign.org/hc-device-incidents-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX pc: <https://bmedesign.org/medical-device-kg/id/product-code/>
+SELECT ?notation ?term (COUNT(DISTINCT ?inc) AS ?incidents) WHERE {
+  ?parent skos:notation "A04" .
+  ?code skos:broader ?parent ; skos:notation ?notation ; hci:term ?term .
+  ?sub hci:resolvedTo ?x . ?x skos:broader* ?code .
+  ?inc hci:deviceProblem ?sub .
+} GROUP BY ?notation ?term ORDER BY DESC(?incidents) ?notation

@@ -1,0 +1,14 @@
+# title: Funded studies for devices in a category
+# description: Studies (with ClinicalTrials.gov IDs where reported) behind Open Payments research payments for devices in this product code.
+# audience: research
+# endpoint: local:open_payments
+# param: code product_code DZE
+# param: limit int 25
+# expect: columns=study,nct?,payments; min_rows=1
+PREFIX op: <https://bmedesign.org/open-payments-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?study ?nct (COUNT(DISTINCT ?pay) AS ?payments) WHERE {
+  ?ln a op:ProductCodeLink ; op:productCode "{{code}}" ; op:linkSubject ?prod .
+  ?m op:ofProduct ?prod ; op:inPayment ?pay . ?pay op:forStudy ?s . ?s rdfs:label ?study .
+  OPTIONAL { ?s op:nctId ?nct }
+} GROUP BY ?study ?nct ORDER BY DESC(?payments) LIMIT {{limit}}

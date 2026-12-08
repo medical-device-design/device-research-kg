@@ -1,0 +1,14 @@
+# title: Canadian incident device problems for a category (IMDRF)
+# description: IMDRF device-problem codes most often assigned to Health Canada incidents linked to this product code.
+# audience: troubleshooting, design
+# endpoint: local:hc_incidents
+# param: code product_code DZE
+# param: limit int 15
+# expect: columns=problem,incidents; min_rows=1
+PREFIX hci: <https://bmedesign.org/hc-device-incidents-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?problem (COUNT(DISTINCT ?inc) AS ?incidents) WHERE {
+  ?ln a hci:ProductCodeLink ; hci:toProductCode {{code_iri}} ; hci:fromPrefCode ?pref ; hci:linkStatus hci:LinkAccepted .
+  ?idv hci:prefNameCode ?pref ; hci:incident ?inc .
+  ?inc hci:deviceProblem ?c . ?c rdfs:label ?problem .
+} GROUP BY ?problem ORDER BY DESC(?incidents) LIMIT {{limit}}

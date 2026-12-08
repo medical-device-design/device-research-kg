@@ -1,0 +1,761 @@
+[
+ {
+  "id": "ca_incidents_by_severity",
+  "endpoint": "local:hc_incidents",
+  "params": {
+   "code": "DZE"
+  },
+  "seconds": 0.02,
+  "rows": 5,
+  "status": "verified",
+  "sample": [
+   {
+    "severity": "Injury",
+    "incidents": "360"
+   },
+   {
+    "severity": "Potential for death/injury",
+    "incidents": "346"
+   }
+  ]
+ },
+ {
+  "id": "ca_top_problems",
+  "endpoint": "local:hc_incidents",
+  "params": {
+   "code": "DZE",
+   "limit": "15"
+  },
+  "seconds": 0.02,
+  "rows": 15,
+  "status": "verified",
+  "sample": [
+   {
+    "problem": "A26 - Insufficient Device Problem Information",
+    "incidents": "214"
+   },
+   {
+    "problem": "Pending Assessment",
+    "incidents": "187"
+   }
+  ]
+ },
+ {
+  "id": "class3_implants",
+  "endpoint": "frink",
+  "params": {},
+  "seconds": 0.08,
+  "rows": 235,
+  "status": "verified",
+  "sample": [
+   {
+    "code": "DQG",
+    "name": "Microsphere, Trace",
+    "specialty": "Cardiovascular"
+   },
+   {
+    "code": "DSQ",
+    "name": "Ventricular (Assist) Bypass",
+    "specialty": "Unknown"
+   }
+  ]
+ },
+ {
+  "id": "clearance_details",
+  "endpoint": "frink",
+  "params": {
+   "number": "K033394"
+  },
+  "seconds": 0.07,
+  "rows": 1,
+  "status": "verified",
+  "sample": [
+   {
+    "number": "K033394",
+    "device": "CORDIS PALMAZ GENESIS TRANSHEPATIC BILLARY STENT ON OPTA PRO .035 DELIVERY SYSTEM",
+    "applicant": "Cordis Corp.",
+    "code": "FGE",
+    "received": "2003-10-23",
+    "decided": "2003-12-22",
+    "decision": "Unknown"
+   }
+  ]
+ },
+ {
+  "id": "clearances_for_code",
+  "endpoint": "frink",
+  "params": {
+   "code": "QKQ",
+   "limit": "25"
+  },
+  "seconds": 0.05,
+  "rows": 14,
+  "status": "verified",
+  "sample": [
+   {
+    "number": "K261380",
+    "date": "2026-08-05",
+    "device": "Concentriq AP-Dx",
+    "applicant": "Proscia, Inc.",
+    "decision": "Substantially Equivalent"
+   },
+   {
+    "number": "K243449",
+    "date": "2025-12-09",
+    "device": "INFINITT DPS",
+    "applicant": "Infinitt Healthcare Co., Ltd.",
+    "decision": "Substantially Equivalent"
+   }
+  ]
+ },
+ {
+  "id": "codes_by_specialty",
+  "endpoint": "frink",
+  "params": {
+   "specialty": "Dental"
+  },
+  "seconds": 0.07,
+  "rows": 329,
+  "status": "verified",
+  "sample": [
+   {
+    "code": "DYH",
+    "name": "Adhesive, Bracket And Tooth Conditioner, Resin",
+    "device_class": "2"
+   },
+   {
+    "code": "DYJ",
+    "name": "Retainer, Screw Expansion, Orthodontic",
+    "device_class": "1"
+   }
+  ]
+ },
+ {
+  "id": "codes_same_regulation",
+  "endpoint": "frink",
+  "params": {
+   "code": "DZE"
+  },
+  "seconds": 0.06,
+  "rows": 3,
+  "status": "verified",
+  "sample": [
+   {
+    "code": "DZE",
+    "name": "Implant, Endosseous, Root-Form",
+    "device_class": "2",
+    "regulation": "872.3640"
+   },
+   {
+    "code": "NRQ",
+    "name": "Blade-Form Endosseous Dental Implant",
+    "device_class": "2",
+    "regulation": "872.3640"
+   }
+  ]
+ },
+ {
+  "id": "companies_for_code",
+  "endpoint": "frink",
+  "params": {
+   "code": "DZE",
+   "limit": "25"
+  },
+  "seconds": 0.05,
+  "rows": 25,
+  "status": "verified",
+  "sample": [
+   {
+    "company": "Osstem Implant Co., Ltd.",
+    "device_identifiers": "2157"
+   },
+   {
+    "company": "InnoBioSurg Co.,Ltd(IBS implant Co.,Ltd)",
+    "device_identifiers": "2082"
+   }
+  ]
+ },
+ {
+  "id": "cve_fixes",
+  "endpoint": "local:device_cyber",
+  "params": {
+   "cve": "CVE-2019-10964"
+  },
+  "status": "pending",
+  "reason": "dataset empty on :3040 (source not loaded yet)"
+ },
+ {
+  "id": "cwe_most_common",
+  "endpoint": "local:device_cyber",
+  "params": {
+   "limit": "15"
+  },
+  "status": "pending",
+  "reason": "dataset empty on :3040 (source not loaded yet)"
+ },
+ {
+  "id": "cyber_advisories_for_code",
+  "endpoint": "local:device_cyber",
+  "params": {
+   "code": "FRN"
+  },
+  "status": "pending",
+  "reason": "dataset empty on :3040 (source not loaded yet)"
+ },
+ {
+  "id": "design_features_for_code",
+  "endpoint": "frink",
+  "params": {
+   "code": "DZE"
+  },
+  "seconds": 0.05,
+  "rows": 1,
+  "status": "verified",
+  "sample": [
+   {
+    "records": "42749",
+    "sterile": "35438",
+    "single_use": "42109",
+    "rx_only": "37311",
+    "kit": "1841"
+   }
+  ]
+ },
+ {
+  "id": "devices_for_code",
+  "endpoint": "frink",
+  "params": {
+   "code": "DZE",
+   "limit": "25"
+  },
+  "seconds": 0.05,
+  "rows": 25,
+  "status": "verified",
+  "sample": [
+   {
+    "brand": "Neodent",
+    "company": "JJGC Ind\u00fastria e Com\u00e9rcio de Materiais Dent\u00e1rios S/A.",
+    "device_identifiers": "920"
+   },
+   {
+    "brand": "OSSTEM Implant System",
+    "company": "Osstem Implant Co., Ltd.",
+    "device_identifiers": "787"
+   }
+  ]
+ },
+ {
+  "id": "hub_class1_recalls_since",
+  "endpoint": "local:hub",
+  "params": {
+   "year": "2020",
+   "limit": "20"
+  },
+  "seconds": 0.37,
+  "rows": 20,
+  "status": "verified",
+  "sample": [
+   {
+    "code": "BTR",
+    "class1_recalls": "126"
+   },
+   {
+    "code": "CBK",
+    "class1_recalls": "99"
+   }
+  ]
+ },
+ {
+  "id": "hub_code_years",
+  "endpoint": "local:hub",
+  "params": {
+   "code": "DZE"
+  },
+  "seconds": 0.01,
+  "rows": 51,
+  "status": "verified",
+  "sample": [
+   {
+    "year": "1976",
+    "k510": "1",
+    "papers_strong": "0"
+   },
+   {
+    "year": "1977",
+    "k510": "3",
+    "papers_strong": "0"
+   }
+  ]
+ },
+ {
+  "id": "hub_measures",
+  "endpoint": "local:hub",
+  "params": {},
+  "seconds": 0.01,
+  "rows": 30,
+  "status": "verified",
+  "sample": [
+   {
+    "column": "ca_conclusion_component",
+    "label": "ca_conclusion_component",
+    "source": "Health Canada Medical Device Incidents",
+    "start": "1998",
+    "end": "2026"
+   },
+   {
+    "column": "ca_conclusion_design",
+    "label": "ca_conclusion_design",
+    "source": "Health Canada Medical Device Incidents",
+    "start": "1998",
+    "end": "2026"
+   }
+  ]
+ },
+ {
+  "id": "hub_top_codes_mdr_year",
+  "endpoint": "local:hub",
+  "params": {
+   "year": "2024",
+   "limit": "20"
+  },
+  "seconds": 0.04,
+  "rows": 20,
+  "status": "verified",
+  "sample": [
+   {
+    "code": "DZE",
+    "reports": "697102",
+    "deaths": "2"
+   },
+   {
+    "code": "QBJ",
+    "reports": "347117",
+    "deaths": "25"
+   }
+  ]
+ },
+ {
+  "id": "hub_us_vs_canada",
+  "endpoint": "local:hub",
+  "params": {
+   "code": "DZE"
+  },
+  "seconds": 0.01,
+  "rows": 29,
+  "status": "verified",
+  "sample": [
+   {
+    "year": "1998",
+    "us_reports": "1953",
+    "ca_incidents": "0",
+    "ca_deaths": "0"
+   },
+   {
+    "year": "1999",
+    "us_reports": "223",
+    "ca_incidents": "12",
+    "ca_deaths": "0"
+   }
+  ]
+ },
+ {
+  "id": "implant_codes_most_mdr",
+  "endpoint": "frink",
+  "params": {
+   "limit": "20"
+  },
+  "seconds": 0.08,
+  "rows": 20,
+  "status": "verified",
+  "sample": [
+   {
+    "code": "DZE",
+    "name": "Implant, Endosseous, Root-Form",
+    "reports": "3924241",
+    "deaths": "44"
+   },
+   {
+    "code": "LWS",
+    "name": "Implantable Cardioverter Defibrillator (Non-Crt)",
+    "reports": "380959",
+    "deaths": "10102"
+   }
+  ]
+ },
+ {
+  "id": "mdr_by_year",
+  "endpoint": "frink",
+  "params": {
+   "code": "DZE"
+  },
+  "seconds": 0.08,
+  "rows": 34,
+  "status": "verified",
+  "sample": [
+   {
+    "year": "1993",
+    "reports": "204",
+    "deaths": "0",
+    "injuries": "204",
+    "malfunctions": "0"
+   },
+   {
+    "year": "1994",
+    "reports": "795",
+    "deaths": "1",
+    "injuries": "790",
+    "malfunctions": "2"
+   }
+  ]
+ },
+ {
+  "id": "mri_safety_for_code",
+  "endpoint": "frink",
+  "params": {
+   "code": "DZE"
+  },
+  "seconds": 0.09,
+  "rows": 4,
+  "status": "verified",
+  "sample": [
+   {
+    "mri_status": "Labeling does not contain MRI Safety Information",
+    "records": "29714"
+   },
+   {
+    "mri_status": "MR Conditional",
+    "records": "9996"
+   }
+  ]
+ },
+ {
+  "id": "op_payments_for_code",
+  "endpoint": "local:open_payments",
+  "params": {
+   "code": "DZE"
+  },
+  "seconds": 0.01,
+  "rows": 5,
+  "status": "verified",
+  "sample": [
+   {
+    "year": "2021",
+    "payments": "36",
+    "usd": "146010.55"
+   },
+   {
+    "year": "2022",
+    "payments": "58",
+    "usd": "749169.29"
+   }
+  ]
+ },
+ {
+  "id": "op_studies_for_code",
+  "endpoint": "local:open_payments",
+  "params": {
+   "code": "DZE",
+   "limit": "25"
+  },
+  "seconds": 0.01,
+  "rows": 25,
+  "status": "verified",
+  "sample": [
+   {
+    "study": "CSU2011-07E TM Ankle PMCF",
+    "payments": "31"
+   },
+   {
+    "study": "Prospective Post Market Clinical Follow-Up Study of the Zimmer Trabecular Metal Reverse Shoulder System",
+    "payments": "30"
+   }
+  ]
+ },
+ {
+  "id": "paper_details",
+  "endpoint": "legacy",
+  "params": {
+   "pmid": "25581979"
+  },
+  "seconds": 0.01,
+  "rows": 1,
+  "status": "verified",
+  "sample": [
+   {
+    "pmid": "25581979",
+    "title": "Spatter contamination in dental practices--how can it be prevented?",
+    "issued": "2014-10-01",
+    "code": "HGH",
+    "level": "strong",
+    "matched": "suction cannula"
+   }
+  ]
+ },
+ {
+  "id": "papers_for_code",
+  "endpoint": "legacy",
+  "params": {
+   "code": "DQY"
+  },
+  "seconds": 0.02,
+  "rows": 127,
+  "status": "verified",
+  "sample": [
+   {
+    "pmid": "29159720",
+    "title": "Spontaneous rotation of the monorail-type guide extension support catheter during advancement of a curved guiding catheter: the potential hazard of twisting with the coronary guidewire.",
+    "issued": "2018-10-01",
+    "level": "strong",
+    "matched": "guiding catheter"
+   },
+   {
+    "pmid": "24335387",
+    "title": "Hemodynamics and flow characteristics of a new dialysis port.",
+    "issued": "2014-01-01",
+    "level": "strong",
+    "matched": "central venous catheter"
+   }
+  ]
+ },
+ {
+  "id": "pma_change_reasons",
+  "endpoint": "frink",
+  "params": {
+   "code": "LWP"
+  },
+  "seconds": 0.05,
+  "rows": 9,
+  "status": "verified",
+  "sample": [
+   {
+    "reason": "Process Change - Manufacturer/Sterilizer/Packager/Supplier",
+    "supplements": "1341"
+   },
+   {
+    "reason": "Change Design/Components/Specifications/Material",
+    "supplements": "652"
+   }
+  ]
+ },
+ {
+  "id": "pma_originals_for_code",
+  "endpoint": "frink",
+  "params": {
+   "code": "LWP"
+  },
+  "seconds": 0.05,
+  "rows": 18,
+  "status": "verified",
+  "sample": [
+   {
+    "number": "P140033",
+    "trade": "Assurity MRI and Endurity MRI Pacemakers, Tendril MRI Lead, MRI Activator, Merlin PCS Programer Software",
+    "applicant": "ABBOTT MEDICAL",
+    "date": "2017-01-31"
+   },
+   {
+    "number": "P150012",
+    "trade": "IMAGEREADY MR CONDITIONAL PACING SYSTEM AND INGEVITY PACE/SENSE LEAD",
+    "applicant": "Boston Scientific",
+    "date": "2016-04-25"
+   }
+  ]
+ },
+ {
+  "id": "product_code_overview",
+  "endpoint": "frink",
+  "params": {
+   "code": "DZE"
+  },
+  "seconds": 0.23,
+  "rows": 1,
+  "status": "verified",
+  "sample": [
+   {
+    "code": "DZE",
+    "name": "Implant, Endosseous, Root-Form",
+    "device_class": "2",
+    "regulation": "872.3640",
+    "regulation_title": "Endosseous dental implant",
+    "review_panel": "DE",
+    "specialty": "Dental",
+    "implant": "true",
+    "life_sustaining": "false"
+   }
+  ]
+ },
+ {
+  "id": "recall_actions_for_code",
+  "endpoint": "frink",
+  "params": {
+   "code": "DZE",
+   "limit": "20"
+  },
+  "seconds": 0.05,
+  "rows": 20,
+  "status": "verified",
+  "sample": [
+   {
+    "number": "Z-3173-2026",
+    "date": "2026-08-12",
+    "action": "On August 12, 2026, Urgent Field Safety Action letters were sent to customers. Actions to be taken: 1. Identify and segregate any units in your stock with carton packaging labeled as Article 109.984 Helix GM Implant, 4.0 x 11.5 mm, L ot VZPF4 2. If the article is still in your inventory, then stop use/ distribution of the product immediately and quarantine / segregate physically. 3. Please return the affected items to the attention of Todd Shevlin at Straumann USA, LLC for replacement as indicated on the Customer Confirmation Form. 4. If the product has already been implanted, implant removal is not required, and no additional patient follow -up is required solely due to this recall 5. In all cases, complete and return the enclosed Customer Confirmation Form with the affected product using the return UPS label provided to: Straumann USA, LLC. If product is not being returned, the completed Customer Confirmation Form can be scanned and emailed to [e-mail removed]"
+   },
+   {
+    "number": "Z-2935-2026",
+    "date": "2026-07-16",
+    "action": "Straumann Group issued an Urgent Field Safety Action notice to its consignees on 7/16/2026 via UPS. The notice explained the issue, potential risk, and requested the following: \"Action to be taken: 1. Identify and segregate any units in your stock with carton packaging labelled as Article 021.5314 Bone Level Tapered Implant, D 4.1mm RC, SLActive 14mm, Roxolid, Loxim\" (Article 021.5314, Lot ZVFV5) 2. Return any segregated units with carton packaging labelled as Article 021.5314 Bone Level Tapered Implant, D 4.1mm RC, SLActive 14mm, Roxolid, Loxim\", Lot ZVFV5 for replacement or refund 3. If the product has been implanted with no unexpected clinical occurrence during implantation, then no special follow up outside of the dentist s standard follow procedure is necessary 4. In all cases, complete and return the enclosed Customer Confirmation Form with the affected product using the return UPS label provided to: Straumann USA, LLC 60 Minuteman Road Andover, MA 01810 If product is not being returned, the completed Customer Confirmation Form can be scanned and emailed to [e-mail removed] Transmission of the Field Safety Notice This notice needs to be passed on to all those who need to be aware within your organization or to any organization where the affected devices have been transferred.\""
+   }
+  ]
+ },
+ {
+  "id": "recall_root_causes",
+  "endpoint": "frink",
+  "params": {
+   "code": "DZE"
+  },
+  "seconds": 0.1,
+  "rows": 22,
+  "status": "verified",
+  "sample": [
+   {
+    "root_cause": "Nonconforming Material/Component",
+    "recalls": "34"
+   },
+   {
+    "root_cause": "Other",
+    "recalls": "31"
+   }
+  ]
+ },
+ {
+  "id": "recalls_for_code",
+  "endpoint": "frink",
+  "params": {
+   "code": "DZE",
+   "limit": "25"
+  },
+  "seconds": 0.39,
+  "rows": 25,
+  "status": "verified",
+  "sample": [
+   {
+    "number": "Z-3173-2026",
+    "date": "2026-08-12",
+    "class": "Class II",
+    "firm": "Straumann USA LLC",
+    "reason": "There is a discrepancy between the product identification on the packaging and the dimensions of the implant contained inside.",
+    "status": "Open, Classified"
+   },
+   {
+    "number": "Z-3173-2026",
+    "date": "2026-08-12",
+    "class": "Class II",
+    "firm": "Straumann USA LLC",
+    "reason": "There is a discrepancy between the product identification on the packaging and the dimensions of the implant contained inside.",
+    "status": "Ongoing"
+   }
+  ]
+ },
+ {
+  "id": "review_time_by_year",
+  "endpoint": "frink",
+  "params": {
+   "code": "QKQ"
+  },
+  "seconds": 0.09,
+  "rows": 5,
+  "status": "verified",
+  "sample": [
+   {
+    "year": "2020",
+    "decisions": "2",
+    "avg_days": "122.0"
+   },
+   {
+    "year": "2022",
+    "decisions": "2",
+    "avg_days": "362.5"
+   }
+  ]
+ },
+ {
+  "id": "software_recalls_by_year",
+  "endpoint": "frink",
+  "params": {},
+  "seconds": 0.05,
+  "rows": 24,
+  "status": "verified",
+  "sample": [
+   {
+    "year": "2003",
+    "recalls": "2"
+   },
+   {
+    "year": "2004",
+    "recalls": "6"
+   }
+  ]
+ },
+ {
+  "id": "top_device_problems",
+  "endpoint": "frink",
+  "params": {
+   "code": "DZE",
+   "limit": "15"
+  },
+  "seconds": 0.05,
+  "rows": 15,
+  "status": "verified",
+  "sample": [
+   {
+    "problem": "Failure to Osseointegrate",
+    "reports": "2465589"
+   },
+   {
+    "problem": "Loss of Osseointegration",
+    "reports": "880753"
+   }
+  ]
+ },
+ {
+  "id": "top_patient_outcomes",
+  "endpoint": "frink",
+  "params": {
+   "code": "DZE",
+   "limit": "15"
+  },
+  "seconds": 0.06,
+  "rows": 15,
+  "status": "verified",
+  "sample": [
+   {
+    "outcome": "Required Intervention",
+    "reports": "3849587"
+   },
+   {
+    "outcome": "Failure of Implant",
+    "reports": "1647352"
+   }
+  ]
+ },
+ {
+  "id": "udi_lookup",
+  "endpoint": "frink",
+  "params": {
+   "di": "08806344381971"
+  },
+  "seconds": 0.05,
+  "rows": 1,
+  "status": "verified",
+  "sample": [
+   {
+    "brand": "LnK Lumbar Interbody Fusion Cage System/PathLoc-LC Lateral Cage System",
+    "company": "L&K BIOMED CO. ,LTD.",
+    "model": "3742-2919S",
+    "code": "MAX",
+    "mri": "Labeling does not contain MRI Safety Information",
+    "sterile": "true"
+   }
+  ]
+ }
+]

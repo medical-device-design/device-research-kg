@@ -1,0 +1,13 @@
+# title: Marketed devices (brands) in a category
+# description: GUDID brands in this product code with company and number of device identifiers (sizes/versions).
+# audience: design, student
+# endpoint: frink
+# param: code product_code DZE
+# param: limit int 25
+# expect: columns=brand,company,device_identifiers; min_rows=3
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?brand ?company (COUNT(?u) AS ?device_identifiers) WHERE {
+  ?u a ex:UDIDeviceRecord ; ex:hasProductCode {{code_iri}} ; ex:brandName ?brand ; ex:companyName ?company .
+} GROUP BY ?brand ?company ORDER BY DESC(?device_identifiers) LIMIT {{limit}}

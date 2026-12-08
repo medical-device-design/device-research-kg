@@ -1,0 +1,12 @@
+# Q7 Critical/high CVEs (max CVSS v3 >= 7) that have no vendor_fix in any advisory.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
+SELECT ?cve ?score (GROUP_CONCAT(DISTINCT ?advisoryId; separator=" ") AS ?advisories) WHERE {
+  ?v cyber:cveId ?cve ; cyber:maxCvssV3 ?score . FILTER(?score >= 7)
+  ?a cyber:hasVulnerability ?v ; cyber:advisoryId ?advisoryId .
+  FILTER NOT EXISTS { ?r cyber:remediates ?v ; cyber:category "vendor_fix" }
+}
+GROUP BY ?cve ?score
+ORDER BY DESC(?score) ?cve

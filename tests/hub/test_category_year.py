@@ -1,0 +1,178 @@
+"""Product code x year table: zero vs missing, coverage flags, source plug-in, RDF summary (no network)."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+import pandas as pd
+import pytest
+from rdflib import Graph, URIRef
+
+from hub.build import check_table, point_latest
+from hub.category_year import build as cy
+from hub.category_year import fda, rdf, sources, table
+
+HUBNS = "https://bmedesign.org/device-hub/ns/"
+FIX = Path(__file__).parent / "fixtures"
+
+
+def frames() -> dict[str, pd.DataFrame]:
+    return {
+        "product_codes": pd.DataFrame(
+            {"code": ["DZI", "QKQ", "ZZZ"], "name": ["Dental implant", "Pathology software", "Unused"]}
+        ),
+        "tplc_codes": pd.DataFrame({"code": ["DZI"]}),
+        "mdr": pd.DataFrame(
+            {
+                "code": ["DZI", "DZI", "DZI"],
+                "year": [2023, 2024, 1900],  # 1900 is a bad date -> dropped
+                "reports": [63, 58, 1],
+                "deaths": [0, 1, 0],
+                "injuries": [5, 4, 0],
+                "malfunctions": [58, 53, 1],
+                "other": [0, 0, 0],
+            }
+        ),
+        "k510": pd.DataFrame({"code": ["DZI", "QKQ"], "year": [2024, 2024], "n": [2, 1], "denovo": [0, 1]}),
+        "pma": pd.DataFrame(columns=["code", "year", "originals", "supplements"]),
+        "recalls": pd.DataFrame({"code": ["DZI"], "year": [2024], "n": [3], "class1": [1]}),
+        "papers": pd.DataFrame(
+            {"code": ["DZI", "DZI"], "year": [2020, 2024], "level": ["strong", "weak"], "n": [2, 1]}
+        ),
+    }
+
+
+@pytest.fixture
+def drkg_root(tmp_path: Path) -> Path:
+    out = tmp_path / "hc_incidents" / "out" / "r1"
+    out.mkdir(parents=True)
+    (out / "category_year.csv").write_text((FIX / "hc_category_year.csv").read_text())
+    return tmp_path
+
+
+def build(root: Path):
+    f = frames()
+    df, groups, info = cy.assemble(f, root)
+    return f, df, groups, info
+
+
+def cell(df, code, year, col):
+    return df.loc[(df.product_code == code) & (df.year == year), col].iloc[0]
+
+
+def test_grid_covers_every_code_and_year(drkg_root):
+    _, df, _, _ = build(drkg_root)
+    assert set(df.product_code) == {"DZI", "QKQ", "ZZZ"}
+    assert df.year.min() == table.FIRST_YEAR and df.year.max() == table.LAST_YEAR
+    assert len(df) == 3 * (table.LAST_YEAR - table.FIRST_YEAR + 1)
+
+
+def test_zero_vs_missing_fda(drkg_root):
+    _, df, _, info = build(drkg_root)
+    assert cell(df, "DZI", 2024, "fda_mdr_reports") == 58
+    # covered window, no statistic -> observed zero
+    assert cell(df, "QKQ", 2024, "fda_mdr_reports") == 0
+    # before the MDR window (1992) -> missing, flag false
+    assert pd.isna(cell(df, "DZI", 1980, "fda_mdr_reports"))
+    assert not cell(df, "DZI", 1980, "cov_mdr")
+    # recall window starts 2002
+    assert pd.isna(cell(df, "DZI", 2001, "fda_recalls")) and cell(df, "DZI", 2002, "fda_recalls") == 0
+    assert info["dropped_out_of_window"]["mdr"] == 1
+    assert cell(df, "QKQ", 2024, "fda_denovo_decisions") == 1
+
+
+def test_source_export_codes_not_linked_are_missing(drkg_root):
+    _, df, _, info = build(drkg_root)
+    hc = next(s for s in info["sources"] if s["key"] == "hc_incidents")
+    assert hc["status"] == "ok" and hc["validated"] is False
+    assert cell(df, "DZI", 2024, "ca_incidents") == 3
+    assert cell(df, "DZI", 2024, "ca_deaths") == 0  # observed zero
+    assert cell(df, "DZI", 2024, "ca_top_problem_l1_1") == "A05 Mechanical Problem (2)"
+    # QKQ is not linked by Health Canada -> missing, not zero
+    assert pd.isna(cell(df, "QKQ", 2024, "ca_incidents")) and not cell(df, "QKQ", 2024, "cov_ca")
+    # outside the source's years -> missing
+    assert pd.isna(cell(df, "DZI", 1990, "ca_incidents"))
+    assert cell(df, "DZI", 2024, "ca_partial_year") == 0
+    assert {"key": "open_payments", "status": "no export yet"} in info["sources"]
+
+
+def test_locate_prefers_validated_latest(tmp_path):
+    src = tmp_path / "open_payments"
+    for rid in ("a", "b"):
+        (src / "out" / rid).mkdir(parents=True)
+        (src / "out" / rid / "category_year.csv").write_text("product_code,year,amount_usd\nDZI,2024,1.5\n")
+    (src / "runs" / "a").mkdir(parents=True)
+    os.utime(src / "out" / "a" / "category_year.csv", (1, 1))
+    assert sources.locate("open_payments", tmp_path) == (src / "out" / "b" / "category_year.csv", False)
+    (src / "latest").symlink_to(src / "runs" / "a")
+    assert sources.locate("open_payments", tmp_path) == (src / "out" / "a" / "category_year.csv", True)
+
+
+def test_read_export_rejects_bad_keys(tmp_path):
+    p = tmp_path / "category_year.csv"
+    p.write_text("product_code,year,amount_usd\nDZI,2024,10.25\nB1D,2024,1\nQKQ,,3\n")
+    df, info = sources.read_export(p, "open_payments")
+    assert list(df.columns) == ["product_code", "year", "op_amount_usd"]
+    assert info["rows_dropped_bad_key"] == 2
+    with pytest.raises(ValueError):
+        p.write_text("code,year\nDZI,2024\n")
+        sources.read_export(p, "open_payments")
+
+
+def test_checks_pass_and_detect_violation(drkg_root):
+    _, df, groups, _ = build(drkg_root)
+    assert check_table(df, groups)["passed"]
+    broken = df.copy()
+    broken.loc[broken.year == 1980, "fda_mdr_reports"] = 0
+    res = check_table(broken, groups)
+    assert not res["passed"] and "fda_mdr_reports" in res["zero_vs_missing_violations"]
+
+
+def test_rdf_summary(drkg_root, tmp_path):
+    f, df, groups, _ = build(drkg_root)
+    out = tmp_path / "out"
+    summary = rdf.write_graph(df, groups, out, "20261208T000000Z", "2026-12-08T00:00:00Z")
+    g = Graph()
+    for p in out.glob("*.nt"):
+        g.parse(p, format="nt")
+    g.parse(out / "ontology.ttl", format="turtle")
+    node = URIRef("https://bmedesign.org/device-hub/id/product-code-year/dzi/2024")
+    vals = {str(p).removeprefix(HUBNS): o.toPython() for p, o in g.predicate_objects(node)}
+    assert vals["fdaMdrReports"] == 58 and vals["caDeaths"] == 0  # zero written explicitly
+    # QKQ 2024 has a 510(k) -> node exists, but Health Canada does not cover QKQ -> property absent
+    q = URIRef("https://bmedesign.org/device-hub/id/product-code-year/qkq/2024")
+    qvals = {str(p).removeprefix(HUBNS) for p in g.predicates(q)}
+    assert "fda510kDecisions" in qvals and "caIncidents" not in qvals
+    # all-zero rows are not emitted
+    assert (URIRef("https://bmedesign.org/device-hub/id/product-code-year/zzz/2024"), None, None) not in g
+    # every predicate used on a ProductCodeYear node is declared in the generated ontology
+    declared = set(g.subjects(URIRef("http://www.w3.org/1999/02/22-rdf-syntax-ns#type"), None))
+    used = {p for p in g.predicates(node) if str(p).startswith(HUBNS)}
+    assert used <= declared
+    assert summary["violations"] == {}
+
+
+def test_prop_name():
+    assert rdf.prop_name("fda_mdr_reports") == "fdaMdrReports"
+    assert rdf.prop_name("ca_top_problem_l1_1") == "caTopProblemL11"
+    assert rdf.prop_name("op_amount_usd") == "opAmountUsd"
+
+
+def test_queries_are_read_only():
+    from common.sparql import assert_read_only
+
+    for name in ("Q_PRODUCT_CODES", "Q_MDR", "Q_K510", "Q_PMA", "Q_RECALL", "Q_PAPER_CANDIDATES"):
+        assert_read_only(getattr(fda, name))
+
+
+def test_write_outputs_and_latest(drkg_root, tmp_path):
+    f, df, groups, info = build(drkg_root)
+    dim = cy.product_dimension(f["product_codes"], df, {"DZI"})
+    out = tmp_path / "hub" / "out" / "r1"
+    s = cy.write_outputs(df, groups, info, dim, out, "r1", rdf_out=False)
+    back = pd.read_parquet(out / "category_year.parquet")
+    assert pd.isna(back.loc[(back.product_code == "QKQ") & (back.year == 2024), "ca_incidents"].iloc[0])
+    assert s["columns"][0]["column"] == "fda_mdr_reports"
+    point_latest(tmp_path / "hub", "r1")
+    assert (tmp_path / "hub" / "latest" / "category_year.parquet").exists()

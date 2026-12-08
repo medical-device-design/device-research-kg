@@ -1,0 +1,14 @@
+# Q2 Most common weakness types (CWE) in medical-device advisories and how MITRE says to prevent them.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
+SELECT ?cweId ?name (COUNT(DISTINCT ?v) AS ?cves) (COUNT(DISTINCT ?a) AS ?advisories)
+       (SAMPLE(?mit) AS ?exampleMitigation) WHERE {
+  ?a cyber:hasVulnerability ?v . ?v cyber:hasWeakness ?w .
+  ?w cyber:cweId ?cweId ; rdfs:label ?name .
+  OPTIONAL { ?w cyber:potentialMitigation ?mit }
+}
+GROUP BY ?cweId ?name
+ORDER BY DESC(?cves) ?cweId
+LIMIT 10

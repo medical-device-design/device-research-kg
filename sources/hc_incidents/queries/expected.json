@@ -1,0 +1,155 @@
+{
+ "_note": "Snapshot from the 2026-07-31 extract (run devtest, 2026-12-08). Row counts and first rows are compared, not enforced; update when the extract changes.",
+ "q01_top_device_problems_for_product_code.rq": {
+  "rows": 10,
+  "first_row": {
+   "incidents": "8326",
+   "notation": "A040502",
+   "term": "Corroded"
+  }
+ },
+ "q02_investigation_conclusions_for_product_code.rq": {
+  "rows": 19,
+  "first_row": {
+   "incidents": "13552",
+   "l1label": "D01 - Cause Traced to Device Design",
+   "l1notation": "D01"
+  }
+ },
+ "q03_deaths_injuries_per_year_for_product_code.rq": {
+  "rows": 29,
+  "first_row": {
+   "deaths": "0",
+   "incidents": "5",
+   "injuries": "0",
+   "year": "1998"
+  }
+ },
+ "q04_problem_categories_level1_for_product_code.rq": {
+  "rows": 25,
+  "first_row": {
+   "incidents": "13849",
+   "l1label": "A04 - Material Integrity Problem",
+   "l1notation": "A04"
+  }
+ },
+ "q05_top_product_codes_by_deaths.rq": {
+  "rows": 15,
+  "first_row": {
+   "deaths": "227",
+   "fdaName": "PUMP, INFUSION, INSULIN",
+   "productCode": "https://bmedesign.org/medical-device-kg/id/product-code/lzg"
+  }
+ },
+ "q06_incidents_per_year_by_type.rq": {
+  "rows": 169,
+  "first_row": {
+   "incidents": "23",
+   "typeLabel": "Batch entries (compiled foreign mandatory reports)",
+   "year": "1998"
+  }
+ },
+ "q07_severity_distribution.rq": {
+  "rows": 6,
+  "first_row": {
+   "incidents": "223576",
+   "severity": "Potential for death/injury"
+  }
+ },
+ "q08_top_manufacturers_for_product_code.rq": {
+  "rows": 10,
+  "first_row": {
+   "incidents": "21576",
+   "manufacturer": "CAREFUSION 303, INC."
+  }
+ },
+ "q09_product_codes_with_design_causes.rq": {
+  "rows": 15,
+  "first_row": {
+   "designIncidents": "13552",
+   "productCode": "https://bmedesign.org/medical-device-kg/id/product-code/frn"
+  }
+ },
+ "q10_health_effects_for_product_code.rq": {
+  "rows": 10,
+  "first_row": {
+   "incidents": "16174",
+   "notation": "E1205",
+   "term": "Hyperglycemia"
+  }
+ },
+ "q11_retired_codes_and_replacements.rq": {
+  "rows": 15,
+  "first_row": {
+   "assignments": "78222",
+   "replacementLabel": "B11 - Historical Data Analysis",
+   "retiredLabel": "B12 - Trend Analysis (Retired - use 6011)"
+  }
+ },
+ "q12_imdrf_children_of_material_integrity.rq": {
+  "rows": 16,
+  "first_row": {
+   "incidents": "26047",
+   "notation": "A0401",
+   "term": "Break"
+  }
+ },
+ "q13_rejected_product_code_candidates.rq": {
+  "rows": 15,
+  "first_row": {
+   "deviceRows": "1985",
+   "hcCode": "85MCQ",
+   "hcName": "IMPLANT (FOR FEMALE INCONTINENCE)",
+   "productCode": "https://bmedesign.org/medical-device-kg/id/product-code/mcq",
+   "rule": "unverifiable/no-official-name"
+  }
+ },
+ "q14_link_quality_summary.rq": {
+  "rows": 11,
+  "first_row": {
+   "links": "1331",
+   "meanConfidence": "0.95",
+   "rule": "agree/panel-agree",
+   "status": "accepted (confidence >= 0.6)"
+  }
+ },
+ "q15_recall_linked_by_product_code.rq": {
+  "rows": 10,
+  "first_row": {
+   "productCode": "https://bmedesign.org/medical-device-kg/id/product-code/lzg",
+   "recallLinkedIncidents": "2090"
+  }
+ },
+ "q16_risk_class_for_product_code.rq": {
+  "rows": 4,
+  "first_row": {
+   "deviceRows": "8",
+   "riskClass": "0"
+  }
+ },
+ "q18_failure_mechanism_mix_by_product_code.rq": {
+  "rows": 15,
+  "first_row": {
+   "component": "4911",
+   "design": "13552",
+   "manufacturing": "2220",
+   "productCode": "https://bmedesign.org/medical-device-kg/id/product-code/frn",
+   "total": "22611",
+   "user": "1928"
+  }
+ },
+ "q19_find_codes_by_keyword.rq": {
+  "rows": 26,
+  "first_row": {
+   "hcCode": "73VJB",
+   "name": "PUMP, INFUSION, PATIENT CONTROLLED ANALGESIA"
+  }
+ },
+ "q20_incident_card.rq": {
+  "rows": 21,
+  "first_row": {
+   "value": "1998-07-06",
+   "what": "awarenessDate"
+  }
+ }
+}

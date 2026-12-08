@@ -1,0 +1,10 @@
+# Q8 Distinct CVEs by severity of their max CSAF CVSS v3 score.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
+SELECT ?severity (COUNT(DISTINCT ?v) AS ?cves) WHERE {
+  ?v a cyber:Vulnerability ; cyber:severity ?severity .
+}
+GROUP BY ?severity
+ORDER BY DESC(?cves)

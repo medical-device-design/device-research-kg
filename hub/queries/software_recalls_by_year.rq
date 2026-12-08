@@ -1,0 +1,13 @@
+# title: Software-caused recalls per year (all devices)
+# description: Number of recall records per year whose FDA root cause mentions software, across all product codes.
+# audience: troubleshooting, research, student
+# endpoint: frink
+# expect: columns=year,recalls; min_rows=5
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?year (COUNT(DISTINCT ?r) AS ?recalls) WHERE {
+  ?r a ex:RecallRecord ; ex:rootCauseDescription ?rc ; ex:recallInitiationDate ?d .
+  FILTER(CONTAINS(LCASE(?rc), "software"))
+  BIND(YEAR(?d) AS ?year) FILTER(?year >= 2002)
+} GROUP BY ?year ORDER BY ?year

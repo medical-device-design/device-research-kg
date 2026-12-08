@@ -1,0 +1,17 @@
+# Q20 Incident card: everything recorded for incident 16397 (devices, companies, codes).
+PREFIX hci: <https://bmedesign.org/hc-device-incidents-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX pc: <https://bmedesign.org/medical-device-kg/id/product-code/>
+SELECT ?what ?value WHERE {
+  BIND(<https://bmedesign.org/hc-device-incidents-kg/id/incident/16397> AS ?inc)
+  {
+    ?inc ?p ?o . FILTER(?p != rdfs:label)
+    OPTIONAL { ?o rdfs:label ?ol }
+    BIND(STRAFTER(STR(?p), "#") AS ?a) BIND(STRAFTER(STR(?p), "/ns/") AS ?b)
+    BIND(IF(?a != "", ?a, ?b) AS ?what) BIND(STR(COALESCE(?ol, ?o)) AS ?value)
+  } UNION {
+    ?d hci:incident ?inc ; rdfs:label ?l . BIND("device or company" AS ?what) BIND(?l AS ?value)
+  }
+} ORDER BY ?what ?value

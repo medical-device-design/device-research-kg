@@ -1,0 +1,15 @@
+# title: FDA adverse-event reports per year for a category
+# description: MDR reports FDA received per year for this product code, split into death, injury and malfunction (FDA TPLC aggregate of MAUDE). Passive surveillance: not a failure rate.
+# audience: research, troubleshooting, student
+# endpoint: frink
+# param: code product_code DZE
+# expect: columns=year,reports,deaths,injuries,malfunctions; min_rows=5
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?year ?reports ?deaths ?injuries ?malfunctions WHERE {
+  ?t a ex:TPLCRecord ; ex:productCode "{{code}}" ; ex:hasMDRStatistic ?s .
+  ?s ex:year ?year ; ex:reportCount ?reports .
+  OPTIONAL { ?s ex:deathReportCount ?deaths } OPTIONAL { ?s ex:injuryReportCount ?injuries }
+  OPTIONAL { ?s ex:malfunctionReportCount ?malfunctions }
+} ORDER BY ?year

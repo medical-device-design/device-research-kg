@@ -1,0 +1,14 @@
+# title: Details of one 510(k) / De Novo decision
+# description: Device name, applicant, product code, dates and decision for a 510(k) or De Novo number.
+# audience: design, student
+# endpoint: frink
+# param: number k_number K033394
+# expect: columns=number,device,applicant,code,received,decided,decision; min_rows=1
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?number ?device ?applicant ?code ?received ?decided ?decision WHERE {
+  ?k a ex:K510Record ; ex:kNumber "{{number}}" ; ex:kNumber ?number .
+  OPTIONAL { ?k ex:deviceName ?device } OPTIONAL { ?k ex:applicant ?applicant } OPTIONAL { ?k ex:productCode ?code }
+  OPTIONAL { ?k ex:dateReceived ?received } OPTIONAL { ?k ex:decisionDate ?decided } OPTIONAL { ?k ex:decisionDescription ?decision }
+}

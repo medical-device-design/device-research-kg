@@ -1,0 +1,18 @@
+# Q1 Vulnerabilities and fixes for infusion pumps (product name, without the vendor, says infusion/pump, or a candidate product-code link (conf >= 0.25, not rejected) to an FDA code labelled 'Pump, Infusion...').
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
+SELECT ?advisoryId ?product ?cve ?severity ?fixCategory (SAMPLE(?fixUrl) AS ?url) WHERE {
+  ?a cyber:advisoryId ?advisoryId ; cyber:hasAffectedProduct ?ap ; cyber:hasVulnerability ?v .
+  ?ap cyber:ofProduct ?p . ?p rdfs:label ?product ; cyber:productName ?pname .
+  ?v cyber:cveId ?cve . OPTIONAL { ?v cyber:severity ?severity }
+  ?v cyber:affects ?ap .
+  FILTER(REGEX(?pname, "infusion|pump", "i") || EXISTS {
+    ?l cyber:linkSubject ?p ; cyber:linkType "product-productcode" ; cyber:targetLabel ?tl ;
+       cyber:confidence ?c ; cyber:reviewStatus ?st .
+    FILTER(?c >= 0.25 && ?st != "rejected" && REGEX(?tl, "Pump, Infusion", "i")) })
+  OPTIONAL { ?r cyber:remediates ?v ; cyber:inAdvisory ?a ; cyber:category ?fixCategory . OPTIONAL { ?r cyber:url ?fixUrl } }
+}
+GROUP BY ?advisoryId ?product ?cve ?severity ?fixCategory
+ORDER BY ?advisoryId ?cve

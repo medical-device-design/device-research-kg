@@ -1,0 +1,12 @@
+# title: MRI safety labeling in a category
+# description: How GUDID device records in this product code are labeled for MRI safety (MR Safe / Conditional / Unsafe / no information), with counts.
+# audience: design, troubleshooting
+# endpoint: frink
+# param: code product_code DZE
+# expect: columns=mri_status,records; min_rows=1
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?mri_status (COUNT(?u) AS ?records) WHERE {
+  ?u a ex:UDIDeviceRecord ; ex:hasProductCode {{code_iri}} ; ex:mriSafetyStatus ?mri_status .
+} GROUP BY ?mri_status ORDER BY DESC(?records)

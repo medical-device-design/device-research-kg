@@ -1,0 +1,12 @@
+# Q11 Approximate days (30-day months, error <= 3 days) from CISA advisory (initial release) to NVD publication, per advisory year (negative = NVD first).
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
+SELECT ?year (COUNT(DISTINCT ?v) AS ?cves) (AVG(?days) AS ?avgDays) (MIN(?days) AS ?minDays) (MAX(?days) AS ?maxDays) WHERE {
+  ?a cyber:hasVulnerability ?v ; cyber:advisoryYear ?year ; cyber:initialReleaseDate ?d .
+  ?v cyber:nvdPublished ?pub .
+  BIND((YEAR(?pub) - YEAR(?d)) * 365 + (MONTH(?pub) - MONTH(?d)) * 30 + (DAY(?pub) - DAY(?d)) AS ?days)
+}
+GROUP BY ?year
+ORDER BY ?year

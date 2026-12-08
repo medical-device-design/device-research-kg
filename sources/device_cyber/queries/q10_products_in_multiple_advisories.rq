@@ -1,0 +1,11 @@
+# Q10 Products named in two or more advisories (repeat problems).
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
+SELECT ?product (COUNT(DISTINCT ?a) AS ?advisories) (GROUP_CONCAT(DISTINCT ?advisoryId; separator=" ") AS ?ids) WHERE {
+  ?ap cyber:ofProduct ?p ; cyber:inAdvisory ?a . ?p rdfs:label ?product . ?a cyber:advisoryId ?advisoryId .
+}
+GROUP BY ?product
+HAVING (COUNT(DISTINCT ?a) >= 2)
+ORDER BY DESC(?advisories) ?product

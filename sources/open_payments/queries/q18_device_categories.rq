@@ -1,0 +1,6 @@
+# Q18 Most common reported product categories / therapeutic areas for device mentions.
+PREFIX op: <https://bmedesign.org/open-payments-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+SELECT ?category (COUNT(?m) AS ?mentions) WHERE { ?m a op:DeviceMention ; op:productCategory ?category }
+GROUP BY ?category ORDER BY DESC(?mentions) LIMIT 30

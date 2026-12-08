@@ -1,0 +1,11 @@
+# title: Most common weakness types in medical-device advisories
+# description: CWE weakness types behind CVEs in CISA medical advisories, with the number of CVEs.
+# audience: research, design, student
+# endpoint: local:device_cyber
+# param: limit int 15
+# expect: columns=cwe,name,cves; min_rows=3
+PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?cwe ?name (COUNT(DISTINCT ?v) AS ?cves) WHERE {
+  ?v a cyber:Vulnerability ; cyber:hasWeakness ?w . ?w cyber:cweId ?cwe . OPTIONAL { ?w rdfs:label ?name }
+} GROUP BY ?cwe ?name ORDER BY DESC(?cves) LIMIT {{limit}}
