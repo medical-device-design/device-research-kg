@@ -1,0 +1,20 @@
+# Q4 FDA product codes that have cyber advisories (candidate links, conf >= 0.25, not rejected) AND FDA recalls; recalls come from the legacy FDA store via SERVICE (run on :3040 on the VM only).
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+SELECT ?pc ?codeLabel ?advisories ?recalls ?softwareOrCyberRecalls WHERE {
+  { SELECT ?pc (SAMPLE(?tl) AS ?codeLabel) (COUNT(DISTINCT ?a) AS ?advisories) WHERE {
+      ?l cyber:linkType "product-productcode" ; cyber:linkSubject ?p ; cyber:linkObject ?pc ;
+         cyber:confidence ?c ; cyber:reviewStatus ?st ; cyber:targetLabel ?tl .
+      FILTER(?c >= 0.25 && ?st != "rejected")
+      ?ap cyber:ofProduct ?p ; cyber:inAdvisory ?a .
+    } GROUP BY ?pc }
+  SERVICE <http://localhost:3031/mdkg-integrated/sparql> {
+    SELECT ?pc (COUNT(?r) AS ?recalls)
+           (SUM(IF(REGEX(STR(?why), "software|cyber|vulnerab", "i"), 1, 0)) AS ?softwareOrCyberRecalls) WHERE {
+      ?r a ex:RecallRecord ; ex:hasProductCode ?pc . OPTIONAL { ?r ex:reasonForRecall ?why }
+    } GROUP BY ?pc }
+}
+ORDER BY DESC(?advisories) DESC(?recalls)

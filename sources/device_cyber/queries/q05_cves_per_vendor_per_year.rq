@@ -1,0 +1,11 @@
+# Q5 Distinct CVEs per vendor per advisory year.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
+SELECT ?vendor ?year (COUNT(DISTINCT ?v) AS ?cves) (COUNT(DISTINCT ?a) AS ?advisories) WHERE {
+  ?a cyber:concernsVendor ?ven ; cyber:advisoryYear ?year ; cyber:hasVulnerability ?v .
+  ?ven rdfs:label ?vendor .
+}
+GROUP BY ?vendor ?year
+ORDER BY ?vendor ?year

@@ -1,0 +1,10 @@
+# Q9 Where a weakness sits in the CWE research view: ancestors of CWE-798 (hard-coded credentials).
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
+SELECT ?ancestorId ?ancestor ?abstraction WHERE {
+  ?w cyber:cweId "CWE-798" ; skos:broader+ ?anc .
+  ?anc cyber:cweId ?ancestorId ; rdfs:label ?ancestor . OPTIONAL { ?anc cyber:abstraction ?abstraction }
+}
+ORDER BY ?ancestorId

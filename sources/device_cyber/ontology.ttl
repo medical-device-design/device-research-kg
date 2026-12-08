@@ -1,0 +1,132 @@
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:   <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:  <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix core:  <https://bmedesign.org/core/ns/> .
+@prefix cyber: <https://bmedesign.org/device-cyber-kg/ns/> .
+
+# device-cyber-kg vocabulary (provisional shortname, spec §4). Medical-device cybersecurity failures and
+# their fixes: CISA ICS medical advisories (CSAF), NVD CVE records, MITRE CWE weaknesses.
+
+<https://bmedesign.org/device-cyber-kg/ns/> a owl:Ontology ;
+  rdfs:label "Device cybersecurity KG vocabulary" ;
+  dcterms:description "Medical-device cybersecurity advisories (CISA ICSMA, CSAF 2.0), vulnerabilities (CVE/NVD), weaknesses (MITRE CWE), remediations, affected products and name-based candidate links to the FDA medical-device-kg." .
+
+# ---------------------------------------------------------------- classes
+cyber:Advisory a owl:Class ; rdfs:label "Advisory" ;
+  rdfs:comment "A CISA ICS medical advisory (ICSMA-YY-DDD-NN), one CSAF document." .
+cyber:Revision a owl:Class ; rdfs:label "Advisory revision" ;
+  rdfs:comment "One entry of the CSAF revision history of an advisory." .
+cyber:Vulnerability a owl:Class ; rdfs:label "Vulnerability (CVE)" ;
+  rdfs:comment "A CVE record. Shared by every advisory that lists it." .
+cyber:CvssScore a owl:Class ; rdfs:label "CVSS score" ;
+  rdfs:comment "A CVSS base score as published in one advisory for one CVE." .
+cyber:Weakness a owl:Class ; rdfs:label "Weakness (CWE)" ;
+  rdfs:comment "A MITRE CWE entry; skos:broader follows ChildOf in the CWE Research view (1000)." .
+cyber:Remediation a owl:Class ; rdfs:label "Remediation" ;
+  rdfs:comment "A remediation listed in an advisory for one CVE: vendor_fix, mitigation, workaround, none_available or no_fix_planned (CSAF category, kept verbatim)." .
+cyber:Vendor a owl:Class ; rdfs:subClassOf core:Organization ; rdfs:label "Vendor" ;
+  rdfs:comment "Canonical vendor; raw CSAF spellings in cyber:nameAsPublished." .
+cyber:Product a owl:Class ; rdfs:label "Product" ;
+  rdfs:comment "A vendor product family (CSAF product_name branch), across advisories and versions." .
+cyber:AffectedProduct a owl:Class ; rdfs:label "Affected product (version)" ;
+  rdfs:comment "One CSAF product_tree leaf of one advisory: a product with a version or version range." .
+cyber:CpeMatch a owl:Class ; rdfs:label "CPE match criterion" ;
+  rdfs:comment "An NVD configuration match string (cpe:2.3:...) for a CVE." .
+cyber:LinkAssertion a owl:Class ; rdfs:label "Candidate link" ;
+  rdfs:comment "A name-based, NOT identifier-based link from a vendor/product to an FDA graph node (labeler, product code, UDI device record), with method, confidence, evidence and review status. Never owl:sameAs." .
+
+# ---------------------------------------------------------------- advisory
+cyber:advisoryId a owl:DatatypeProperty ; rdfs:label "advisory id" ; rdfs:domain cyber:Advisory ; rdfs:range xsd:string .
+cyber:initialReleaseDate a owl:DatatypeProperty ; rdfs:label "initial release date" ; rdfs:range xsd:date .
+cyber:currentReleaseDate a owl:DatatypeProperty ; rdfs:label "current release date" ; rdfs:range xsd:date .
+cyber:advisoryYear a owl:DatatypeProperty ; rdfs:label "advisory year (initial release)" ; rdfs:range xsd:gYear .
+cyber:documentVersion a owl:DatatypeProperty ; rdfs:label "CSAF document version" ; rdfs:range xsd:string .
+cyber:revisionCount a owl:DatatypeProperty ; rdfs:label "number of revisions" ; rdfs:range xsd:integer .
+cyber:riskSummary a owl:DatatypeProperty ; rdfs:label "risk evaluation summary" ; rdfs:range xsd:string .
+cyber:sectors a owl:DatatypeProperty ; rdfs:label "critical infrastructure sectors" ; rdfs:range xsd:string .
+cyber:countriesDeployed a owl:DatatypeProperty ; rdfs:label "countries/areas deployed" ; rdfs:range xsd:string .
+cyber:headquarters a owl:DatatypeProperty ; rdfs:label "company headquarters location" ; rdfs:range xsd:string .
+cyber:csafPath a owl:DatatypeProperty ; rdfs:label "path in cisagov/CSAF" ; rdfs:range xsd:string .
+cyber:hasRevision a owl:ObjectProperty ; rdfs:label "has revision" ; rdfs:domain cyber:Advisory ; rdfs:range cyber:Revision .
+cyber:revisionNumber a owl:DatatypeProperty ; rdfs:label "revision number" ; rdfs:range xsd:string .
+cyber:revisionDate a owl:DatatypeProperty ; rdfs:label "revision date" ; rdfs:range xsd:date .
+cyber:revisionSummary a owl:DatatypeProperty ; rdfs:label "revision summary" ; rdfs:range xsd:string .
+cyber:hasVulnerability a owl:ObjectProperty ; rdfs:label "lists vulnerability" ; rdfs:domain cyber:Advisory ; rdfs:range cyber:Vulnerability .
+cyber:concernsVendor a owl:ObjectProperty ; rdfs:label "concerns vendor" ; rdfs:domain cyber:Advisory ; rdfs:range cyber:Vendor .
+cyber:hasAffectedProduct a owl:ObjectProperty ; rdfs:label "has affected product" ; rdfs:domain cyber:Advisory ; rdfs:range cyber:AffectedProduct .
+
+# ---------------------------------------------------------------- vulnerability
+cyber:cveId a owl:DatatypeProperty ; rdfs:label "CVE id" ; rdfs:domain cyber:Vulnerability ; rdfs:range xsd:string .
+cyber:title a owl:DatatypeProperty ; rdfs:label "title" ; rdfs:range xsd:string .
+cyber:summary a owl:DatatypeProperty ; rdfs:label "summary (CSAF)" ; rdfs:range xsd:string .
+cyber:hasWeakness a owl:ObjectProperty ; rdfs:label "has weakness (CWE named by CISA)" ; rdfs:domain cyber:Vulnerability ; rdfs:range cyber:Weakness .
+cyber:nvdWeakness a owl:ObjectProperty ; rdfs:label "weakness named by NVD" ; rdfs:domain cyber:Vulnerability ; rdfs:range cyber:Weakness .
+cyber:cweNameAsPublished a owl:DatatypeProperty ; rdfs:label "CWE name as published in the advisory" ; rdfs:range xsd:string .
+cyber:maxCvssV3 a owl:DatatypeProperty ; rdfs:label "max CVSS v3 base score (CSAF, over advisories)" ; rdfs:range xsd:decimal .
+cyber:severity a owl:DatatypeProperty ; rdfs:label "severity of max CVSS v3 (NONE/LOW/MEDIUM/HIGH/CRITICAL)" ; rdfs:range xsd:string .
+cyber:hasScore a owl:ObjectProperty ; rdfs:label "has CVSS score" ; rdfs:domain cyber:Vulnerability ; rdfs:range cyber:CvssScore .
+cyber:nvdDescription a owl:DatatypeProperty ; rdfs:label "NVD description (en)" ; rdfs:range xsd:string .
+cyber:nvdPublished a owl:DatatypeProperty ; rdfs:label "NVD published" ; rdfs:range xsd:dateTime .
+cyber:nvdLastModified a owl:DatatypeProperty ; rdfs:label "NVD last modified" ; rdfs:range xsd:dateTime .
+cyber:nvdStatus a owl:DatatypeProperty ; rdfs:label "NVD vulnStatus" ; rdfs:range xsd:string .
+cyber:inNvd a owl:DatatypeProperty ; rdfs:label "found in NVD" ; rdfs:range xsd:boolean .
+cyber:nvdCvssV3 a owl:DatatypeProperty ; rdfs:label "NVD CVSS v3 base score (max of primary/secondary)" ; rdfs:range xsd:decimal .
+cyber:nvdReference a owl:DatatypeProperty ; rdfs:label "NVD reference URL" ; rdfs:range xsd:anyURI .
+cyber:knownExploited a owl:DatatypeProperty ; rdfs:label "in CISA Known Exploited Vulnerabilities catalog" ; rdfs:range xsd:boolean .
+cyber:kevDateAdded a owl:DatatypeProperty ; rdfs:label "date added to KEV" ; rdfs:range xsd:date .
+cyber:hasCpeMatch a owl:ObjectProperty ; rdfs:label "has CPE match criterion" ; rdfs:domain cyber:Vulnerability ; rdfs:range cyber:CpeMatch .
+cyber:affects a owl:ObjectProperty ; rdfs:label "affects (CSAF known_affected)" ; rdfs:domain cyber:Vulnerability ; rdfs:range cyber:AffectedProduct .
+
+cyber:cvssVersion a owl:DatatypeProperty ; rdfs:label "CVSS version" ; rdfs:range xsd:string .
+cyber:baseScore a owl:DatatypeProperty ; rdfs:label "base score" ; rdfs:range xsd:decimal .
+cyber:baseSeverity a owl:DatatypeProperty ; rdfs:label "base severity" ; rdfs:range xsd:string .
+cyber:vector a owl:DatatypeProperty ; rdfs:label "vector string" ; rdfs:range xsd:string .
+cyber:inAdvisory a owl:ObjectProperty ; rdfs:label "in advisory" ; rdfs:range cyber:Advisory .
+
+# ---------------------------------------------------------------- remediation
+cyber:remediates a owl:ObjectProperty ; rdfs:label "remediates" ; rdfs:domain cyber:Remediation ; rdfs:range cyber:Vulnerability .
+cyber:category a owl:DatatypeProperty ; rdfs:label "remediation category (CSAF)" ; rdfs:range xsd:string .
+cyber:details a owl:DatatypeProperty ; rdfs:label "details" ; rdfs:range xsd:string .
+cyber:url a owl:DatatypeProperty ; rdfs:label "URL" ; rdfs:range xsd:anyURI .
+cyber:appliesTo a owl:ObjectProperty ; rdfs:label "applies to" ; rdfs:domain cyber:Remediation ; rdfs:range cyber:AffectedProduct .
+cyber:isVendorFix a owl:DatatypeProperty ; rdfs:label "is a vendor fix (category vendor_fix)" ; rdfs:range xsd:boolean .
+
+# ---------------------------------------------------------------- weakness
+cyber:cweId a owl:DatatypeProperty ; rdfs:label "CWE id" ; rdfs:domain cyber:Weakness ; rdfs:range xsd:string .
+cyber:abstraction a owl:DatatypeProperty ; rdfs:label "CWE abstraction (Pillar/Class/Base/Variant/Compound)" ; rdfs:range xsd:string .
+cyber:cweStatus a owl:DatatypeProperty ; rdfs:label "CWE status" ; rdfs:range xsd:string .
+cyber:description a owl:DatatypeProperty ; rdfs:label "description" ; rdfs:range xsd:string .
+cyber:potentialMitigation a owl:DatatypeProperty ; rdfs:label "potential mitigation (CWE; 'Phase: text')" ; rdfs:range xsd:string .
+cyber:usedInAdvisory a owl:DatatypeProperty ; rdfs:label "named directly by an advisory" ; rdfs:range xsd:boolean .
+
+# ---------------------------------------------------------------- vendor / product
+cyber:nameAsPublished a owl:DatatypeProperty ; rdfs:label "name as published in CSAF" ; rdfs:range xsd:string .
+cyber:madeBy a owl:ObjectProperty ; rdfs:label "made by" ; rdfs:domain cyber:Product ; rdfs:range cyber:Vendor .
+cyber:productName a owl:DatatypeProperty ; rdfs:label "product name" ; rdfs:range xsd:string .
+cyber:ofProduct a owl:ObjectProperty ; rdfs:label "of product" ; rdfs:domain cyber:AffectedProduct ; rdfs:range cyber:Product .
+cyber:versionSpec a owl:DatatypeProperty ; rdfs:label "version or version range (CSAF / vers:)" ; rdfs:range xsd:string .
+cyber:versionKind a owl:DatatypeProperty ; rdfs:label "product_version or product_version_range" ; rdfs:range xsd:string .
+cyber:csafProductId a owl:DatatypeProperty ; rdfs:label "CSAF product id (unique within the advisory)" ; rdfs:range xsd:string .
+
+cyber:criteria a owl:DatatypeProperty ; rdfs:label "CPE 2.3 match string" ; rdfs:range xsd:string .
+cyber:cpeVendor a owl:DatatypeProperty ; rdfs:label "CPE vendor string" ; rdfs:range xsd:string .
+cyber:cpeProduct a owl:DatatypeProperty ; rdfs:label "CPE product string" ; rdfs:range xsd:string .
+cyber:cpePart a owl:DatatypeProperty ; rdfs:label "CPE part (a/o/h)" ; rdfs:range xsd:string .
+cyber:vulnerable a owl:DatatypeProperty ; rdfs:label "vulnerable" ; rdfs:range xsd:boolean .
+cyber:versionStartIncluding a owl:DatatypeProperty ; rdfs:label "version start including" ; rdfs:range xsd:string .
+cyber:versionStartExcluding a owl:DatatypeProperty ; rdfs:label "version start excluding" ; rdfs:range xsd:string .
+cyber:versionEndIncluding a owl:DatatypeProperty ; rdfs:label "version end including" ; rdfs:range xsd:string .
+cyber:versionEndExcluding a owl:DatatypeProperty ; rdfs:label "version end excluding" ; rdfs:range xsd:string .
+
+# ---------------------------------------------------------------- candidate links
+cyber:linkType a owl:DatatypeProperty ; rdfs:label "link type (vendor-labeler / product-productcode / product-udidevice)" ; rdfs:range xsd:string .
+cyber:linkSubject a owl:ObjectProperty ; rdfs:label "link subject (our node)" ; rdfs:domain cyber:LinkAssertion .
+cyber:linkObject a owl:ObjectProperty ; rdfs:label "link object (FDA graph node)" ; rdfs:domain cyber:LinkAssertion .
+cyber:method a owl:DatatypeProperty ; rdfs:label "matching method" ; rdfs:range xsd:string .
+cyber:confidence a owl:DatatypeProperty ; rdfs:label "confidence 0-1 (matcher; not a measured precision)" ; rdfs:range xsd:decimal .
+cyber:evidence a owl:DatatypeProperty ; rdfs:label "evidence" ; rdfs:range xsd:string .
+cyber:reviewStatus a owl:DatatypeProperty ; rdfs:label "review status (unreviewed / accepted / rejected / unsure)" ; rdfs:range xsd:string .
+cyber:targetLabel a owl:DatatypeProperty ; rdfs:label "label of the link target (snapshot from FRINK)" ; rdfs:range xsd:string .
+cyber:deviceRecords a owl:DatatypeProperty ; rdfs:label "matched GUDID device records" ; rdfs:range xsd:integer .

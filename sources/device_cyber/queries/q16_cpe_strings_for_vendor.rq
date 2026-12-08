@@ -1,0 +1,11 @@
+# Q16 CPE vendor/product strings NVD uses for the CVEs of Becton Dickinson (BD) advisories.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
+SELECT ?cpeVendor ?cpeProduct (COUNT(DISTINCT ?v) AS ?cves) WHERE {
+  ?a cyber:concernsVendor/rdfs:label "BD" ; cyber:hasVulnerability ?v .
+  ?v cyber:hasCpeMatch ?m . ?m cyber:cpeVendor ?cpeVendor ; cyber:cpeProduct ?cpeProduct .
+}
+GROUP BY ?cpeVendor ?cpeProduct
+ORDER BY DESC(?cves)
