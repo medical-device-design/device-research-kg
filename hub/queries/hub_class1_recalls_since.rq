@@ -1,0 +1,14 @@
+# title: Categories with the most Class I recalls since a year
+# description: Sum of Class I recall records per product code from a start year to 2026 (hub table). Class I = reasonable probability of serious harm or death.
+# audience: research, troubleshooting
+# endpoint: local:hub
+# param: year year 2020
+# param: limit int 20
+# expect: columns=code,class1_recalls; min_rows=5
+PREFIX hub: <https://bmedesign.org/device-hub/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?code (SUM(?c1) AS ?class1_recalls) WHERE {
+  ?n hub:productCode ?pc ; hub:year ?y ; hub:fdaRecallsClass1 ?c1 .
+  FILTER(YEAR(?y) >= {{year}})
+  BIND(UCASE(STRAFTER(STR(?pc), "/product-code/")) AS ?code)
+} GROUP BY ?code HAVING (SUM(?c1) > 0) ORDER BY DESC(?class1_recalls) LIMIT {{limit}}

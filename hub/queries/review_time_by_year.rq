@@ -1,0 +1,14 @@
+# title: How long FDA 510(k) review took per year in a category
+# description: Average days from receipt to decision for 510(k)s of this product code, per decision year.
+# audience: design, research
+# endpoint: frink
+# param: code product_code QKQ
+# expect: columns=year,decisions,avg_days; min_rows=1
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?year (COUNT(?k) AS ?decisions) (AVG(?days) AS ?avg_days) WHERE {
+  ?k a ex:K510Record ; ex:productCode "{{code}}" ; ex:dateReceived ?r ; ex:decisionDate ?d .
+  BIND(YEAR(?d) AS ?year)
+  BIND((YEAR(?d) - YEAR(?r)) * 365 + (MONTH(?d) - MONTH(?r)) * 30 + (DAY(?d) - DAY(?r)) AS ?days)
+} GROUP BY ?year ORDER BY ?year

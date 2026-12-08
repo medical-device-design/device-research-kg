@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}PMID {{ p.pmid }} – Medical Device Hub{% endblock %}
+{% block main %}
+<p class="eyebrow">Research paper</p>
+<h1>{{ p.title }}</h1>
+<p>Published {{ p.year | int if p.year else "—" }} · <a href="https://pubmed.ncbi.nlm.nih.gov/{{ p.pmid }}/">PubMed {{ p.pmid }}</a></p>
+<h2>Device categories it may concern</h2>
+{% if p.links %}<p><span class="badge cand">Candidate links</span> text matches between the abstract and FDA device names; not verified.</p>
+<table><thead><tr><th scope="col">Category</th><th scope="col">Link</th><th scope="col">Matched name</th><th scope="col">Where</th></tr></thead><tbody>
+{% for l in p.links %}<tr><td><a href="/code/{{ l.product_code }}">{{ l.product_code }}</a> {{ l.name or "" }}</td><td><span class="badge {{ l.level }}">candidate · {{ l.level }}</span></td><td>{{ l.matched or "—" }}</td><td>{{ l.location or "—" }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="muted">No candidate device category.</p>{% endif %}
+<p class="src">Source: <a href="{{ SOURCES['papers'][1] }}">{{ SOURCES['papers'][0] }}</a> · <a href="/sparql/paper_details?pmid={{ p.pmid }}">Copy the SPARQL</a></p>
+{% endblock %}

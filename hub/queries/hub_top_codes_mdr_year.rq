@@ -1,0 +1,14 @@
+# title: Categories with the most FDA adverse-event reports in a year
+# description: Top product codes by MDR reports received in one year, with deaths, from the hub table. Report counts reflect use volume and reporting rules, not only risk.
+# audience: research, student
+# endpoint: local:hub
+# param: year year 2024
+# param: limit int 20
+# expect: columns=code,reports,deaths; min_rows=10
+PREFIX hub: <https://bmedesign.org/device-hub/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?code ?reports ?deaths WHERE {
+  ?n hub:year "{{year}}"^^<http://www.w3.org/2001/XMLSchema#gYear> ; hub:fdaMdrReports ?reports ; hub:productCode ?pc .
+  OPTIONAL { ?n hub:fdaMdrDeaths ?deaths }
+  BIND(UCASE(STRAFTER(STR(?pc), "/product-code/")) AS ?code)
+} ORDER BY DESC(?reports) LIMIT {{limit}}

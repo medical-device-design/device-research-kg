@@ -1,0 +1,13 @@
+# title: Canadian incidents for a category by severity
+# description: Health Canada incident reports linked to this FDA product code (accepted name-matched links only), by hazard severity. Suspected associations; counts are not incidence.
+# audience: troubleshooting, research
+# endpoint: local:hc_incidents
+# param: code product_code DZE
+# expect: columns=severity,incidents; min_rows=1
+PREFIX hci: <https://bmedesign.org/hc-device-incidents-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?severity (COUNT(DISTINCT ?inc) AS ?incidents) WHERE {
+  ?ln a hci:ProductCodeLink ; hci:toProductCode {{code_iri}} ; hci:fromPrefCode ?pref ; hci:linkStatus hci:LinkAccepted .
+  ?idv hci:prefNameCode ?pref ; hci:incident ?inc .
+  OPTIONAL { ?inc hci:hazardSeverity ?sev . ?sev rdfs:label ?severity }
+} GROUP BY ?severity ORDER BY DESC(?incidents)

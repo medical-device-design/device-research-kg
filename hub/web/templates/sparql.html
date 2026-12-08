@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ t.title }} – SPARQL – Medical Device Hub{% endblock %}
+{% block main %}
+<p class="eyebrow">Verified query <code>{{ t.id }}</code> · endpoint {{ t.endpoint }}</p>
+<h1>{{ t.title }}</h1>
+<p>{{ t.description }}</p>
+<label for="q" class="sr">SPARQL query</label>
+<textarea id="q" class="sparql" rows="16" readonly>{{ q }}</textarea>
+<p><button type="button" onclick="navigator.clipboard.writeText(document.getElementById('q').value);this.textContent='Copied'">Copy the SPARQL</button>
+{% if run %} <a href="{{ run }}">Run it on FRINK (JSON results)</a>{% endif %}
+ · <a href="/sparql/{{ t.id }}.rq?{{ request.query_params }}">plain text</a></p>
+<p class="muted">Endpoints: frink = https://apps.okn.us/medical-device-kg/sparql (public); legacy = VM localhost:3031/mdkg-integrated/sparql; local:&lt;dataset&gt; = VM localhost:3040/&lt;dataset&gt;/sparql (reach the VM ones with <code>ssh -L 3040:localhost:3040 -L 3031:localhost:3031 hofstra-vm</code>).</p>
+{% endblock %}

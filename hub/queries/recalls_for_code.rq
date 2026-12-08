@@ -1,0 +1,16 @@
+# title: Recalls in a category and why
+# description: Recall records for this product code, newest first, with class, firm, reason and status (FDA recall database).
+# audience: troubleshooting, design
+# endpoint: frink
+# param: code product_code DZE
+# param: limit int 25
+# expect: columns=number,date,class,firm,reason; min_rows=1
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?number ?date ?class ?firm ?reason ?status WHERE {
+  ?r a ex:RecallRecord ; ex:hasProductCode {{code_iri}} .
+  OPTIONAL { ?r ex:recallNumber ?number } OPTIONAL { ?r ex:recallInitiationDate ?date }
+  OPTIONAL { ?r ex:recallClassification ?class } OPTIONAL { ?r ex:recallingFirm ?firm }
+  OPTIONAL { ?r ex:reasonForRecall ?reason } OPTIONAL { ?r ex:recallStatus ?status }
+} ORDER BY DESC(?date) LIMIT {{limit}}

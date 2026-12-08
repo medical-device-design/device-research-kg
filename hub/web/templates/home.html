@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block topsearch %}{% endblock %}
+{% block main %}
+<section class="hero">
+  <h1>Medical Device Hub</h1>
+  <p class="lead">Look up any FDA device category, device, company or paper: what it is, how it fails, what was recalled and fixed, who funds research, year by year.</p>
+  <form class="search big" action="/search" role="search">
+    <label for="q" class="sr">Search</label>
+    <input id="q" name="q" type="search" autofocus placeholder="e.g. dental implant, insulin pump, DZE, Medtronic, K033394" autocomplete="off">
+    <button type="submit">Search</button>
+  </form>
+  <p class="examples">Try:
+    {% for e in examples %}<a href="/search?q={{ quote(e) }}">{{ e }}</a>{% if not loop.last %} · {% endif %}{% endfor %}
+  </p>
+</section>
+<section class="cards" aria-label="Other ways in">
+  <div><h2>Ask in plain English</h2><p>Use Claude Desktop with the hub's MCP server: it finds the entity, picks a verified query and shows its sources. See <code>hub/mcp/README.md</code>.</p></div>
+  <div><h2>Run the SPARQL yourself</h2><p>Every number on a page links to the exact query that produced it. Browse the <a href="/queries">query catalog</a>.</p></div>
+  <div><h2>Know the limits</h2><p>Adverse-event and incident counts are passive reports, not failure rates. <a href="/about">What the data covers</a>.</p></div>
+</section>
+{% endblock %}

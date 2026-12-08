@@ -1,0 +1,17 @@
+# title: Paper details and the device categories it may concern
+# description: Title, publication date and candidate product-code links (text match, strong or weak; NOT verified) for one PubMed ID in the in-vitro slice.
+# audience: student, research
+# endpoint: legacy
+# param: pmid pmid 25581979
+# expect: columns=pmid,title,issued,code,level,matched; min_rows=1
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX pmx: <http://medicaldevice.com/ontology/pubmed/>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX bibo: <http://purl.org/ontology/bibo/>
+SELECT ?pmid ?title ?issued ?code ?level ?matched WHERE {
+  {{pmid_iri}} bibo:pmid ?pmid . OPTIONAL { {{pmid_iri}} dct:title ?title } OPTIONAL { {{pmid_iri}} dct:issued ?issued }
+  OPTIONAL { ?c pmx:publication {{pmid_iri}} ; pmx:candidateProductCode ?pc ; pmx:candidateLevel ?level .
+             OPTIONAL { ?c pmx:matchedName ?matched } BIND(UCASE(STRAFTER(STR(?pc), "/product-code/")) AS ?code) }
+}

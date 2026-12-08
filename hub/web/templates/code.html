@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}{{ c.code }} {{ c.name }} – Medical Device Hub{% endblock %}
+{% macro source(key, section, extra="") -%}
+<p class="src">Source: <a href="{{ SOURCES[key][1] }}">{{ SOURCES[key][0] }}</a>{{ extra }}
+{%- if sparql_link(section, c.code) %} · <a href="{{ sparql_link(section, c.code) }}">Copy the SPARQL</a>{% endif %}</p>
+{%- endmacro %}
+{% macro yeartable(series, label) -%}
+<details class="table"><summary>{{ label }} as a table</summary>
+<table><thead><tr><th scope="col">Year</th><th scope="col">{{ label }}</th></tr></thead><tbody>
+{% for p in series if p.value is not none %}<tr><td>{{ p.year }}</td><td class="n">{{ p.value | num }}</td></tr>{% endfor %}
+</tbody></table><p class="muted">Years not listed are not covered by the source (shown as dotted ticks in the chart).</p></details>
+{%- endmacro %}
+{% block main %}
+<article class="code">
+<header>
+  <p class="eyebrow">FDA product code (device category)</p>
+  <h1><span class="code-id">{{ c.code }}</span> {{ c.name }}</h1>
+  <p class="lead">
+    {% if c.facts.device_class %}{{ c.facts.device_class }} device{% endif %}
+    {% if c.facts.specialty %} · {{ c.facts.specialty }}{% endif %}
+    {% if c.facts.implant in (true, "true", 1, "1") %} · implant{% endif %}
+    {% if c.facts.life_sustaining in (true, "true", 1, "1") %} · life-sustaining{% endif %}
+  </p>
+</header>
+
+<section aria-labelledby="h-key">
+<h2 id="h-key" class="sr">Key numbers</h2>
+<dl class="tiles">
+  <div><dt>FDA adverse-event reports</dt><dd>{{ c.mdr.total | num }}</dd><dd class="sub">{{ c.mdr.deaths | num }} deaths · {{ c.mdr.injuries | num }} injuries (1992–2026)</dd></div>
+  <div><dt>FDA recalls</dt><dd>{{ c.recalls.total | num }}</dd><dd class="sub">{{ c.recalls.class1 | num }} Class I (2002–2026)</dd></div>
+  <div><dt>510(k)/De Novo decisions</dt><dd>{{ c.clearances.total | num }}</dd><dd class="sub">{{ c.clearances.pma | num }} PMA approvals</dd></div>
+  <div><dt>Devices on the market (GUDID)</dt><dd>{{ c.devices.brands | num }}</dd><dd class="sub">brands from {{ c.devices.companies | num }} companies</dd></div>
+  <div><dt>Canadian incidents</dt>{% if c.canada.covered %}<dd>{{ c.canada.total | num }}</dd><dd class="sub">{{ c.canada.deaths | num }} deaths · {{ c.canada.injuries | num }} injuries</dd>{% else %}<dd class="na">not linked</dd>{% endif %}</div>
+  <div><dt>Research papers</dt><dd>{{ (c.papers.strong + c.papers.weak) | num }}</dd><dd class="sub">candidate links (in-vitro slice)</dd></div>
+</dl>
+</section>
+
+<nav class="toc" aria-label="On this page">
+  <a href="#what">What it is</a> <a href="#events">Adverse events</a> <a href="#recalls">Recalls &amp; fixes</a>
+  <a href="#clearances">Approvals</a> <a href="#devices">Devices</a> <a href="#canada">Canada</a>
+  <a href="#cyber">Cybersecurity</a> <a href="#funding">Research funding</a> <a href="#papers">Papers</a> <a href="#sources">Sources</a>
+</nav>
+
+<section id="what">
+<h2>What it is</h2>
+<table class="facts"><tbody>
+  <tr><th scope="row">Device name (FDA)</th><td>{{ c.name }}</td></tr>
+  <tr><th scope="row">Risk class</th><td>{{ c.facts.device_class or "—" }}</td></tr>
+  <tr><th scope="row">Regulation</th><td>{% if c.facts.regulation %}{% if c.facts.regulation_link %}<a href="{{ c.facts.regulation_link }}">21 CFR {{ c.facts.regulation }}</a>{% else %}21 CFR {{ c.facts.regulation }}{% endif %} — {{ c.facts.regulation_title or "" }}{% else %}—{% endif %}</td></tr>
+  <tr><th scope="row">Review panel / specialty</th><td>{{ c.facts.review_panel or "—" }} / {{ c.facts.specialty or "—" }}</td></tr>
+  <tr><th scope="row">FDA pages</th><td><a href="{{ c.links.classification }}">Classification</a> · <a href="{{ c.links.tplc }}">Total product life cycle</a> · <a href="{{ c.links.maude }}">MAUDE reports</a> · <a href="{{ c.links.recalls }}">Recalls</a> · <a href="{{ c.links.k510 }}">510(k)s</a></td></tr>
+</tbody></table>
+{{ source("classification", "facts", " (retrieved " ~ c.fda_retrieved ~ ")") }}
+</section>
+
+<section id="events">
+<h2>Adverse events reported to FDA</h2>
+<p>Reports FDA received per year. <strong>Passive surveillance</strong>: counts depend on how many devices are in use and on reporting rules, so they are not failure rates and do not prove the device caused the event.</p>
+<figure>{{ charts.mdr | safe }}<figcaption>FDA adverse-event (MDR) reports per year, {{ c.code }}. Hover a bar for the value.</figcaption></figure>
+{{ yeartable(c.mdr.series, "Reports") }}
+<div class="two">
+  <div><h3>How devices failed (top reported problems)</h3>
+  {% if c.mdr.problems %}<table><thead><tr><th scope="col">Device problem</th><th scope="col">Reports</th></tr></thead><tbody>
+  {% for p in c.mdr.problems %}<tr><td>{{ p.label }}</td><td class="n">{{ p.n | num }}</td></tr>{% endfor %}</tbody></table>
+  {% else %}<p class="muted">No coded device problems.</p>{% endif %}</div>
+  <div><h3>What happened to patients</h3>
+  {% if c.mdr.outcomes %}<table><thead><tr><th scope="col">Patient outcome</th><th scope="col">Reports</th></tr></thead><tbody>
+  {% for p in c.mdr.outcomes %}<tr><td>{{ p.label }}</td><td class="n">{{ p.n | num }}</td></tr>{% endfor %}</tbody></table>
+  {% else %}<p class="muted">No coded patient outcomes.</p>{% endif %}</div>
+</div>
+{{ source("mdr", "mdr", " via FDA TPLC (retrieved " ~ c.fda_retrieved ~ ")") }}
+<p class="src">Problems: <a href="{{ sparql_link('problems', c.code) }}">Copy the SPARQL</a></p>
+</section>
+
+<section id="recalls">
+<h2>Recalls and fixes</h2>
+<figure>{{ charts.recalls | safe }}<figcaption>FDA recall records per year by initiation date, {{ c.code }}.</figcaption></figure>
+{{ yeartable(c.recalls.series, "Recalls") }}
+{% if c.recalls["items"] %}
+<table class="list"><caption>Latest recalls ({{ c.recalls["items"]|length }} of {{ c.recalls.total | num }})</caption>
+<thead><tr><th scope="col">Recall</th><th scope="col">Date</th><th scope="col">Class</th><th scope="col">Firm</th><th scope="col">Reason</th></tr></thead><tbody>
+{% for r in c.recalls["items"] %}<tr><td>{% if r.url %}<a href="{{ r.url }}">{{ r.number or "record" }}</a>{% else %}{{ r.number or "—" }}{% endif %}</td><td>{{ r.date or "—" }}</td><td>{{ r.cls or "—" }}</td><td>{{ r.firm or "—" }}</td><td>{{ r.reason or "—" }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="muted">No recalls recorded since 2002.</p>{% endif %}
+{{ source("recall", "recalls") }}
+<p class="src">Root causes and corrective actions: <a href="/sparql/recall_root_causes?code={{ c.code }}">root causes</a> · <a href="/sparql/recall_actions_for_code?code={{ c.code }}&amp;limit=20">recall actions</a>{% if c.clearances.pma_supplements %} · <a href="/sparql/pma_change_reasons?code={{ c.code }}">why approved devices were changed ({{ c.clearances.pma_supplements | num }} PMA supplements)</a>{% endif %}</p>
+</section>
+
+<section id="clearances">
+<h2>Approvals and clearances</h2>
+<figure>{{ charts.clearances | safe }}<figcaption>510(k) and De Novo decisions per year, {{ c.code }}.</figcaption></figure>
+{{ yeartable(c.clearances.series, "Decisions") }}
+{% if c.clearances["items"] %}
+<table class="list"><caption>Latest 510(k)/De Novo decisions</caption><thead><tr><th scope="col">Number</th><th scope="col">Decided</th><th scope="col">Device</th><th scope="col">Applicant</th></tr></thead><tbody>
+{% for k in c.clearances["items"] %}<tr><td><a href="{{ k.link }}">{{ k.number }}</a></td><td>{{ k.date or "—" }}</td><td>{{ k.device or "—" }}</td><td>{{ k.applicant or "—" }}</td></tr>{% endfor %}
+</tbody></table>{% endif %}
+{% if c.clearances.pmas %}
+<table class="list"><caption>PMA approvals (high-risk devices)</caption><thead><tr><th scope="col">PMA</th><th scope="col">Decided</th><th scope="col">Trade name</th><th scope="col">Applicant</th></tr></thead><tbody>
+{% for k in c.clearances.pmas %}<tr><td><a href="{{ k.link }}">{{ k.number }}</a></td><td>{{ k.date or "—" }}</td><td>{{ k.trade or "—" }}</td><td>{{ k.applicant or "—" }}</td></tr>{% endfor %}
+</tbody></table>{% endif %}
+{{ source("k510", "clearances") }}
+</section>
+
+<section id="devices">
+<h2>Devices and companies</h2>
+<p>{{ c.devices.brands | num }} brands ({{ c.devices.dis | num }} device identifiers, i.e. sizes and versions) from {{ c.devices.companies | num }} companies are registered in GUDID under {{ c.code }}.</p>
+<div class="two">
+<div><table><caption>Top brands</caption><thead><tr><th scope="col">Brand</th><th scope="col">Company</th><th scope="col">Identifiers</th></tr></thead><tbody>
+{% for d in c.devices["items"][:15] %}<tr><td><a href="/device?key={{ quote(d.key, safe='') }}">{{ d.brand }}</a></td><td>{{ d.company }}</td><td class="n">{{ d.n | num }}</td></tr>{% endfor %}
+</tbody></table></div>
+<div><table><caption>Top companies</caption><thead><tr><th scope="col">Company</th><th scope="col">Identifiers</th></tr></thead><tbody>
+{% for d in c.devices.top_companies %}<tr><td><a href="/company/{{ d.key }}">{{ d.company }}</a></td><td class="n">{{ d.n | num }}</td></tr>{% endfor %}
+</tbody></table></div>
+</div>
+{{ source("udi", "devices") }}
+</section>
+
+<section id="canada">
+<h2>Incidents reported in Canada</h2>
+{% if c.canada.covered %}
+<p>Health Canada incident reports for devices whose Canadian preferred-name code was matched to {{ c.code }} (name-checked link; mismatches rejected). Suspected associations, not confirmed causes.</p>
+<figure>{{ charts.canada | safe }}<figcaption>Health Canada incidents per year linked to {{ c.code }}.</figcaption></figure>
+{{ yeartable(c.canada.series, "Incidents") }}
+{% if c.canada.regime_break %}<p class="note">From May 2025 Health Canada changed how malfunction-only reports are received, so 2025–2026 counts drop: that is a reporting change, not a safety trend.</p>{% endif %}
+<div class="two">
+<div><h3>Top failure modes (IMDRF device problems)</h3>
+{% if c.canada.top_problems %}<table><thead><tr><th scope="col">Problem</th><th scope="col">Incidents*</th></tr></thead><tbody>
+{% for name, n in c.canada.top_problems %}<tr><td>{{ name }}</td><td class="n">{{ n | num }}</td></tr>{% endfor %}</tbody></table>
+<p class="muted">* summed over each year's top-3 problems.</p>{% else %}<p class="muted">No problem codes recorded.</p>{% endif %}</div>
+<div><h3>What investigations concluded</h3><table><tbody>
+{% for k, v in c.canada.conclusions.items() %}<tr><th scope="row">{{ k | capitalize }}</th><td class="n">{{ v | num }}</td></tr>{% endfor %}
+</tbody></table></div>
+</div>
+{{ source("ca", "canada") }}
+{% else %}<p class="muted">Health Canada incidents are not linked to {{ c.code }} (Canada uses its own device codes; only name-checked matches are linked).</p>{% endif %}
+</section>
+
+<section id="cyber">
+<h2>Cybersecurity advisories and fixes</h2>
+{% if c.cyber.covered %}
+<figure>{{ charts.cyber | safe }}<figcaption>{{ c.cyber.series_label | capitalize }} per year.</figcaption></figure>
+<table><tbody>{% for k, v in c.cyber.totals.items() %}<tr><th scope="row">{{ k | replace("_", " ") }}</th><td class="n">{{ v | num }}</td></tr>{% endfor %}</tbody></table>
+{{ source("cyber", "cyber") }}
+{% elif c.cyber.source_loaded %}<p class="muted">No CISA medical advisory is linked to {{ c.code }}.</p>
+{% else %}<p class="muted">The cybersecurity source (CISA medical advisories + NVD) is still being loaded; this section fills in automatically. Meanwhile see the <a href="/sparql/cyber_advisories_for_code?code={{ c.code }}">query</a>.</p>{% endif %}
+</section>
+
+<section id="funding">
+<h2>Research funding (industry payments)</h2>
+{% if c.payments.covered %}
+<figure>{{ charts.payments | safe }}<figcaption>{{ c.payments.series_label | capitalize }} per year.</figcaption></figure>
+<table><tbody>{% for k, v in c.payments.totals.items() %}<tr><th scope="row">{{ k | replace("_", " ") }}</th><td class="n">{{ v | num }}</td></tr>{% endfor %}</tbody></table>
+{{ source("op", "payments") }}
+{% elif c.payments.source_loaded %}<p class="muted">No Open Payments research payment names a device in {{ c.code }}.</p>
+{% else %}<p class="muted">CMS Open Payments research payments (2021–2025) are still being loaded; this section fills in automatically.</p>{% endif %}
+</section>
+
+<section id="papers">
+<h2>Research papers</h2>
+<p><span class="badge cand">Candidate links</span> These papers' abstracts mention a device name that matches {{ c.code }} (strong = full name, weak = partial). They are <strong>not verified</strong> and come only from the team's 68,845-paper in-vitro PubMed slice.</p>
+{% if c.papers["items"] %}
+<table class="list"><thead><tr><th scope="col">Paper</th><th scope="col">Year</th><th scope="col">Link</th><th scope="col">Matched name</th></tr></thead><tbody>
+{% for p in c.papers["items"] %}<tr><td><a href="/paper/{{ p.pmid }}">{{ p.title or ("PMID " ~ p.pmid) }}</a></td><td>{{ p.year | int if p.year else "—" }}</td><td><span class="badge {{ p.level }}">candidate · {{ p.level }}</span></td><td>{{ p.matched or "—" }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="muted">No candidate papers in the in-vitro slice.</p>{% endif %}
+{{ source("papers", "papers") }}
+</section>
+
+<section id="sources">
+<h2>Sources and coverage</h2>
+<table><thead><tr><th scope="col">Data</th><th scope="col">Years covered</th><th scope="col">Categories</th></tr></thead><tbody>
+{% for g in c.coverage %}<tr><td>{{ g.source }}</td><td>{{ g.years[0] }}–{{ g.years[1] }}</td><td>{{ g.codes }}</td></tr>{% endfor %}
+</tbody></table>
+<p>An empty value means the source does not cover that year or category; 0 means it covers it and recorded none. The full year-by-year row: <a href="/sparql/hub_code_years?code={{ c.code }}">SPARQL on the hub graph</a> · <a href="/api/code/{{ c.code }}">JSON</a>. Hub build <code>{{ c.run_id }}</code>.</p>
+</section>
+</article>
+{% endblock %}

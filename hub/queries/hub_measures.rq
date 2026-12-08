@@ -1,0 +1,11 @@
+# title: What the product code x year table contains
+# description: Every column of the hub table with its plain-English label, source and the years it covers (from the hub summary graph).
+# audience: student, research
+# endpoint: local:hub
+# expect: columns=column,label,source,start,end; min_rows=10
+PREFIX hub: <https://bmedesign.org/device-hub/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?column ?label ?source ?start ?end WHERE {
+  ?m a hub:Measure ; hub:column ?column ; rdfs:label ?label ; hub:sourceLabel ?source .
+  OPTIONAL { ?m hub:coverageStartYear ?start } OPTIONAL { ?m hub:coverageEndYear ?end }
+} ORDER BY ?column

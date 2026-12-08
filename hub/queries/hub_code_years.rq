@@ -1,0 +1,14 @@
+# title: Everything per year for a category (hub table)
+# description: The precomputed product code x year row: FDA reports, clearances, recalls, candidate papers and the new sources (Canadian incidents, payments, cyber) where covered. Absent value = not covered; 0 = observed zero.
+# audience: research, student
+# endpoint: local:hub
+# param: code product_code DZE
+# expect: columns=year,mdr_reports,k510,recalls,papers_strong,ca_incidents; min_rows=5
+PREFIX hub: <https://bmedesign.org/device-hub/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?year ?mdr_reports ?k510 ?recalls ?papers_strong ?ca_incidents ?ca_deaths WHERE {
+  ?n hub:productCode {{code_iri}} ; hub:year ?year .
+  OPTIONAL { ?n hub:fdaMdrReports ?mdr_reports } OPTIONAL { ?n hub:fda510kDecisions ?k510 }
+  OPTIONAL { ?n hub:fdaRecalls ?recalls } OPTIONAL { ?n hub:papersCandidateStrong ?papers_strong }
+  OPTIONAL { ?n hub:caIncidents ?ca_incidents } OPTIONAL { ?n hub:caDeaths ?ca_deaths }
+} ORDER BY ?year

@@ -1,0 +1,15 @@
+# title: Recent 510(k) clearances in a category (possible predicates)
+# description: 510(k) and De Novo decisions for this product code, newest first: device name, applicant, decision. A starting list of predicate devices for a new submission.
+# audience: design, research
+# endpoint: frink
+# param: code product_code QKQ
+# param: limit int 25
+# expect: columns=number,date,device,applicant,decision; min_rows=1
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?number ?date ?device ?applicant ?decision WHERE {
+  ?k a ex:K510Record ; ex:productCode "{{code}}" ; ex:kNumber ?number .
+  OPTIONAL { ?k ex:decisionDate ?date } OPTIONAL { ?k ex:deviceName ?device }
+  OPTIONAL { ?k ex:applicant ?applicant } OPTIONAL { ?k ex:decisionDescription ?decision }
+} ORDER BY DESC(?date) LIMIT {{limit}}

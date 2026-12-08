@@ -1,0 +1,14 @@
+# title: Sibling categories under the same regulation
+# description: Other product codes classified under the same 21 CFR regulation number as this code: useful to see neighbouring device types and their classes.
+# audience: student, design
+# endpoint: frink
+# param: code product_code DZE
+# expect: columns=code,name,device_class,regulation; min_rows=1
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT DISTINCT ?code ?name ?device_class ?regulation WHERE {
+  ?c0 a ex:ProductClassificationRecord ; ex:hasProductCode {{code_iri}} ; ex:hasRegulationNumber ?r .
+  ?c a ex:ProductClassificationRecord ; ex:hasRegulationNumber ?r ; ex:productCode ?code .
+  OPTIONAL { ?r skos:notation ?regulation } OPTIONAL { ?c ex:deviceName ?name } OPTIONAL { ?c ex:deviceClass ?device_class }
+} ORDER BY ?code
