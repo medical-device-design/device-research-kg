@@ -1,0 +1,101 @@
+@prefix op:      <https://bmedesign.org/open-payments-kg/ns/> .
+@prefix core:    <https://bmedesign.org/core/ns/> .
+@prefix ex:      <https://bmedesign.org/medical-device-kg/ns/> .
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+# open-payments-kg vocabulary (provisional shortname until the PI approves it; spec §4).
+# Source: CMS Open Payments research payments, program years 2021+, rows that name a device or
+# medical supply. No personal data: recipients and principal investigators are never modelled.
+
+<https://bmedesign.org/open-payments-kg/ns/> a owl:Ontology ;
+    rdfs:label "open-payments-kg vocabulary" ;
+    dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/> ;
+    rdfs:comment "Research payments reported to CMS Open Payments that name a medical device, with exact links to GUDID UDI identifiers (medical-device-kg) and ClinicalTrials.gov studies (clinical-trials-kg)." .
+
+# ---------------- classes ----------------
+op:ResearchPayment a owl:Class ; rdfs:label "Research payment" ;
+    rdfs:comment "One CMS Open Payments research payment record (Record_ID) that names at least one device or medical supply." .
+op:DeviceMention a owl:Class ; rdfs:label "Device mention" ;
+    rdfs:comment "One of the up to five product slots of a payment whose type is Device or Medical Supply, as reported (name, category, PDI)." .
+op:Product a owl:Class ; rdfs:label "Product" ;
+    rdfs:comment "A reported device/supply, keyed by its GUDID device identifier when the PDI is usable, otherwise by manufacturer + reported name." .
+op:Study a owl:Class ; rdfs:label "Study" ;
+    rdfs:comment "Research study named in payments; keyed by NCT number when valid, otherwise by manufacturer + study name." .
+op:Manufacturer a owl:Class ; rdfs:subClassOf core:Organization ; rdfs:label "Applicable manufacturer / GPO" .
+op:TeachingHospital a owl:Class ; rdfs:subClassOf core:Organization ; rdfs:label "Teaching hospital" .
+op:LinkAssertion a owl:Class ; rdfs:label "Link assertion" ;
+    rdfs:comment "A derived link stated with method, confidence (0-1) and evidence; never owl:sameAs." .
+op:ProductCodeLink a owl:Class ; rdfs:subClassOf op:LinkAssertion ; rdfs:label "Product to FDA product code link" ;
+    rdfs:comment "Derived through GUDID: reported PDI = GUDID identifierId, whose device record lists this product code (method gudid-di-exact)." .
+op:PublicationLink a owl:Class ; rdfs:subClassOf op:LinkAssertion ; rdfs:label "Study to publication link" ;
+    rdfs:comment "PMID registered as a reference of the study on ClinicalTrials.gov (method clinicaltrials-registered-reference)." .
+
+# ---------------- payment ----------------
+op:programYear a owl:DatatypeProperty ; rdfs:domain op:ResearchPayment ; rdfs:range xsd:gYear ; rdfs:label "program year" .
+op:paymentDate a owl:DatatypeProperty ; rdfs:domain op:ResearchPayment ; rdfs:range xsd:date ; rdfs:label "date of payment" .
+op:amountUSD a owl:DatatypeProperty ; rdfs:domain op:ResearchPayment ; rdfs:range xsd:decimal ; rdfs:label "total amount (US dollars)" ;
+    rdfs:comment "Whole payment amount. A payment naming several devices is NOT split; summing over devices or product codes counts it once per device/code." .
+op:formOfPayment a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "form of payment or transfer of value" .
+op:preclinicalResearch a owl:DatatypeProperty ; rdfs:range xsd:boolean ; rdfs:label "preclinical research indicator" .
+op:relatedProductIndicator a owl:DatatypeProperty ; rdfs:range xsd:boolean ; rdfs:label "related product indicator" .
+op:recipientCategory a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "recipient category" ;
+    rdfs:comment "CMS Covered_Recipient_Type category only (e.g. Covered Recipient Teaching Hospital); no recipient identity is kept." .
+op:changeType a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "CMS change type (NEW/ADD/CHANGED/UNCHANGED vs previous publication)" .
+op:disputed a owl:DatatypeProperty ; rdfs:range xsd:boolean ; rdfs:label "dispute status for publication" .
+op:publicationDate a owl:DatatypeProperty ; rdfs:range xsd:date ; rdfs:label "payment publication date" .
+op:paidBy a owl:ObjectProperty ; rdfs:domain op:ResearchPayment ; rdfs:range op:Manufacturer ; rdfs:label "paid by" .
+op:teachingHospital a owl:ObjectProperty ; rdfs:domain op:ResearchPayment ; rdfs:range op:TeachingHospital ; rdfs:label "teaching hospital" .
+op:forStudy a owl:ObjectProperty ; rdfs:domain op:ResearchPayment ; rdfs:range op:Study ; rdfs:label "for study" .
+op:reportedTrialIdentifier a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "reported trial identifier (not a valid NCT, quarantined)" .
+op:deviceMentionCount a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:label "number of device / supply mentions" .
+op:mentionsDevice a owl:ObjectProperty ; rdfs:domain op:ResearchPayment ; rdfs:range op:DeviceMention ; rdfs:label "mentions device" .
+
+# ---------------- device mention ----------------
+op:inPayment a owl:ObjectProperty ; owl:inverseOf op:mentionsDevice ; rdfs:label "in payment" .
+op:slot a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:label "product slot (1-5)" .
+op:productType a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "product type (Device / Medical Supply)" .
+op:productName a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "reported product name" .
+op:productCategory a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "product category or therapeutic area (as reported, uppercased)" .
+op:coveredProduct a owl:DatatypeProperty ; rdfs:range xsd:boolean ; rdfs:label "covered product indicator" .
+op:reportedPDI a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "reported primary device identifier (verbatim)" .
+op:pdiStatus a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "PDI status" ;
+    rdfs:comment "gtin14 | gtin_padded (GTIN-12/13 with valid check digit, zero-padded) | non_gs1 (HIBCC/ICCBBA) | excel_mangled | bad_check_digit | invalid | missing. Only the first three are looked up in GUDID." .
+op:normalizedDI a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "normalized device identifier used for the GUDID lookup" .
+op:udiIdentifier a owl:ObjectProperty ; rdfs:range ex:UDIIdentifier ; rdfs:label "GUDID UDI identifier (exact)" ;
+    rdfs:comment "Exact identifier match: the normalized DI equals ex:identifierId of this medical-device-kg node (verified on FRINK)." .
+op:ofProduct a owl:ObjectProperty ; rdfs:domain op:DeviceMention ; rdfs:range op:Product ; rdfs:label "of product" .
+
+# ---------------- product / study / organisations ----------------
+op:reportedName a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "name as reported to CMS" .
+op:madeBy a owl:ObjectProperty ; rdfs:domain op:Product ; rdfs:range op:Manufacturer ; rdfs:label "reported by manufacturer" .
+op:studyName a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "study name as reported" .
+op:nctId a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "ClinicalTrials.gov identifier" .
+op:clinicalTrialsStudy a owl:ObjectProperty ; rdfs:domain op:Study ; rdfs:label "clinical-trials-kg study (exact NCT)" .
+op:sponsoredBy a owl:ObjectProperty ; rdfs:domain op:Study ; rdfs:range op:Manufacturer ; rdfs:label "paid for by (manufacturer reporting payments for the study)" .
+op:cmsManufacturerId a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "CMS applicable manufacturer / GPO id" .
+op:alternateName a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "alternate name" .
+op:state a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "state" .
+op:country a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "country" .
+op:city a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "city" .
+op:ccn a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "CMS Certification Number" .
+op:cmsTeachingHospitalId a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "CMS teaching hospital id" .
+
+# ---------------- link assertions ----------------
+op:linkSubject a owl:ObjectProperty ; rdfs:domain op:LinkAssertion ; rdfs:label "link subject" .
+op:linkObject a owl:ObjectProperty ; rdfs:domain op:LinkAssertion ; rdfs:label "link object" .
+op:method a owl:DatatypeProperty ; rdfs:domain op:LinkAssertion ; rdfs:range xsd:string ; rdfs:label "link method" .
+op:confidence a owl:DatatypeProperty ; rdfs:domain op:LinkAssertion ; rdfs:range xsd:decimal ; rdfs:label "confidence (0-1)" .
+op:evidence a owl:DatatypeProperty ; rdfs:domain op:LinkAssertion ; rdfs:range xsd:string ; rdfs:label "evidence" .
+op:productCode a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "FDA product code (3 letters)" .
+op:viaUdiIdentifier a owl:ObjectProperty ; rdfs:label "via UDI identifier" .
+op:viaGudidDevice a owl:ObjectProperty ; rdfs:label "via GUDID device record" .
+op:pmid a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "PubMed id" .
+op:referenceType a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "ClinicalTrials.gov reference type (RESULT / DERIVED / BACKGROUND)" .
+
+# ---------------- dataset descriptions (void.ttl) ----------------
+op:cmsDatasetId a owl:DatatypeProperty ; rdfs:label "CMS metastore dataset identifier" .
+op:sha256 a owl:DatatypeProperty ; rdfs:label "sha256 of the downloaded file" .

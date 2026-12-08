@@ -1,0 +1,8 @@
+# Q19 Coverage: share of device payments per year that reach an FDA product code (vs not covered).
+PREFIX op: <https://bmedesign.org/open-payments-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+SELECT ?year (COUNT(?p) AS ?payments) (SUM(?has) AS ?with_product_code) WHERE {
+  ?p a op:ResearchPayment ; op:programYear ?year .
+  BIND(IF(EXISTS { ?p op:mentionsDevice/op:ofProduct ?x . ?l op:linkSubject ?x ; a op:ProductCodeLink }, 1, 0) AS ?has)
+} GROUP BY ?year ORDER BY ?year

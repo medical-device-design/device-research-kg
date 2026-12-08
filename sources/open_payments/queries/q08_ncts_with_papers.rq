@@ -1,0 +1,9 @@
+# Q08 Device studies (NCT) that link to papers: registered ClinicalTrials.gov references (RESULT/DERIVED).
+PREFIX op: <https://bmedesign.org/open-payments-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+SELECT ?nct ?study_name (COUNT(DISTINCT ?pmid) AS ?papers) WHERE {
+  ?study op:nctId ?nct ; rdfs:label ?study_name .
+  ?l a op:PublicationLink ; op:linkSubject ?study ; op:pmid ?pmid ; op:referenceType ?t .
+  FILTER(?t IN ("RESULT", "DERIVED"))
+} GROUP BY ?nct ?study_name ORDER BY DESC(?papers) LIMIT 50

@@ -1,0 +1,83 @@
+@prefix op:   <https://bmedesign.org/open-payments-kg/ns/> .
+@prefix core: <https://bmedesign.org/core/ns/> .
+@prefix ex:   <https://bmedesign.org/medical-device-kg/ns/> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+# SHACL shapes for open-payments-kg (never loaded into Fuseki). validate.py runs them with pyshacl
+# on a seeded sample of payments plus every entity node they reference.
+
+op:ProvenanceShape a sh:NodeShape ;
+    sh:targetClass op:ResearchPayment, op:DeviceMention, op:Product, op:Study, op:Manufacturer,
+                   op:TeachingHospital, op:ProductCodeLink, op:PublicationLink ;
+    sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path core:sourceDataset ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path core:retrievedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+    sh:property [ sh:path core:sourceRecordId ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path core:sourceUrl ; sh:maxCount 1 ; sh:datatype xsd:anyURI ] .
+
+op:PaymentShape a sh:NodeShape ;
+    sh:targetClass op:ResearchPayment ;
+    sh:property [ sh:path op:programYear ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:gYear ] ;
+    sh:property [ sh:path op:paymentDate ; sh:maxCount 1 ; sh:datatype xsd:date ] ;
+    sh:property [ sh:path op:amountUSD ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ;
+                  sh:minExclusive 0 ] ;
+    sh:property [ sh:path op:preclinicalResearch ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ;
+    sh:property [ sh:path op:paidBy ; sh:minCount 1 ; sh:maxCount 1 ; sh:class op:Manufacturer ] ;
+    sh:property [ sh:path op:teachingHospital ; sh:maxCount 1 ; sh:class op:TeachingHospital ] ;
+    sh:property [ sh:path op:forStudy ; sh:maxCount 1 ; sh:class op:Study ] ;
+    sh:property [ sh:path op:mentionsDevice ; sh:minCount 1 ; sh:maxCount 5 ; sh:class op:DeviceMention ] ;
+    sh:property [ sh:path op:deviceMentionCount ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ;
+                  sh:minInclusive 1 ; sh:maxInclusive 5 ] .
+
+op:MentionShape a sh:NodeShape ;
+    sh:targetClass op:DeviceMention ;
+    sh:property [ sh:path op:inPayment ; sh:minCount 1 ; sh:maxCount 1 ; sh:class op:ResearchPayment ] ;
+    sh:property [ sh:path op:slot ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ;
+                  sh:minInclusive 1 ; sh:maxInclusive 5 ] ;
+    sh:property [ sh:path op:productType ; sh:minCount 1 ; sh:in ( "Device" "Medical Supply" ) ] ;
+    sh:property [ sh:path op:pdiStatus ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:in ( "gtin14" "gtin_padded" "non_gs1" "excel_mangled" "bad_check_digit" "invalid" "missing" ) ] ;
+    sh:property [ sh:path op:normalizedDI ; sh:maxCount 1 ; sh:pattern "^([0-9]{14}|[A-Z0-9][A-Z0-9./-]{5,23})$" ] ;
+    sh:property [ sh:path op:udiIdentifier ; sh:nodeKind sh:IRI ;
+                  sh:pattern "^https://bmedesign\\.org/medical-device-kg/id/udi-identifier/" ] ;
+    sh:property [ sh:path op:ofProduct ; sh:maxCount 1 ; sh:class op:Product ] .
+
+# A quarantined PDI must not carry a normalized DI or a UDI link.
+op:QuarantineShape a sh:NodeShape ;
+    sh:targetClass op:DeviceMention ;
+    sh:or (
+        [ sh:path op:pdiStatus ; sh:in ( "gtin14" "gtin_padded" "non_gs1" ) ]
+        [ sh:and ( [ sh:path op:normalizedDI ; sh:maxCount 0 ] [ sh:path op:udiIdentifier ; sh:maxCount 0 ] ) ]
+    ) .
+
+op:StudyShape a sh:NodeShape ;
+    sh:targetClass op:Study ;
+    sh:property [ sh:path op:nctId ; sh:maxCount 1 ; sh:pattern "^NCT[0-9]{8}$" ] ;
+    sh:property [ sh:path op:clinicalTrialsStudy ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+                  sh:pattern "^https://bmedesign\\.org/clinical-trials-kg/id/study/NCT[0-9]{8}$" ] .
+
+op:ManufacturerShape a sh:NodeShape ;
+    sh:targetClass op:Manufacturer ;
+    sh:property [ sh:path op:cmsManufacturerId ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[0-9]+$" ] .
+
+op:HospitalShape a sh:NodeShape ;
+    sh:targetClass op:TeachingHospital ;
+    sh:property [ sh:path op:ccn ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[0-9A-Z]{6}$" ] .
+
+op:LinkShape a sh:NodeShape ;
+    sh:targetClass op:ProductCodeLink, op:PublicationLink ;
+    sh:property [ sh:path op:linkSubject ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path op:linkObject ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path op:method ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path op:confidence ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ;
+                  sh:minInclusive 0 ; sh:maxInclusive 1 ] ;
+    sh:property [ sh:path op:evidence ; sh:minCount 1 ; sh:minLength 10 ] .
+
+op:ProductCodeLinkShape a sh:NodeShape ;
+    sh:targetClass op:ProductCodeLink ;
+    sh:property [ sh:path op:method ; sh:hasValue "gudid-di-exact" ] ;
+    sh:property [ sh:path op:productCode ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[A-Z]{3}$" ] ;
+    sh:property [ sh:path op:linkObject ; sh:pattern "^https://bmedesign\\.org/medical-device-kg/id/product-code/[a-z]{3}$" ] ;
+    sh:property [ sh:path op:viaUdiIdentifier ; sh:minCount 1 ] .

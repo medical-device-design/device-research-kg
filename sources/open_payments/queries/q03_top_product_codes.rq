@@ -1,0 +1,10 @@
+# Q03 Top 25 FDA product codes by device research dollars, PY2021 onward (distinct payments per code).
+PREFIX op: <https://bmedesign.org/open-payments-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+SELECT ?code (COUNT(?p) AS ?payments) (SUM(?usd) AS ?total_usd) (COUNT(DISTINCT ?study) AS ?studies) WHERE {
+  { SELECT DISTINCT ?code ?p ?usd ?study WHERE {
+      ?p op:amountUSD ?usd ; op:mentionsDevice/op:ofProduct ?prod .
+      OPTIONAL { ?p op:forStudy ?study }
+      ?l a op:ProductCodeLink ; op:linkSubject ?prod ; op:productCode ?code . } }
+} GROUP BY ?code ORDER BY DESC(?total_usd) LIMIT 25
