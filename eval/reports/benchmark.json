@@ -1,0 +1,830 @@
+{
+ "questions": 60,
+ "by_category": {
+  "research": 15,
+  "troubleshooting": 15,
+  "design": 15,
+  "student": 15
+ },
+ "route_top1": [
+  46,
+  60
+ ],
+ "route_top3": [
+  55,
+  60
+ ],
+ "reproduced": [
+  60,
+  60
+ ],
+ "search_at5": [
+  46,
+  49
+ ],
+ "search_at1": [
+  30,
+  49
+ ],
+ "search_mrr": 0.753,
+ "by_cat": {
+  "research": {
+   "route_top1": [
+    10,
+    15
+   ],
+   "route_top3": [
+    15,
+    15
+   ],
+   "search_at5": [
+    9,
+    9
+   ],
+   "reproduced": [
+    15,
+    15
+   ]
+  },
+  "troubleshooting": {
+   "route_top1": [
+    14,
+    15
+   ],
+   "route_top3": [
+    15,
+    15
+   ],
+   "search_at5": [
+    11,
+    14
+   ],
+   "reproduced": [
+    15,
+    15
+   ]
+  },
+  "design": {
+   "route_top1": [
+    13,
+    15
+   ],
+   "route_top3": [
+    15,
+    15
+   ],
+   "search_at5": [
+    15,
+    15
+   ],
+   "reproduced": [
+    15,
+    15
+   ]
+  },
+  "student": {
+   "route_top1": [
+    9,
+    15
+   ],
+   "route_top3": [
+    10,
+    15
+   ],
+   "search_at5": [
+    11,
+    11
+   ],
+   "reproduced": [
+    15,
+    15
+   ]
+  }
+ },
+ "latency": {
+  "web_search": {
+   "n": 50,
+   "p50": 0.068,
+   "p95": 0.136
+  },
+  "web_category": {
+   "n": 47,
+   "p50": 0.011,
+   "p95": 0.023
+  },
+  "mcp_find_entity": {
+   "n": 49,
+   "p50": 0.057,
+   "p95": 0.177
+  },
+  "mcp_category_summary": {
+   "n": 47,
+   "p50": 0.005,
+   "p95": 0.013
+  },
+  "mcp_run_verified_query": {
+   "n": 60,
+   "p50": 0.057,
+   "p95": 0.451
+  },
+  "sparql_template": {
+   "n": 60,
+   "p50": 0.06,
+   "p95": 0.449
+  }
+ },
+ "per_question": [
+  {
+   "id": "R01",
+   "category": "research",
+   "gold_template": "mdr_by_year",
+   "route_top1": "implant_codes_most_mdr",
+   "route_ok1": false,
+   "route_ok3": true,
+   "search_rank": 2,
+   "answer_reproduced": true,
+   "rows": 34
+  },
+  {
+   "id": "R02",
+   "category": "research",
+   "gold_template": "hub_top_codes_mdr_year",
+   "route_top1": "hub_top_codes_mdr_year",
+   "route_ok1": true,
+   "route_ok3": true,
+   "answer_reproduced": true,
+   "rows": 20
+  },
+  {
+   "id": "R03",
+   "category": "research",
+   "gold_template": "hub_class1_recalls_since",
+   "route_top1": "hub_class1_recalls_since",
+   "route_ok1": true,
+   "route_ok3": true,
+   "answer_reproduced": true,
+   "rows": 20
+  },
+  {
+   "id": "R04",
+   "category": "research",
+   "gold_template": "hub_us_vs_canada",
+   "route_top1": "hub_us_vs_canada",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 29
+  },
+  {
+   "id": "R05",
+   "category": "research",
+   "gold_template": "implant_codes_most_mdr",
+   "route_top1": "implant_codes_most_mdr",
+   "route_ok1": true,
+   "route_ok3": true,
+   "answer_reproduced": true,
+   "rows": 20
+  },
+  {
+   "id": "R06",
+   "category": "research",
+   "gold_template": "papers_for_code",
+   "route_top1": "papers_for_code",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 127
+  },
+  {
+   "id": "R07",
+   "category": "research",
+   "gold_template": "companies_for_code",
+   "route_top1": "companies_for_code",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 25
+  },
+  {
+   "id": "R08",
+   "category": "research",
+   "gold_template": "hub_code_years",
+   "route_top1": "papers_for_code",
+   "route_ok1": false,
+   "route_ok3": true,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 35
+  },
+  {
+   "id": "R09",
+   "category": "research",
+   "gold_template": "software_recalls_by_year",
+   "route_top1": "recall_root_causes",
+   "route_ok1": false,
+   "route_ok3": true,
+   "answer_reproduced": true,
+   "rows": 24
+  },
+  {
+   "id": "R10",
+   "category": "research",
+   "gold_template": "top_patient_outcomes",
+   "route_top1": "top_patient_outcomes",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 15
+  },
+  {
+   "id": "R11",
+   "category": "research",
+   "gold_template": "mdr_by_year",
+   "route_top1": "hub_top_codes_mdr_year",
+   "route_ok1": false,
+   "route_ok3": true,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 28
+  },
+  {
+   "id": "R12",
+   "category": "research",
+   "gold_template": "papers_for_code",
+   "route_top1": "papers_for_code",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 203
+  },
+  {
+   "id": "R13",
+   "category": "research",
+   "gold_template": "hub_measures",
+   "route_top1": "hub_measures",
+   "route_ok1": true,
+   "route_ok3": true,
+   "answer_reproduced": true,
+   "rows": 30
+  },
+  {
+   "id": "R14",
+   "category": "research",
+   "gold_template": "ca_incidents_by_severity",
+   "route_top1": "ca_top_problems",
+   "route_ok1": false,
+   "route_ok3": true,
+   "search_rank": 3,
+   "answer_reproduced": true,
+   "rows": 6
+  },
+  {
+   "id": "R15",
+   "category": "research",
+   "gold_template": "hub_top_codes_mdr_year",
+   "route_top1": "hub_top_codes_mdr_year",
+   "route_ok1": true,
+   "route_ok3": true,
+   "answer_reproduced": true,
+   "rows": 20
+  },
+  {
+   "id": "T01",
+   "category": "troubleshooting",
+   "gold_template": "top_device_problems",
+   "route_top1": "top_device_problems",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 3,
+   "answer_reproduced": true,
+   "rows": 15
+  },
+  {
+   "id": "T02",
+   "category": "troubleshooting",
+   "gold_template": "recalls_for_code",
+   "route_top1": "recalls_for_code",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 25
+  },
+  {
+   "id": "T03",
+   "category": "troubleshooting",
+   "gold_template": "recall_root_causes",
+   "route_top1": "recall_root_causes",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 23
+  },
+  {
+   "id": "T04",
+   "category": "troubleshooting",
+   "gold_template": "recall_actions_for_code",
+   "route_top1": "recall_actions_for_code",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 20
+  },
+  {
+   "id": "T05",
+   "category": "troubleshooting",
+   "gold_template": "top_device_problems",
+   "route_top1": "top_device_problems",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": null,
+   "answer_reproduced": true,
+   "rows": 15
+  },
+  {
+   "id": "T06",
+   "category": "troubleshooting",
+   "gold_template": "pma_change_reasons",
+   "route_top1": "pma_change_reasons",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": null,
+   "answer_reproduced": true,
+   "rows": 9
+  },
+  {
+   "id": "T07",
+   "category": "troubleshooting",
+   "gold_template": "top_device_problems",
+   "route_top1": "top_device_problems",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": null,
+   "answer_reproduced": true,
+   "rows": 15
+  },
+  {
+   "id": "T08",
+   "category": "troubleshooting",
+   "gold_template": "recalls_for_code",
+   "route_top1": "recalls_for_code",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 25
+  },
+  {
+   "id": "T09",
+   "category": "troubleshooting",
+   "gold_template": "recall_root_causes",
+   "route_top1": "recall_root_causes",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 2,
+   "answer_reproduced": true,
+   "rows": 27
+  },
+  {
+   "id": "T10",
+   "category": "troubleshooting",
+   "gold_template": "ca_top_problems",
+   "route_top1": "ca_top_problems",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 15
+  },
+  {
+   "id": "T11",
+   "category": "troubleshooting",
+   "gold_template": "udi_lookup",
+   "route_top1": "udi_lookup",
+   "route_ok1": true,
+   "route_ok3": true,
+   "answer_reproduced": true,
+   "rows": 1
+  },
+  {
+   "id": "T12",
+   "category": "troubleshooting",
+   "gold_template": "top_patient_outcomes",
+   "route_top1": "top_patient_outcomes",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 2,
+   "answer_reproduced": true,
+   "rows": 15
+  },
+  {
+   "id": "T13",
+   "category": "troubleshooting",
+   "gold_template": "recall_root_causes",
+   "route_top1": "recall_root_causes",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 32
+  },
+  {
+   "id": "T14",
+   "category": "troubleshooting",
+   "gold_template": "top_device_problems",
+   "route_top1": "top_patient_outcomes",
+   "route_ok1": false,
+   "route_ok3": true,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 15
+  },
+  {
+   "id": "T15",
+   "category": "troubleshooting",
+   "gold_template": "recall_actions_for_code",
+   "route_top1": "recall_actions_for_code",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 20
+  },
+  {
+   "id": "D01",
+   "category": "design",
+   "gold_template": "clearances_for_code",
+   "route_top1": "clearances_for_code",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 14
+  },
+  {
+   "id": "D02",
+   "category": "design",
+   "gold_template": "clearance_details",
+   "route_top1": "clearance_details",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 1
+  },
+  {
+   "id": "D03",
+   "category": "design",
+   "gold_template": "review_time_by_year",
+   "route_top1": "review_time_by_year",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 43
+  },
+  {
+   "id": "D04",
+   "category": "design",
+   "gold_template": "pma_originals_for_code",
+   "route_top1": "pma_change_reasons",
+   "route_ok1": false,
+   "route_ok3": true,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 18
+  },
+  {
+   "id": "D05",
+   "category": "design",
+   "gold_template": "devices_for_code",
+   "route_top1": "devices_for_code",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 2,
+   "answer_reproduced": true,
+   "rows": 25
+  },
+  {
+   "id": "D06",
+   "category": "design",
+   "gold_template": "design_features_for_code",
+   "route_top1": "design_features_for_code",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 1
+  },
+  {
+   "id": "D07",
+   "category": "design",
+   "gold_template": "mri_safety_for_code",
+   "route_top1": "mri_safety_for_code",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 2,
+   "answer_reproduced": true,
+   "rows": 4
+  },
+  {
+   "id": "D08",
+   "category": "design",
+   "gold_template": "codes_same_regulation",
+   "route_top1": "codes_same_regulation",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 8
+  },
+  {
+   "id": "D09",
+   "category": "design",
+   "gold_template": "product_code_overview",
+   "route_top1": "codes_same_regulation",
+   "route_ok1": false,
+   "route_ok3": true,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 1
+  },
+  {
+   "id": "D10",
+   "category": "design",
+   "gold_template": "clearances_for_code",
+   "route_top1": "clearances_for_code",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 3,
+   "answer_reproduced": true,
+   "rows": 25
+  },
+  {
+   "id": "D11",
+   "category": "design",
+   "gold_template": "devices_for_code",
+   "route_top1": "devices_for_code",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 4,
+   "answer_reproduced": true,
+   "rows": 25
+  },
+  {
+   "id": "D12",
+   "category": "design",
+   "gold_template": "pma_change_reasons",
+   "route_top1": "pma_change_reasons",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 2,
+   "answer_reproduced": true,
+   "rows": 9
+  },
+  {
+   "id": "D13",
+   "category": "design",
+   "gold_template": "design_features_for_code",
+   "route_top1": "design_features_for_code",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 1
+  },
+  {
+   "id": "D14",
+   "category": "design",
+   "gold_template": "review_time_by_year",
+   "route_top1": "review_time_by_year",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 5
+  },
+  {
+   "id": "D15",
+   "category": "design",
+   "gold_template": "companies_for_code",
+   "route_top1": "companies_for_code",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 2,
+   "answer_reproduced": true,
+   "rows": 25
+  },
+  {
+   "id": "S01",
+   "category": "student",
+   "gold_template": "product_code_overview",
+   "route_top1": "devices_for_code",
+   "route_ok1": false,
+   "route_ok3": false,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 1
+  },
+  {
+   "id": "S02",
+   "category": "student",
+   "gold_template": "codes_by_specialty",
+   "route_top1": "codes_by_specialty",
+   "route_ok1": true,
+   "route_ok3": true,
+   "answer_reproduced": true,
+   "rows": 329
+  },
+  {
+   "id": "S03",
+   "category": "student",
+   "gold_template": "class3_implants",
+   "route_top1": "class3_implants",
+   "route_ok1": true,
+   "route_ok3": true,
+   "answer_reproduced": true,
+   "rows": 235
+  },
+  {
+   "id": "S04",
+   "category": "student",
+   "gold_template": "paper_details",
+   "route_top1": "paper_details",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 1
+  },
+  {
+   "id": "S05",
+   "category": "student",
+   "gold_template": "product_code_overview",
+   "route_top1": "product_code_overview",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 1
+  },
+  {
+   "id": "S06",
+   "category": "student",
+   "gold_template": "codes_by_specialty",
+   "route_top1": "codes_by_specialty",
+   "route_ok1": true,
+   "route_ok3": true,
+   "answer_reproduced": true,
+   "rows": 348
+  },
+  {
+   "id": "S07",
+   "category": "student",
+   "gold_template": "product_code_overview",
+   "route_top1": "codes_same_regulation",
+   "route_ok1": false,
+   "route_ok3": false,
+   "search_rank": 3,
+   "answer_reproduced": true,
+   "rows": 1
+  },
+  {
+   "id": "S08",
+   "category": "student",
+   "gold_template": "product_code_overview",
+   "route_top1": "class3_implants",
+   "route_ok1": false,
+   "route_ok3": false,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 1
+  },
+  {
+   "id": "S09",
+   "category": "student",
+   "gold_template": "mdr_by_year",
+   "route_top1": "top_device_problems",
+   "route_ok1": false,
+   "route_ok3": false,
+   "search_rank": 2,
+   "answer_reproduced": true,
+   "rows": 36
+  },
+  {
+   "id": "S10",
+   "category": "student",
+   "gold_template": "codes_by_specialty",
+   "route_top1": "codes_by_specialty",
+   "route_ok1": true,
+   "route_ok3": true,
+   "answer_reproduced": true,
+   "rows": 278
+  },
+  {
+   "id": "S11",
+   "category": "student",
+   "gold_template": "companies_for_code",
+   "route_top1": "companies_for_code",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 2,
+   "answer_reproduced": true,
+   "rows": 25
+  },
+  {
+   "id": "S12",
+   "category": "student",
+   "gold_template": "product_code_overview",
+   "route_top1": "product_code_overview",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 1
+  },
+  {
+   "id": "S13",
+   "category": "student",
+   "gold_template": "devices_for_code",
+   "route_top1": "devices_for_code",
+   "route_ok1": true,
+   "route_ok3": true,
+   "search_rank": 2,
+   "answer_reproduced": true,
+   "rows": 25
+  },
+  {
+   "id": "S14",
+   "category": "student",
+   "gold_template": "codes_same_regulation",
+   "route_top1": "class3_implants",
+   "route_ok1": false,
+   "route_ok3": true,
+   "search_rank": 3,
+   "answer_reproduced": true,
+   "rows": 3
+  },
+  {
+   "id": "S15",
+   "category": "student",
+   "gold_template": "product_code_overview",
+   "route_top1": "class3_implants",
+   "route_ok1": false,
+   "route_ok3": false,
+   "search_rank": 1,
+   "answer_reproduced": true,
+   "rows": 1
+  }
+ ],
+ "raw_all_codes_recalls_by_year_s": 2.1,
+ "perf": [
+  {
+   "code": "DZE",
+   "recalls_by_year": 0.18,
+   "k510_by_year": 0.18,
+   "mdr_by_year": 0.02,
+   "raw_total": 0.38,
+   "page": 0.017
+  },
+  {
+   "code": "FRN",
+   "recalls_by_year": 0.1,
+   "k510_by_year": 0.1,
+   "mdr_by_year": 0.01,
+   "raw_total": 0.22,
+   "page": 0.012
+  },
+  {
+   "code": "LZG",
+   "recalls_by_year": 0.02,
+   "k510_by_year": 0.02,
+   "mdr_by_year": 0.01,
+   "raw_total": 0.05,
+   "page": 0.009
+  },
+  {
+   "code": "DQY",
+   "recalls_by_year": 0.06,
+   "k510_by_year": 0.08,
+   "mdr_by_year": 0.01,
+   "raw_total": 0.15,
+   "page": 0.013
+  },
+  {
+   "code": "QKQ",
+   "recalls_by_year": 0.01,
+   "k510_by_year": 0.01,
+   "mdr_by_year": 0.01,
+   "raw_total": 0.02,
+   "page": 0.006
+  }
+ ]
+}

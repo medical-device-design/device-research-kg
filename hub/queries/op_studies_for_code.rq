@@ -4,7 +4,7 @@
 # endpoint: local:open_payments
 # param: code product_code DZE
 # param: limit int 25
-# expect: columns=study,nct,payments; min_rows=1
+# expect: columns=study,nct?,payments; min_rows=1
 PREFIX op: <https://bmedesign.org/open-payments-kg/ns/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 SELECT ?study ?nct (COUNT(DISTINCT ?pay) AS ?payments) WHERE {

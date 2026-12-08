@@ -41,7 +41,7 @@ def check(t: catalog.Template, timeout: float = 120) -> dict:
     res["seconds"] = round(time.monotonic() - t0, 2)
     res["rows"] = len(rows)
     cols = set().union(*(r.keys() for r in rows)) if rows else set()
-    want = set(t.expect.get("columns", []))
+    want = {c for c in t.expect.get("columns", []) if not c.endswith("?")}  # `x?`: OPTIONAL, may be unbound
     min_rows = int(t.expect.get("min_rows", 1))
     problems = []
     if len(rows) < min_rows:
@@ -51,7 +51,7 @@ def check(t: catalog.Template, timeout: float = 120) -> dict:
     res["status"] = "failed" if problems else "verified"
     if problems:
         res["reason"] = "; ".join(problems)
-    res["sample"] = rows[:2]
+    res["sample"] = config.redact_rows(rows[:2])  # FDA recall text carries contact e-mails
     return res
 
 

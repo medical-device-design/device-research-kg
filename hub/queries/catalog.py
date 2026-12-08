@@ -7,7 +7,7 @@ Each ``hub/queries/<id>.rq`` starts with a header of ``# key: value`` lines:
     # audience: research, troubleshooting, design, student      (any of these)
     # endpoint: frink | legacy | local:<dataset>
     # param: code product_code DZE                            (name, type, example; repeatable)
-    # expect: columns=year,reports; min_rows=1                (checked by tests/eval on the example)
+    # expect: columns=year,reports,note?; min_rows=1          (checked on the example; `?` = OPTIONAL, may be unbound)
 
 Placeholders ``{{name}}`` are replaced by the validated value (strings are escaped, numbers checked);
 ``{{name_iri}}`` gives the IRI form for identifier types (product code -> FDA product-code IRI ...).
@@ -74,7 +74,7 @@ class Template:
             "audience": self.audience,
             "endpoint": self.endpoint,
             "params": [{"name": p.name, "type": p.type, "example": p.example} for p in self.params],
-            "returns": self.expect.get("columns", []),
+            "returns": [c.rstrip("?") for c in self.expect.get("columns", [])],
         }
 
     def example_params(self) -> dict:
