@@ -42,7 +42,7 @@ Exit codes: `0` ok · `1` failed · `3` nothing new (fetch only).
 ## Shared helpers (`common/`)
 | Module | Use it for |
 |---|---|
-| `iri` | `KG('<shortname>').mint(kind, *keys)`, `.term(name)`, `.mint_verbatim()`, `.link_node()`; `ref_product_code`, `ref_udi_identifier`, `ref_labeler`, `ref_manufacturer`, `ref_k510`, `ref_pma`, `ref_study`, `ref_publication`, `ref_pubmed_identifiers`; `PREFIXES` |
+| `iri` | `KG('<shortname>').mint(kind, *keys)`, `.term(name)`, `.mint_verbatim()`, `.link_node()`; `ref_product_code`, `ref_udi_identifier`, `ref_labeler`, `ref_manufacturer`, `ref_k510`, `ref_pma`, `ref_study`, `ref_publication`, `ref_pubmed_identifiers`, `ref_pubmed_url` (legacy :3031 subject); `PREFIXES` |
 | `ids` | `is_valid_gtin`, `normalize_gtin14`, `is_excel_mangled`, `normalize_nct`, `is_cve`, `normalize_cwe`, `is_product_code`, `parse_date` |
 | `provenance` | `provenance_triples(subject, dataset, retrieved_at, record_id, source_url)` |
 | `rdfio` | `NTriplesWriter(out_dir, prefix, forbidden_predicates=..., on_violation='raise'|'drop')`, `gyear()` |

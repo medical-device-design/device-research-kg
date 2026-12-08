@@ -78,6 +78,7 @@ def test_references_match_owner_patterns():
         "https://bmedesign.org/pubmed-kg/id/publication/12345"
     )
     assert iri.ref_pubmed_identifiers(12345) == iri.URIRef("https://identifiers.org/pubmed:12345")
+    assert iri.ref_pubmed_url("027179264") == iri.URIRef("https://pubmed.ncbi.nlm.nih.gov/27179264/")
 
 
 @pytest.mark.parametrize(
