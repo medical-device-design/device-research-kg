@@ -1,0 +1,5 @@
+product_code,year,incidents,deaths,injuries,top_problem_l1_1,partial_year,regime_break,coverage
+DZI,2023,7,0,1,A05 Mechanical Problem (4),False,False,"Health Canada MDI extract, receipts 1998-07-15..2026-07-29"
+DZI,2024,3,0,1,A05 Mechanical Problem (2),False,False,"Health Canada MDI extract, receipts 1998-07-15..2026-07-29"
+DZI,2025,0,0,0,,False,True,"Health Canada MDI extract, receipts 1998-07-15..2026-07-29"
+DZI,2026,0,0,0,,True,True,"Health Canada MDI extract, receipts 1998-07-15..2026-07-29"
