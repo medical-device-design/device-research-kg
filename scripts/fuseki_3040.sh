@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: scripts/fuseki_3040.sh start|stop|restart|status|add-dataset <name>|config
+# Usage: scripts/fuseki_3040.sh start|stop|restart|status|config|add-dataset <name>|remove-dataset <name>
 # Test SPARQL server (spec §6): Fuseki 5.2.0, localhost only, read-only (query + read endpoints only),
 # JVM -Xmx4g, one TDB2 dataset per source + hub. Endpoint: http://localhost:3040/<name>/sparql
 # Each dataset's TDB2 is $DRKG_FUSEKI_ROOT/databases/<name> (a symlink swapped by common/fuseki.py loads).
@@ -101,5 +101,10 @@ case "${1:-}" in
     grep -qx "$name" "$LIST" || echo "$name" >> "$LIST"
     write_config; echo "dataset $name registered"
     if running_pid >/dev/null; then stop; start; fi ;;
-  *) echo "usage: $0 start|stop|restart|status|config|add-dataset <name>" >&2; exit 2 ;;
+  remove-dataset)
+    name="${2:-}"; [[ "$name" =~ ^[a-z][a-z0-9_]{1,40}$ ]] || { echo "bad dataset name" >&2; exit 2; }
+    grep -vx "$name" "$LIST" > "$LIST.tmp" || true; mv "$LIST.tmp" "$LIST"
+    write_config; echo "dataset $name unregistered (data kept under $FR/databases/$name*)"
+    if running_pid >/dev/null; then stop; start; fi ;;
+  *) echo "usage: $0 start|stop|restart|status|config|add-dataset <name>|remove-dataset <name>" >&2; exit 2 ;;
 esac
