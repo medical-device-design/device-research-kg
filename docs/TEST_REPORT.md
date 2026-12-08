@@ -43,17 +43,24 @@ _Pending the Session 2 pull request. Each row will cite `validation.json` from t
 
 ### 2.2 Health Canada incidents (`hc_incidents`)
 
-_Pending the Session 3 pull request._
+PR #6. VM run `20261208T220405Z` (`scripts/run.sh hc_incidents full`), extract folder "2026-07-31 extract".
+Source of every number: the run's `validation.json`, `sources/hc_incidents/eda/EDA.md` and the PR description.
+The graph has 18,872,454 triples and stays local (licence; not published to FRINK).
 
 | Step | Result | Evidence |
 |---|---|---|
-| 0 EDA | | `sources/hc_incidents/eda/EDA.md` |
-| 1 Format | | |
-| 2 Identifiers | | |
-| 3 Reconciliation | | |
-| 4 Connections | | |
-| 5 Human review | | `eval/review/hc_incidents*.csv` |
-| 6 Competency queries | | |
+| 0 EDA | Pass. Written before the converter; 21 decisions (D1–D21), each citing a finding | `eda/EDA.md`, `DECISIONS.md` |
+| 1 Format | Pass. `riot` on 6 files, 0 errors; SHACL on a structured sample, 0 violations; 0 undeclared terms | `validation.json` step 1 |
+| 2 Identifiers | Pass with warning. 2,647/2,647 preferred-name codes, 1,855/1,855 FDA codes on link nodes, 1,520/1,520 IMDRF codes and 327,430/327,430 receipt dates valid. 5 impossible dates (e.g. `0005-12-27`) dropped; 9 future dates kept and flagged | step 2 |
+| 3 Reconciliation | Pass. 105 raw-vs-SPARQL metrics, 0 mismatches: 327,430 incidents; 350,240 incident-device pairs; 22,977 devices; 4,275 companies; 2,266,549 code assignments; 3,131 deaths; 54,701 injuries (also per year) | step 3 |
+| 4 Connections | Pass. 1,547 of 2,647 codes linked = 257,355 of 350,299 device rows (73.5%); 1,544/1,544 FDA targets exist on FRINK; 249 collision codes (13,379 rows) rejected; 18 guard queries = 0 (no dangling links, no e-mail literals, no accepted link from a collision or below confidence 0.6) | step 4 |
+| 5 Human review | **Not yet.** Sheet ready: 100 links + 50 incidents with a blind key (`eval/review/hc_incidents.csv`). Build-time hand check by the build session: 70/70 links correct (Wilson 95% CI 94.8–100%) | step 5 = skip; `EDA.md` §8 |
+| 6 Competency queries | Pass. 20 queries; 19 run locally in 1.0–6.7 s each; 5 answers equal independent pandas answers from the raw files; 1 runs on FRINK | step 6 |
+
+Data-quality findings that the tests do not fix: report volume drops about threefold from May 2025 (flagged `regime_break`);
+IMDRF coding covers over 90% of reports only from 2018; 39,662 incidents fall into 12,749 near-duplicate groups (kept);
+codes are attached to the incident, not to one device; a device filed under the wrong Health Canada code inherits that
+code's link (e.g. 769 HeartWare device rows under `80FRN`, infusion pump).
 
 ### 2.3 Device cybersecurity (`device_cyber`)
 

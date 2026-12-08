@@ -66,14 +66,16 @@ It rated 6 of 40 checks as problems. Two examples: product-code links at 0.54 pr
 `sources/<key>/eda/EDA.md` is now written **before** the converter, and each decision that follows is recorded in
 `DECISIONS.md` with the finding behind it. Examples where exploration changed the design:
 
-- **Health Canada codes collide with FDA codes.** The 3-letter suffix of a Canadian preferred-name code equals an FDA
-  product code with agreeing names for 70.8% of device rows. But 5.1% are collisions: same letters, different device,
-  e.g. Canadian `84QKQ` (skull clamp) vs FDA `QKQ` (digital pathology software). We added a name check and rejected those collisions.
-  Health Canada's own codes (letters Q–Z) are never linked (†).
+- **Health Canada codes collide with FDA codes.** Exploration showed that Canada uses the letters Q–Z for its own codes,
+  so a Canadian code can share three letters with an unrelated FDA code. Example: Canadian `84QKQ` (skull clamp) vs FDA `QKQ`
+  (digital pathology software). We added a name and panel check. Result: 73.5% of Canadian device rows link to an FDA product
+  code. 249 codes (3.8% of rows) are rejected as collisions, and 70 of 70 sampled links were correct in the build check
+  (95% CI 94.8–100%). The cruder rule from our first probe (raw word overlap) had wrongly called 3,312 rows of true matches collisions.
 - **Excel-mangled identifiers in CMS data.** 92 of 1,855 distinct device identifiers (PDIs) in the probe look like `3.71E+11`. The digits
   are lost, so these are quarantined rather than guessed (†).
 - **A reporting break.** Canadian incident volume falls about threefold from May 2025, almost all in "potential for
-  death/injury" reports. This is treated as a change in how reports are made, not a safety trend (†).
+  death/injury" reports (31,471 in 2023 vs 8,252 in 2025), while injuries and deaths do not fall. We flag it as a change
+  in reporting, not a safety trend.
 
 ## 5. What evidence shows a meaningful research contribution?
 
@@ -82,8 +84,10 @@ we have measured them:
 
 - **Research funding → devices, exactly.** 1,562 of 1,600 sampled Open Payments device identifiers (97.6%) resolve
   exactly to GUDID records, covering 692 product codes (2026-12-08 probe, `docs/PLAN.md` §2) (†).
-- **Canadian incidents → FDA categories, with a measured error mode.** We measured how often Canadian and FDA codes collide
-  (5.1% of device rows). Anyone linking Canadian and U.S. device data needs this number (†).
+- **Canadian incidents → FDA categories, with a measured error mode.** 327,430 Canadian incident reports (1998–2026)
+  now attach to FDA categories at 73.5% of device rows, with collisions measured (3.8%) and rejected. Since 2018 they also code
+  the manufacturer's investigation conclusion (design, component, manufacturing, user), which MAUDE does not have
+  in structured form.
 - **A product code × year table** (inputs F1–F3) that keeps observed zeros apart from missing coverage. The prediction work
   will use it, with a locked later-year test set (†).
 Candidate early findings for discussion, only if the numbers hold: failure-mode profiles (IMDRF device-problem codes)

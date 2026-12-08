@@ -8,7 +8,7 @@ kept, what was dropped, and what can go wrong.
 | Trace | Source | Record | Status |
 |---|---|---|---|
 | A | PubMed paper (October in-vitro graph) | PMID 18602078 | Done: October prototype build on the VM, Fuseki `:3031` |
-| B | Health Canada medical device incident | _filled from the `hc_incidents` PR_ | Pending |
+| B | Health Canada medical device incident | incident 982797 | Done: PR #6, VM run `20261208T220405Z`, `:3040` |
 | C | CMS Open Payments research payment | _filled from the `open_payments` PR_ | Pending |
 
 The general pattern is the same for every source:
@@ -224,17 +224,112 @@ The link between the papers and these FDA records is only the shared category. N
 
 ---
 
-## B. One Health Canada incident → IMDRF codes → product code → category-year row
+## B. One Health Canada incident: incident 982797
 
-_Pending the `hc_incidents` PR (Session 3). This section will trace one real incident ID through:_
+Source: Health Canada Medical Device Incident extract (folder "2026-07-31 extract", downloaded 2026-12-08, sha256
+`400acc9c…`), built by `sources/hc_incidents/` (PR #6), VM run `20261208T220405Z`, loaded into the `:3040` test store.
+Decisions D1–D21 are in `sources/hc_incidents/DECISIONS.md`; every one cites a finding in `eda/EDA.md`.
 
-1. the raw row in `INCIDENT` and its devices in `INCIDENT_DEVICE` (Health Canada extract, folder dated 2026-07-31);
-2. its IMDRF-style problem and health-effect codes from `INCIDENT_PATIENT_DEVICE_CODE` → `PATIENT_DEVICE_CODE_TABLE`;
-3. the preferred-name code (2-digit specialty + 3 letters) and the **name check** that accepts the FDA product code only
-   when the names agree, with a real rejected collision shown next to it (spec example: Health Canada `84QKQ` skull clamp vs FDA `QKQ`, a
-   digital pathology product);
-4. the link node (method, confidence, evidence) and the resulting row in the product code × year table
-   (incidents, deaths, injuries, top problem codes; zero vs missing kept apart).
+```mermaid
+flowchart TD
+  R1["INCIDENT.dsv row 982797<br/>mandatory, INJURY, received 2022-01-05"] --> I[hci:Incident 982797]
+  R2["INCIDENT_DEVICE.dsv<br/>3 devices: 80FRN, 80LLD, 80LZG"] --> D[3 hci:IncidentDevice nodes]
+  R3["INCIDENT_PATIENT_DEVICE_CODE.dsv<br/>13 code IDs"] --> C["IMDRF codes<br/>2 device problems, 5 health effects,<br/>4 methods, 1 finding, 1 conclusion"]
+  C --> I
+  D --> P["Preferred-name codes<br/>80FRN, 80LLD, 80LZG"]
+  P --> M{"suffix = FDA code?<br/>names agree?<br/>panel agrees?"}
+  M -- "yes (0.95)" --> A["ProductCodeLink accepted<br/>FRN, LLD, LZG"]
+  M -- "84QKQ: HC letter range,<br/>names disagree (0.02)" --> X[ProductCodeLink rejected]
+  A --> T["category_year.csv rows<br/>FRN/LLD/LZG × 2022"]
+```
+
+### B1. Raw rows
+
+The extract is six pipe-delimited files, UTF-8 with a byte-order mark. The incident row, unchanged:
+
+```
+INCIDENT:  982797|"Mandatory problem report"|…|"2022-01-05"|"Canada"|…|"INJURY"|…|"2021-12-30"|10|"2021-12-30"
+           (id | type | receipt date | region | severity | awareness date | report days | incident date)
+INCIDENT_DEVICE:
+           982797|803310|"MEDTRONIC MINIMED PARADIGM MEDICATION RESERVOIRS"|"80FRN"|"2"|"GENERAL HOSPITAL"|…
+           982797|1013643|"MINIMED SILHOUETTE"|"80LLD"|"2"|"GENERAL HOSPITAL"|…
+           982797|1023393|"MINIMED 770G"|"80LZG"|"4"|"GENERAL HOSPITAL"|…
+INCIDENT_COMPANY: 982797|106916|"MEDTRONIC CANADA ULC"|"(IMPORTER)"|…|"Yes"   (submitter)
+                  982797|107099|"MEDTRONIC MINIMED"|"(MANUFACTURER)"|…
+INCIDENT_PATIENT_DEVICE_CODE: 982797 → 6012, 1002, 266, 1001, 6017, 6014, 8500, 2505, 92, 6015, 1269, 2488, 7700
+```
+
+Exploration before the converter changed how several of these fields are read. The field called `SOURCE_OF_RECALL` is,
+according to the glossary, the region where the incident occurred, so it becomes `hci:regionOfOccurrence` (D6). Receipt
+date is the only date that is always filled, so it is the time axis (D3). There is no narrative text and no patient identity.
+
+### B2. Codes: from numbers to meaning
+
+The 13 code IDs are looked up in `PATIENT_DEVICE_CODE_TABLE` (1,893 codes):
+
+| Kind | Codes for 982797 |
+|---|---|
+| Device problem | A0509 Physical Resistance / Sticking; A26 Insufficient Device Problem Information (a placeholder, D15) |
+| Health effect | E1206 Hypoglycemia; E011901 Coma; F08 Hospitalization; F23 Unexpected Medical Intervention; F2303 Medication Required |
+| Investigation method | B14 production records; B15 user information; B17 device not returned; B12 Trend Analysis, **retired, "use 6011"** → resolved to B11 Historical Data Analysis (D13) |
+| Investigation finding | C20 No Findings Available |
+| Investigation conclusion | D15 **Cause Not Established** |
+
+Each code becomes a typed property on the incident (`hci:deviceProblem`, `hci:healthEffect`, …), pointing at a SKOS concept with
+its IMDRF notation, English and French labels, its parent (`A0509` → `A05` Mechanical Problem) and, for retired codes, its
+replacement. Two limits are visible in this one record. Codes belong to the **incident**, not to one of its three devices, so the
+data cannot say whether the reservoir, the infusion set or the pump stuck. And the manufacturer's conclusion is "cause not established":
+the report links an event to the devices, it does not show the devices caused it.
+
+### B3. Product-code link: the name check
+
+Health Canada's preferred-name code is a 2-digit panel number plus 3 letters. When the letters equal an FDA product code
+**and** the names agree, we link them. Each pair is a `hci:ProductCodeLink` node, accepted or rejected, never `owl:sameAs`
+(D16, D17, `sources/hc_incidents/matching.py`):
+
+| Health Canada code | Health Canada name | FDA code | FDA name | Decision | Confidence |
+|---|---|---|---|---|---|
+| 80LZG | PUMP, INFUSION, INSULIN | LZG | Pump, Infusion, Insulin | accepted (names agree, panel agrees) | 0.95 |
+| 80FRN | PUMP, INFUSION | FRN | Pump, Infusion | accepted | 0.95 |
+| 80LLD | PORT & CATHETER, INFUSION, SUBCUTANEOUS | LLD | Port & Catheter, Implanted, Subcutaneous, Intraperitoneal | accepted (Jaccard 0.5, containment 0.75) | 0.95 |
+| **84QKQ** | **CLAMP, SKULL** | **QKQ** | **Digital Pathology Image Viewing And Management Software** | **rejected: collision** (Health Canada's own letter range Q–Z; names share no words; panel Neurology vs Pathology) | 0.02 |
+
+The accepted link as stored:
+
+```turtle
+hci-id:link/cd921c134405b927 a hci:ProductCodeLink ;
+    rdfs:label "80LZG -> FDA LZG (accepted)" ;
+    hci:fromPrefCode hci-id:pref-code/80lzg ;
+    hci:toProductCode <https://bmedesign.org/medical-device-kg/id/product-code/lzg> ;
+    hci:method "pref-code-suffix+name-check" ; hci:matchRule "agree/panel-agree" ;
+    hci:confidence 0.95 ; hci:nameSimilarity 1.0 ; hci:panelAgreement true ;
+    hci:evidence "HC 80LZG 'PUMP, INFUSION, INSULIN' vs FDA LZG 'Pump, Infusion, Insulin'; token Jaccard 1.0, ..." ;
+    hci:linkStatus hci:LinkAccepted .
+```
+
+Across the whole extract: 1,547 of 2,647 Health Canada codes are linked, covering 257,355 of 350,299 device rows (73.5%).
+249 codes (13,379 rows, 3.8%) are rejected collisions. All 1,544 distinct FDA targets exist on FRINK. In a build-time hand
+check, 70 of 70 sampled links were correct (Wilson 95% CI 94.8–100%). That check was done by the build session, not by a
+domain expert; the team's review of 100 links is ladder step 5 (`eval/review/hc_incidents.csv`).
+
+The name check works on codes, not on devices, so it cannot catch a device that Health Canada filed under the wrong code.
+Example: 769 device rows whose trade name contains "HEARTWARE" (a ventricular assist device) carry code `80FRN`
+(pump, infusion), and so count toward FDA `FRN`.
+
+### B4. Category-year rows
+
+The incident is counted once in each linked product code for its receipt year (D18). The three rows it contributes to
+(`out/category_year.csv`):
+
+| Product code | Year | Incidents | Deaths | Injuries | With investigation conclusion | Top device-problem categories (IMDRF level 1) |
+|---|---|---|---|---|---|---|
+| LZG insulin pump | 2022 | 4,556 | 14 | 424 | 1,167 | A04 Material Integrity (1,993); A05 Mechanical (1,161); A14 Infusion or Flow (770) |
+| FRN infusion pump | 2022 | 3,039 | 23 | 177 | 1,650 | A14 Infusion or Flow (824); A07 Electrical (610); A02 Manufacturing/Packaging (485) |
+| LLD port & catheter | 2022 | 665 | 4 | 95 | 71 | A14 Infusion or Flow (238); A05 Mechanical (192); A04 Material Integrity (188) |
+
+Every linked code has a row for every year 1998–2026; 0 means "observed none", and codes without a link are absent
+(not covered). Rows from May 2025 on are flagged `regime_break` because volume drops about threefold, and 2026 is flagged
+`partial_year`. These are counts of reports. Without the number of pumps in use they are not failure rates.
 
 ## C. One Open Payments research payment → PDI → GUDID device → product code
 
