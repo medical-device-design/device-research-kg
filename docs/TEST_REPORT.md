@@ -4,8 +4,8 @@ Dr. Romanelli asked: "What would passing these tests tell us, and what would we 
 This report answers that for each data source. It lists every step of our validation ladder with its real result
 and where the evidence is. The last section states plainly what the tests do not establish.
 
-Status as of this draft: the October PubMed graph, Open Payments (PR #8), Health Canada incidents (PR #6) and the hub
-(PRs #5, #7) are reported. Device cybersecurity is pending its pull request.
+Status as of this draft: the October PubMed graph, Open Payments (PR #8), Health Canada incidents (PR #6), device
+cybersecurity (PR #9) and the hub (PRs #5, #7) are reported. Human review (step 5) is not yet done for any source.
 
 ## 1. The validation ladder
 
@@ -72,17 +72,27 @@ code's link (e.g. 769 HeartWare device rows under `80FRN`, infusion pump).
 
 ### 2.3 Device cybersecurity (`device_cyber`)
 
-_Pending the Session 4 pull request._
+PR #9. VM run `20261208T231047Z`, loaded into the `:3040` test store `device_cyber`. Sources: CISA ICS medical advisories
+(ICSMA, CSAF 2.0), NVD CVE API 2.0, MITRE CWE 5.0 and CISA Known Exploited Vulnerabilities (KEV). Source of every number:
+the run's `validation.json` and `cq_fuseki.json`, `sources/device_cyber/EDA.md`, `DECISIONS.md` and the PR description.
+The graph has 119,853 triples: 193 advisories (2016–2026), 532 CVEs, 2,376 remediations (1,263 vendor fixes, 1,113
+mitigations), 148 CWEs used, 12 known-exploited CVEs, 83 vendors and 616 products.
 
 | Step | Result | Evidence |
 |---|---|---|
-| 0 EDA | | `sources/device_cyber/eda/EDA.md` |
-| 1 Format | | |
-| 2 Identifiers | | |
-| 3 Reconciliation | | |
-| 4 Connections | | |
-| 5 Human review | | `eval/review/device_cyber*.csv` |
-| 6 Competency queries | | |
+| 0 EDA | Pass. Written before the converter; 17 decisions (D1–D17), each citing a finding | `EDA.md`, `DECISIONS.md` |
+| 1 Format | Pass. `riot` on 3 files, 0 errors; SHACL 0 violations; all 119,853 triples use declared vocabulary | `validation.json` step 1 |
+| 2 Identifiers | Pass. ICSMA, CVE and CWE ids, release dates, CPE 2.3 strings, product codes and the GS1 check digit of linked UDI records | step 2 |
+| 3 Reconciliation | Pass. Counts recomputed from the raw files equal the graph on 23 metrics (advisories, CVEs, remediations, products, scores, CWEs, KEV, NVD) | step 3; PR #9 |
+| 4 Connections | **Warn.** 532 of 532 CVEs found in NVD. 6 CWE ids named by NVD are retired categories missing from CWE 5.0 (CWE-16, -17, -255, -264, -310, -388). All 137 linked product codes, 227 labelers and 138 UDI records exist on FRINK. 13 guard queries = 0, including e-mail literals and `owl:sameAs`. Name-based candidate links: 50 of 83 vendors to a GUDID labeler; 311 of 616 products to a product code at confidence ≥ 0.25 | step 4 |
+| 5 Human review | **Not yet.** 0 of 843 product → product-code candidates reviewed. Blind sheet of all 843 with a separate key: `eval/review/device_cyber.csv` | step 5 = skip |
+| 6 Competency | 18/18 queries pass on `:3040`, 0.01–3.4 s (one query federates to the October recalls on `:3031`) | `cq_fuseki.json` |
+
+What this source cannot tell us (from the EDA): no remediation carries a date and no product has a "fixed" status, so
+**time to fix cannot be measured**; only the lag from advisory to NVD publication (median 1 day) can. NVD and CISA name a
+different weakness for 108 CVEs and differ in CVSS v3 score on 218 of 509. Brand family names (e.g. "Alaris") pull in
+accessory and disposable product codes, so link precision is unknown until review. Advisories are disclosures, not
+counts of vulnerable or patched devices, and a device without an advisory is not shown to be secure.
 
 ### 2.4 Hub and querying
 

@@ -18,20 +18,19 @@ _[DRAFT: numbers marked † are pending and will be updated by Thursday 11:00 AM
 |---|---|---|---|
 | Open Payments (CMS research payments, 2021–2025) | who funds research on which devices, by year | device identifier (PDI) = GUDID UDI, exact | Built (PR #8): 449,559 payments, 18.8 M triples |
 | Health Canada incidents (1998–2026) | how devices fail (IMDRF problem codes), severity | preferred-name code suffix + name check | Built (PR #6): 327,430 incidents; local only |
-| Device cybersecurity (CISA ICS medical advisories, NVD, CWE) | vulnerabilities and fixes | CVE/CWE exact; vendor/product by name, reviewed | In progress; no pull request yet † |
+| Device cybersecurity (CISA ICS medical advisories, NVD, CWE) | vulnerabilities and fixes | CVE/CWE exact; vendor/product by name, to be reviewed | Built (PR #9): 193 advisories, 532 CVEs |
 | Hub | search, category pages, plain-English questions, product code × year table | – | Built (PRs #5, #7): 377,043 rows |
-| Tests | validation ladder per source; CI on every pull request | – | Two sources and hub done; cyber † |
+| Tests | validation ladder per source; CI on every pull request | – | Run for all three sources and the hub; human review † |
 
 ## 1. "How can we expect someone to query our dataset if it takes more effort than finding a Wikipedia page through Google?"
 
 We now treat this as the acceptance test. The hub (`hub/`) has three entry points:
 
-1. **Search, then a category page.** Type a device name, company, CVE or study. A search box (SQLite full-text index)
-   finds the FDA product code, and its page shows the category on one screen. The page lists what the category is, its devices,
-   research papers, U.S. adverse-event statistics and recalls by year, Canadian incidents with their most common
-   problems, cybersecurity advisories with fixes, and research funding.
-2. **Ask in plain English** through an MCP server that the user's assistant (e.g. Claude Desktop) calls. The server runs
-   read-only queries only, using verified templates first, and always shows the query it ran.
+1. **Search, then a category page.** Type a device name, company, CVE or study to find the FDA product code. Its page
+   shows on one screen the category's devices, papers, U.S. adverse events and recalls by year, Canadian incidents and
+   their most common problems, cybersecurity advisories with fixes, and research funding.
+2. **Ask in plain English** through an MCP server that the user's assistant calls. It runs read-only queries, verified
+   templates first, and always shows the query it ran.
 3. **A SPARQL catalogue** of documented queries for people who want the raw graph.
 
 Evidence on Thursday: a live demo and a 60-question benchmark (`eval/questions.jsonl`). All 60 reference answers
@@ -57,8 +56,8 @@ queries.
 measured. **It does not tell us** (a) the accuracy of name-matched or extracted links, which only human review measures;
 (b) causation, because incident reports are suspected associations; (c) rates, because we have no exposure denominators;
 (d) the completeness of the sources themselves.
-For the October graph: the October prototype's 221 test functions (99 passing in the run the October report cites) are software
-tests on synthetic fixtures. The October accuracy figures came from three LLM reviewers, and 0 of 316 human review rows have been filled in.
+For the October graph, the 221 test functions are software tests on synthetic fixtures. Its accuracy figures came from
+three LLM reviewers; 0 of 316 human review rows have been filled in.
 This week the team fills in the new review sheets on Thursday morning and reports precision with 95% intervals (†).
 
 ## 4. "It sounds like we are making preprocessing decisions before we understand the data."
@@ -76,6 +75,8 @@ It rated 6 of 40 checks as problems. Two examples: product-code links at 0.54 pr
 - **Excel-mangled identifiers in CMS data.** 12 distinct device identifiers (PDIs; 5,383 payment mentions) look like
   `3.71E+11`. The digits are lost, so they are quarantined rather than guessed. Identifiers whose leading zeros were
   stripped are restored by padding (2,963 mentions) and must still pass the GS1 check digit.
+- **No dates on fixes.** CISA advisories give no remediation dates, so time to fix cannot be measured. We report the
+  lag from advisory to NVD publication instead, and do not claim patch speed.
 - **A reporting break.** Canadian incident volume falls about threefold from May 2025, almost all in "potential for
   death/injury" reports (31,471 in 2023 vs 8,252 in 2025), while injuries and deaths do not fall. We flag it as a change
   in reporting, not a safety trend.
@@ -107,16 +108,15 @@ No data, abstracts or secrets are stored in the repository.
 
 ## 7. *The Elements of Statistical Learning*
 
-[`docs/STUDY_PLAN.md`](../STUDY_PLAN.md) has a 15-week plan (ch. 2–4, 7, 9–10, 14, 18). Each week has an owner, a book exercise and an
-exercise on our own product code × year table. Chapter 7 (temporal validation and leakage) and chapter 14 (exploration
-before preprocessing) respond directly to your comments. We commit to attending every Thursday 1:00 PM meeting, posting
-notes by Tuesday night, and keeping a written record of participation.
+[`docs/STUDY_PLAN.md`](../STUDY_PLAN.md) has a 15-week plan (ch. 2–4, 7, 9–10, 14, 18): each week an owner, a book
+exercise and an exercise on our product code × year table. Chapters 7 (temporal validation) and 14 (exploration before
+preprocessing) answer your comments directly. We will attend every Thursday 1:00 PM meeting and post notes by Tuesday night.
 
 ## Limitations
 
-Counts are reports, not incidence. There are no exposure denominators and no causation. Name-based links (Canadian codes,
-cyber vendors) are typed link nodes with a confidence value, not facts. Precision is unmeasured until human review. The local FDA
-copy holds MAUDE and UDI **samples** only. Health Canada data stays local until Raham and the PI approve publication.
+Counts are reports, not incidence: no exposure denominators, no causation. Name-based links are typed link nodes with a
+confidence value, and their precision is unmeasured until human review. The local FDA copy holds MAUDE and UDI
+**samples** only. Health Canada data stays local until Raham and the PI approve publication.
 
 ## Next steps
 
@@ -143,4 +143,4 @@ Next-step assignments are **proposed**, to be confirmed at the meeting.
 | Prabhjot Singh | Pipeline, VM | Coordination, repository and VM; Open Payments review sample; SBIR/STTR source |
 | Mustafa Bukhari | Preprocessing, extraction | Health Canada review sample; failure-mode profiles (ESL ch. 14) |
 | Joshua Ishridas | Ontology, FDA integration | Ontology review; IRIs and namespaces with the PI; cyber review sample |
-| Ajay Shekar | Testing, documentation | Validation ladder and test report; benchmark; temporal validation protocol (ESL ch. 7) |
+| Ajay Shekar | Testing, documentation | Test report and benchmark; temporal validation protocol (ESL ch. 7) |
