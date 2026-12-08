@@ -1,0 +1,10 @@
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix core: <https://bmedesign.org/core/ns/> .
+@prefix t:    <https://bmedesign.org/test-kg/ns/> .
+
+<https://bmedesign.org/test-kg/id/widget/w1> a t:Widget ;
+  rdfs:label "Widget one" ;
+  core:sourceRecordId "w1" ;
+  t:amount "12.50"^^xsd:decimal ;
+  t:forProductCode <https://bmedesign.org/medical-device-kg/id/product-code/dxy> .

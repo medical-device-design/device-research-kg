@@ -1,0 +1,8 @@
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix t:    <https://bmedesign.org/template-kg/ns/> .
+
+t:Widget a owl:Class ; rdfs:label "Widget" .
+t:amount a owl:DatatypeProperty ; rdfs:label "amount (USD)" ; rdfs:range xsd:decimal .
+t:forProductCode a owl:ObjectProperty ; rdfs:label "for FDA product code" .
