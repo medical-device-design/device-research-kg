@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "device-research-kg"
+version = "0.1.0"
+description = "Medical Device Hub: device research, failures, fixes and funding linked to FDA + PubMed knowledge graphs"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Hofstra senior design team" }]
+dependencies = [
+  "rdflib==7.1.4",
+  "pyshacl==0.30.1",
+  "requests==2.32.3",
+  "pandas==2.2.3",
+  "pyarrow==19.0.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==8.3.5", "ruff==0.11.2"]
+hub = ["fastapi==0.115.12", "uvicorn==0.34.0", "jinja2==3.1.6", "mcp==1.6.0"]
+
+[tool.setuptools.packages.find]
+include = ["common*", "sources*", "hub*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+extend-exclude = ["legacy"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]

@@ -1,0 +1,33 @@
+# data never goes in git
+data/
+raw/
+out/
+runs/
+*.nt
+*.nt.gz
+*.ttl.gz
+*.nq
+*.parquet
+*.zip
+*.dsv
+*.sqlite
+*.db
+# secrets / env
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+.ipynb_checkpoints/
+# os / editors
+.DS_Store
+.idea/
+.vscode/
