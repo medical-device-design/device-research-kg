@@ -53,6 +53,9 @@ scripts/run.sh device_cyber update
 python sources/device_cyber/cq.py --endpoint http://localhost:3040/device_cyber/sparql   # timings, incl. SERVICE query
 python eval/review/device_cyber_review.py merge --candidates <run>/review_candidates.csv --key <run>/review_key.csv
 python eval/review/device_cyber_review.py score
+# review sample (D18): 200 stratified rows, 40 of them double-reviewed; fill this one first
+python eval/review/device_cyber_review.py sample            # already drawn; --force redraws (seeded)
+python eval/review/device_cyber_review.py score --sample    # precision + Wilson CI, bands, kappa
 ```
 Env: `NVD_API_KEY` (optional, faster), `DC_NVD_MAX_AGE_DAYS` (default 7).
 
