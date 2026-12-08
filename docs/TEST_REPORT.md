@@ -4,8 +4,8 @@ Dr. Romanelli asked: "What would passing these tests tell us, and what would we 
 This report answers that for each data source. It lists every step of our validation ladder with its real result
 and where the evidence is. The last section states plainly what the tests do not establish.
 
-Status as of this draft: the October PubMed graph (built by the October prototype) is reported in full. The three new sources and the hub
-are filled in as their pull requests land.
+Status as of this draft: the October PubMed graph, Open Payments (PR #8), Health Canada incidents (PR #6) and the hub
+(PRs #5, #7) are reported. Device cybersecurity is pending its pull request.
 
 ## 1. The validation ladder
 
@@ -29,17 +29,25 @@ on small synthetic inputs.
 
 ### 2.1 Open Payments (`open_payments`)
 
-_Pending the Session 2 pull request. Each row will cite `validation.json` from the run on the VM._
+PR #8. VM run `20261208T222611Z` (`scripts/run.sh open_payments full`), research payments for program years 2021–2025
+(CMS publication of 2026-06-30). Source of every number: the run's `validation.json`, `sources/open_payments/eda/EDA.md`,
+`DECISIONS.md` and the PR description. The graph has 18,766,903 triples.
 
 | Step | Result | Evidence |
 |---|---|---|
-| 0 EDA | | `sources/open_payments/eda/EDA.md` |
-| 1 Format | | |
-| 2 Identifiers | | |
-| 3 Reconciliation | | |
-| 4 Connections | | |
-| 5 Human review | | `eval/review/open_payments*.csv` |
-| 6 Competency queries | | |
+| 0 EDA | Pass. 4,747,581 raw rows scanned before the converter; 18 decisions (D1–D18), each citing a finding; no personal column in the allow-list | `eda/EDA.md`, `DECISIONS.md` |
+| 1 Format | Pass. `riot` on 8 files, 0 errors; 8 classes and 56 predicates, all declared; SHACL on a seeded sample of 1,500 payments plus all entities, 0 violations | `validation.json` step 1 |
+| 2 Identifiers | Pass. 2,131/2,131 normalised GS1 DIs pass the check digit; 83 non-GS1 DIs well formed; 731/731 NCTs and 837/837 product codes valid. 22 distinct quarantined PDIs (12 Excel-mangled, 5,383 mentions) are kept verbatim and never used as identifiers | step 2 |
+| 3 Reconciliation | Pass. An independent pandas recount of the raw CSVs equals SPARQL on 15 metrics (rows, device mentions, cents, per year), 0 mismatches: 449,559 payments; 578,762 device mentions; $2,372,887,757.43 | step 3 |
+| 4 Connections | Pass. PDI → GUDID on FRINK: 2,173 of 2,214 distinct usable PDIs (98.1%), 442,531 of 442,855 usable mentions (99.93%); all 2,173 UDI links re-checked, 0 missing. 321,057 payments (71.4%) reach an FDA product code (837 codes). 682 of 731 device NCTs (93.3%) exist in clinical-trials-kg. 15 guard queries = 0, including personal-data predicates, e-mail literals and quarantined PDIs used as links; 0 of 16,667 raw NPIs appear as a literal | step 4 |
+| 5 Human review | **Not yet.** Sheet: 50 seeded payments with an answer key (`eval/review/open_payments.csv`), scorer with Wilson 95% CI | step 5 = skip |
+| 6 Competency queries | Pass. 20 of 20 queries on `:3040`, 0.02–13.9 s each | `queries/RESULTS_3040.md` |
+
+What the tests cannot fix: 23.5% of device mentions have no usable PDI and cannot be linked; 41 well-formed DIs are not in
+GUDID; 398 DIs carry several product codes, so dollar totals per code must count each payment once per code and must not
+be summed across codes; and the data covers only research payments that manufacturers report to CMS.
+_The source does not yet write the `category_year.csv` export the hub reads, so Open Payments columns are not in the hub
+table yet._
 
 ### 2.2 Health Canada incidents (`hc_incidents`)
 
@@ -78,18 +86,31 @@ _Pending the Session 4 pull request._
 
 ### 2.4 Hub and querying
 
-**Product code × year table** (PR #5, `hub/category_year/`). _Preliminary_: VM run `20261208T220946Z` merged an
-unvalidated Health Canada test export; the final numbers come from the rebuild after the source PRs pass.
+**Product code × year table** (PR #5, `hub/category_year/`). Latest VM build `20261208T225604Z`; this build includes
+the Health Canada export but not yet Open Payments or cyber.
 
 | Step | Result | Evidence |
 |---|---|---|
-| 1 Format | Every hub predicate is declared; the summary graph (2,286,831 triples) loaded into the `:3040` test store `hub` in 10.9 s | run manifest |
+| 1 Format | Every hub predicate is declared; the summary graph (2,286,831 triples in the first build) loads into the `:3040` test store `hub` | run manifest |
 | 2 Identifiers | Product codes well formed; rows with bad years are dropped and counted | `validation.json`: `codes_well_formed` |
 | 3 Reconciliation | 377,043 rows = 7,393 product codes × 51 years (1976–2026); unique keys; no negative counts; 0 zero-vs-missing violations (0 means observed zero, empty means not covered) | `validation.json` |
-| 4–6 | Search index, query templates and benchmark not yet built | `steps.search`: "not implemented yet" |
 
-Search, the MCP server and the benchmark (`eval/questions.jsonl`, accuracy and latency in `eval/reports/`) follow in
-later Session 5 PRs.
+**Search, pages, MCP server and benchmark** (PR #7). 60 questions (15 each: research, troubleshooting, design, student)
+with gold SPARQL and answers (`eval/questions.jsonl`, `eval/reports/benchmark.md`):
+
+| Measure | Result |
+|---|---|
+| Gold query re-run reproduces the gold answer | 60/60 |
+| Right query template chosen by a simple keyword router, top-1 / top-3 | 46/60 (77%) / 55/60 (92%) |
+| Search finds the right entity in the top 5 / top 1 | 46/49 (94%) / 30/49 (61%) |
+| Latency p50 / p95: category page | 0.011 s / 0.023 s |
+| Latency p50 / p95: search page | 0.068 s / 0.136 s |
+| Latency p50 / p95: verified query template | 0.06 s / 0.45 s |
+| Query templates verified | 33 of 36 (3 cyber templates pending) |
+
+Limits stated in the benchmark report: the search ranking was changed once after the first run (42/49 → 46/49 at top 5);
+search phrases were written with the questions, not taken from real users; accuracy with an LLM choosing the queries is not
+measured (no API key); no benchmark question uses Open Payments or cyber data yet.
 
 ## 3. The October PubMed graph, on the same ladder
 

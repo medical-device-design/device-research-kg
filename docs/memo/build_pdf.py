@@ -12,7 +12,7 @@ import markdown
 
 HERE = pathlib.Path(__file__).resolve().parent
 CSS = """
-@page { size: Letter; margin: 0.7in 0.75in; }
+@page { size: Letter; margin: 0.6in 0.7in; }
 body { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 10pt; line-height: 1.32; color: #111; }
 h1 { font-size: 15pt; margin: 0 0 6pt; }
 h2 { font-size: 11pt; margin: 10pt 0 3pt; border-bottom: 1px solid #bbb; padding-bottom: 1pt; }

@@ -1,5 +1,5 @@
 <!DOCTYPE html><html><head><meta charset='utf-8'><title>Memo</title><style>
-@page { size: Letter; margin: 0.7in 0.75in; }
+@page { size: Letter; margin: 0.6in 0.7in; }
 body { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 10pt; line-height: 1.32; color: #111; }
 h1 { font-size: 15pt; margin: 0 0 6pt; }
 h2 { font-size: 11pt; margin: 10pt 0 3pt; border-bottom: 1px solid #bbb; padding-bottom: 1pt; }
@@ -19,7 +19,7 @@ explored the data, and before anyone had checked its accuracy. This week we chan
 gets an exploratory analysis first, then a converter, then a fixed validation ladder whose results are reported. We
 added three sources that join to FDA product codes by exact identifiers or checked name matches. We are building a hub
 where a product code page plays the role of a Wikipedia page. Our answers to each comment follow.
-<em>[DRAFT: numbers marked † come from the source pull requests and will be updated by Thursday 11:00 AM.]</em></p>
+<em>[DRAFT: numbers marked † are pending and will be updated by Thursday 11:00 AM.]</em></p>
 <h2>What we built this week</h2>
 <table>
 <thead>
@@ -35,31 +35,31 @@ where a product code page plays the role of a Wikipedia page. Our answers to eac
 <td>Open Payments (CMS research payments, 2021–2025)</td>
 <td>who funds research on which devices, by year</td>
 <td>device identifier (PDI) = GUDID UDI, exact</td>
-<td>†</td>
+<td>Built (PR #8): 449,559 payments, 18.8 M triples</td>
 </tr>
 <tr>
 <td>Health Canada incidents (1998–2026)</td>
 <td>how devices fail (IMDRF problem codes), severity</td>
 <td>preferred-name code suffix + name check</td>
-<td>†</td>
+<td>Built (PR #6): 327,430 incidents; local only</td>
 </tr>
 <tr>
 <td>Device cybersecurity (CISA ICS medical advisories, NVD, CWE)</td>
 <td>vulnerabilities and fixes</td>
 <td>CVE/CWE exact; vendor/product by name, reviewed</td>
-<td>†</td>
+<td>In progress; no pull request yet †</td>
 </tr>
 <tr>
 <td>Hub</td>
 <td>search, category pages, plain-English questions, product code × year table</td>
 <td>–</td>
-<td>†</td>
+<td>Built (PRs #5, #7): 377,043 rows</td>
 </tr>
 <tr>
 <td>Tests</td>
 <td>validation ladder per source; CI on every pull request</td>
 <td>–</td>
-<td>†</td>
+<td>Two sources and hub done; cyber †</td>
 </tr>
 </tbody>
 </table>
@@ -74,7 +74,9 @@ where a product code page plays the role of a Wikipedia page. Our answers to eac
    read-only queries only, using verified templates first, and always shows the query it ran.</li>
 <li><strong>A SPARQL catalogue</strong> of documented queries for people who want the raw graph.</li>
 </ol>
-<p>Evidence on Thursday: a live demo, and benchmark accuracy and latency on ~60 questions from <code>eval/questions.jsonl</code> (†).</p>
+<p>Evidence on Thursday: a live demo and a 60-question benchmark (<code>eval/questions.jsonl</code>). All 60 reference answers
+reproduce; search ranks the right entity in the top five for 46 of 49 search questions (94%); a category page loads in
+0.011 s (median). Not yet measured: answers from an LLM assistant through the MCP server.</p>
 <h2>2. "Walk me through how the content is parsed and processed, and how that turns it into information we can use."</h2>
 <p><a href="../WALKTHROUGH.md"><code>docs/WALKTHROUGH.md</code></a> traces three real records from raw file to answer. For example,
 PubMed paper <strong>18602078</strong> (calcification of intraocular lenses) goes from PubMed XML and PubTator3 to extracted
@@ -82,7 +84,7 @@ labels, then to a product-code candidate (<strong>HQL</strong>, Intraocular Lens
 such as "how many in-vitro papers concern intraocular lenses" (300 strong candidates) and links to FDA records for HQL
 (1,687 PMA records, 75 recalls). The trace also shows two real errors. Lens deposits were extracted as the lens
 material. The paper-to-FDA link rests on word matching, which was about 54% precise in the October LLM-reviewed sample.
-The Health Canada and Open Payments traces follow the same format (†).</p>
+Two more traces follow a Canadian incident and a research payment to FDA product codes.</p>
 <h2>3. "What would passing these tests tell us, and what would we still not know?"</h2>
 <p><a href="../TEST_REPORT.md"><code>docs/TEST_REPORT.md</code></a> answers this per source on a seven-step ladder: exploratory analysis,
 format, identifiers, reconciliation with raw counts, join rates and collision checks, <strong>human spot-check</strong>, and competency
@@ -104,9 +106,10 @@ It rated 6 of 40 checks as problems. Two examples: product-code links at 0.54 pr
   so a Canadian code can share three letters with an unrelated FDA code. Example: Canadian <code>84QKQ</code> (skull clamp) vs FDA <code>QKQ</code>
   (digital pathology software). We added a name and panel check. Result: 73.5% of Canadian device rows link to an FDA product
   code. 249 codes (3.8% of rows) are rejected as collisions, and 70 of 70 sampled links were correct in the build check
-  (95% CI 94.8–100%). The cruder rule from our first probe (raw word overlap) had wrongly called 3,312 rows of true matches collisions.</li>
-<li><strong>Excel-mangled identifiers in CMS data.</strong> 92 of 1,855 distinct device identifiers (PDIs) in the probe look like <code>3.71E+11</code>. The digits
-  are lost, so these are quarantined rather than guessed (†).</li>
+  (95% CI 94.8–100%).</li>
+<li><strong>Excel-mangled identifiers in CMS data.</strong> 12 distinct device identifiers (PDIs; 5,383 payment mentions) look like
+  <code>3.71E+11</code>. The digits are lost, so they are quarantined rather than guessed. Identifiers whose leading zeros were
+  stripped are restored by padding (2,963 mentions) and must still pass the GS1 check digit.</li>
 <li><strong>A reporting break.</strong> Canadian incident volume falls about threefold from May 2025, almost all in "potential for
   death/injury" reports (31,471 in 2023 vs 8,252 in 2025), while injuries and deaths do not fall. We flag it as a change
   in reporting, not a safety trend.</li>
@@ -115,17 +118,18 @@ It rated 6 of 40 checks as problems. Two examples: product-code links at 0.54 pr
 <p>We do not yet claim a finding. What we can show is that the data supports <strong>joins that were not possible before</strong>, and
 we have measured them:</p>
 <ul>
-<li><strong>Research funding → devices, exactly.</strong> 1,562 of 1,600 sampled Open Payments device identifiers (97.6%) resolve
-  exactly to GUDID records, covering 692 product codes (2026-12-08 probe, <code>docs/PLAN.md</code> §2) (†).</li>
+<li><strong>Research funding → devices, exactly.</strong> 449,559 CMS research payments name a device (2021–2025; 9.5% of payments, $2.37 billion of $43.6 billion). 2,173 of 2,214
+  usable device identifiers (98.1%; 99.93% of mentions) resolve exactly to GUDID records, so 71.4% of payments reach an
+  FDA product code (837 codes).</li>
 <li><strong>Canadian incidents → FDA categories, with a measured error mode.</strong> 327,430 Canadian incident reports (1998–2026)
   now attach to FDA categories at 73.5% of device rows, with collisions measured (3.8%) and rejected. Since 2018 they also code
   the manufacturer's investigation conclusion (design, component, manufacturing, user), which MAUDE does not have
   in structured form.</li>
-<li><strong>A product code × year table</strong> (inputs F1–F3) that keeps observed zeros apart from missing coverage. The prediction work
-  will use it, with a locked later-year test set (†).
-Candidate early findings for discussion, only if the numbers hold: failure-mode profiles (IMDRF device-problem codes)
-compared with research funding per product code; and categories with many incidents but little research (†).</li>
+<li><strong>A product code × year table</strong> (inputs F1–F3; 7,393 codes × 51 years) that keeps observed zeros apart from missing
+  coverage. The prediction work will use it, with a locked later-year test set. Open Payments columns are not yet in it.</li>
 </ul>
+<p>For discussion, not a finding (<a href="CROSS_SOURCE.md"><code>CROSS_SOURCE.md</code></a>): of the 50 product codes with the most Canadian
+incidents in 2021–2024, 20 have no linked CMS research payment. This may reflect coverage (28.6% of payments do not link).</p>
 <h2>6. Shared GitHub repository</h2>
 <p>Done. <code>medical-device-design/device-research-kg</code> is public. All four students and you (<code>marcoromanelli-github</code>) have
 write access, and Raham has read access. <code>main</code> is protected: changes go through pull requests with CI (lint, unit
@@ -151,14 +155,13 @@ copy holds MAUDE and UDI <strong>samples</strong> only. Health Canada data stays
 <ol>
 <li>Is this a <strong>resource</strong> contribution (a validated, reusable graph plus benchmark) or a <strong>research</strong> contribution
    (a new method or finding)? Which should we aim for first?</li>
-<li>Which venues and tracks fit? Candidates we would like to discuss: the ISWC or ESWC resource tracks; <em>Journal of
-   Biomedical Informatics</em>; <em>Scientific Data</em>; the KDD applied data science track; the AMIA Annual Symposium.</li>
-<li>What evaluation would reviewers there expect: human-annotated gold standards, user studies of the "Google test",
-   or predictive results on held-out years?</li>
+<li>Which venues fit? Candidates to discuss: ISWC or ESWC resource tracks; <em>Journal of Biomedical Informatics</em>;
+   <em>Scientific Data</em>; KDD applied data science track; AMIA Annual Symposium.</li>
+<li>What evaluation would reviewers expect (human gold standards, user studies of the "Google test", held-out years)?</li>
 <li>What timeline and authorship arrangement do you suggest, given the PI's master repository?</li>
 </ol>
 <h2>Individual responsibilities</h2>
-<p>October roles are from the October report. The assignments for the coming weeks are <strong>proposed</strong> and will be confirmed at the meeting.</p>
+<p>Next-step assignments are <strong>proposed</strong>, to be confirmed at the meeting.</p>
 <table>
 <thead>
 <tr>
@@ -170,23 +173,23 @@ copy holds MAUDE and UDI <strong>samples</strong> only. Health Canada data stays
 <tbody>
 <tr>
 <td>Prabhjot Singh</td>
-<td>Pipeline and VM integration</td>
+<td>Pipeline, VM</td>
 <td>Coordination, repository and VM; Open Payments review sample; SBIR/STTR source</td>
 </tr>
 <tr>
 <td>Mustafa Bukhari</td>
-<td>Preprocessing and extraction</td>
+<td>Preprocessing, extraction</td>
 <td>Health Canada review sample; failure-mode profiles (ESL ch. 14)</td>
 </tr>
 <tr>
 <td>Joshua Ishridas</td>
-<td>Ontology and FDA integration</td>
+<td>Ontology, FDA integration</td>
 <td>Ontology review; IRIs and namespaces with the PI; cyber review sample</td>
 </tr>
 <tr>
 <td>Ajay Shekar</td>
-<td>Testing and documentation</td>
-<td>Validation ladder and test report; benchmark and scorer; temporal validation protocol (ESL ch. 7)</td>
+<td>Testing, documentation</td>
+<td>Validation ladder and test report; benchmark; temporal validation protocol (ESL ch. 7)</td>
 </tr>
 </tbody>
 </table></body></html>

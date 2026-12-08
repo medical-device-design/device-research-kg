@@ -9,7 +9,7 @@ kept, what was dropped, and what can go wrong.
 |---|---|---|---|
 | A | PubMed paper (October in-vitro graph) | PMID 18602078 | Done: October prototype build on the VM, Fuseki `:3031` |
 | B | Health Canada medical device incident | incident 982797 | Done: PR #6, VM run `20261208T220405Z`, `:3040` |
-| C | CMS Open Payments research payment | _filled from the `open_payments` PR_ | Pending |
+| C | CMS Open Payments research payment | record 967242407 | Done: PR #8, VM run `20261208T222611Z`, `:3040` |
 
 The general pattern is the same for every source:
 
@@ -331,12 +331,105 @@ Every linked code has a row for every year 1998–2026; 0 means "observed none",
 (not covered). Rows from May 2025 on are flagged `regime_break` because volume drops about threefold, and 2026 is flagged
 `partial_year`. These are counts of reports. Without the number of pumps in use they are not failure rates.
 
-## C. One Open Payments research payment → PDI → GUDID device → product code
+## C. One Open Payments research payment: record 967242407
 
-_Pending the `open_payments` PR (Session 2). This section will trace one real record ID through:_
+Source: CMS Open Payments research-payment files, program years 2021–2025 (publication of 2026-06-30), built by
+`sources/open_payments/` (PR #8), VM run `20261208T222611Z`, loaded into the `:3040` test store. Decisions D1–D18 are in
+`sources/open_payments/DECISIONS.md`.
 
-1. the raw CMS research-payment row (program year, amount, manufacturer, `associated_device_or_medical_supply_pdi_1..5`),
-   with personal fields dropped before anything is written;
-2. normalisation of the PDI to a 14-digit GTIN with a check digit, and quarantine of Excel-mangled values such as `3.71E+11`;
-3. the exact join to a GUDID UDI identifier (`.../id/udi-identifier/gs1/<DI>`) and from there to the device record and its product code;
-4. the resulting dollars and payment count in the product code × year table.
+```mermaid
+flowchart TD
+  R["CMS CSV row, Record_ID 967242407<br/>252 columns, incl. investigator names"] --> K["Allow-list of columns<br/>personal fields never read (D4, D5)"]
+  K --> P["op:ResearchPayment 967242407<br/>$3,000.00, 2023-09-01"]
+  K --> M["op:DeviceMention slot 1<br/>reported PDI 00860001580907"]
+  M --> V{"PDI check<br/>14 digits, GS1 check digit"}
+  V -- "valid" --> U["exact match on FRINK<br/>GUDID UDI identifier gs1/00860001580907"]
+  V -- "Excel-mangled, bad digit" --> Q["quarantined: kept verbatim,<br/>never linked (D6)"]
+  U --> G["GUDID device record<br/>SIS System, 2 product codes"]
+  G --> L1["ProductCodeLink → LLZ<br/>gudid-di-exact, 1.0"]
+  G --> L2["ProductCodeLink → QIH<br/>gudid-di-exact, 1.0"]
+  P --> S["Study NCT05774041 (VISION)<br/>→ clinical-trials-kg"]
+```
+
+### C1. Raw row and what is dropped
+
+Each program-year file has 252 columns. The converter reads only an allow-list (`records.KEEP_COLUMNS`). It never reads
+recipient names, NPIs, profile IDs, addresses, specialties, licences or principal-investigator fields (D4). It drops the
+free-text `Context_of_Research`, which held 716 e-mail addresses (D5). This row names investigators in its personal columns;
+none of them reach the graph. The kept fields for this row:
+
+| CMS column | Value |
+|---|---|
+| `Record_ID` | 967242407 |
+| `Program_Year`, `Date_of_Payment` | 2023, 09/01/2023 |
+| `Total_Amount_of_Payment_USDollars` | 3000.00 |
+| `Applicable_Manufacturer_..._Making_Payment_ID` / `_Name` | 100000961864 / Surgical Information Sciences, Inc. |
+| `Covered_Recipient_Type`, `Teaching_Hospital_CCN` | Covered Recipient Teaching Hospital, 070025 (Hartford Hospital): an institution, kept |
+| `Name_of_Study`, `ClinicalTrials_Gov_Identifier` | VISION, NCT05774041 |
+| `Preclinical_Research_Indicator` | No |
+| Product slot 1: type, category, name, PDI | Device; Deep Brain Stimulation; SIS System; `00860001580907` |
+
+Money is stored as an exact decimal, never a float, and stays on the payment. It is not split across the up to five
+devices a payment can name (D11).
+
+### C2. The device identifier (PDI)
+
+The PDI is the device's identifier as the manufacturer reported it. Exploration found it is often damaged, so each mention
+is classified before any join (D6, D7). Across all 578,762 device mentions:
+
+| PDI status | Mentions | Treatment |
+|---|---|---|
+| valid 14-digit GTIN | 435,448 | look up exactly |
+| GTIN with leading zeros stripped, check digit verifies after padding | 2,963 | pad to 14 digits, look up |
+| non-GS1 (HIBCC/ICCBBA) code | 4,444 | look up verbatim |
+| Excel scientific notation (e.g. `8.02527E+11`) | 5,383 | **quarantined**: digits are lost, never guessed |
+| bad check digit / invalid | 177 / 126 | quarantined |
+| missing or placeholder ("CLINICAL TRIAL PRODUCT") | 130,221 | kept as a name only, no link |
+
+`00860001580907` has 14 digits and its GS1 check digit (7) verifies, so it is looked up as is.
+
+### C3. Exact join to GUDID, then to product codes
+
+The DI is matched **exactly** against GUDID UDI identifiers on FRINK (`.../udi-identifier/gs1/00860001580907`). That identifier
+belongs to GUDID device record `b2837479-3166-4590-ba09-9afece213dc6`: brand *SIS System*, company Surgical Information
+Sciences Inc., cleared under 510(k) K230977 and K241083. The record lists **two** product codes:
+
+- **LLZ**, System, Image Processing, Radiological (class 2)
+- **QIH**, Automated Radiological Image Processing Software (class 2)
+
+The mention gets a direct `op:udiIdentifier` property, because that is an exact identifier match. The product-to-product-code step
+is derived through GUDID, so each code is a link node (D8):
+
+```turtle
+op-id:link/55fdf2f555929d63 a op:ProductCodeLink ;
+    rdfs:label "SIS System -> FDA product code LLZ (GUDID DI 00860001580907)" ;
+    op:linkSubject op-id:product/di/00860001580907 ;
+    op:linkObject <https://bmedesign.org/medical-device-kg/id/product-code/llz> ;
+    op:method "gudid-di-exact" ; op:confidence 1.0 ;
+    op:viaUdiIdentifier <https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/00860001580907> ;
+    op:viaGudidDevice <https://bmedesign.org/medical-device-kg/id/udi/b2837479-3166-4590-ba09-9afece213dc6> ;
+    op:evidence "Reported PDI 00860001580907 equals GUDID identifierId of ...; its device record lists product code LLZ (2 product code(s) for this DI)" .
+```
+
+Across the source, 2,173 of 2,214 distinct usable PDIs (98.1%) resolve, covering 442,531 of 442,855 usable-PDI mentions
+(99.93%). 321,057 of 449,559 payments (71.4%) reach at least one FDA product code. 398 DIs carry more than one code, like this one.
+
+The study is linked as well: NCT05774041 exists in the clinical-trials graph, so the payment's study gets an exact
+`op:clinicalTrialsStudy` link (682 of 731 device NCTs resolve, 93.3%).
+
+### C4. Category-year figures
+
+Because one payment can reach two product codes, totals per code count each payment once **per code**, and must not be added
+across codes (D11). For program year 2023 (SPARQL on `:3040`, distinct payments per code):
+
+| Product code | Year | Research payments | Dollars |
+|---|---|---|---|
+| LLZ image processing, radiological | 2023 | 25 | $779,970.11 |
+| QIH automated radiological image processing software | 2023 | 32 | $430,946.00 |
+
+Payment 967242407 is one of the 25 and one of the 32. Over all years the SIS System DI appears in 12 payments totalling
+$270,596.22. These figures measure research funding reported to CMS. They are not the cost of the research, and they say
+nothing about the device's safety.
+
+_Note: the Open Payments build does not yet write the `category_year.csv` export that the hub reads, so these columns are
+not in the hub table yet. The figures above come straight from the graph._
