@@ -183,19 +183,12 @@ def live_product_codes(codes: list[str]) -> set[str] | None:
         return None
 
 
-def review_precision(path: Path) -> dict | None:
-    import csv
-
-    if not path.exists():
+def review_precision() -> dict | None:
+    """Precision over every decided verdict in the full and the sample review sheet."""
+    verdicts = [x for x in TR.load_verdicts().values() if x in ("correct", "wrong")]
+    if not verdicts:
         return None
-    with open(path, newline="", encoding="utf-8") as fh:
-        rows = [
-            r for r in csv.DictReader(fh) if (r.get("verdict") or "").strip().lower() in ("correct", "wrong")
-        ]
-    if not rows:
-        return None
-    ok = sum(1 for r in rows if r["verdict"].strip().lower() == "correct")
-    return v.precision_summary(ok, len(rows))
+    return v.precision_summary(verdicts.count("correct"), len(verdicts))
 
 
 def main() -> int:
@@ -373,9 +366,9 @@ def main() -> int:
     rep.check(4, "guard queries (must all be 0)", guards["ok"], **guards)
 
     # 5 human spot-check
-    pr = review_precision(TR.REVIEW_FILE)
+    pr = review_precision()
     if pr is None:
-        rep.check(5, "product -> product-code candidates reviewed (eval/review/device_cyber.csv)", None,
+        rep.check(5, "product -> product-code candidates reviewed (eval/review/device_cyber[_sample].csv)", None,
                   reason="no verdicts yet; every candidate is listed for review", candidates=sum(1 for _ in open(a.run_dir / "review_candidates.csv")) - 1 if (a.run_dir / "review_candidates.csv").exists() else None)  # fmt: skip
     else:
         rep.check(5, "product -> product-code precision (Wilson 95%)", True, required=False, **pr)

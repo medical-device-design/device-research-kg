@@ -4,10 +4,12 @@ raw folder (no network)."""
 from __future__ import annotations
 
 import csv
+import importlib
 import json
 import os
 import subprocess
 import sys
+from contextlib import contextmanager
 from decimal import Decimal
 from pathlib import Path
 
@@ -16,11 +18,30 @@ from fixture_raw import write_raw
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "sources" / "device_cyber"
-sys.path.insert(0, str(SRC))
+REVIEW = ROOT / "eval" / "review"
+# device_cyber's scripts import each other by flat names that other sources also use (transform, iri,
+# validate, fetch, common_args). Import ours with those names cleared from sys.modules, then put the
+# previous entries and sys.path back, so test order never decides which `transform` a test gets.
+FLAT = ("common_args", "iri", "csaf", "cwe", "linking", "frink", "fetch", "transform", "validate", "cq",
+        "device_cyber_review")  # fmt: skip
 
-import csaf as C  # noqa: E402
-import cwe as W  # noqa: E402
-import linking as L  # noqa: E402
+
+@contextmanager
+def isolated_imports(*paths: Path):
+    saved = {n: sys.modules.pop(n) for n in FLAT if n in sys.modules}
+    old_path = list(sys.path)
+    sys.path[:0] = [str(p) for p in paths]
+    try:
+        yield importlib.import_module
+    finally:
+        sys.path[:] = old_path
+        for n in FLAT:
+            sys.modules.pop(n, None)
+        sys.modules.update(saved)
+
+
+with isolated_imports(SRC, REVIEW) as _imp:
+    C, W, L, TR, R = (_imp(n) for n in ("csaf", "cwe", "linking", "transform", "device_cyber_review"))
 
 
 @pytest.fixture(scope="module")
@@ -131,6 +152,7 @@ def test_contract_end_to_end(raw, tmp_path):
         "DC_OFFLINE": "1",
         "DC_QUERIES_EXPECTED": str(expected),
         "DC_REVIEW_FILE": str(review),
+        "DC_SAMPLE_REVIEW_FILE": str(tmp_path / "no_sample.csv"),
     }
     src = tmp_path / "device_cyber"
     run = src / "runs" / "20261208T000000Z"
@@ -171,22 +193,38 @@ def test_contract_end_to_end(raw, tmp_path):
 
 
 def test_review_verdicts_flow_into_graph(raw, tmp_path):
-    sys.path.insert(0, str(ROOT))
-    import transform as TR
-
+    assert Path(TR.__file__).resolve() == SRC / "transform.py"
     out, run = tmp_path / "out", tmp_path / "run"
     TR.build(raw, out, run, reviews={})
     with open(run / "review_candidates.csv", newline="") as fh:
         first = next(csv.DictReader(fh))
-    TR.build(raw, out2 := tmp_path / "out2", tmp_path / "run2", reviews={first["item_id"]: "rejected"})
+    # verdicts come from a sample-style sheet (two reviewers + adjudication); unreviewed rows stay unreviewed
+    sheet = tmp_path / "sample.csv"
+    R.write(sheet, [{"item_id": first["item_id"], "verdict": "correct", "verdict_2": "wrong", "adjudicated": "wrong"}],
+            R.SAMPLE_FIELDS)  # fmt: skip
+    reviews = TR.load_reviews((tmp_path / "absent.csv", sheet))
+    assert reviews == {first["item_id"]: "rejected"}
+    TR.build(raw, out2 := tmp_path / "out2", tmp_path / "run2", reviews=reviews)
     nt = "".join(p.read_text() for p in out2.glob("*.nt"))
-    assert '"rejected"' in nt
+    assert nt.count('"rejected"') == 1 and '"unreviewed"' in nt and '"accepted"' not in nt
+
+
+def test_resolve_verdict_same_in_transform_and_scorer():
+    cases = [
+        {"verdict": "correct"},
+        {"verdict": "Wrong ", "verdict_2": ""},
+        {"verdict": "correct", "verdict_2": "correct"},
+        {"verdict": "correct", "verdict_2": "wrong"},
+        {"verdict": "correct", "verdict_2": "wrong", "adjudicated": "correct"},
+        {"verdict": "", "verdict_2": "unsure"},
+        {},
+    ]
+    got = [R.resolve_verdict(c) for c in cases]
+    assert got == [TR.resolve_verdict(c) for c in cases]
+    assert got == ["correct", "wrong", "correct", "unsure", "correct", "unsure", ""]
 
 
 def test_review_scorer(tmp_path, monkeypatch):
-    sys.path.insert(0, str(ROOT / "eval" / "review"))
-    import device_cyber_review as R
-
     monkeypatch.setattr(R, "SHEET", tmp_path / "s.csv")
     monkeypatch.setattr(R, "KEY", tmp_path / "k.csv")
     monkeypatch.setattr(R, "SCORE", tmp_path / "score.json")
@@ -212,3 +250,74 @@ def test_review_scorer(tmp_path, monkeypatch):
     assert s["if_threshold"][">=0.5"]["n"] == 2
     lo, hi = s["overall"]["wilson95"]
     assert 0 < lo < 2 / 3 < hi < 1
+
+
+def _population(tmp_path, monkeypatch, n=120):
+    for name in ("SHEET", "KEY", "SCORE", "SAMPLE", "SAMPLE_KEY", "SAMPLE_SCORE"):
+        monkeypatch.setattr(R, name, tmp_path / f"{name.lower()}.csv")
+    vendors = ["Big"] * 6 + ["V1", "V2", "V3", "V4"]  # one vendor holds 60% of candidates
+    conf = [0.1, 0.3, 0.6, 0.9, 0.2, 0.55]
+    rows = [{"item_id": f"i{i:03d}", "vendor": vendors[i % 10], "product": f"P{i}", "advisories": "A",
+             "candidate_product_code": "FRN", "product_code_label": "Pump", "matched_gudid_brands": "B",
+             "verdict": "", "reviewer": "", "notes": ""} for i in range(n)]  # fmt: skip
+    key = [{"item_id": r["item_id"], "method": "brand-exact", "confidence": str(conf[i % 6]), "evidence": "e"}
+           for i, r in enumerate(rows)]  # fmt: skip
+    R.write(R.SHEET, rows, R.FIELDS)
+    R.write(R.KEY, key, ["item_id", "method", "confidence", "evidence"])
+    return rows, {k["item_id"]: float(k["confidence"]) for k in key}
+
+
+def test_review_sample_is_stratified_blind_and_seeded(tmp_path, monkeypatch):
+    rows, conf = _population(tmp_path, monkeypatch)
+    res = R.sample(n=40, n_double=8, seed=7)
+    first = R.SAMPLE.read_text()
+    R.sample(n=40, n_double=8, seed=7, force=True)
+    assert R.SAMPLE.read_text() == first  # same seed -> same sample
+    sheet = R.read(R.SAMPLE)
+    assert len(sheet) == 40 and sum(r["double_review"] == "yes" for r in sheet) == 8
+    assert "confidence" not in sheet[0] and "method" not in sheet[0]  # blind
+    assert set(res["per_band"]) == {"0.00-0.25", "0.25-0.50", "0.50-0.75", "0.75-1.00"}
+    assert all(b["sample"] >= 5 for b in res["per_band"].values())  # every band, incl. < 0.25 (dropped)
+    big = sum(r["vendor"] == "Big" for r in sheet)
+    assert big < 0.6 * 40  # round-robin over vendors damps the dominant vendor
+    key = R.read(R.SAMPLE_KEY)
+    assert {k["item_id"] for k in key} == {r["item_id"] for r in sheet}
+    assert all(0 < float(k["inclusion_prob"]) <= 1 for k in key)
+    sheet[0]["verdict"] = "correct"
+    R.write(R.SAMPLE, sheet, R.SAMPLE_FIELDS)
+    with pytest.raises(SystemExit):
+        R.sample(n=40, n_double=8, seed=7)  # never redraw over verdicts without --force
+
+
+def test_review_sample_score_kappa_and_bands(tmp_path, monkeypatch):
+    rows, conf = _population(tmp_path, monkeypatch)
+    R.sample(n=40, n_double=10, seed=3)
+    sheet = R.read(R.SAMPLE)
+    for r in sheet:
+        r["verdict"] = "correct" if conf[r["item_id"]] >= 0.5 else "wrong"
+        if r["double_review"] == "yes":
+            r["verdict_2"] = r["verdict"]
+    dbl = [r for r in sheet if r["double_review"] == "yes"]
+    dbl[0]["verdict_2"] = "wrong" if dbl[0]["verdict"] == "correct" else "correct"  # one disagreement
+    R.write(R.SAMPLE, sheet, R.SAMPLE_FIELDS)
+    s = R.score(sample=True)
+    assert s["reviewed"] == 40 and s["unsure"] == 1 and s["agreement"]["n"] == 10
+    assert s["agreement"]["disagreements_not_adjudicated"] == 1
+    assert 0 < s["agreement"]["kappa"] < 1 and s["agreement"]["observed_agreement"] == 0.9
+    bands = s["by_confidence_band"]
+    assert bands["0.75-1.00"]["precision"] == 1.0 and bands["0.00-0.25"]["precision"] == 0.0
+    lo, hi = s["overall"]["wilson95"]
+    assert 0 < lo < s["overall"]["precision"] < hi < 1
+    est = s["population_estimate"]["confidence>=0.25 (used by category_year)"]
+    assert est["bands_without_verdicts"] == [] and 0 < est["estimate"] < 1
+    assert R.SAMPLE_SCORE.exists()
+
+
+def test_cohen_kappa_known_values():
+    perfect = R.cohen_kappa([("correct", "correct"), ("wrong", "wrong")] * 5)
+    assert perfect["kappa"] == 1.0
+    # classic 2x2: 20 yes/yes, 5 yes/no, 10 no/yes, 15 no/no -> po 0.7, pe 0.5, kappa 0.4
+    pairs = [("correct", "correct")] * 20 + [("correct", "wrong")] * 5 + [("wrong", "correct")] * 10
+    pairs += [("wrong", "wrong")] * 15
+    assert R.cohen_kappa(pairs)["kappa"] == 0.4
+    assert R.cohen_kappa([])["kappa"] is None

@@ -39,6 +39,9 @@ from common.rdfio import EMAIL_RE, NTriplesWriter, gyear  # noqa: E402
 
 T = I.term
 REVIEW_FILE = Path(os.environ.get("DC_REVIEW_FILE", HERE.parents[1] / "eval" / "review" / "device_cyber.csv"))
+SAMPLE_REVIEW_FILE = Path(
+    os.environ.get("DC_SAMPLE_REVIEW_FILE", HERE.parents[1] / "eval" / "review" / "device_cyber_sample.csv")
+)
 CATEGORY_YEAR_MIN_CONFIDENCE = Decimal("0.25")
 FIRST_YEAR = 2016
 VERDICT_STATUS = {"correct": "accepted", "wrong": "rejected", "unsure": "unsure"}
@@ -91,17 +94,38 @@ def item_id(subject: str, target: str) -> str:
     return short_hash(subject, target, n=12)
 
 
-def load_reviews(path: Path = REVIEW_FILE) -> dict[str, str]:
-    """item_id -> reviewStatus from a filled review sheet (verdict column: correct / wrong / unsure)."""
-    if not path.exists():
-        return {}
-    out = {}
-    with open(path, newline="", encoding="utf-8") as fh:
-        for r in csv.DictReader(fh):
-            v = (r.get("verdict") or "").strip().lower()
-            if v in VERDICT_STATUS:
-                out[r["item_id"]] = VERDICT_STATUS[v]
+def resolve_verdict(r: dict) -> str:
+    """Final verdict of one review-sheet row: `adjudicated` if filled; else the single verdict; else the two
+    verdicts (verdict, verdict_2) when they agree; an unsettled disagreement counts as "unsure".
+    Mirrors eval/review/device_cyber_review.py:resolve_verdict (a test checks they agree)."""
+    a = (r.get("verdict") or "").strip().lower()
+    b = (r.get("verdict_2") or "").strip().lower()
+    adj = (r.get("adjudicated") or "").strip().lower()
+    if adj:
+        return adj
+    if a and b and a != b:
+        return "unsure"
+    return a or b
+
+
+def load_verdicts(paths: tuple[Path, ...] | None = None) -> dict[str, str]:
+    """item_id -> correct / wrong / unsure from the full sheet, then the sample sheet (a verdict in the
+    later sheet wins). Rows nobody reviewed are absent, so their links stay "unreviewed"."""
+    out: dict[str, str] = {}
+    for path in paths if paths is not None else (REVIEW_FILE, SAMPLE_REVIEW_FILE):
+        if not path.exists():
+            continue
+        with open(path, newline="", encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                v = resolve_verdict(r)
+                if v in VERDICT_STATUS:
+                    out[r["item_id"]] = v
     return out
+
+
+def load_reviews(paths: tuple[Path, ...] | None = None) -> dict[str, str]:
+    """item_id -> reviewStatus (accepted / rejected / unsure) for reviewed candidates."""
+    return {i: VERDICT_STATUS[v] for i, v in load_verdicts(paths).items()}
 
 
 def nvd_records(raw: Path) -> dict[str, dict]:
