@@ -6,8 +6,12 @@ and the validator on their own. Code: `sources/open_payments/`, tests: `tests/op
 Builds:
 * `20261208T222611Z`: the build this hardening started on (18,767,189 triples on :3040). Determinism,
   nothing-new drill and the first full validation (200-row trace) ran on it.
-* `20261209T060621Z`: **now loaded** (18,768,873 triples on :3040). It is the rebuild with the fixes from
-  the independent audit (PR #17, §7) and passed the stricter validator (§6, §8).
+* `20261209T060621Z`: the rebuild with the fixes from the independent audit (PR #17, §7); passed the
+  stricter validator (§6, §8). Built from a working tree with uncommitted changes (manifest `7125c8c+dirty`).
+* `20261209T121931Z`: **now loaded** (18,768,938 triples on :3040). The rebuild with the fixes from the
+  second independent check of this PR (§9), built from a **clean checkout** of commit `d11b026` (manifest
+  `code_git_sha` = `d11b0269598832042ec74474e399cb61c908bb9c`, no `+dirty`). Later commits on the branch change
+  only the update-drill harness (`78d9a6a`, not used by `run.sh`) and Markdown.
 
 Every check below is automated (CI on fixtures and/or a `validate.py` step on every real build) and has been
 shown to **fail** on deliberately broken input.
@@ -16,8 +20,8 @@ shown to **fail** on deliberately broken input.
 
 | # | Check | Where it runs | Result on the real build | Shown to fail on |
 |---|---|---|---|---|
-| 1 | Record-level trace: 2,000 seeded raw rows (year × PDI status), every kept field via SPARQL, redaction-aware; personal values looked up as literals | validate step 3; `record_trace.py` vs :3040 | **pass** on `20261209T060621Z`: 2,000 rows, 2,531 mentions, 85,662 field checks, 0 mismatches; 7,665 personal values absent from the whole graph, 12,297 absent from their own record (200-row version on `20261208T222611Z`: 8,942 checks, 0 mismatches) | 21 of the 37 mutations (wrong amount, date, year, name, lost hospital link or hospital id, PI name left in, …); rdflib test names the exact fields |
-| 2 | Validator mutation tests: 37 kinds of injected defect | CI (`test_op_mutations.py`, Jena job) | n/a (fixture) | **37 / 37 killed**, each by the checks it was meant to trip (table below) |
+| 1 | Record-level trace: 2,000 seeded raw rows (year × PDI status), every kept field via SPARQL, redaction-aware; personal values looked up as literals | validate step 3; `record_trace.py` vs :3040 | **pass** on `20261209T060621Z`: 2,000 rows, 2,531 mentions, 85,662 field checks, 0 mismatches; 7,665 personal values absent from the whole graph, 12,297 absent from their own record (200-row version on `20261208T222611Z`: 8,942 checks, 0 mismatches) | 24 of the 39 mutations (wrong amount, date, year, name, lost hospital link or hospital id, PI name left in, …); rdflib test names the exact fields |
+| 2 | Validator mutation tests: 39 kinds of injected defect | CI (`test_op_mutations.py`, Jena job) | n/a (fixture) | **39 / 39 killed**, each by the checks it was meant to trip (table below) |
 | 3 | Determinism: transform twice → byte-identical files, identical sorted N-Triples | CI (fixture, 2 seeds, no stage cache); `determinism_check.py` on the VM | **pass** on both builds: `20261208T222611Z` 8/8 files byte-identical (18,766,903 lines, re-parse 587 s); **`20261209T060621Z` (audit fixes)** 8/8 byte-identical, sorted N-Triples sha256 `f3657188…29ff0fd` both times (18,768,587 lines, re-parse 699 s) | the digest test proves a one-character change is detected and a pure re-ordering is not mistaken for a change |
 | 4a | Update, nothing new upstream | CI (`run.sh` + fake loader); `update_drill.py nothing_new` on the VM | **pass**: `fetch` exit 3 → run.sh exit 0 "nothing new"; latest, cursor sha, :3040 triples (18,767,189) and Q01 unchanged; no files left in raw/ or out/ | CI asserts each of these |
 | 4b | Update, one program year changed | CI (PY2024 gains a row); `update_drill.py one_year` (PY2025 cursor rolled back) | **pass**: only `research-2025` fetched, 6 datasets reused; validated + loaded (run `20261209T031501Z`, 26 min); :3040 triples and Q01 for all 5 years identical. The same route then built `20261209T060621Z` with the audit fixes | CI: only the changed year fetched, others hard-linked (same inode), new row in graph, loaded |
@@ -121,7 +125,7 @@ output and runs `validate.py`. Killed = exit ≠ 0, `passed: false` and **every*
 
 | Mutation | Expected to fail (all must) | Also failed |
 |---|---|---|
-| wrong_amount (+$0.01) | raw recount == SPARQL; record trace | category_year totals |
+| wrong_amount (+$0.01) | raw recount == SPARQL; record trace; q01 (its expected PY total is computed from this run's raw CSVs, §9) | category_year totals; q06, q07 |
 | wrong_program_year | raw recount; record trace | |
 | broken_di_check_digit | GTIN-14 check digit; guard udi_identifier_not_its_di; record trace | |
 | dangling_udi_identifier (UDI not on FRINK) | UDI links exist on FRINK | |
@@ -154,6 +158,8 @@ output and runs `validate.py`. Killed = exit ≠ 0, `passed: false` and **every*
 | dollars_split_onto_mention | guard amount_on_device_mention | |
 | pi_name_left_in_study_name (audit fix) | whole-graph personal-data scan; own-row name check; record trace | |
 | pi_name_in_product_name (audit fix) | own-row name check; record trace | |
+| pi_title_initial_left_in_study_name (second check, §9) | own-row name check (`Dr. <initial>. <Last>`); record trace | own-row surname check |
+| pi_surname_left_in_study_name (second check, §9) | own-row surname check (D24 `[PI]`); record trace | |
 | hospital_id_of_one_year_dropped (audit fix) | entities recounted from the raw CSVs ((CCN, id) set); record trace | |
 | shared_di_second_device_code_lost (audit fix) | ProductCodeLink re-derived from FRINK; category_year.csv == SPARQL on every row | |
 | unknown_device_type_value_upstream (`Drugs` in the raw file) | device-type column values all known | |
@@ -283,10 +289,72 @@ The 50-row review sheet is not affected (0 items changed; see "Link sets" above)
 | 12 | entity counts from raw_stats.json | **Fixed** for manufacturers, CCNs, (CCN, hospital id) pairs, NCT studies and usable DIs (recounted from the raw CSVs). Justification for name-keyed studies / products, still compared with the transform's count: their keys depend on name normalisation, the 20-variant cap and D24 redaction, so an independent recount would have to re-implement the transform. The trace checks those rules per record on 2,000 rows. |
 | 13 | low resolution threshold from transform stats; FRINK only checks UDI existence | **Fixed**: SPARQL rates with floors 98% (distinct DIs) and 99.8% (usable mentions); every UDI re-checked and **every** ProductCodeLink (not a sample) re-derived from FRINK over every device record. Remaining limit: the re-derivation uses the same FRINK data and query family as the resolver (bug 8); the external check is the audit's live AccessGUDID comparison. |
 | 14 | literal-True / warn-only checks; :3032 failure swallowed | **Fixed**: required floors (payments with a code ≥ 70%, NCT rate ≥ 93%, publication links ≥ 98% of the last good run); unchecked NCTs (endpoint down) must be 0; bad dates must be in the listed set (1 record); the PDI distribution is now under `metrics`, not a check. |
-| 15 | expected.json values copied from the graph | **Fixed**: `queries/expected_from_raw.py` computes q01, q06, q07, q14 and q16 from the raw CSVs (stdlib `csv`); `expected_from_raw.json` is committed and a test requires `expected.json` to equal it (all 5 were already equal). |
+| 15 | expected.json values copied from the graph | **Fixed**: `queries/expected_from_raw.py` computes q01, q06, q07, q14 and q16 from **each run's own** raw CSVs (stdlib `csv`) inside `validate.py`, recorded in `validation.json` → `competency_expected_from_raw`; `expected.json` keeps only `min_rows` floors (the first version of this fix pinned the values of one raw snapshot, which the first CMS refresh would have failed; §9). |
 | 24 | `reconcile({}, {})` passes; fake checks; count() returns 0 | **Fixed**: an empty expected side fails; informational numbers moved to `metrics`; `TempStore.count` raises on no row. |
 | 25 | tautological identifier checks; SHACL on a sample; verbatim count | **Partly fixed**: key minCount constraints run on the whole graph as a guard; the quarantine check counts only `op:reportedPDI` objects. Justification for keeping the format checks: they are cheap regression guards; external truth comes from the trace and FRINK. Justification for the SHACL sample: pyshacl on 450k payments takes hours, and the whole-graph guards cover the constraints that matter. |
 | 28 | namespace allow-list; .ttl scanned by regex; count() 0; SHACL warnings | **Fixed**: explicit term list checked against the rdflib-parsed ontology; count raises. Justification for SHACL warnings: `shapes.ttl` has no Warning or Info severities, so every result is a violation and fails. |
+
+## 9. Second independent check of this PR, before → after
+
+The independent check of PR #14 confirmed the numbers above and asked for four fixes. All four are done;
+the rebuild `20261209T121931Z` (clean checkout of `d11b026`) passed validation and is loaded.
+
+| # | Finding | Fix | Before (`20261209T060621Z`) | After (`20261209T121931Z`) |
+|---|---|---|---|---|
+| 1a | `Dr. <initial>. <Last>` slipped through (`records.py`: title + full first name only); one study name still named its own PI | D24: title + **up to two words** + surname is a full-name form (`Dr. F. Last`, `Dr. F. M. Last`, `Dr. <given names> Last`); a free word between name parts can no longer be the surname itself. The validator's restatement (`record_trace.person_regex`) was widened the same way, which is why it had not caught the form | own-row name check passed while missing the form | own-row name check **0** over 3,854,173 texts of 441,735 payments; full names redacted in 364 rows (was 353; 14 by the cross-row pass, was 30, the rest now caught on their own row). Mutation `pi_title_initial_left_in_study_name` killed |
+| 1b | 161 of 270 PI surnames still in study names, often next to the institution | D24 conservative default: an own recipient / PI surname left in a study name becomes `[PI]` (the whole surname and each word of 3+ letters that is not a particle; whole words; study names only). Rows of one NCT study share its node, so they use the surnames listed on all its rows (15 rows needed this). New required check: **no study name keeps a surname of its own payment's recipient or PIs**; the trace accepts a `[PI]` only where the raw text had that row's (or its NCT's) surname | 1,578 device rows' study names still held an own surname (measured on the raw CSVs) | own-row surname check **0** over 1,407,214 study texts; **1,578 rows** changed (15 by the same-NCT rule); 220 study-name variants with `[PI]` on 212 studies (1,585 payments). Mutation `pi_surname_left_in_study_name` killed |
+| 2 | `queries/expected.json` held fixed numbers from raw snapshot `20261208T222611Z` | `validate.py` computes the q01, q06, q07, q14 and q16 first-row values from **each run's own** raw CSVs (`expected_from_raw.compute`), records them in `validation.json` → `competency_expected_from_raw`; `expected.json` keeps `min_rows` only; the snapshot file is gone | first real CMS refresh would fail q01 / q06 / q07 / q14 / q16 | `raw_changed` drill: validation passes on changed raw data (below); CI: fixture update test with a revised PY2023 amount passes, and `wrong_amount` now also trips q01 |
+| 3 | manifest said `7125c8c+dirty` | rebuild from a clean `git clone` of the PR head | `7125c8c+dirty` | `d11b0269598832042ec74474e399cb61c908bb9c` (clean) |
+| 4 | drills only in CI | VM drills on the final code | — | below |
+
+**Spot-check of the surname rule (by eye, names masked).** 143 distinct surname words were replaced; none
+has 2 letters (2-letter surnames like `Li` are only redacted inside a full-name form). 13 are also English
+dictionary words (49 rows). All 15 distinct texts with a dictionary-word hit, and 20 random `[PI]` texts,
+have the surname in a name position (`<surname>/<institution>/<title>`, `<site> [PI] <modality>`,
+`[PI] - <protocol>`, `… [PI] MD`); none was an ordinary word inside a phrase. **Not covered:** a given name
+or nickname that differs from the CMS name columns stays next to `[PI]` (2 of the 35 texts); a surname of a
+PI listed only on *another* payment of a name-keyed study is kept (the rule is the payment row, or the NCT).
+
+**Drills on the final code** (VM, under `heavy.lock`, clean checkouts):
+
+| Drill | Code | Result |
+|---|---|---|
+| `raw_changed` (PY2021 without every 100th device row: 965 of 96,525) | `d11b026` | validation **passed** with the recomputed values: q01 expected = graph = 95,560 payments / $447,884,292.79 (served build: 96,525 / $453,564,963.57, which a fixed expectation would have demanded); run with `--no-load`: :3040 (18,768,873 triples), latest and cursor restored. The drill marked itself not ok only because it read the cursor before restoring it (fixed in `78d9a6a`) |
+| one-year rebuild (PY2025 cursor rolled back) | `d11b026` | validated (2,000-row trace: 85,662 field checks, 0 problems; whole-graph scan 0; own-row name 0; own-row surname 0) and loaded: 18,768,873 → 18,768,938 triples |
+| `nothing_new` | `d11b026` | **pass**: fetch exit 3, latest / cursor / :3040 (18,768,938) unchanged, no files left |
+| `corrupt` (PY2025 cut to 465,979 of 931,959 records) | `d11b026` | **pass**: validation failed (truncation guard 2025 −73.3%, record trace, live CMS count, resolution floors), not loaded; latest, cursor, :3040 unchanged |
+| `raw_changed`, again | `78d9a6a` (final code) | **ok**: run `20261209T135941Z` validated (q01 95,560 / $447,884,292.79 == expected from its raw), `load` skipped; latest, cursor (changed by the no-load run, restored) and :3040 (18,768,938) back as before |
+| `nothing_new`, again | `78d9a6a` | **ok**: fetch exit 3; latest, cursor, :3040 (18,768,938) unchanged; no files left |
+| `corrupt`, again | `78d9a6a` | **ok**: validation failed (7 checks, truncation guard 2025 −73.3%), not loaded; the run never touched the cursor; latest and :3040 unchanged |
+
+**Validator false positive found on the full data and fixed.** The first `raw_changed` run (commit `a509f60`)
+failed the new surname check on one study: a PI surname word (`name`) matched the fixed `study-name:<id>|`
+prefix of the study's `core:sourceRecordId`, not its text (the study name was clean; transform and trace
+agreed). `privacy_scan.py` now skips that prefix (unit test fails without the fix). Separately, CI on the merge
+with `main` failed because `main` added `sources/device_cyber/record_trace.py` and device_cyber's in-process
+tests leave it in `sys.modules`; the open_payments in-process tests now drop same-named modules first.
+
+**Link sets** (`20261209T060621Z` → `20261209T121931Z`, both on :3040): `op:ProductCodeLink` 2,940 → 2,940
+(0 added, 0 removed); `op:udiIdentifier` 442,531 unchanged; `op:PublicationLink` 1,049 unchanged; payment →
+study: **1,595 payments** now point to another **name-keyed** study (the redacted name is the key), 0
+NCT-keyed; study nodes 11,001 → 11,011. **Review sheet: 0 of 50 items change** (study IRI, product codes, and
+every item's `study_name` is still one of its study's names in the graph).
+
+**Audit re-run** (`run_audit.py --op`, PR #17 code, on `20261209T121931Z`, no reload during the run):
+privacy scan `full_name` 0, `npi` 0, `street_address` 0 (unchanged from `20261209T060621Z`); non-covered
+entity names 753 → 756 (organisations, informational, D4); `study_name` 294/297 (the 3 are `[investigator]`
+redactions); FRINK product codes == graph links 200/200; live AccessGUDID == graph 198/200 (upstream changes,
+§7); `teaching_hospital_id` still prints 0/63 because the audit reads one value of a multi-valued property
+(63/63 by set membership, §7). The audit has no surname check; the validator's own-row surname check above is
+the measure for 1b.
+
+**Note on `record_trace.personal_values`** (the check loosened in the first round, lines 500–502 at
+`e3f8508`): street-address values are looked up only if they look like a street address (≥ 8 characters with a
+digit, the same rule as the whole-graph scan), and `Context_of_Research` is skipped when it equals the row's
+own study name. Both were false positives at 2,000 rows (an address line holding an institution name; a
+context identical to the kept, redacted study name). What it no longer tells us: an address line without a
+digit (e.g. a building name) is not looked up, and a context text equal to the study name is checked only
+through the study-name checks. Unchanged here, as agreed.
 
 ## Reproduce
 
