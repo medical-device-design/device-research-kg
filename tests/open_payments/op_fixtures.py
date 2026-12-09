@@ -194,6 +194,13 @@ def write_csv(path: Path, rows: list[dict]) -> None:
 @pytest.fixture
 def op_env(tmp_path, monkeypatch):
     """Fixture world: CSVs + profiles + metastore JSON + GUDID/CT resolution fixtures."""
+    for k, v in build_world(tmp_path).items():
+        monkeypatch.setenv(k, v)
+    return tmp_path
+
+
+def build_world(tmp_path: Path) -> dict[str, str]:
+    """Write the fixture world under tmp_path; return the environment variables that point at it."""
     data = tmp_path / "upstream"
     data.mkdir()
     write_csv(data / "OP_DTL_RSRCH_PGYR2023_TEST.csv", rows_2023())
@@ -261,6 +268,11 @@ def op_env(tmp_path, monkeypatch):
         },
     }
     (tmp_path / "gudid.json").write_text(json.dumps(gudid))
+    frink: dict[str, list] = {}  # what FRINK says, for validate.py's independent re-check (no network)
+    for v in gudid.values():
+        for h in v["hits"]:
+            frink.setdefault(h["udi"], []).append(h["product_code"])
+    (tmp_path / "frink.json").write_text(json.dumps(frink))
     ct = {
         "NCT01234567": {
             "checked_at": "2026-12-08T00:00:00Z",
@@ -269,9 +281,12 @@ def op_env(tmp_path, monkeypatch):
         }
     }
     (tmp_path / "ct.json").write_text(json.dumps(ct))
-    monkeypatch.setenv("OP_METASTORE", str(tmp_path / "metastore.json"))
-    monkeypatch.setenv("OP_GUDID_FIXTURE", str(tmp_path / "gudid.json"))
-    monkeypatch.setenv("OP_CT_FIXTURE", str(tmp_path / "ct.json"))
-    monkeypatch.setenv("OP_VALIDATE_OFFLINE", "1")
-    monkeypatch.setenv("OP_MIN_RESOLUTION", "0.5")  # fixture: 2 of 3 usable PDIs are in the GUDID fixture
-    return tmp_path
+    return {
+        "OP_METASTORE": str(tmp_path / "metastore.json"),
+        "OP_GUDID_FIXTURE": str(tmp_path / "gudid.json"),
+        "OP_CT_FIXTURE": str(tmp_path / "ct.json"),
+        "OP_VALIDATE_OFFLINE": "1",
+        "OP_FRINK_FIXTURE": str(tmp_path / "frink.json"),
+        "DRKG_JVM_ARGS": "-Xmx512m",
+        "OP_MIN_RESOLUTION": "0.5",  # fixture: 2 of 3 usable PDIs are in the GUDID fixture
+    }

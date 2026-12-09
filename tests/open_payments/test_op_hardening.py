@@ -1,0 +1,299 @@
+"""Hardening checks on the fixture world: determinism, query-engine equivalence, incremental update path.
+
+The incremental scenarios drive the real ``scripts/run.sh`` (fetch -> transform -> validate -> load ->
+commit cursor). The Fuseki load is replaced by a fake ``python -m common.fuseki`` that only records which
+run it was asked to load, so the tests can prove what was (and was not) loaded.
+"""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+from op_fixtures import ROOT, SRC, build_world, row, write_csv
+
+from common.validate import jena_tool
+
+NEEDS_JENA = pytest.mark.skipif(jena_tool("tdb2.tdbloader") is None, reason="needs Jena for validate.py")
+NEEDS_FLOCK = pytest.mark.skipif(shutil.which("flock") is None, reason="run.sh needs flock (Linux)")
+
+
+def _env(world: Path, **extra) -> dict:
+    return {**os.environ, **build_world(world), "PYTHONPATH": str(ROOT), **extra}
+
+
+def _run(script: str, env: dict, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, str(SRC / script), *args], capture_output=True, text=True, env=env, cwd=ROOT
+    )
+
+
+def sorted_nt_digest(out: Path) -> str:
+    lines = sorted(ln for f in sorted(out.glob("*.nt")) for ln in f.read_text(encoding="utf-8").splitlines())
+    return hashlib.sha256("\n".join(lines).encode()).hexdigest()
+
+
+def file_digests(out: Path) -> dict[str, str]:
+    return {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(out.iterdir()) if f.is_file()}
+
+
+# ----------------------------------------------------------------- determinism
+def test_transform_is_deterministic(tmp_path):
+    """Same raw input, transformed twice (second time: no stage cache, other hash seed, other paths)
+    -> byte-identical outputs and identical sorted N-Triples."""
+    env = _env(tmp_path)
+    src = tmp_path / "open_payments"
+    r = _run("fetch.py", env, "--run-dir", str(src / "runs" / "A"), "--mode", "full")
+    assert r.returncode == 0, r.stderr
+    raw = src / "raw" / "A"
+    outs = []
+    for run_id, seed in (("A", "1"), ("B", "4242")):
+        if run_id == "B":
+            shutil.rmtree(src / "stage")  # force re-parsing of the raw CSVs
+        r = _run(
+            "transform.py",
+            {**env, "PYTHONHASHSEED": seed},
+            "--run-dir",
+            str(src / "runs" / run_id),
+            "--mode",
+            "full",
+            "--raw-dir",
+            str(raw),
+            "--out-dir",
+            str(src / "out" / run_id),
+        )
+        assert r.returncode == 0, r.stdout + r.stderr
+        outs.append(src / "out" / run_id)
+    assert sorted_nt_digest(outs[0]) == sorted_nt_digest(outs[1])
+    assert file_digests(outs[0]) == file_digests(outs[1])
+    stats = [json.loads((src / "runs" / x / "raw_stats.json").read_text()) for x in ("A", "B")]
+    assert stats[0] == stats[1]
+
+
+def test_determinism_digest_detects_a_change(tmp_path):
+    """The comparison itself must notice a one-character difference (it is not vacuous)."""
+    a, b = tmp_path / "a", tmp_path / "b"
+    for d in (a, b):
+        d.mkdir()
+        (d / "x.nt").write_text('<urn:a> <urn:p> "1" .\n<urn:b> <urn:p> "2" .\n')
+    assert sorted_nt_digest(a) == sorted_nt_digest(b)
+    (b / "x.nt").write_text('<urn:b> <urn:p> "2" .\n<urn:a> <urn:p> "1" .\n')  # order only: same graph
+    assert sorted_nt_digest(a) == sorted_nt_digest(b) and file_digests(a) != file_digests(b)
+    (b / "x.nt").write_text('<urn:a> <urn:p> "1" .\n<urn:b> <urn:p> "3" .\n')
+    assert sorted_nt_digest(a) != sorted_nt_digest(b)
+
+
+# ----------------------------------------------------------------- EDA edge cases (EDA.md §5-§8)
+def test_eda_edge_cases_on_fixture(tmp_path):
+    from rdflib import Graph, Namespace
+    from rdflib.namespace import RDF, RDFS
+
+    op = Namespace("https://bmedesign.org/open-payments-kg/ns/")
+    idn = "https://bmedesign.org/open-payments-kg/id/"
+    env = _env(tmp_path)
+    run = tmp_path / "open_payments" / "runs" / "R"
+    for s in ("fetch.py", "transform.py"):
+        assert _run(s, env, "--run-dir", str(run), "--mode", "full").returncode == 0
+    out = tmp_path / "open_payments" / "out" / "R"
+    g = Graph()
+    for f in out.glob("*.nt"):
+        g.parse(f, format="nt")
+    from rdflib import URIRef
+
+    def u(x):
+        return URIRef(idn + x)
+
+    # multi-device payment: two mentions, ONE amount, on the payment only (no dollar split, D-notes / Q16)
+    p2 = u("payment/1000000002")
+    assert len(list(g.objects(p2, op.mentionsDevice))) == 2
+    assert [str(x) for x in g.objects(p2, op.amountUSD)] == ["250.5"]
+    assert not any(True for m in g.subjects(RDF.type, op.DeviceMention) for _ in g.objects(m, op.amountUSD))
+    # Excel-mangled PDI: kept verbatim, quarantined, never an identifier
+    m22 = u("device-mention/1000000002/2")
+    assert (
+        str(g.value(m22, op.reportedPDI)) == "8.02527E+11"
+        and str(g.value(m22, op.pdiStatus)) == "excel_mangled"
+    )
+    assert g.value(m22, op.normalizedDI) is None and g.value(m22, op.udiIdentifier) is None
+    # placeholder name without a PDI: no Product node; no Product is labelled with a placeholder
+    m41 = u("device-mention/1000000004/1")
+    assert g.value(m41, op.ofProduct) is None
+    labels = {str(lb).lower() for pr in g.subjects(RDF.type, op.Product) for lb in g.objects(pr, RDFS.label)}
+    assert "clinical trial product" not in labels
+    # one DI -> two product codes: two link nodes; each payment counts once PER CODE in category_year
+    prod = u("product/di/00643169845749")
+    codes = {str(g.value(lk, op.productCode)) for lk in g.subjects(op.linkSubject, prod)}
+    assert codes == {"DXY", "LWP"}
+    cy = list(csv.DictReader(open(out / "category_year.csv", encoding="utf-8")))
+    per = {(r["product_code"], r["year"]): r for r in cy}
+    assert per[("DXY", "2023")]["payments"] == per[("LWP", "2023")]["payments"] == "2"
+    assert per[("DXY", "2023")]["amount_usd"] == "1750.50"  # 1500.00 + 250.50, each payment once
+    total_2023 = sum(float(r["amount_usd"]) for r in cy if r["year"] == "2023")
+    assert total_2023 == 2 * 1750.50  # summing ACROSS codes double counts: documented, not additive
+
+
+# ----------------------------------------------------------------- query engine equivalence
+def _strip_timing(val: dict) -> dict:
+    drop = {"seconds", "query_engine", "first_row"}
+    for step in val["steps"].values():
+        for c in step["checks"]:
+            for k in drop & set(c):
+                c.pop(k)
+    return val["steps"]
+
+
+@NEEDS_JENA
+def test_query_server_gives_same_report_as_tdbquery(tmp_path):
+    """validate.py's persistent query JVM must give exactly the report the one-JVM-per-query path gives."""
+    env = _env(tmp_path)
+    src = tmp_path / "open_payments"
+    run = src / "runs" / "20261208T000000Z"
+    for s in ("fetch.py", "transform.py"):
+        assert _run(s, env, "--run-dir", str(run), "--mode", "full").returncode == 0
+    reports = []
+    for flag in ("1", "0"):
+        r = _run("validate.py", {**env, "OP_QUERY_SERVER": flag}, "--run-dir", str(run), "--mode", "full")
+        val = json.loads((run / "validation.json").read_text())
+        assert r.returncode == 0, r.stderr[-2000:]
+        engine = next(c for c in val["steps"]["format"]["checks"] if c["name"].startswith("bulk load"))
+        assert engine["query_engine"] == ("query-server" if flag == "1" else "tdb2.tdbquery")
+        reports.append(_strip_timing(val))
+    assert reports[0] == reports[1]
+
+
+# ----------------------------------------------------------------- incremental update path (run.sh)
+def _bump(world: Path, ident: str, modified: str) -> None:
+    meta = json.loads((world / "metastore.json").read_text())
+    for it in meta:
+        if it["identifier"] == ident:
+            it["modified"] = modified
+    (world / "metastore.json").write_text(json.dumps(meta))
+
+
+def _fake_python(world: Path) -> Path:
+    """DRKG_PYTHON wrapper: `-m common.fuseki ...` is recorded instead of loading :3040."""
+    w = world / "python-with-fake-loader"
+    w.write_text(
+        "#!/usr/bin/env bash\n"
+        'if [[ "$1" == "-m" && "$2" == "common.fuseki" ]]; then echo "$*" >> "$FAKE_LOAD_LOG"; exit 0; fi\n'
+        f'exec "{sys.executable}" "$@"\n'
+    )
+    w.chmod(0o755)
+    return w
+
+
+class Pipeline:
+    def __init__(self, world: Path):
+        self.world = world
+        self.src = world / "open_payments"
+        self.loads = world / "loads.log"
+        self.env = _env(
+            world,
+            DRKG_ROOT=str(world),
+            DRKG_PYTHON=str(_fake_python(world)),
+            FAKE_LOAD_LOG=str(self.loads),
+            OP_MAX_YEAR_DELTA="0.6",  # fixture years have 2-3 rows: one row is a 33-50% change
+        )
+
+    def run(self, mode: str) -> tuple[subprocess.CompletedProcess, str]:
+        before = set((self.src / "runs").iterdir()) if (self.src / "runs").exists() else set()
+        time.sleep(1.1)  # run ids have one-second resolution
+        r = subprocess.run(
+            ["bash", str(ROOT / "scripts" / "run.sh"), "open_payments", mode],
+            capture_output=True,
+            text=True,
+            env=self.env,
+            cwd=ROOT,
+        )
+        new = sorted(set((self.src / "runs").iterdir()) - before)
+        assert len(new) == 1, (r.stdout, r.stderr)
+        return r, new[0].name
+
+    def latest(self) -> str:
+        return Path(os.readlink(self.src / "latest")).name
+
+    def loaded(self) -> list[str]:
+        if not self.loads.exists():
+            return []
+        return [ln.split("--run-id ")[1].split()[0] for ln in self.loads.read_text().splitlines()]
+
+    def steps(self, run_id: str) -> dict:
+        m = json.loads((self.src / "runs" / run_id / "manifest.json").read_text())
+        return {k: s["status"] for k, s in m.get("steps", {}).items()}
+
+    def cursor(self) -> bytes:
+        return (self.src / "cursor.json").read_bytes()
+
+
+@NEEDS_JENA
+@NEEDS_FLOCK
+def test_incremental_update_path(tmp_path):
+    p = Pipeline(tmp_path)
+    up = tmp_path / "upstream"
+
+    # 1. first full run: validated, loaded, cursor committed
+    r, full = p.run("full")
+    assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-3000:]
+    assert p.latest() == full and p.loaded() == [full]
+    cur = p.cursor()
+
+    # 2. unchanged upstream: fetch exits 3, run.sh reports nothing new; nothing else changes
+    r, noop = p.run("update")
+    assert r.returncode == 0 and "nothing new" in r.stdout
+    assert p.steps(noop).get("fetch") == "nothing_new" and "transform" not in p.steps(noop)
+    assert p.latest() == full and p.loaded() == [full] and p.cursor() == cur
+    assert not list((p.src / "raw" / noop).iterdir()) and not list((p.src / "out" / noop).iterdir())
+
+    # 3. upstream change in ONE year (PY2024 gains a row): only that year is fetched; rebuild, validate, load
+    rows = list(csv.DictReader(open(up / "OP_DTL_RSRCH_PGYR2024_TEST.csv", encoding="utf-8")))
+    rows.append(row("1000000103", 2024, "75.25", [("Device", "Pump R", "859019006417")], study="Study B"))
+    write_csv(up / "OP_DTL_RSRCH_PGYR2024_TEST.csv", rows)
+    _bump(tmp_path, "id-2024", "2027-01-15")
+    r, chg = p.run("update")
+    assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-3000:]
+    info = {e["key"]: e for e in json.loads((p.src / "raw" / chg / "fetch_info.json").read_text())}
+    assert "reused_from" not in info["research-2024"]
+    assert info["research-2023"]["reused_from"] == full
+    f23 = info["research-2023"]["file"]
+    assert (p.src / "raw" / chg / f23).stat().st_ino == (
+        p.src / "raw" / full / f23
+    ).stat().st_ino  # hard link
+    man = json.loads((p.src / "runs" / chg / "manifest.json").read_text())
+    assert man["notes"]["changed_datasets"] == ["research-2024"]
+    assert p.latest() == chg and p.loaded() == [full, chg] and p.cursor() != cur
+    nt = "".join(f.read_text() for f in (p.src / "out" / chg).glob("*.nt"))
+    assert "/id/payment/1000000103>" in nt
+    good_cursor = p.cursor()
+
+    # 4. corrupted input (PY2024 truncated to 1 row): validation fails, nothing loaded, latest/cursor kept
+    write_csv(up / "OP_DTL_RSRCH_PGYR2024_TEST.csv", rows[:1])
+    _bump(tmp_path, "id-2024", "2027-02-01")
+    r, bad = p.run("update")
+    assert r.returncode == 1 and "validation did not pass" in r.stdout
+    val = json.loads((p.src / "runs" / bad / "validation.json").read_text())
+    failed = {c["name"] for s in val["steps"].values() for c in s["checks"] if c["status"] == "fail"}
+    assert any("last good run" in n for n in failed), failed
+    assert p.steps(bad).get("validate") == "failed" and "load" not in p.steps(bad)
+    assert p.latest() == chg and p.loaded() == [full, chg] and p.cursor() == good_cursor
+
+    # 5. unreadable input (not a CSV at all): transform fails, nothing loaded
+    (up / "OP_DTL_RSRCH_PGYR2024_TEST.csv").write_bytes(b"\x00\x01garbage\xff\n" * 10)
+    _bump(tmp_path, "id-2024", "2027-02-02")
+    r, junk = p.run("update")
+    assert r.returncode == 1 and p.steps(junk).get("transform") == "failed"
+    assert p.latest() == chg and p.loaded() == [full, chg] and p.cursor() == good_cursor
+
+    # 6. upstream fixed again: the next update recovers (validated against the last GOOD run)
+    write_csv(up / "OP_DTL_RSRCH_PGYR2024_TEST.csv", rows)
+    _bump(tmp_path, "id-2024", "2027-02-03")
+    r, fixed = p.run("update")
+    assert r.returncode == 0, r.stdout[-3000:]
+    assert p.latest() == fixed and p.loaded() == [full, chg, fixed]

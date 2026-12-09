@@ -172,13 +172,14 @@ def test_update_with_nothing_new_exits_3(built):
     commit_cursor(src)
     r = run("fetch.py", src / "runs" / "20261208T010000Z", mode="update", prev=run_dir.name)
     assert r.returncode == 3, r.stdout + r.stderr
-    assert (src / "raw" / "20261208T010000Z" / "OP_DTL_RSRCH_PGYR2024_TEST.csv").exists()  # hard-linked
+    assert not list((src / "raw" / "20261208T010000Z").iterdir())  # hard links removed again: no trace
 
 
 @pytest.mark.skipif(jena_tool("tdb2.tdbloader") is None, reason="needs Jena (JENA_HOME) for the temp TDB2")
 def test_validate_passes_on_fixture(built):
     src, run_dir, _, _ = built
     r = run("validate.py", run_dir)
+    assert (run_dir / "validation.json").exists(), r.stdout[-3000:] + r.stderr[-5000:]
     val = json.loads((run_dir / "validation.json").read_text())
     steps = {k: s["status"] for k, s in val["steps"].items()}
     assert r.returncode == 0, json.dumps(val["steps"], indent=1)[:4000]

@@ -25,6 +25,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import pandas as pd
+import record_trace as T  # noqa: N812
 import records as R  # noqa: N812
 from common_args import EXIT_FAILED, EXIT_OK, parse_args
 
@@ -46,6 +47,11 @@ MIN_RESOLUTION = float(
 )  # distinct usable PDIs found in GUDID (EDA: 97.2% of distinct, 98.7% of mentions)
 PERSONAL_RAW_COLUMNS = ["Covered_Recipient_NPI"] + [f"Principal_Investigator_{i}_NPI" for i in range(1, 6)]
 QUARANTINE = ("excel_mangled", "bad_check_digit", "invalid", "missing")
+USABLE = ("gtin14", "gtin_padded", "non_gs1")
+MAX_YEAR_DELTA = float(os.environ.get("OP_MAX_YEAR_DELTA", "0.10"))  # vs the last good run, per program year
+TRACE_N = int(os.environ.get("OP_TRACE_N", "200"))
+FRINK_FIXTURE = os.environ.get("OP_FRINK_FIXTURE")  # tests: {udi: [product-code IRIs]} instead of FRINK
+PLACEHOLDER_SPARQL = T.PLACEHOLDERS.pattern.replace("\\", "\\\\")
 
 GUARDS = {
     **v.STANDARD_GUARDS,
@@ -75,6 +81,33 @@ GUARDS = {
     "owl_sameas_used": "SELECT (COUNT(*) AS ?n) WHERE { ?s <http://www.w3.org/2002/07/owl#sameAs> ?o }",
     "non_positive_amounts": PFX + "SELECT (COUNT(*) AS ?n) WHERE { ?p op:amountUSD ?a FILTER(?a <= 0) }",
     "float_literals": "SELECT (COUNT(*) AS ?n) WHERE { ?s ?p ?o FILTER(isLiteral(?o) && (DATATYPE(?o) = <http://www.w3.org/2001/XMLSchema#double> || DATATYPE(?o) = <http://www.w3.org/2001/XMLSchema#float>)) }",
+    "payment_multi_valued": PFX
+    + """SELECT (COUNT(*) AS ?n) WHERE {
+        VALUES ?prop { op:amountUSD op:programYear op:paymentDate op:paidBy op:forStudy op:deviceMentionCount }
+        ?p a op:ResearchPayment ; ?prop ?a , ?b . FILTER(!sameTerm(?a, ?b)) }""",
+    "payments_sharing_record_id": PFX
+    + """SELECT (COUNT(*) AS ?n) WHERE { ?a a op:ResearchPayment ; core:sourceRecordId ?r .
+        ?b a op:ResearchPayment ; core:sourceRecordId ?r . FILTER(?a != ?b) }""",
+    "amount_on_device_mention": PFX
+    + "SELECT (COUNT(*) AS ?n) WHERE { ?m a op:DeviceMention ; op:amountUSD ?x }",
+    "udi_identifier_not_its_di": PFX
+    + """SELECT (COUNT(*) AS ?n) WHERE { ?s op:udiIdentifier ?u ; op:normalizedDI ?d .
+        FILTER(LCASE(REPLACE(STR(?u), "^.*/", "")) != LCASE(STR(?d))) }""",
+    "udi_identifier_without_di": PFX
+    + "SELECT (COUNT(*) AS ?n) WHERE { ?s op:udiIdentifier ?u . FILTER NOT EXISTS { ?s op:normalizedDI ?d } }",
+    "product_code_link_code_mismatch": PFX
+    + """SELECT (COUNT(*) AS ?n) WHERE { ?l a op:ProductCodeLink ; op:productCode ?c ; op:linkObject ?o .
+        FILTER(LCASE(REPLACE(STR(?o), "^.*/", "")) != LCASE(STR(?c))) }""",
+    "product_code_link_from_non_di_product": PFX
+    + """SELECT (COUNT(*) AS ?n) WHERE { ?l a op:ProductCodeLink ; op:linkSubject ?p .
+        FILTER NOT EXISTS { ?p op:udiIdentifier ?u } }""",
+    "mention_slot_or_count_mismatch": PFX
+    + """SELECT (COUNT(*) AS ?n) WHERE { ?p a op:ResearchPayment ; op:deviceMentionCount ?k .
+        { SELECT ?p (COUNT(?m) AS ?c) WHERE { ?p op:mentionsDevice ?m } GROUP BY ?p }
+        FILTER(?c != ?k) }""",
+    "placeholder_named_product": PFX
+    + f"""SELECT (COUNT(*) AS ?n) WHERE {{ ?p a op:Product ; rdfs:label ?l .
+        FILTER(REGEX(STR(?l), "{PLACEHOLDER_SPARQL}", "i")) }}""",
     "records_missing_provenance": PFX
     + """SELECT (COUNT(*) AS ?n) WHERE {
         VALUES ?c { op:ResearchPayment op:DeviceMention op:Product op:Study op:Manufacturer op:TeachingHospital op:ProductCodeLink op:PublicationLink }
@@ -83,7 +116,60 @@ GUARDS = {
 
 
 # ----------------------------------------------------------------- TDB2 helpers
+class QueryServer:
+    """One long-running JVM (OpQueryServer.java) answering every validation query over the temp TDB2."""
+
+    END_QUERY, END_RESULT = "#--END-QUERY--", "#--END-RESULT--"
+
+    def __init__(self, loc: Path, env: dict):
+        lib = Path(v.jena_tool("tdb2.tdbloader")).resolve().parent.parent / "lib"
+        jvm = (env.get("DRKG_JVM_ARGS") or "-Xmx4g").split()
+        self.log = open(loc.parent / "query_server.log", "w", encoding="utf-8")
+        self.proc = subprocess.Popen(
+            ["java", *jvm, "-cp", f"{lib}/*", str(HERE / "OpQueryServer.java"), str(loc)],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=self.log,
+            text=True,
+            encoding="utf-8",
+            env=env,
+        )
+        self.ask("ASK { }")  # fails fast if the JVM cannot compile/start
+
+    def raw(self, query: str) -> dict:
+        self.proc.stdin.write(query.rstrip("\n") + "\n" + self.END_QUERY + "\n")
+        self.proc.stdin.flush()
+        lines = []
+        while True:
+            line = self.proc.stdout.readline()
+            if line == "":
+                self.log.flush()
+                tail = Path(self.log.name).read_text(encoding="utf-8")[-2000:]
+                raise RuntimeError(f"query server exited: {tail}")
+            if line.rstrip("\n") == self.END_RESULT:
+                break
+            lines.append(line)
+        data = json.loads("".join(lines))
+        if "error" in data:
+            raise RuntimeError(f"SPARQL error: {data['error']}\n{query}")
+        return data
+
+    def ask(self, query: str) -> bool:
+        return bool(self.raw(query).get("boolean"))
+
+    def close(self):
+        try:
+            self.proc.stdin.close()
+            self.proc.wait(timeout=60)
+        except Exception:  # noqa: BLE001
+            self.proc.kill()
+        self.log.close()
+
+
 class TempStore:
+    """Throw-away TDB2 holding exactly the files run.sh will load. Queries go to one persistent JVM
+    (QueryServer) when a JDK is available, else one tdb2.tdbquery JVM per query (same engine)."""
+
     def __init__(self, loc: Path, files: list[Path]):
         self.loc = loc
         self.env = {**os.environ, "JVM_ARGS": os.environ.get("DRKG_JVM_ARGS", "-Xmx4g")}
@@ -98,9 +184,18 @@ class TempStore:
             text=True,
         )
         self.load_seconds = round(time.monotonic() - t0, 1)
+        self.server = None
+        if os.environ.get("OP_QUERY_SERVER", "1") != "0" and shutil.which("java"):
+            try:
+                self.server = QueryServer(loc, self.env)
+            except Exception as e:  # noqa: BLE001
+                print(f"query server unavailable ({e}); using tdb2.tdbquery per query", file=sys.stderr)
+        self.engine = "query-server" if self.server else "tdb2.tdbquery"
 
-    def select(self, query: str) -> tuple[list[dict], float]:
-        t0 = time.monotonic()
+    def raw(self, query: str) -> dict:
+        """SPARQL JSON results (bindings keep type / datatype)."""
+        if self.server:
+            return self.server.raw(query)
         r = subprocess.run(
             [v.jena_tool("tdb2.tdbquery"), "--loc", str(self.loc), "--results=json", query],
             check=True,
@@ -108,8 +203,15 @@ class TempStore:
             capture_output=True,
             text=True,
         )
+        return json.loads(r.stdout)
+
+    def bindings(self, query: str) -> list[dict]:
+        return self.raw(query)["results"]["bindings"]
+
+    def select(self, query: str) -> tuple[list[dict], float]:
+        t0 = time.monotonic()
+        data = self.raw(query)
         secs = round(time.monotonic() - t0, 2)
-        data = json.loads(r.stdout)
         if "boolean" in data:
             return [{"boolean": data["boolean"]}], secs
         return [{k: b[k]["value"] for k in b} for b in data["results"]["bindings"]], secs
@@ -119,6 +221,8 @@ class TempStore:
         return int(float(next(iter(rows[0].values())))) if rows else 0
 
     def close(self):
+        if self.server:
+            self.server.close()
         if os.environ.get("OP_KEEP_TDB") != "1":
             shutil.rmtree(self.loc, ignore_errors=True)
 
@@ -129,9 +233,22 @@ def raw_recount(raw_dir: Path, info: list[dict]) -> dict:
     and collect individual NPIs (validation only, never written) for the personal-data guard."""
     out = {"device_rows": {}, "device_mentions": {}, "usd": {}, "preclinical_rows": 0}
     npis: set[str] = set()
+    status: Counter = Counter()
+    multi = no_product = 0
+    cache: dict[str, str] = {}
+
+    def status_of(x: str) -> str:
+        if x not in cache:
+            cache[x] = T.pdi_status(x)[0]
+        return cache[x]
+
     type_cols = [R.SLOT_TEMPLATES["type"].format(i=i) for i in R.SLOTS]
+    pdi_cols = [R.SLOT_TEMPLATES["pdi"].format(i=i) for i in R.SLOTS]
+    name_cols = [R.SLOT_TEMPLATES["name"].format(i=i) for i in R.SLOTS]
     cols = (
         type_cols
+        + pdi_cols
+        + name_cols
         + ["Total_Amount_of_Payment_USDollars", "Preclinical_Research_Indicator"]
         + PERSONAL_RAW_COLUMNS
     )
@@ -152,11 +269,48 @@ def raw_recount(raw_dir: Path, info: list[dict]) -> dict:
                 (Decimal(x) for x in ch.loc[mask, "Total_Amount_of_Payment_USDollars"] if x), Decimal(0)
             )
             pre += int((ch.loc[mask, "Preclinical_Research_Indicator"].str.strip() == "Yes").sum())
+            multi += int((is_dev.sum(axis=1) >= 2).sum())
+            for i, tc in zip(R.SLOTS, type_cols, strict=False):
+                dev = is_dev[tc]
+                st = ch.loc[dev, pdi_cols[i - 1]].map(status_of)
+                status.update(st.tolist())
+                names = ch.loc[dev, name_cols[i - 1]].map(T.clean)
+                blank = names.map(lambda n: not n or bool(T.PLACEHOLDERS.match(n)) or T.npi_shaped(n))
+                no_product += int((blank & st.map(lambda x: x not in USABLE)).sum())
             for c in PERSONAL_RAW_COLUMNS:
                 npis.update(x for x in ch.loc[mask, c].str.strip() if x)
         out["device_rows"][y], out["device_mentions"][y], out["usd"][y] = rows, mentions, str(usd)
         out["preclinical_rows"] += pre
     out["npis"] = npis
+    out["pdi_status"] = dict(status)
+    out["multi_device_rows"] = multi
+    out["mentions_without_product"] = no_product
+    return out
+
+
+def frink_codes(udis: list[str]) -> dict[str, set[str]] | None:
+    """{udi: {product code}} for every UDI identifier that exists on FRINK (None = offline, no mock).
+    Product codes come from ex:belongsToDevice / ex:hasProductCode, read fresh (not from the cache)."""
+    if FRINK_FIXTURE:
+        data = json.loads(Path(FRINK_FIXTURE).read_text())
+        return {u: {c.rstrip("/").rsplit("/", 1)[1].upper() for c in cs} for u, cs in data.items()}
+    if OFFLINE:
+        return None
+    client = SparqlClient(endpoint("frink"), timeout=180)
+    out: dict[str, set[str]] = {}
+    for i, b in enumerate(values_batches(udis, 150)):
+        if i:
+            time.sleep(2.5)  # FRINK politeness (same pacing as resolve.py)
+        vals = " ".join(f"<{u}>" for u in b)
+        rows = client.select(
+            "PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/> SELECT ?u ?pc WHERE { "
+            f"VALUES ?u {{ {vals} }} ?u a ex:UDIIdentifier . "
+            "OPTIONAL { ?u ex:belongsToDevice ?d . ?d ex:hasProductCode ?pc } }"
+        )
+        for x in rows:
+            out.setdefault(x["u"], set())
+            if x.get("pc"):
+                out[x["u"]].add(x["pc"].rstrip("/").rsplit("/", 1)[1].upper())
     return out
 
 
@@ -270,7 +424,10 @@ def main() -> int:
     tmp = a.run_dir / "validate_tmp"
     tmp.mkdir(exist_ok=True)
     sample = sample_graph_files(nts, tmp)
-    sh = v.shacl_validate([sample], HERE / "shapes.ttl", HERE / "ontology.ttl", max_results=20)
+    try:
+        sh = v.shacl_validate([sample], HERE / "shapes.ttl", HERE / "ontology.ttl", max_results=20)
+    except Exception as e:  # noqa: BLE001  (unparseable output: report it, do not crash)
+        sh = {"ok": False, "violations": None, "results": [f"SHACL could not run: {e}"[:500]]}
     rep.check(
         1,
         "SHACL (seeded sample: 1,500 payments + all entities)",
@@ -280,7 +437,21 @@ def main() -> int:
     )
 
     # build temp store (exact files that will be loaded)
-    store = TempStore(tmp / "tdb", nts + ttls)
+    try:
+        store = TempStore(tmp / "tdb", nts + ttls)
+    except subprocess.CalledProcessError as e:
+        rep.check(1, "bulk load into a temporary TDB2", False, error=(e.stderr or e.stdout or "")[-2000:])
+        rep.save(a.run_dir)
+        man.set_tests(
+            {"validation_passed": False, "steps": {k: s["status"] for k, s in rep.data["steps"].items()}}
+        )
+        man.save()
+        shutil.rmtree(tmp, ignore_errors=True)
+        print("FAILED: the output does not bulk-load; nothing else was checked")
+        return EXIT_FAILED
+    rep.check(
+        1, "bulk load into a temporary TDB2", True, seconds=store.load_seconds, query_engine=store.engine
+    )
     try:
         # 2 identifiers
         dis = [x["d"] for x in store.select(PFX + "SELECT DISTINCT ?d WHERE { ?s op:normalizedDI ?d }")[0]]
@@ -380,6 +551,72 @@ def main() -> int:
             },
         )
         rep.check(3, "entity counts and preclinical rows", rec3["ok"], rows=rec3["rows"])
+        # every mention's PDI classification, multi-device rows and product-less mentions vs the raw files
+        g_status = {
+            x["s"]: int(x["n"])
+            for x in store.select(
+                PFX
+                + "SELECT ?s (COUNT(*) AS ?n) WHERE { ?m a op:DeviceMention ; op:pdiStatus ?s } GROUP BY ?s"
+            )[0]
+        }
+        rec4 = v.reconcile(
+            {
+                **{f"pdi_{k}": n for k, n in sorted(raw["pdi_status"].items())},
+                "multi_device_payments": raw["multi_device_rows"],
+                "mentions_without_product": raw["mentions_without_product"],
+            },
+            {
+                **{f"pdi_{k}": g_status.get(k, 0) for k in sorted(raw["pdi_status"])},
+                "multi_device_payments": store.count(
+                    PFX + "SELECT (COUNT(*) AS ?n) WHERE { ?p op:deviceMentionCount ?k FILTER(?k >= 2) }"
+                ),
+                "mentions_without_product": store.count(
+                    PFX
+                    + "SELECT (COUNT(*) AS ?n) WHERE { ?m a op:DeviceMention FILTER NOT EXISTS { ?m op:ofProduct ?x } }"
+                ),
+            },
+        )
+        extra = sorted(set(g_status) - set(raw["pdi_status"]))
+        rep.check(
+            3,
+            "every mention's PDI status, multi-device payments, product-less mentions == independent recount",
+            rec4["ok"] and not extra,
+            rows=rec4["rows"],
+            statuses_only_in_graph=extra,
+        )
+        trace = T.run_trace(
+            {str(e["year"]): a.raw_dir / e["file"] for e in info if e["key"].startswith("research-")},
+            store.bindings,
+            n=TRACE_N,
+        )
+        rep.check(
+            3,
+            f"record-level trace: {TRACE_N} seeded raw rows (year x PDI status) field by field",
+            trace["ok"],
+            **{k: x for k, x in trace.items() if k != "ok"},
+        )
+        prev = a.source_dir / "runs" / (a.prev_run_id or "-") / "raw_stats.json"
+        if a.prev_run_id and prev.exists():
+            before = json.loads(prev.read_text())["device_rows"]
+            delta = {
+                y: round((raw["device_rows"][y] - before[y]) / max(before[y], 1), 4)
+                for y in raw["device_rows"]
+                if y in before
+            }
+            gone = sorted(set(before) - set(raw["device_rows"]))
+            rep.check(
+                3,
+                f"device rows per year within {MAX_YEAR_DELTA:.0%} of the last good run (truncation guard)",
+                not gone and all(abs(d) <= MAX_YEAR_DELTA for d in delta.values()),
+                previous_run=a.prev_run_id,
+                relative_change=delta,
+                years_missing_now=gone,
+                new_years=sorted(set(raw["device_rows"]) - set(before)),
+            )
+        else:
+            rep.check(
+                3, "device rows per year vs the last good run", None, required=False, note="no previous run"
+            )
 
         # 4 connections
         res_ids = stats["distinct_lookup_ids_resolved"] / max(stats["distinct_lookup_ids"], 1)
@@ -436,6 +673,41 @@ def main() -> int:
             product_codes_in_graph=pc_n,
             years=sorted(cy_years),
         )
+        per_code = {
+            x["code"]: (int(x["n"]), Decimal(x["total"]))
+            for x in store.select(
+                PFX
+                + """SELECT ?code (COUNT(?p) AS ?n) (SUM(?usd) AS ?total) WHERE {
+                { SELECT DISTINCT ?code ?p ?usd WHERE { ?l a op:ProductCodeLink ; op:productCode ?code ;
+                  op:linkSubject ?prod . ?p op:mentionsDevice/op:ofProduct ?prod ; op:amountUSD ?usd } } }
+                GROUP BY ?code"""
+            )[0]
+        }
+        cy_sum: dict[str, list] = {}
+        for r in cy_rows:
+            t = cy_sum.setdefault(r["product_code"], [0, Decimal(0)])
+            t[0] += int(r["payments"])
+            t[1] += Decimal(r["amount_usd"])
+        cy_bad = sorted(
+            c for c in set(per_code) | set(cy_sum) if tuple(cy_sum.get(c, [0, 0])) != per_code.get(c, (0, 0))
+        )
+        usd_with_code = store.select(
+            PFX
+            + """SELECT (SUM(?usd) AS ?t) WHERE { { SELECT DISTINCT ?p ?usd WHERE { ?l a op:ProductCodeLink ;
+            op:linkSubject ?prod . ?p op:mentionsDevice/op:ofProduct ?prod ; op:amountUSD ?usd } } }"""
+        )[0]
+        usd_with_code = Decimal(usd_with_code[0].get("t", "0")) if usd_with_code else Decimal(0)
+        sum_over_codes = sum((t[1] for t in per_code.values()), Decimal(0))
+        rep.check(
+            4,
+            "category_year.csv per-code totals == SPARQL distinct payments per code (no dollar splitting)",
+            not cy_bad,
+            codes=len(per_code),
+            mismatched_codes=cy_bad[:20],
+            usd_payments_reaching_a_code=str(usd_with_code),
+            usd_summed_over_codes=str(sum_over_codes),
+            double_count_factor=round(float(sum_over_codes / usd_with_code), 4) if usd_with_code else None,
+        )
         ct_in = stats["distinct_ncts_in_ct"]
         rep.check(
             4,
@@ -447,26 +719,18 @@ def main() -> int:
             rate=round(ct_in / max(stats["distinct_ncts"], 1), 4),
             publication_links=st.get("publication_links", 0),
         )
-        # every UDI link re-verified on FRINK (independent of the transform cache)
+        # every UDI link and every ProductCodeLink re-verified on FRINK (independent of the transform cache)
         udis = sorted(
             {x["u"] for x in store.select(PFX + "SELECT DISTINCT ?u WHERE { ?s op:udiIdentifier ?u }")[0]}
         )
-        if OFFLINE:
+        frink = frink_codes(udis)
+        if frink is None:
             rep.check(
                 4, "UDI links exist on FRINK (no dangling device links)", None, required=False, note="offline"
             )
+            rep.check(4, "every ProductCodeLink re-derived from FRINK", None, required=False, note="offline")
         else:
-            client = SparqlClient(endpoint("frink"), timeout=180)
-            found: set[str] = set()
-            for b in values_batches(udis, 150):
-                vals = " ".join(f"<{u}>" for u in b)
-                found |= {
-                    x["u"]
-                    for x in client.select(
-                        f"PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/> SELECT ?u WHERE {{ VALUES ?u {{ {vals} }} ?u a ex:UDIIdentifier }}"
-                    )
-                }
-            missing = [u for u in udis if u not in found]
+            missing = [u for u in udis if u not in frink]
             rep.check(
                 4,
                 "UDI links exist on FRINK (no dangling device links)",
@@ -474,6 +738,34 @@ def main() -> int:
                 checked=len(udis),
                 missing=len(missing),
                 examples=missing[:10],
+            )
+            graph_codes: dict[str, set] = {}
+            prod_udis: dict[str, set] = {}
+            for x in store.select(
+                PFX
+                + """SELECT ?p ?u ?c WHERE { ?p a op:Product ; op:udiIdentifier ?u .
+                OPTIONAL { ?l a op:ProductCodeLink ; op:linkSubject ?p ; op:productCode ?c } }"""
+            )[0]:
+                prod_udis.setdefault(x["p"], set()).add(x["u"])
+                graph_codes.setdefault(x["p"], set())
+                if x.get("c"):
+                    graph_codes[x["p"]].add(x["c"])
+            want = {p_: {c for u in us for c in frink.get(u, ())} for p_, us in prod_udis.items()}
+            wrong = sorted(p_ for p_ in want if want[p_] != graph_codes.get(p_, set()))
+            n_links = sum(len(c) for c in graph_codes.values())
+            rep.check(
+                4,
+                "every ProductCodeLink re-derived from FRINK (no missing, extra or wrong product codes)",
+                not wrong,
+                products_with_di=len(want),
+                links_in_graph=n_links,
+                links_expected_from_frink=sum(len(c) for c in want.values()),
+                products_multi_code=sum(1 for c in want.values() if len(c) > 1),
+                mismatched_products=len(wrong),
+                examples=[
+                    {"product": p_, "graph": sorted(graph_codes.get(p_, ())), "frink": sorted(want[p_])}
+                    for p_ in wrong[:5]
+                ],
             )
         guards = v.run_guard_queries(GUARDS, store.count)
         rep.check(4, "guard queries (all must be 0)", guards["ok"], **guards)
@@ -526,6 +818,7 @@ def main() -> int:
     rep.data["timing_seconds"] = {
         "total": round(time.monotonic() - t_start, 1),
         "tdb_load": store.load_seconds,
+        "query_engine": store.engine,
     }
     rep.data["competency"] = comp
     rep.save(a.run_dir)
