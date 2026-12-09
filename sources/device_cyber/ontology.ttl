@@ -97,6 +97,7 @@ cyber:isVendorFix a owl:DatatypeProperty ; rdfs:label "is a vendor fix (category
 cyber:cweId a owl:DatatypeProperty ; rdfs:label "CWE id" ; rdfs:domain cyber:Weakness ; rdfs:range xsd:string .
 cyber:abstraction a owl:DatatypeProperty ; rdfs:label "CWE abstraction (Pillar/Class/Base/Variant/Compound)" ; rdfs:range xsd:string .
 cyber:cweStatus a owl:DatatypeProperty ; rdfs:label "CWE status" ; rdfs:range xsd:string .
+cyber:cweKind a owl:DatatypeProperty ; rdfs:label "CWE entry kind (Weakness, or Category = a CWE 5.0 Grouping / older Category; categories are not weaknesses)" ; rdfs:range xsd:string .
 cyber:description a owl:DatatypeProperty ; rdfs:label "description" ; rdfs:range xsd:string .
 cyber:potentialMitigation a owl:DatatypeProperty ; rdfs:label "potential mitigation (CWE; 'Phase: text')" ; rdfs:range xsd:string .
 cyber:usedInAdvisory a owl:DatatypeProperty ; rdfs:label "named directly by an advisory" ; rdfs:range xsd:boolean .
