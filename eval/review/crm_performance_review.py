@@ -135,6 +135,9 @@ def build(out_dir: Path, raw_dir: Path) -> tuple[list[dict], list[dict]]:
     pages = {(r["edition"], r["page"]): r for r in _read_csv(out_dir / "extraction" / "pages.csv")}
     eds = {e["key"]: e for e in json.loads((raw_dir / "editions.json").read_text())["editions"]}
     num = [c for c in cells if c["field"] != "family" and NUMBER.fullmatch(c["value"] or "")]
+    # survival rows printed one column to the left (1-year value under FAMILY; DECISIONS D19)
+    shifted = {(c["edition"], c["page"], c["table"], c["row"], c["dagger"]) for c in cells
+               if c["field"] == "layout.y1_in_family_column"}  # fmt: skip
     num.sort(key=lambda c: (c["edition"], int(c["page"]), c["table"], c["row"], c["dagger"], c["field"]))
     det = rng.sample([c for c in num if c["table"] == "detail"], N_DETAIL)
     summ = rng.sample([c for c in num if c["table"] != "detail"], N_SUMMARY)
@@ -152,7 +155,10 @@ def build(out_dir: Path, raw_dir: Path) -> tuple[list[dict], list[dict]]:
             "table": TABLE_NAMES.get(c["table"], c["table"]), "model_row": c["row"],
             "population": population_of(c["dagger"]), "quantity": describe(c["table"], c["field"]), "shown_value": shown,
             "how_to_check": "Open the PDF at the PDF page (the viewer's page number, not the printed footer); find the "
-            "row and column; is shown_value exactly what is printed?",
+            "row and column; is shown_value exactly what is printed?" + (
+                " NOTE: this row is printed one column to the left: its 1-year value stands under FAMILY, its 2-year "
+                "value under '1 YEAR', and so on; count the values from the FAMILY column."
+                if (c["edition"], c["page"], c["table"], c["row"], c["dagger"]) in shifted else ""),
         })  # fmt: skip
         key.append({"item_id": iid, "check_type": "cell", "system_value": c["value"], "is_decoy": i in decoys,
                     "field": c["field"], "stratum": "detail" if c["table"] == "detail" else "summary"})  # fmt: skip

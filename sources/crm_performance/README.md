@@ -16,8 +16,10 @@ product codes each model corresponds to (so it joins the FDA graph on FRINK, inc
 The report is **© Abbott, All Rights Reserved**. We publish **facts only** (numbers, model numbers, dates,
 category names), each cited to its edition and page (`core:sourceUrl` = PDF URL + `#page=N`,
 `rel:sourcePage`, `rel:printedPage`). No report text, figures or PDFs are reproduced; the PDFs are never
-committed or redistributed (they stay in the VM raw directory; tests use small text fixtures written for the
-tests, never the PDFs). Category definitions are in our own words. Stated in [void.ttl](void.ttl).
+committed or redistributed (they stay in the VM raw directory). The test fixture is **synthetic**
+(`tests/crm_performance/make_fixtures.py`, D22): the page layout of seven report pages with made-up model
+numbers, family names and values, no report text. Category definitions are in our own words. Stated in
+[void.ttl](void.ttl).
 
 ## How raw content becomes usable information (advisor feedback item 2)
 1. **fetch.py** — the index page lists every edition (41: 2006-1 … 2026-1); each PDF is downloaded with
@@ -93,7 +95,15 @@ Env: `CRM_RENDER_WORKERS` (3), `CRM_EXTRACT_WORKERS` (3), `CRM_STAGES` (fetch st
   Small or new models are absent, not zero.
 * Categories follow the report's definitions (ISO 5841-2:2014(E) / AdvaMed 2009 per the report); our
   harmonised classes are our own grouping (D12). Abbott only: no other manufacturer's report is in this graph.
-* Detail page and summary table sometimes disagree (521 facts): the detail page is used (D5).
+* Detail page and summary table sometimes print different values for the same fact (365 pairs, each listed
+  with its reason in `source_anomalies.csv`; a new one fails validation). Counts and attributes use the
+  detail page; survival points are kept for each printing (`rel:estimateSource`) (D5).
+* **GUDID product codes are noisy, and `category_year.csv` inherits the noise.** Codes are as the GUDID record
+  lists them, and one code spans several of the report's device types: NVZ is on ICD and pacemaker records,
+  LWS on defibrillation lead and ICD records, NIK on CRT-D, CRT-P and left-heart lead records, NVY on pacing
+  and defibrillation lead records; 5056 (single-chamber pacemaker) carries KRG, the pacing leads 1882TC and
+  1948 carry NVY. A product-code row of `category_year.csv` is therefore not one
+  device type; group by the report's `device_type` (in `ml_features.csv`) when the type matters.
 * GUDID links: 166 links for 121 of 187 models; older leads and generators (probably discontinued before GUDID listing; not verified one by one) have no
   GUDID record. Links are exact-identifier matches, still `reviewStatus "unreviewed"` until the review sheet is
   scored.
@@ -101,7 +111,9 @@ Env: `CRM_RENDER_WORKERS` (3), `CRM_EXTRACT_WORKERS` (3), `CRM_STAGES` (fetch st
 ## What validation tells us — and what it does not
 See `validation.json` → `interpretation`. In short: passing means the two extractors agree on every cell
 (after reasoned adjudication), every printed number is internally consistent or listed as a source anomaly,
-per-edition totals recomputed from parser B match the graph, the graph is well-formed and conforms to the
+per-edition totals recomputed from parser B match the graph, every printed fact in the graph is found in its
+row and column on the page it cites (positional trace, D18), the graph is well-formed and conforms to the
 shapes, link targets exist on FRINK and the competency questions return independently computed answers. It
 does **not** mean the manufacturer's numbers are true, complete or comparable with other manufacturers, that
-non-returned devices are counted, or that a link is correct beyond exact identifier matching.
+non-returned devices are counted, or that a link is correct beyond exact identifier matching (or the
+report's own printed designation, D23). The human review sheet (step 5) is reported as PENDING until it is filled in.

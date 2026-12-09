@@ -27,11 +27,19 @@ registered) equals the non-advisory detail page, the † row (24,249) the adviso
 model that has a † row in the same edition is `non_advisory`; every other row is `all`. The populations are
 disjoint, so `ml_features.csv` adds them.
 
-**D5 One fact, one value: the detail page wins.** Many facts are printed twice (detail page + summary table).
-The graph keeps the detail-page printing; the other printing is compared (soft check `detail_vs_summary`,
-521 differences, listed in `extraction/conflicts.csv`). Summary-only facts (models without a detail page,
-worldwide figures, summary-only survival intervals) come from the summary table with `rel:sourceTable` and
-`rel:estimateSource "summary_table"`.
+**D5 Two printings of one fact: compared, every difference listed.** Many facts are printed twice (detail page
++ summary table, or two summary tables). For counts and attributes the graph keeps the detail-page value.
+Survival points are kept for each printing (`rel:estimateSource "detail_page"` / `"summary_table"`, D15): an
+earlier build merged the two into one curve, which gave curves that mix both printings and rise (e.g. 5810,
+2025-2 EXCLUDING). Every difference between two printings is the HARD check `detail_vs_summary`: each pair is
+listed in `source_anomalies.csv` after both values were found printed on their pages (365 pairs: approval month
+only 64, one digit 175, two digits swapped 5, other 121; large ones checked by eye, e.g. 1782T 2025-1 p186
+prints active = registered 16,892 where p191 prints 3,798). A new difference fails validation. Family-name
+spelling differences are the soft check `family_name_differs`. The earlier build reported 521 differences
+as a soft check; among them were our own reading errors (the year shift of D19, the reprinted table of D20,
+merged survival curves), now fixed.
+Summary-only facts (models without a detail page, worldwide figures, summary-only survival intervals) come from
+the summary table with `rel:sourceTable` and `rel:estimateSource "summary_table"`.
 
 **D6 Pages adjudicated as a whole.** The LDA230Q page carries a hidden legacy text layer under its survival
 table in every edition; both extractors report errors there, accepted page by page; in 2025-2 and 2026-1
@@ -74,17 +82,23 @@ is no public machine-readable code list for those, so the harmonised classes are
 code set. "Extrinsic factors" is kept but `countsAsDeviceMalfunction false`; "Total" is `isAggregate`.
 
 **D13 Label corrections** (`label_corrections.csv`) change which model a printed row belongs to, never a
-value, only with evidence in the row (two cases: 2017-2 p58/p59 swapped CD3369 rows; 2025-1 p107 a
-CD1311-36 page headed CD1311-36Q). A correction that matches nothing fails validation.
+value, only with evidence in the row (three cases: 2017-2 p58/p59 swapped CD3369 rows; 2025-1 p107 a
+CD1311-36 page headed CD1311-36Q; the Microny group printed "2425T/2525T/2535T" in the summary tables of
+2017-2 … 2023-2 (52 rows) while its detail page prints "2425T, 2525T & 2535K" and 2535T appears nowhere else,
+so the summary rows are read as 2535K; before, the phantom 2535T made a second group and the group's implants
+were counted twice). A correction that matches nothing fails validation.
 
 **D14 Source anomalies are listed, not fixed.** Hard consistency violations that are how the source prints
-(46: rates not matching count / denominator, categories not summing to Total, rising survival, active >
-registered once) are listed one by one in `source_anomalies.csv` with the page and a reason; any new
-violation fails validation, and a listed one that disappears fails as stale.
+are listed one by one in `source_anomalies.csv` with the page and a reason: 365 `detail_vs_summary` (D5),
+22 categories not summing to Total, 16 rates not matching count / denominator, 6 rising survival, 1 reprinted
+survival table (D20), 1 sub-category above its parent, 1 active > registered, and 5 unparsable printed values.
+Any new violation fails validation, and a listed one that disappears fails as stale.
 
 **D15 Survival points** are kept per printed interval with the months after implant, the curve basis
 (`overall`, `including_normal_battery_depletion`, `excluding_normal_battery_depletion`), standard error and
-effective sample size when printed. Rising values are kept as printed (D14).
+effective sample size when printed, and the printing they come from (`rel:estimateSource`, D5; the record id
+is `survival/<edition>/<group>/<population>/<printing>/<basis>/<interval>`). Rising values are kept as printed
+(D14); a curve is checked for rising only within one printing.
 
 **D16 category_year.csv** uses the **last edition of each year** (the second edition, or the first when
 only one exists so far: 2026) and the model → product code links. Measures are cumulative since approval
@@ -95,13 +109,61 @@ not be summed. Only Abbott models are covered: this is not a product-code-wide r
 **D17 ml_features.csv** has one row per model per edition. Values of a group row are the group's (with
 `reporting_group`, `group_size`); split populations are added (D4); harmonised-class columns sum the report
 categories mapped to the class; survival columns use the excluding-battery-depletion curve for generators
-and the overall curve for leads and ICMs, of the larger population.
+and the overall curve for leads and ICMs, of the larger population, from one printing (`survival_source`:
+the one with more yearly points, the detail page on a tie). The dictionary gives each column a role:
+`identifier` (model, edition, group, `group_id`, pages), `feature` (known when the edition is printed:
+device type, approval, registered implants and their per-edition `_delta`), `outcome` (malfunction counts,
+rates, their `_delta` interval counts, survival) and `label` (targets derived from outcomes:
+`label_any_malfunction`, rate targets). Counts are cumulative since approval, so `_delta` = this edition minus
+the model's previous edition in the table (negative values occur: 64 registered, 65 malfunctions, where the
+report revised its figures; kept as printed). `group_id` joins every model ever reported together in any
+edition. `surv_y1` … `surv_y10` only: the summary tables print 1 to 10 years (the former `surv_y11` held only
+the shifted values of D19); detail-page points beyond 10 years stay in the graph. Split without leakage by
+`group_id` (never by row; a model's editions are cumulative and overlap), or by edition in time order; see
+`ml_features.dictionary.md`.
 
 **D18 Provenance.** Every node: `core:sourceDataset` (the edition's dataset node, or the link / vocabulary
 dataset), `core:retrievedAt`, `core:sourceRecordId`; every printed fact also `core:sourceUrl` = PDF URL +
 `#page=N`, `rel:sourcePage` (PDF page) and `rel:printedPage` (footer page number). An observation cites its
 detail page (or, without one, its first page); an attribute of it printed on another page (registered implants of
 a summary-only model, worldwide sales, percent returned, …) gets a `rel:AttributeCitation` node with that page.
-Validation traces every printed fact of 13 kinds (88,841 in the 2026-12-09 build) and a seeded sample of 100 to
+Validation traces every printed fact of 13 kinds (109,096 in the build of 2026-12-09) and a seeded sample of 100 to
 the page text it cites; the first exhaustive trace found 82 registered-implant figures cited to the wrong page
-(summary-only models), which is why the citation nodes exist.
+(summary-only models), which is why the citation nodes exist. The trace is positional (`trace.py`, a third
+reader of the layout text that imports neither extractor): the value must be printed in the model's row and in
+the fact's own column (a survival value under its YEAR column on a detail page or the k-th percent of the
+model's row in its section of a summary table; a count with its rate in its category's QTY / RATE pair; a
+registered or active count as the first / second count of a summary row). The earlier trace only required value
+and model somewhere on the page, which is why it passed the year-shifted rows of D19.
+
+**D19 A survival row printed with its 1-year value in the FAMILY column** (2024-1 p156: 9 rows, 2025-1 p165: 16
+rows). The family name is left out and every value sits one column to the left, so the column
+read as "1 YEAR" holds year 2. Both extractors now detect a FAMILY cell that is a single percentage on a
+survival table and read it as year 1, the rest as years 2 …; the row is listed in
+`extraction/assembly_anomalies.csv` (`survival_y1_in_family_column`). Before, 25 rows had every year shifted by
+one (e.g. 5620 2025-1 year 1 read as 99.94%, printed 99.97%). The positional trace (D18) now checks each
+survival value under its own YEAR column, so a shift of this kind fails validation (mutation test).
+
+**D20 A survival table that reprints another** (2025-2 p145): the table headed EXCLUDING NORMAL BATTERY
+DEPLETION repeats the INCLUDING table of the same page cell for cell (the detail pages and 2025-1 print
+different EXCLUDING values, e.g. 5810 detail p141). It is detected (same page, every row label and value equal,
+>= 10 cells), not loaded as the EXCLUDING curve, and listed in `source_anomalies.csv`
+(`survival_table_reprinted`, a hard check).
+
+**D21 One physical model, one group per edition** (hard check `model_in_one_group`): a model number in two
+reporting groups of one edition would count its implants and malfunctions twice (the 2535T case of D13).
+
+**D22 Test fixture is synthetic.** The report is All Rights Reserved, so the committed fixture
+(`tests/crm_performance/fixtures/edition_2026_1`, built by `make_fixtures.py`) keeps only the page layout of
+seven report pages: model numbers are a digit permutation, family names made-up words, counts and denominators
+scaled with random factors (rates recomputed, sums and limits kept), survival rescaled; footers read
+"SYNTHC FIXTURE NOTREALDATA SAMPLE"; prose footnotes are replaced (kept: section titles, row and column
+labels, and the one-line table-end pointers the parsers use as markers). The fixture has its own rule files (`fixtures/.../rules`, used through
+`CRM_RULES_DIR`). An earlier commit on this branch held verbatim text of six report pages; it is removed from
+the tree (history is not rewritten here).
+
+**D23 Printed designations** (`printed_designations.csv`): the summary tables print 5157 and 5357, while the
+detail page headings and the contents print "5157M/S" and "5357M/S" (every edition 2017-2 … 2023-2), which is
+the model number of the St. Jude GUDID records. These two models are linked with method
+`printed-designation` (0.90), citing the pages. There is no general suffix rule: the report prints 7120 and
+7120Q, or 1688T and 1688TC, as different models.
