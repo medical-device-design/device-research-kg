@@ -1,0 +1,58 @@
+{
+ "id": "CVE-2024-10476",
+ "published": "2024-12-17T16:15:23.140",
+ "lastModified": "2026-06-17T06:55:45.000",
+ "vulnStatus": "Deferred",
+ "weaknesses": [
+  {
+   "source": "a",
+   "type": "Primary",
+   "description": [
+    {
+     "lang": "en",
+     "value": "CWE-1392"
+    }
+   ]
+  },
+  {
+   "source": "b",
+   "type": "Secondary",
+   "description": [
+    {
+     "lang": "en",
+     "value": "NVD-CWE-noinfo"
+    }
+   ]
+  }
+ ],
+ "metrics": {
+  "cvssMetricV31": [
+   {
+    "source": "a",
+    "type": "Secondary",
+    "cvssData": {
+     "version": "3.1",
+     "baseScore": 8.0,
+     "vectorString": "CVSS:3.1/AV:A/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H"
+    }
+   },
+   {
+    "source": "b",
+    "type": "Primary",
+    "cvssData": {
+     "version": "3.1",
+     "baseScore": 8.8,
+     "vectorString": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H"
+    }
+   }
+  ],
+  "cvssMetricV2": [
+   {
+    "cvssData": {
+     "version": "2.0",
+     "baseScore": 5.0
+    }
+   }
+  ]
+ }
+}
