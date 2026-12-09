@@ -325,6 +325,7 @@ def _ngrams(text: str, max_n: int) -> set[str]:
 
 _NT_LITERAL = re.compile(r'^<([^>]*)>\s+<([^>]*)>\s+"((?:[^"\\]|\\.)*)"')
 _TEN_DIGITS = re.compile(r"(?<!\d)\d{10}(?!\d)")
+_RECORD_IRI = re.compile(r"/id/(?:payment|device-mention)/(\d+)")
 
 
 def _literal_grams(text: str, max_n: int) -> set[str]:
@@ -336,35 +337,64 @@ def _literal_grams(text: str, max_n: int) -> set[str]:
     return {g.casefold() for g in grams}
 
 
-def scan_literals(lines, cats: dict[str, set[str]]) -> dict:
-    """Stream N-Triples lines; for every literal object test each category by exact (case-folded) n-gram
-    membership, NPIs by 10-digit token. Returns counts, predicates and subjects only, never values."""
+def scan_literals(lines, cats: dict[str, set[str]], progress_every: int = 0) -> dict:
+    """Stream N-Triples lines once. NPIs: every 10-digit token anywhere in the line (IRIs included) is
+    looked up in the raw NPI set. Names, addresses, entity names: case-folded word n-grams of each literal
+    are looked up in the raw value sets (O(1) per gram); results are memoised per distinct literal.
+    Returns counts, predicates and subjects only, never values."""
+    import time
+
+    npis = cats.get("npi") or set()
     folded = {k: {C.norm_ws(v).casefold() for v in vs} for k, vs in cats.items() if k != "npi"}
     max_n = {k: max((len(v.split()) for v in vs), default=1) for k, vs in folded.items()}
     top_n = min(max(max_n.values(), default=1), 12)  # values longer than 12 words are matched by prefix
-    hits = {k: {"confirmed": 0, "by_predicate": Counter(), "subjects": set()} for k in cats}
-    n_lit = 0
+    hits = {
+        k: {"confirmed": 0, "by_predicate": Counter(), "subjects": set()}
+        for k in [*cats, "npi_equal_to_record_id"]
+    }
+    memo: dict[str, tuple] = {}
+    n_lines = n_lit = 0
+    t0 = time.monotonic()
+
+    def hit(k, subj, pred):
+        h = hits[k]
+        h["confirmed"] += 1
+        h["by_predicate"][pred.rsplit("/", 1)[-1]] += 1
+        if len(h["subjects"]) < 200:
+            h["subjects"].add(subj)
+
     for ln in lines:
+        n_lines += 1
+        if progress_every and n_lines % progress_every == 0:
+            log(f"  privacy scan: {n_lines:,} lines, {time.monotonic() - t0:.0f} s")
+        if npis:
+            toks = {t for t in _TEN_DIGITS.findall(ln) if t in npis}
+            if toks:
+                rec_ids = set(_RECORD_IRI.findall(ln))  # CMS Record_IDs share the 10-digit space with NPIs
+                parts = ln.split(" ", 2)
+                k = "npi" if toks - rec_ids else "npi_equal_to_record_id"
+                hit(k, parts[0].strip("<>"), parts[1].strip("<>") if len(parts) > 1 else "?")
         m = _NT_LITERAL.match(ln)
         if not m:
             continue
         n_lit += 1
-        subj, pred, lit = m.group(1), m.group(2), m.group(3)
-        lit = lit.replace("\\n", " ").replace('\\"', '"')
-        found = []
-        if cats.get("npi") and any(t in cats["npi"] for t in _TEN_DIGITS.findall(lit)):
-            found.append("npi")
-        if any(c.isalpha() for c in lit):
-            grams = _literal_grams(lit, top_n)
-            found += [k for k, vs in folded.items() if not grams.isdisjoint(vs)]
+        lit = m.group(3)
+        found = memo.get(lit)
+        if found is None:
+            text = lit.replace("\\n", " ").replace('\\"', '"')
+            found = ()
+            if any(c.isalpha() for c in text):
+                grams = _literal_grams(text, top_n)
+                found = tuple(k for k, vs in folded.items() if not grams.isdisjoint(vs))
+            if len(memo) < 3_000_000:
+                memo[lit] = found
         for k in found:
-            h = hits[k]
-            h["confirmed"] += 1
-            h["by_predicate"][pred.rsplit("/", 1)[-1]] += 1
-            if len(h["subjects"]) < 200:
-                h["subjects"].add(subj)
+            hit(k, m.group(1), m.group(2))
     return {
+        "lines": n_lines,
         "literal_lines": n_lit,
+        "distinct_literals_memoised": len(memo),
+        "scan_seconds": round(time.monotonic() - t0, 1),
         "hits": {
             k: {
                 "confirmed": h["confirmed"],
@@ -391,7 +421,7 @@ def privacy_scan(raw_dir: Path, nt_files: list[Path]) -> dict:
             with open(f, encoding="utf-8", errors="replace") as fh:
                 yield from fh
 
-    result.update(scan_literals(lines(), cats))
+    result.update(scan_literals(lines(), cats, progress_every=2_000_000))
     return result
 
 
@@ -676,26 +706,22 @@ def run(args) -> dict:
 
 
 def privacy_main(work_dir: Path) -> dict:
-    """Whole-graph personal-data scan. Takes the VM's shared heavy-job lock (pandas over 4.5 GB of CSV)."""
-    import fcntl
+    """Whole-graph personal-data scan. Streams the raw CSVs (pandas, in chunks) and the N-Triples once,
+    in a single nice'd process with small memory, so it does not take the VM's heavy-job lock."""
+    import time
 
-    run_id = (DRKG_ROOT / "open_payments" / "latest").resolve().name
+    run_id = loaded_runs().get("open_payments") or (DRKG_ROOT / "open_payments" / "latest").resolve().name
     raw_dir = DRKG_ROOT / "open_payments" / "raw" / run_id
     nt_files = sorted((DRKG_ROOT / "open_payments" / "out" / run_id).glob("*.nt"))
     res: dict = {"started": utc_now(), "graph_run_id": run_id}
     if not raw_dir.exists() or not nt_files:
         res["skipped"] = f"missing {raw_dir} or N-Triples"
     else:
-        with open(DRKG_ROOT / "heavy.lock", "a") as lock:
-            log("waiting for heavy.lock ...")
-            fcntl.flock(lock, fcntl.LOCK_EX)
-            log("privacy scan of raw device rows vs N-Triples (in memory) ...")
-            res.update(privacy_scan(raw_dir, nt_files))
-            nt_lines = 0
-            for f in nt_files:
-                with open(f, "rb") as fh:
-                    nt_lines += sum(1 for _ in fh)
-            res["nt_files_line_count"] = nt_lines
+        t0 = time.monotonic()
+        log("privacy scan: raw device rows (in memory), then one pass over the N-Triples ...")
+        res.update(privacy_scan(raw_dir, nt_files))
+        res["total_seconds"] = round(time.monotonic() - t0, 1)
+        res["raw_read_seconds"] = round(res["total_seconds"] - res.get("scan_seconds", 0), 1)
     res["finished"] = utc_now()
     write_json(work_dir / "results" / "open_payments_privacy.json", res)
     return res

@@ -228,11 +228,13 @@ def test_privacy_scan_finds_names_and_npis_inside_longer_literals():
         '<http://x/s3> <http://x/ns/label> "JANE ROEBUCK clinic" .\n',
         "<http://x/s4> <http://x/ns/link> <http://x/o> .\n",
         '<http://x/s5> <http://x/ns/note> "ships from 12 main street, Springfield" .\n',
+        '<https://b.org/id/payment/1234567893> <http://x/ns/sourceRecordId> "1234567893" .\n',
     ]
     r = O.scan_literals(lines, cats)
-    assert r["literal_lines"] == 4
+    assert r["literal_lines"] == 5
     assert r["hits"]["full_name"]["subjects"] == ["http://x/s1"]
     assert r["hits"]["npi"]["by_predicate"] == {"label": 1}
+    assert r["hits"]["npi_equal_to_record_id"]["confirmed"] == 1
     assert r["hits"]["street_address"]["confirmed"] == 1
     assert "values" not in json.dumps(r)
 

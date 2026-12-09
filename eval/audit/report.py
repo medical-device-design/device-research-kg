@@ -126,7 +126,17 @@ def collect(work: Path, rules: dict) -> dict:
     if priv:
         meta.setdefault("open_payments", {})["privacy_scan"] = {
             k: priv.get(k)
-            for k in ("device_rows_scanned", "distinct_values", "hits", "nt_files_line_count", "skipped")
+            for k in (
+                "device_rows_scanned",
+                "distinct_values",
+                "lines",
+                "literal_lines",
+                "hits",
+                "raw_read_seconds",
+                "scan_seconds",
+                "total_seconds",
+                "skipped",
+            )
         }
     cy = _load(work, "device_cyber")
     if cy:
