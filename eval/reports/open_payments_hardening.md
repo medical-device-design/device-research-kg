@@ -1,0 +1,299 @@
+# open_payments — hardening report (2026-12-09)
+
+Goal: be confident in the `open_payments` graph **before** the team's manual review, by testing the data
+and the validator on their own. Code: `sources/open_payments/`, tests: `tests/open_payments/`.
+
+Builds:
+* `20261208T222611Z`: the build this hardening started on (18,767,189 triples on :3040). Determinism,
+  nothing-new drill and the first full validation (200-row trace) ran on it.
+* `20261209T060621Z`: **now loaded** (18,768,873 triples on :3040). It is the rebuild with the fixes from
+  the independent audit (PR #17, §7) and passed the stricter validator (§6, §8).
+
+Every check below is automated (CI on fixtures and/or a `validate.py` step on every real build) and has been
+shown to **fail** on deliberately broken input.
+
+## Summary
+
+| # | Check | Where it runs | Result on the real build | Shown to fail on |
+|---|---|---|---|---|
+| 1 | Record-level trace: 2,000 seeded raw rows (year × PDI status), every kept field via SPARQL, redaction-aware; personal values looked up as literals | validate step 3; `record_trace.py` vs :3040 | **pass** on `20261209T060621Z`: 2,000 rows, 2,531 mentions, 85,662 field checks, 0 mismatches; 7,665 personal values absent from the whole graph, 12,297 absent from their own record (200-row version on `20261208T222611Z`: 8,942 checks, 0 mismatches) | 21 of the 37 mutations (wrong amount, date, year, name, lost hospital link or hospital id, PI name left in, …); rdflib test names the exact fields |
+| 2 | Validator mutation tests: 37 kinds of injected defect | CI (`test_op_mutations.py`, Jena job) | n/a (fixture) | **37 / 37 killed**, each by the checks it was meant to trip (table below) |
+| 3 | Determinism: transform twice → byte-identical files, identical sorted N-Triples | CI (fixture, 2 seeds, no stage cache); `determinism_check.py` on the VM | **pass**: 8/8 files byte-identical; sorted N-Triples sha256 `24bb93b0…25b1c8` both times (18,766,903 lines); re-parse from raw 587 s | the digest test proves a one-character change is detected and a pure re-ordering is not mistaken for a change |
+| 4a | Update, nothing new upstream | CI (`run.sh` + fake loader); `update_drill.py nothing_new` on the VM | **pass**: `fetch` exit 3 → run.sh exit 0 "nothing new"; latest, cursor sha, :3040 triples (18,767,189) and Q01 unchanged; no files left in raw/ or out/ | CI asserts each of these |
+| 4b | Update, one program year changed | CI (PY2024 gains a row); `update_drill.py one_year` (PY2025 cursor rolled back) | **pass**: only `research-2025` fetched, 6 datasets reused; validated + loaded (run `20261209T031501Z`, 26 min); :3040 triples and Q01 for all 5 years identical. The same route then built `20261209T060621Z` with the audit fixes | CI: only the changed year fetched, others hard-linked (same inode), new row in graph, loaded |
+| 4c | Update, corrupted input | CI (truncated year; unreadable file); `update_drill.py corrupt` (PY2025 cut to half) | **pass**: PY2025 cut to 465,979 of 931,959 records → transform ok, **validation failed** (truncation guard: 2025 −73.3%; record trace) → not loaded; latest, cursor sha and :3040 unchanged | CI: validation / transform fails, loader never called, latest + cursor kept; recovery run passes |
+| 5 | EDA edge cases re-checked | validate steps 3–4 (every build) + CI fixture test | **pass** with two EDA.md corrections (below) | mutations `pdi_status_flipped`, `multi_device_count_wrong`, `product_link_dropped`, `dollars_split_onto_mention`, `placeholder_product_label`, `wrong_product_code_on_link` |
+| 6 | Stricter validator on the full build (all checks required, §8) | `validate.py` | **pass** on `20261209T060621Z` (24 min); the first rebuild attempt **failed** it and was not loaded (§6) | each new check has a mutation (§2) |
+| 7 | Independent-audit fixes: names redacted from free text (D24), every CMS hospital id (D25), every GUDID device record of a DI (D26) | transform + validate steps 3–4 + CI | **pass**; audit re-run: full names 234 → 0 hits; live CMS hospital id in the graph 6/63 → 63/63; FRINK codes == graph links 199/200 → 200/200; every other field still 300/300 | mutations `pi_name_*`, `hospital_id_of_one_year_dropped`, `shared_di_second_device_code_lost`; unit tests |
+
+**Link sets: changed by the audit fixes; the review sample is not affected.** Diff between `20261208T222611Z`
+and `20261209T060621Z` (both on :3040, before and after the reload):
+
+| Link set | Before | After | Change |
+|---|---|---|---|
+| `op:ProductCodeLink` (product → FDA code, confidence 1.0) | 2,936 | 2,940 | **+4**, 0 removed, 0 confidence changes: `product/di/00846468084011` +ODP, `product/di/00860006566708` +OWW, `product/di/00860006566715` +OWW, `product/di/b139wv1500a1` +KDQ (exactly the 4 the audit listed). Products with ≥ 2 codes 393 → 395; product codes 837 → 838 |
+| `op:udiIdentifier` on mentions (PDI → GUDID) | 442,531 | 442,531 | none |
+| `op:PublicationLink` (NCT → paper) | 1,049 | 1,049 | none |
+| payment → study (`op:forStudy`) | 446,951 | 446,951 | 353 payments now point to another **name-keyed** study (the redacted name is the key); 0 NCT-keyed. Study nodes 11,010 → 11,001 (9 name variants merged once the name was removed) |
+| teaching-hospital CMS ids | 683 (one each) | 2,323 | every (CCN, id) pair in the raw CSVs, none extra |
+
+Review sheet `eval/review/open_payments.csv` (50 items): **0 items change**: same payment, same study IRI,
+the sheet's `study_name` is still the graph's study name, and the product codes of every `device_di` are
+unchanged (none of the 4 products above is in the sample). The workbooks do not need regenerating.
+
+## Bugs found and fixed
+
+1. **Validator crashed instead of failing** on an unparseable output file (SHACL step raised) and when an
+   amount was multi-valued (trace). Found by mutations `broken_ntriples_syntax` and
+   `two_rows_one_payment_iri`; both now produce a failed `validation.json` (and a bulk-load failure is a
+   failed check, not a traceback).
+2. **Unreachable FRINK crashed validation.** Now a failed check (`OP_VALIDATE_OFFLINE=1` is the only,
+   explicit way to skip it). Test: `test_unreachable_frink_fails_validation`.
+3. **Two new guard queries were quadratic at full scale** (a correlated sub-select and a self-join over 450k
+   payments; fine on fixtures, > 20 min on the real build). Rewritten as single aggregations (6–8 s). Every
+   guard is now timed on the real data (slowest: the e-mail regex scan, 177 s, unchanged).
+4. **EDA.md / DECISIONS.md figures:** the PDI table counted the 8 too-short `101` mentions twice (text
+   values are 118, not 126; total `invalid` 126), and "398 DIs with several product codes" is **393** (EDA's
+   own resolution file, the transform cache, FRINK and the graph all give 393).
+5. **A "nothing new" update left hard links in `raw/<run>`.** `fetch.py` now removes them (D22).
+
+Before the independent audit, the 200-row trace, the counts and the FRINK re-derivation found no data bug.
+The audit (PR #17) then found three data bugs that those checks could not see, and its validate.py review
+found gaps in the gate itself (§8):
+
+6. **Investigators' full names in free-text study names** (78 names; privacy). The column allow-list kept the
+   name *columns* out, but manufacturers type the PI into the study name. Fixed by D24 (redaction, names in
+   memory only); now checked on every build by a whole-graph scan and an own-row check (§7).
+7. **One CMS hospital id per hospital** (57 of 63 audited hospital payments carried an id the graph lacked):
+   CMS issues a new `Teaching_Hospital_ID` every program year. Fixed by D25; the entity recount now compares
+   the exact (CCN, id) set with the raw CSVs, and the trace checks each row's id.
+8. **Product codes lost for DIs shared by several GUDID device records** (4 codes). The resolver followed
+   only `ex:belongsToDevice`. The validator's FRINK re-derivation used the **same** one-direction query and so
+   agreed with it. That is the limit of re-deriving with the pipeline's own query; the audit's live
+   AccessGUDID check is the external one. Fixed by D26 (both directions), with an rdflib test built on the
+   FRINK shape.
+9. **The stricter validator stopped the first rebuild with these fixes** (not loaded). (a) 18 study nodes
+   (6 payment rows) still named their own PI in forms the transform pattern missed but the validator's
+   word-level comparison caught: an unlisted whole middle word, and name parts separated by punctuation
+   (for example a hyphenated first name written with a space). The pattern now accepts any non-word
+   separator and one middle word; checked on all 438,144 device rows with a study name: 0 left. (b) The
+   10× larger trace flagged 8 "personal values" that were not personal: research-context text identical to
+   the kept study name, and business-address lines holding an institution or department name. The trace now
+   uses the whole-graph scan's street rule (≥ 8 characters with a digit).
+
+## 1. Record-level trace (`record_trace.py`)
+
+* **What it does.** One pass over the raw CMS CSVs with the plain `csv` module; device rows are grouped by
+  program year × PDI status (the row's most unusual mention) and 2,000 (200 before the audit) are drawn with
+  seed 20261209 (at least
+  3 per stratum, the rest proportional). Expected values are re-derived from DECISIONS.md without importing
+  `records.py`. Checked per payment: type, amount (exact `xsd:decimal`, hence to the cent), payment and
+  publication dates (`xsd:date`), program year (`xsd:gYear`), form of payment, preclinical / related-product /
+  disputed flags, change type, recipient category, provenance record id, manufacturer (via the node's
+  `cmsManufacturerId`), teaching hospital (via `ccn`) and that it keeps this row's CMS hospital id, study (NCT
+  or name; the graph's name must equal the raw name with only this row's people replaced by `[investigator]`,
+  and must not name them), non-NCT trial ids kept verbatim,
+  mention count; per mention: payment back-link, type, name (NPI-shaped names blank), category, covered flag,
+  reported PDI verbatim, PDI status, normalised DI or none, no UDI link without a DI, UDI ends with its DI,
+  product node (DI / name / none for placeholders).
+* **Personal data.** NPIs, street addresses (≥ 8 characters with a digit), research-context text (unless it is
+  the row's own study name) and full names of the recipient and up to 5 PIs must not occur as a literal
+  **anywhere** in the graph; single names, profile ids, city, ZIP and the
+  non-covered entity name must not occur among the row's own literals. Values are never written to reports.
+* **Real build** (`20261209T060621Z`): strata 2021–2025 × {gtin14, missing, non_gs1, gtin_padded,
+  excel_mangled, bad_check_digit, invalid} (20 non-empty strata; bad check digits, invalid and zero-stripped
+  GTINs occur only in PY2021). 0 problems in 85,662 field checks; 0 personal hits. Info only: 7 sampled rows
+  have a recipient / PI surname inside kept free text without the first name or a title. D24 keeps a bare
+  surname, because it is often part of a device or study name.
+* **Tells us:** individual records are copied faithfully, field by field, including the unusual PDI classes,
+  and dropped columns really are gone for those rows.
+* **Does not tell us:** anything about the other 447,559 rows individually (a defect hitting a handful of
+  records could be missed; systematic defects would not). The aggregate checks (step 3) cover all rows for
+  counts and dollars only. It also cannot say whether CMS's own data is right.
+
+## 2. Validator mutation tests (`tests/open_payments/test_op_mutations.py`)
+
+A fixture world (5 device payments covering GTIN-14, zero-stripped GTIN-12, HIBCC, Excel-mangled, bad check
+digit, placeholder name, multi-device, one DI with two product codes, a DI shared by two GUDID device
+records, NCT and non-NCT trial ids, a study name naming its PI, a teaching hospital with two yearly CMS
+ids) is built and validated (must pass); each mutation copies it, injects one defect into the built
+output and runs `validate.py`. Killed = exit ≠ 0, `passed: false` and **every** expected check failed.
+
+| Mutation | Expected to fail (all must) | Also failed |
+|---|---|---|
+| wrong_amount (+$0.01) | raw recount == SPARQL; record trace | category_year totals |
+| wrong_program_year | raw recount; record trace | |
+| broken_di_check_digit | GTIN-14 check digit; guard udi_identifier_not_its_di; record trace | |
+| dangling_udi_identifier (UDI not on FRINK) | UDI links exist on FRINK | |
+| missing_provenance (no retrievedAt) | guard records_missing_provenance; SHACL | |
+| npi_literal (PI NPI as a product name) | no individual NPI literal; record trace | |
+| email_literal | guard email_literals; record trace | |
+| two_rows_one_payment_iri | raw recount; guard payment_multi_valued; record trace | SHACL; guards multiple_labels, mention count |
+| duplicate_payment_same_record_id | guard payments_sharing_record_id; raw recount | |
+| orphan_mention | guard mention_without_payment; raw recount; record trace | guard mention count |
+| float_instead_of_decimal | guard float_literals; record trace | SHACL |
+| owl_sameAs | guard owl_sameas_used | |
+| quarantined_pdi_used_as_identifier | guard quarantined_pdi_linked; quarantine check; record trace | GTIN-14; SHACL; entity counts |
+| wrong_product_code_on_link (DXY→DXZ, consistent) | ProductCodeLink re-derived from FRINK; category_year totals | |
+| link_code_disagrees_with_link_object | guard product_code_link_code_mismatch; FRINK re-derivation | category_year totals |
+| code_link_from_product_without_udi | guard product_code_link_from_non_di_product | |
+| udi_identifier_without_di | guard udi_identifier_without_di; record trace | |
+| personal_predicate (op:principalInvestigator) | vocabulary declared; guard personal_data_predicates | record trace |
+| broken_ntriples_syntax | riot; bulk load | SHACL |
+| category_year_row_missing | category_year coverage | category_year totals |
+| pdi_status_flipped | PDI-status recount; record trace | guard quarantined_pdi_linked; quarantine check; SHACL |
+| payment_deleted | raw recount; record trace | PDI-status recount |
+| second_label | guard multiple_labels | |
+| dangling_manufacturer | guards dangling_internal_objects, payment_without_manufacturer; record trace | SHACL |
+| device_name_changed | record trace | |
+| teaching_hospital_link_lost | record trace | |
+| mention_count_wrong | guard mention_slot_or_count_mismatch; record trace | |
+| multi_device_count_wrong | PDI-status / multi-device recount; guard mention count; record trace | |
+| product_link_dropped | product-less mention recount; record trace | category_year totals |
+| placeholder_product_label | guard placeholder_named_product | |
+| dollars_split_onto_mention | guard amount_on_device_mention | |
+| pi_name_left_in_study_name (audit fix) | whole-graph personal-data scan; own-row name check; record trace | |
+| pi_name_in_product_name (audit fix) | own-row name check; record trace | |
+| hospital_id_of_one_year_dropped (audit fix) | entities recounted from the raw CSVs ((CCN, id) set); record trace | |
+| shared_di_second_device_code_lost (audit fix) | ProductCodeLink re-derived from FRINK; category_year.csv == SPARQL on every row | |
+| unknown_device_type_value_upstream (`Drugs` in the raw file) | device-type column values all known | |
+| category_year_wrong_study_count | category_year.csv == SPARQL on every row | |
+
+Plus: `test_unreachable_frink_fails_validation` (FRINK down ⇒ fail, not skip),
+`test_query_server_gives_same_report_as_tdbquery` (D20: the faster query path gives the identical report), and
+`test_op_audit_fixes.py`: every redaction form, names never stored on the parsed payment, the cross-row pass,
+the GUDID union query against an rdflib graph shaped like FRINK (the old query loses the code), stale cache
+entries re-resolved, `expected.json` == values computed from the raw CSVs, and the gate (a required skip, a
+warn, step 6 not passing or an empty reconciliation each fail).
+
+* **Tells us:** each of these defect classes, if a future change introduced it, would stop the load.
+* **Does not tell us:** that no *other* kind of defect exists. Several classes are caught by one check only
+  — a changed device name or a lost hospital link is caught **only** by the record trace, so on the real build
+  only if one of the 2,000 sampled rows is affected; a dangling UDI link only by the FRINK re-check (needs the
+  network; the fixture uses a mock of FRINK).
+
+## 3. Determinism
+
+* CI: the fixture is transformed twice — the second time with the stage cache deleted (raw CSVs re-parsed)
+  and another `PYTHONHASHSEED` — and every output file plus `raw_stats.json` must be byte-identical.
+* VM (`determinism_check.py`, under `heavy.lock`): run `20261208T222611Z` re-transformed from its raw CSVs
+  into a scratch dir (empty stage cache, seed 20261209, GUDID/CT resolution cache copied so no network):
+  `payments-0000{1..4}.nt`, `entities-00001.nt`, `ontology.ttl`, `void.ttl`, `category_year.csv` all
+  byte-identical; sorted N-Triples identical (18,766,903 lines each).
+* **Tells us:** a rebuild of the same input gives the same graph, so a diff between two runs is a real
+  upstream change; the loaded graph is exactly what today's code produces.
+* **Does not tell us:** that a rebuild with a *fresh* FRINK / clinical-trials resolution gives the same
+  links — FRINK can change between runs (that is what the FRINK re-derivation in validation checks).
+
+## 4. Incremental update path
+
+CI (`test_incremental_update_path`) drives the real `scripts/run.sh` on the fixture world with a fake
+`common.fuseki` loader that only records which run it was asked to load:
+
+1. `full` → validated, loaded, cursor committed.
+2. `update`, nothing changed → `fetch.py` exits 3, run.sh exits 0 "nothing new"; no transform; latest, cursor
+   and loads unchanged; nothing left in `raw/<run>` or `out/<run>`.
+3. `update` after PY2024 gains a row → only PY2024 downloaded, PY2023 hard-linked (same inode);
+   `changed_datasets == ["research-2024"]`; new payment in the graph; loaded; cursor moved.
+4. `update` after PY2024 is truncated to 1 row → transform succeeds but validation fails (truncation guard,
+   D21); **the loader is never called**; latest and cursor stay on the last good run.
+5. `update` after PY2024 becomes binary junk → transform fails; nothing loaded.
+6. upstream fixed → next update validates against the last **good** run and loads.
+
+VM drills (`update_drill.py`, real CMS data, :3040; `one_year` and `corrupt` under `heavy.lock`):
+
+| Drill | What it did | Result |
+|---|---|---|
+| `nothing_new` | real CMS metastore, nothing changed | fetch exit 3 → run.sh exit 0 "nothing new"; latest, cursor sha, :3040 (18,767,189 triples) and Q01 unchanged; nothing left in raw/ or out/ |
+| `one_year` | PY2025's `modified` date rolled back in the cursor | only `research-2025` fetched, the other 4 years and both profiles reused (hard links); transform → validate → load ok (run `20261209T031501Z`, 1,564 s); cursor advanced; :3040 triples and Q01 (all 5 years) identical before and after, as expected for unchanged upstream data |
+| `corrupt` | PY2025 re-served cut to 465,979 of 931,959 records | fetch + transform ok; validation **failed**: truncation guard (2025 device rows −73.3% vs the last good run) and record trace; run.sh stopped before load; latest (`20261209T031501Z`), cursor sha and :3040 unchanged. Afterwards the drill's truncated copy, its out/ folder and stage pickle were deleted |
+
+The trace failure in the `corrupt` drill was an institution-name false positive (bug 9 b, since fixed). The
+truncation guard alone would have stopped the load.
+
+Note: `run.sh` maps fetch's exit 3 to exit 0 ("nothing new") by design (spec §7); a no-op run still leaves
+its `runs/<id>/` (manifest + log) as a record, and empty `raw/<id>/`, `out/<id>/` folders (run.sh creates
+them; outside this source's files).
+
+* **Tells us:** the update path only re-fetches what changed, never loads an unvalidated or truncated build,
+  and keeps serving the last good graph when something goes wrong.
+* **Does not tell us:** how CMS will publish future corrections (CMS republishes whole years; a change of
+  < 10% in a year passes the truncation guard by design and is then checked by reconciliation only).
+
+## 5. EDA edge cases
+
+| Edge case (EDA.md) | Rule | Real build | Checked by |
+|---|---|---|---|
+| Multi-device payments | one payment, N mentions, ONE amount on the payment | 40,513 payments name ≥ 2 devices (2: 9,444; 3: 1,384; 4: 1,749; 5: 27,936) = independent recount; 0 amounts on mentions | step 3 recount; guards `amount_on_device_mention`, `mention_slot_or_count_mismatch` |
+| Dollar split rule | never split; per-code totals count each payment once per code | `category_year.csv` == SPARQL on all 4,190 rows (838 codes × 5 years) and all 4 measures; summing over codes counts a payment once per code (1.49× the dollars of payments that reach a code, as documented) | step 4 category_year totals |
+| Placeholder names | no Product node for placeholder / blank names without a DI | "CLINICAL TRIAL PRODUCT" 21,259 mentions, blank name 16,539: 0 with a product; 0 placeholder-labelled products; product-less mentions == recount | step 3 recount; guard `placeholder_named_product` |
+| Excel-mangled PDIs | quarantined, kept verbatim, never an identifier | 12 distinct, 5,383 mentions (= EDA); 0 with a DI or UDI link | step 3 PDI-status recount; guards `quarantined_pdi_linked`, `excel_value_as_identifier` |
+| DIs with several product codes | every code its own link node | 395 products with ≥ 2 codes (393 before D26); all 2,940 links re-derived from FRINK over every device record of each DI: 0 missing, extra or wrong | step 4 FRINK re-derivation |
+| PDI classes (all 578,762 mentions) | D6–D8 | gtin14 435,448 · missing 130,221 · excel_mangled 5,383 · non_gs1 4,444 · gtin_padded 2,963 · bad_check_digit 177 · invalid 126 — each equal to the independent recount | step 3 |
+
+## 6. Validator on the full build (all new checks)
+
+`validate.py` on `20261209T060621Z` (temporary TDB2 of the exact output, 1,432 s, under `heavy.lock`). Gate:
+every check required; only the 4 checks in `ALLOWED_SKIPS` may skip (none of the previous-run comparisons
+skipped here; q17 and the manual step 5 did). Result: **passed**, `skips_not_allowed: []`.
+
+| Step | Check (new or changed for this PR in bold) | Result |
+|---|---|---|
+| 0 | no personal column kept; **`NAME_COLUMNS` are only name parts** | pass (18 name columns) |
+| 1 | riot; vocabulary; **explicit term list vs rdflib-parsed ontology**; SHACL sample **+ key minCounts on the whole graph**; bulk load | pass (64 predicates, 9 classes; 0 violations) |
+| 2 | GTIN-14 / NCT / product-code format; **payment dates in program year except the listed CMS error** | pass (2,131 GTINs, 731 NCTs, 838 codes; only `1154787757`) |
+| 3 | **device-type values all known**; **stdlib-csv recount** == SPARQL per year (rows, mentions, cents); **device rows == CMS API live count**; staging == recount; **entity recount incl. every (CCN, hospital id) pair**; PDI statuses; **trace 2,000 rows**; truncation guard | pass (0 unknown types; 0 (CCN, id) pairs missing or extra; 0 trace problems; 0.0% change per year) |
+| 4 | **PDI→GUDID by SPARQL ≥ 98% / 99.8%**; **payments with a code ≥ 70%**; **category_year.csv == SPARQL on every row**; **NCT rate ≥ 93% with 0 unchecked**; **publication links ≥ 98% of last run**; UDI links on FRINK; **ProductCodeLinks re-derived over every device record**; guards; **whole-graph personal-data scan**; **own-row name check** | pass (98.15% / 99.93%; 71.42%; 4,190 rows; 93.3%, 0 unchecked; 1,049 = 1,049; 2,173 UDIs, 0 missing; 2,940 links, 0 mismatches; personal scan 0 NPI / 0 full-name / 0 street hits over 13.5 M literal lines; own-row 0 over 3.85 M texts) |
+| 6 | **20 competency queries, required; first rows computed from the raw CSVs** (`expected_from_raw.py`) | pass (19; q17 federated, allowed skip) |
+
+The first rebuild with the audit fixes (`20261209T045647Z`) **failed** this gate and was not loaded: own-row
+check 18 study nodes, trace 8 values (bug 9 above). The rerun after the fix is the one above.
+
+* **Tells us:** the loaded graph passed every check with nothing skipped that matters. A check that cannot
+  run (FRINK down, CMS API down, :3032 down) now stops the load instead of passing quietly.
+* **Does not tell us:** what the checks themselves do not cover (§8 lists what remains), nor that CMS's data
+  is right.
+
+## 7. Independent-audit fixes, before → after
+
+| Audit finding (PR #17) | Fix | Before | After (this build, audit re-run) |
+|---|---|---|---|
+| Investigator full names in study names | D24: redact the row's recipient / PIs (own-row pass), then any recipient / PI listed on a device row (cross-row pass). Names read in memory only, never pickled or written | audit privacy scan: `full_name` 234 hits (78 studies × label, studyName, record id) | audit privacy scan on this build (18,768,587 lines): `full_name` **0**, `npi` 0, `street_address` 0. Audit field `study_name` 294/297: the 3 differences are this redaction (the graph has `[investigator]` where CMS has the PI's name). Transform: 353 rows redacted (30 by the cross-row pass), 0 product names. Validator: whole-graph scan 0, own-row check 0 |
+| `cmsTeachingHospitalId` one per hospital | D25: keep every CMS id (one per program year) | 683 ids; audit 6 / 63 hospital payments matched (57 missing) | 2,323 ids, (CCN, id) set == raw; for all 63 audited hospital payments the live CMS id is one of the hospital's ids (**63/63**; the 57 previously missing are all among them; 2–5 ids per hospital). The audit's own field still prints 0/63: it reads one value of the now multi-valued property (`one(hosp, "cmsTeachingHospitalId")`) and needs a set-membership comparison (S9's code, not changed here) |
+| Shared DIs lose a product code | D26: follow `belongsToDevice` and `hasIdentifier`; cached resolutions re-resolved | 2,936 links; 4 codes missing | 2,940 links (+4, listed above); audit: FRINK product codes == graph links 199/200 → **200/200**; live AccessGUDID == graph 199/200 → 198/200. Both differences changed upstream after the FRINK snapshot. One is `B139WV1500A1`: FRINK and the graph have KDQ + QEZ, live GUDID now lists only QEZ, so the code this fix adds is already stale upstream; links follow FRINK by design |
+| validate.py weaknesses | §8 | skip / warn passed; self-referential raw sides | §8 |
+
+Other audit numbers re-run on the new build: device rows per year graph == live CMS API (0 difference in all 5 years); 26 other fields 300/300 (or all applicable rows); reverse sample 100/100 live rows found in the graph; 41/41 unresolved DIs absent from FRINK and from live GUDID; non-covered entity names 759 → 753 hits (organisations, informational, D4); `npi_equal_to_record_id` 109 (CMS record ids that also pass the NPI check digit; they are CMS's own ids, kept as provenance). A Fuseki restart by another session happened during the audit (`graph_load.changed_during_run`), but `open_payments` stayed on `20261209T060621Z` throughout.
+
+The 50-row review sheet is not affected (0 items changed; see "Link sets" above).
+
+## 8. Audit's validate.py review: each open_payments item
+
+| # | Weakness (audit) | Status |
+|---|---|---|
+| 1 | skip counts as pass; network errors become skips | **Fixed for open_payments** (`OpReport`): a required check that skips fails; only `ALLOWED_SKIPS` (first-build previous-run comparisons, manual step 5, federated q17) may skip, each with its reason in `validation.json`; FRINK, CMS API or :3032 unreachable fails unless `OP_VALIDATE_OFFLINE=1`, which is recorded. Justification for not changing `common/validate.py`: it is shared with the other sources and outside this PR's scope; the open_payments gate wraps it. |
+| 2 | no per-record comparison | **Fixed**: trace of 2,000 seeded rows, stdlib `csv`, every kept field (§1), 100% equality required. |
+| 3 | competency queries do not gate | **Fixed**: step 6 is required and part of `passed`; every query with expected values is required. |
+| 4 | category_year.csv checked for shape only | **Fixed**: one grouped SPARQL query, exact equality on every row and all 4 measures (4,190 rows). |
+| 5 | NPI / name guard only whole-literal | **Fixed**: `privacy_scan.py`, token-level scan of every literal (raw NPI tokens, recipient / PI full names in both orders, street addresses), plus a per-payment own-row check; 0 hits required. Non-covered entity names (organisations, 759 audit hits) stay informational: they are institutions, not people (D4). |
+| 11 | raw recount reuses records.py / pandas settings | **Fixed**: `raw_scan.py` (stdlib `csv`, columns found from each file's header, imports nothing from `records.py`); device-type values must all be known (a new CMS value fails); per-year device rows == the CMS datastore API's live count. |
+| 12 | entity counts from raw_stats.json | **Fixed** for manufacturers, CCNs, (CCN, hospital id) pairs, NCT studies and usable DIs (recounted from the raw CSVs). Justification for name-keyed studies / products, still compared with the transform's count: their keys depend on name normalisation, the 20-variant cap and D24 redaction, so an independent recount would have to re-implement the transform. The trace checks those rules per record on 2,000 rows. |
+| 13 | low resolution threshold from transform stats; FRINK only checks UDI existence | **Fixed**: SPARQL rates with floors 98% (distinct DIs) and 99.8% (usable mentions); every UDI re-checked and **every** ProductCodeLink (not a sample) re-derived from FRINK over every device record. Remaining limit: the re-derivation uses the same FRINK data and query family as the resolver (bug 8); the external check is the audit's live AccessGUDID comparison. |
+| 14 | literal-True / warn-only checks; :3032 failure swallowed | **Fixed**: required floors (payments with a code ≥ 70%, NCT rate ≥ 93%, publication links ≥ 98% of the last good run); unchecked NCTs (endpoint down) must be 0; bad dates must be in the listed set (1 record); the PDI distribution is now under `metrics`, not a check. |
+| 15 | expected.json values copied from the graph | **Fixed**: `queries/expected_from_raw.py` computes q01, q06, q07, q14 and q16 from the raw CSVs (stdlib `csv`); `expected_from_raw.json` is committed and a test requires `expected.json` to equal it (all 5 were already equal). |
+| 24 | `reconcile({}, {})` passes; fake checks; count() returns 0 | **Fixed**: an empty expected side fails; informational numbers moved to `metrics`; `TempStore.count` raises on no row. |
+| 25 | tautological identifier checks; SHACL on a sample; verbatim count | **Partly fixed**: key minCount constraints run on the whole graph as a guard; the quarantine check counts only `op:reportedPDI` objects. Justification for keeping the format checks: they are cheap regression guards; external truth comes from the trace and FRINK. Justification for the SHACL sample: pyshacl on 450k payments takes hours, and the whole-graph guards cover the constraints that matter. |
+| 28 | namespace allow-list; .ttl scanned by regex; count() 0; SHACL warnings | **Fixed**: explicit term list checked against the rdflib-parsed ontology; count raises. Justification for SHACL warnings: `shapes.ttl` has no Warning or Info severities, so every result is a violation and fails. |
+
+## Reproduce
+
+```bash
+# CI-equivalent (needs JENA_HOME and a JDK for the Jena job's tests)
+pytest tests/open_payments -q
+# VM, heavy jobs under the shared lock
+flock $DRKG_ROOT/heavy.lock python sources/open_payments/determinism_check.py --source-dir $DRKG_ROOT/open_payments --run-id <run> --scratch <dir>
+python sources/open_payments/record_trace.py --raw-dir $DRKG_ROOT/open_payments/raw/<run> --endpoint http://localhost:3040/open_payments/sparql
+python sources/open_payments/update_drill.py --scenario nothing_new --scratch <dir>
+flock $DRKG_ROOT/heavy.lock python sources/open_payments/update_drill.py --scenario one_year --year 2025 --scratch <dir>
+flock $DRKG_ROOT/heavy.lock python sources/open_payments/update_drill.py --scenario corrupt --year 2025 --scratch <dir>
+```
