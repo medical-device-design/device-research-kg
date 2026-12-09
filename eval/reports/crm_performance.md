@@ -2,10 +2,14 @@
 
 Source: Abbott CRM Product Performance Reports, editions 2017-2 … 2026-1 (18 of the 41 listed).
 
-VM run `20261209T085645Z` (current, loaded):
-- `scripts/run.sh crm_performance full` under `heavy.lock`, git `f8b7ab2`;
-- about 7.5 min end to end once it held the lock: 41 downloads, two renderings, lookups, transform, validation and load;
-- loaded into :3040 dataset `crm_performance` (2,166,751 triples incl. ontology + VoID; 2,166,442 N-Triples).
+VM run `20261209T094512Z` (current, loaded):
+- `scripts/run.sh crm_performance full` under `heavy.lock`, git `828be36`;
+- 41 downloads, two renderings, lookups, transform, validation and load (about 7.5 min once it holds the lock);
+- loaded into :3040 dataset `crm_performance` (2,166,962 triples incl. ontology + VoID; 2,166,640 N-Triples);
+- 19/19 competency queries and the 25-cell spot check below pass on :3040.
+
+It follows run `20261209T085645Z` (git `f8b7ab2`): the same facts, before the ML roles and the other-printing
+annotation described in "Counts printed differently on two pages" below.
 
 It replaces run `20261209T064439Z` (git `487821f`), which an independent check found to hold two systematic
 reading errors and a double-counted group; see "Corrections" below. A local build of the current code on a Mac
@@ -25,7 +29,7 @@ printed-designation links, whose FRINK rows are fetched by the run).
 | Test fixture held verbatim text of six report pages | synthetic fixture (layout only; made-up models, names, values) (D22) | removed from the tree (history not rewritten) |
 | Review step counted as passing | reported as PENDING | "61 passed, 1 pending review" |
 
-Also new: ML table roles / interval counts / labels / `group_id` (D17), and 5157 / 5357 linked by the designation
+Also new: the other-printing annotation and ML quality flags (next section), ML table roles / interval counts / labels / `group_id` (D17), and 5157 / 5357 linked by the designation
 the report prints (5157M/S, 5357M/S; D23).
 
 ### Spot check of corrected facts (25 cells)
@@ -39,6 +43,68 @@ INCLUDING table, while the detail page prints a different EXCLUDING curve (5810:
 In the graph: no EXCLUDING summary point cites 2025-2 p145, no observation of 2535T exists, and 2023-1 has one
 observation of 2425T (registered 7,981).
 
+## Counts printed differently on two pages
+A US malfunction count printed on the detail page and in a summary table with different values keeps the
+detail-page value (D5). There are 66 such count cells (0 worldwide). Since run `20261209T094512Z` each carries
+`rel:quantityInOtherPrinting`, `rel:otherPrintingPage` and `rel:otherPrintingTable` in the graph, and the
+citation trace checks the other value on its own page (35 values ≥ 10, 0 failing; the detail values are traced
+as `malfunction_quantity`).
+
+34 of the 66 are **Total** cells: the counts `us_malfunctions_total` and the ML labels are computed from. In
+`ml_features.csv` their rows get `printings_disagree_label_totals` and `us_malfunctions_total_other_printing`.
+**30 rows** have such a Total feeding a label, and **60 rows** carry `label_check_printings` = 1 (that edition,
+or the previous / next edition of the same model, whose delta and forecast labels use it). Exclude these rows,
+or check that a result holds with the other printing. The 32 non-Total cells (category rows) affect only the
+`us_<class>` outcome columns (`printings_disagree_us_counts` > 0 on 34 rows).
+
+The 34 Total cells (all listed in `source_anomalies.csv`, check `detail_vs_summary`):
+
+| Edition | Model (population) | Total | Detail page (used) | Other printing | us_malfunctions_total used → other | Feeds a label |
+|---|---|---|---|---|---|---|
+| 2017-2 | 1458Q | lead total | 435 (p80) | 434 (p96, lead_malf_us) | 435 → 434 | yes |
+| 2018-1 | 1458Q | lead total | 495 (p81) | 494 (p97, lead_malf_us) | 495 → 494 | yes |
+| 2018-2 | 1458Q | lead total | 539 (p81) | 538 (p97, lead_malf_us) | 539 → 538 | yes |
+| 2019-1 | 1458Q | lead total | 587 (p81) | 586 (p97, lead_malf_us) | 587 → 586 | yes |
+| 2019-2 | 1458Q | lead total | 723 (p83) | 722 (p99, lead_malf_us) | 723 → 722 | yes |
+| 2019-2 | PM3262 | with comp. therapy | 1 (p68) | 2 (p76, gen_malf_us_with) | 3 → 4 | yes |
+| 2019-2 | PM3562 | with comp. therapy | 1 (p67) | 0 (p76, gen_malf_us_with) | 1 → 0 | yes |
+| 2020-1 | 1458Q | lead total | 713 (p83) | 712 (p99, lead_malf_us) | 713 → 712 | yes |
+| 2020-1 | CD3249-40Q (advisory) | without comp. therapy | 36 (p40) | 38 (p61, gen_malf_us_without) | – → – | no (total blank) |
+| 2020-2 | 1458Q | lead total | 765 (p83) | 764 (p99, lead_malf_us) | 765 → 764 | yes |
+| 2021-1 | 1458Q | lead total | 816 (p84) | 815 (p100, lead_malf_us) | 816 → 815 | yes |
+| 2021-2 | 1458Q | lead total | 862 (p84) | 861 (p100, lead_malf_us) | 862 → 861 | yes |
+| 2021-2 | 5380 | with comp. therapy | 2 (p227) | 5 (p235, gen_malf_us_with) | 274 → 303 | yes |
+| 2021-2 | 5380 | without comp. therapy | 272 (p227) | 298 (p236, gen_malf_us_without) | 274 → 303 | yes |
+| 2021-2 | CD3365-40Q (non_advisory) | with comp. therapy | 18 (p24) | 9 (p61, gen_malf_us_with) | 531 → 511 | yes |
+| 2021-2 | CD3365-40Q (non_advisory) | without comp. therapy | 24 (p24) | 13 (p62, gen_malf_us_without) | 531 → 511 | yes |
+| 2022-1 | 1458Q | lead total | 905 (p84) | 904 (p100, lead_malf_us) | 905 → 904 | yes |
+| 2022-2 | 1458Q | lead total | 939 (p84) | 938 (p100, lead_malf_us) | 939 → 938 | yes |
+| 2023-1 | 1458Q | lead total | 980 (p84) | 979 (p100, lead_malf_us) | 980 → 979 | yes |
+| 2023-2 | 1458Q | lead total | 1043 (p63) | 1042 (p73, lead_malf_us) | 1043 → 1042 | yes |
+| 2024-1 | 1056K | lead total | 59 (p67) | 56 (p71, lead_malf_us) | 59 → 56 | yes |
+| 2024-1 | 1056T | lead total | 274 (p66) | 181 (p71, lead_malf_us) | 274 → 181 | yes |
+| 2024-1 | 1058T | lead total | 61 (p65) | 35 (p71, lead_malf_us) | 61 → 35 | yes |
+| 2024-1 | 1156T | lead total | 267 (p63) | 171 (p71, lead_malf_us) | 267 → 171 | yes |
+| 2024-1 | 1158T | lead total | 168 (p64) | 106 (p71, lead_malf_us) | 168 → 106 | yes |
+| 2024-1 | 1258T | lead total | 323 (p62) | 317 (p71, lead_malf_us) | 323 → 317 | yes |
+| 2024-1 | 1456Q | lead total | 120 (p60) | 118 (p71, lead_malf_us) | 120 → 118 | yes |
+| 2024-1 | 1458Q | lead total | 1074 (p61) | 1063 (p71, lead_malf_us) | 1074 → 1063 | yes |
+| 2024-1 | CDDRA500Q (non_advisory) | without comp. therapy | 9 (p74) | 13 (p95, gen_malf_us_without) | – → – | no (total blank) |
+| 2024-2 | 5826 | without comp. therapy | 212 (p151) | 213 (p155, gen_malf_us_without) | 220 → 221 | yes |
+| 2025-1 | LSP201A | with comp. therapy | 0 (p170) | 10 (p174, gen_malf_us_with) | 13 → 23 | yes |
+| 2025-1 | LSP202V | with comp. therapy | 0 (p169) | 1 (p174, gen_malf_us_with) | 5 → 6 | yes |
+| 2025-1 | PM2160 | without comp. therapy | 33 (p143) | 35 (p153, gen_malf_us_without) | 33 → 35 | yes |
+| 2025-2 | LSP202V | with comp. therapy | 0 (p161) | 3 (p166, gen_malf_us_with) | 5 → 8 | yes |
+
+The 2024-1 lead summary (p71) prints lower totals than the detail pages for all eight leads listed, much lower
+for four (1056T 274 vs 181, 1058T 61 vs 35, 1156T 267 vs 171, 1158T 168 vs 106), and 1458Q's summary is one lower than its detail page in every edition from 2017-2 to 2024-1. Both
+printings are the report's own; the report does not say which is right.
+
+ML roles: `number_of_us_advisories`, `advisory_registered_us_implants`, `populations`,
+`estimated_active_us_implants` and `active_share` are `outcome_adjacent`, not default features (advisories
+usually follow malfunctions; active implants fall with removals). The 13 `feature` columns are pinned by an
+allow-list test.
+
 ## Ladder (validation.json: 61 passed, 1 pending review, 0 failed)
 
 | Step | Result |
@@ -50,7 +116,7 @@ observation of 2425T (registered 7,981).
 | 3 consistency (hard) | all pass. Listed source anomalies (each with page and reason): detail page ≠ summary table 365, rate ≠ count / denominator 16, categories ≠ Total 22, rising survival 6, reprinted survival table 1, sub-category > parent 1, active > registered 1, unparsable printed values 5; one model in two groups 0 |
 | 3 consistency (soft, reported) | family name differs between printings 360; registered falling between editions 65; % returned with ≠ without 71; < 500 registered 0; survival sample < 200 0 |
 | 3 reconciliation | per-edition totals recomputed from parser B alone (+ committed adjudications) = graph: 72 metrics (detail pages, registered implants, US malfunction totals, survival points per edition) |
-| 3 citation trace | seeded sample of 100 facts (40 malfunction counts ≥ 10, 30 survival %, 30 registered) and **every** printed fact of 13 kinds (109,096) found in the model's row and the fact's column on the PDF page it cites (positional trace, `trace.py`) |
+| 3 citation trace | seeded sample of 100 facts (40 malfunction counts ≥ 10, 30 survival %, 30 registered) and **every** printed fact of 14 kinds (109,131, incl. the 35 other-printing counts ≥ 10) found in the model's row and the fact's column on the PDF page it cites (positional trace, `trace.py`) |
 | 4 connections | all link targets exist on FRINK (UDI records, product codes, labelers, DIs); guards 0: no owl:sameAs, provenance on every typed node, page on every printed fact, counts xsd:integer, rates xsd:decimal, no float/double, no dangling IRI, no link without endpoint/evidence, no quantity on a not-reported count |
 | 5 human spot check | **PENDING**: sheet ready (`eval/review/crm_performance.csv`, redrawn from this run), not yet filled |
 | 6 competency | 19/19 match answers computed independently from parser B / editions.json / links.csv (TDB2 and live :3040), incl. q12: MAUDE malfunction reports (FRINK `ex:hasMDRStatistic`) for the ICD / CRT-D product codes our models link to |
@@ -101,25 +167,26 @@ records); `category_year.csv` inherits this, so a product-code row is not one de
 
 ## Outputs
 - `category_year.csv`: 142 rows (product code × edition year, last edition of each year; cumulative since approval, Abbott models only).
-- `ml_features.csv`: 2,665 rows × 70 columns (one per model per edition), plus `ml_features.dictionary.csv` / `.md`: every column has a role (identifier 6, feature 18, outcome 42, label 4), `_delta` interval counts, `group_id`, `surv_y1`…`surv_y10`, and how to split without leakage (by `group_id`, or by edition in time order).
+- `ml_features.csv`: 2,665 rows × 74 columns (one per model per edition), plus `ml_features.dictionary.csv` / `.md`: every column has a role (identifier 6, feature 13, outcome_adjacent 5, outcome 42, label 4, quality 4), `_delta` interval counts, `group_id`, `surv_y1`…`surv_y10`, and how to split without leakage (by `group_id`, or by edition in time order).
 
 ## Hardening
 
 | Check | Result |
 |---|---|
-| tests/crm_performance (CI, synthetic fixture: layout of seven report pages, made-up models and values, no report text, no PDF) | 50 tests pass |
-| mutation tests that must fail | 29 |
+| tests/crm_performance (CI, synthetic fixture: layout of seven report pages, made-up models and values, no report text, no PDF) | 52 tests pass |
+| mutation tests that must fail | 30 |
 | determinism, fixture | two builds → identical sorted N-Triples hash, identical CSVs |
 | determinism, full scale (VM) | see drills below |
 | update drill (fixture, CI) | unchanged → exit 3, cursor untouched; new edition → only it fetched; truncated PDF → refused, exit 1, no pending cursor; HTML page → refused |
 
-The 29 mutation tests cover:
+The 30 mutation tests cover:
 - agreement: B misreads a cell; adjudications removed; stale adjudication; stale label correction; unlisted unparsable value; a parser reading the FAMILY-column value the old way;
 - consistency: rate ≠ count, sum ≠ Total, rising survival, active > registered, count > denominator, detail ≠ summary, one model in two groups, a reprinted survival table;
 - the 11 graph guards;
 - SHACL (link to a non-GUDID IRI);
 - reconciliation (one registered value changed);
-- trace: wrong page; attribute citations removed; survival values shifted one column (caught by position, while value-on-page alone would pass).
+- trace: wrong page; attribute citations removed; survival values shifted one column (caught by position, while value-on-page alone would pass);
+- a Total printed differently on two pages: annotated in the graph, flagged in the ML table, each value traced on its own page.
 
 ### Full-scale drills (VM, sandbox root, `--no-load`; run on git `487821f`, before the corrections)
 Script `drill.sh` (VM `tmp/crm-performance-work`, log kept). Upstream = an offline copy of the real run's index page and PDFs; run under `heavy.lock`.

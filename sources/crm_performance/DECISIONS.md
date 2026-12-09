@@ -146,8 +146,8 @@ dataset), `core:retrievedAt`, `core:sourceRecordId`; every printed fact also `co
 `#page=N`, `rel:sourcePage` (PDF page) and `rel:printedPage` (footer page number). An observation cites its
 detail page (or, without one, its first page); an attribute of it printed on another page (registered implants of
 a summary-only model, worldwide sales, percent returned, …) gets a `rel:AttributeCitation` node with that page.
-Validation traces every printed fact of 13 kinds (109,096 in the build of 2026-12-09) and a seeded sample of 100 to
-the page text it cites; the first exhaustive trace found 82 registered-implant figures cited to the wrong page
+Validation traces every printed fact of 14 kinds (109,131 in the build of 2026-12-09, incl. the other
+printing of counts printed differently, D5) and a seeded sample of 100 to the page text it cites; the first exhaustive trace found 82 registered-implant figures cited to the wrong page
 (summary-only models), which is why the citation nodes exist. The trace is positional (`trace.py`, a third
 reader of the layout text that imports neither extractor): the value must be printed in the model's row and in
 the fact's own column (a survival value under its YEAR column on a detail page or the k-th percent of the
