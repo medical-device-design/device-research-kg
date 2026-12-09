@@ -5,6 +5,8 @@ Outputs in --out-dir:
                           codes, product-code link nodes, provenance)
   ontology.ttl, void.ttl  vocabulary and dataset description (licence / interpretation caveats)
   category_year.csv       FDA product code x receipt year (for the hub table, DECISIONS D18)
+  incidents.csv           one row per incident: receipt date and the derived device-fault label (D25)
+  device_fault_label_mapping.csv  the conclusion-code -> label mapping this build used (D25)
   pref_code_links.csv     matcher result for every Health Canada preferred-name code
   transform_stats.json    raw-side counts used by validate.py (reconciliation, ladder step 3)
 
@@ -32,7 +34,7 @@ from common.iri import CORE  # noqa: E402
 from common.manifest import Manifest, read_json, write_json_atomic  # noqa: E402
 from common.provenance import provenance_triples  # noqa: E402
 from common.rdfio import GuardError, NTriplesWriter, gyear  # noqa: E402
-from sources.hc_incidents import iri, matching  # noqa: E402
+from sources.hc_incidents import fault, iri, matching  # noqa: E402
 from sources.hc_incidents.extract import (  # noqa: E402
     CODE_TYPES,
     INCIDENT_TYPES,
@@ -111,8 +113,10 @@ def build(
     run_id: str,
     retrieved_at: str,
     source_info: dict | None = None,
+    fault_mapping: Path = fault.MAPPING,
 ) -> dict:
     out_dir = Path(out_dir)
+    fmap = fault.load_mapping(Path(fault_mapping))
     # core:retrievedAt is the UTC day as xsd:date (docs/CONFORMANCE.md A1); the exact time stays in the manifest
     retrieved_day = retrieved_date(retrieved_at)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -338,6 +342,18 @@ def build(
             w.add(inc_iri[iid], prop_for[ty], code_iri[cid])
             stats[f"assign::{CODE_TYPES[ty][0]}"] += 1
 
+        # ---- derived device-fault label from the investigation conclusions (D25) ----------
+        labels = fault.label_incidents(inc["INCIDENT_ID"], asg, codes, fmap)
+        for r in labels.itertuples(index=False):
+            s = inc_iri[r.incident_id]
+            w.add(s, t("deviceFaultLabel"), t(fault.CONCEPT[r.label]))
+            for reason in r.reason.split(";"):
+                w.add(s, t("deviceFaultReason"), reason)
+            for cid in r.basis:
+                w.add(s, t("deviceFaultBasis"), code_iri[cid])
+            stats[f"fault::{r.label}"] += 1
+            stats["fault_basis_links"] += len(r.basis)
+
         # ---- incident devices (D8, D9) ---------------------------------------------------
         # Repeated (incident, device) rows (59 pairs in the 2026-07-31 extract) differ only in TRADE_NAME:
         # one IncidentDevice node keeps every distinct trade name (D8). Any other difference is an error.
@@ -412,7 +428,9 @@ def build(
     shutil.copyfile(HERE / "ontology.ttl", out_dir / "ontology.ttl")
     shutil.copyfile(HERE / "void.ttl", out_dir / "void.ttl")
     match.to_csv(out_dir / "pref_code_links.csv", index=False)
-    cy = category_year(inc, dev, asg, codes, resolved, accepted_fda)
+    shutil.copyfile(fault_mapping, out_dir / "device_fault_label_mapping.csv")
+    incidents_table(inc, labels, codes).to_csv(out_dir / "incidents.csv", index=False)
+    cy = category_year(inc, dev, asg, codes, resolved, accepted_fda, labels)
     cy.to_csv(out_dir / "category_year.csv", index=False)
 
     raw = raw_counts(inc, dev, comp, asg, codes, match)
@@ -454,7 +472,25 @@ def retrieved_date(retrieved_at: str) -> date:
     return datetime.fromisoformat(retrieved_at.replace("Z", "+00:00")).astimezone(timezone.utc).date()
 
 
-def category_year(inc, dev, asg, codes, resolved, accepted_fda: dict[str, str]) -> pd.DataFrame:
+def incidents_table(inc: pd.DataFrame, labels: pd.DataFrame, codes: pd.DataFrame) -> pd.DataFrame:
+    """The incident export: one row per incident, in extract order, with the device-fault label (D25)."""
+    imdrf = dict(zip(codes["id"], codes["imdrf"], strict=True))
+    lab = labels.set_index("incident_id")
+    ids = inc["INCIDENT_ID"].str.strip()
+    basis = lab.loc[ids, "basis"].tolist()
+    return pd.DataFrame(
+        {
+            "incident_id": ids.tolist(),
+            "receipt_date": inc["RECEIPT_DT"].str.strip().tolist(),
+            "device_fault_label": lab.loc[ids, "label"].tolist(),
+            "device_fault_reason": lab.loc[ids, "reason"].tolist(),
+            "device_fault_basis": [";".join(b) for b in basis],
+            "device_fault_basis_imdrf": [";".join(imdrf.get(c) or c for c in b) for b in basis],
+        }
+    )
+
+
+def category_year(inc, dev, asg, codes, resolved, accepted_fda: dict[str, str], labels=None) -> pd.DataFrame:
     """FDA product code x receipt year (D18). Zero = observed none; unlinked codes are absent."""
     d = dev.assign(pref=dev["PREF_NAME_CODE"].str.strip(), INCIDENT_ID=dev["INCIDENT_ID"].str.strip())
     d["product_code"] = d["pref"].map(accepted_fda)
@@ -528,6 +564,14 @@ def category_year(inc, dev, asg, codes, resolved, accepted_fda: dict[str, str]) 
     for code_, name in mech.items():
         col = mc[code_] if code_ in mc.columns else pd.Series(dtype=int)
         out[f"conclusion_{name}"] = [int(col.get(k, 0)) for k in zip(out.product_code, out.year, strict=True)]
+    if labels is not None:  # incidents per device-fault label (D25); they add up to `incidents`
+        fl = p[["INCIDENT_ID", "product_code", "year"]].merge(
+            labels[["incident_id", "label"]], left_on="INCIDENT_ID", right_on="incident_id"
+        )
+        fc = fl.groupby(["product_code", "year", "label"])["INCIDENT_ID"].nunique().unstack(fill_value=0)
+        for lab in fault.PRECEDENCE:
+            col = fc[lab] if lab in fc.columns else pd.Series(dtype=int)
+            out[f"fault_{lab}"] = [int(col.get(k, 0)) for k in zip(out.product_code, out.year, strict=True)]
     for n in (1, 2, 3):
         out[f"top_problem_l1_{n}"] = [
             (tops.get(k, [])[n - 1] if len(tops.get(k, [])) >= n else "")
@@ -555,7 +599,12 @@ def main() -> int:
     m.set_count("triples", summary["writer"]["triples"])
     for f in summary["writer"]["files"]:
         m.add_output(f["path"], triples=f["triples"])
-    for extra in ("category_year.csv", "pref_code_links.csv"):
+    for extra in (
+        "category_year.csv",
+        "pref_code_links.csv",
+        "incidents.csv",
+        "device_fault_label_mapping.csv",
+    ):
         m.add_output(a.out_dir / extra)
     m.save()
     print(json.dumps(summary["stats"], indent=1))

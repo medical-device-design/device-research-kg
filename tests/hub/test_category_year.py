@@ -232,3 +232,26 @@ def test_hub_void_family_form_and_honest_licence(drkg_root, tmp_path):
         "2026-12-08T00:00:00Z",
     )
     assert problems((out2 / "void.ttl").read_text()) == []
+
+
+def test_hc_device_fault_label_columns_reach_the_hub_table(tmp_path):
+    """category_year.csv from the hc_incidents fixture build: its fault_* columns (DECISIONS D25 there)
+    appear in the hub table as ca_fault_*, and they add up to ca_incidents."""
+    from sources.hc_incidents import transform
+
+    hc = Path(__file__).parents[1] / "hc_incidents" / "fixtures"
+    transform.build(
+        hc / "extract",
+        hc / "frink" / "product_codes.tsv",
+        tmp_path / "hc_incidents" / "out" / "r1",
+        "20261208T000000Z",
+        "2026-12-08T21:24:45Z",
+    )
+    f = frames()
+    f["product_codes"] = pd.DataFrame({"code": ["DZI", "FRN", "MAF"], "name": ["a", "b", "c"]})
+    df, _, _ = cy.assemble(f, tmp_path)
+    cols = [f"ca_fault_{x}" for x in ("device_caused", "known_inherent_risk", "not_device_caused", "unknown")]
+    assert set(cols) <= set(df.columns)
+    hc_rows = df[df["ca_incidents"].notna()]
+    assert len(hc_rows) and (hc_rows[cols].sum(axis=1) == hc_rows["ca_incidents"]).all()
+    assert hc_rows["ca_fault_device_caused"].sum() > 0

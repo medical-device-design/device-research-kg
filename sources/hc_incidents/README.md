@@ -30,7 +30,7 @@ Steps, one script each (all take the standard flags from `common_args.py`):
 |---|---|---|
 | fetch | `fetch.py` | `raw/<run>/extract.zip`, `extract/*.dsv` (read-only), `frink/product_codes.tsv` (snapshot of FRINK FDA codes), `fetch_info.json`, pending cursor |
 | EDA refresh (non-fatal) | `eda/run_eda.py` | `eda/<run>/eda.json`, figures, `pref_code_match.csv` |
-| transform | `transform.py` | `out/<run>/*.nt`, `ontology.ttl`, `void.ttl`, `pref_code_links.csv`, `category_year.csv`, `transform_stats.json` |
+| transform | `transform.py` | `out/<run>/*.nt`, `ontology.ttl`, `void.ttl`, `pref_code_links.csv`, `category_year.csv`, `incidents.csv`, `device_fault_label_mapping.csv`, `transform_stats.json` |
 | validate | `validate.py` | `runs/<run>/validation.json`, `competency_results.json` (ladder steps 1–4 and 6; step 5 is FRINK-side and skipped) |
 
 The validator loads the N-Triples into a throw-away TDB2 store (`runs/<run>/tdb_validate`, JVM capped by
@@ -56,7 +56,8 @@ Results and limits: `eval/reports/hc_incidents_hardening.md`. Each check reads t
 | `category_year.csv` exact recount, zero-vs-absent, flags | `validate.py` step 3; CLI | `python -m sources.hc_incidents.checks.recount --extract <raw>/extract --out-dir <out>` |
 | Determinism: two transforms with different `PYTHONHASHSEED` give the same sorted N-Triples hash | CI (fixture); CLI at full scale | `flock $DRKG_ROOT/heavy.lock python -m sources.hc_incidents.checks.determinism --extract <raw>/extract --fda <raw>/frink/product_codes.tsv --work <dir>` |
 | Update path through `run.sh` (unchanged, same bytes, changed, corrupted, truncated) | CI (fixture); `vm-corrupted` at full scale | `python -m sources.hc_incidents.checks.update_path vm-corrupted --extract ... --fda ... --cursor ... --work <dir>` |
-| Validator mutation suite (35 defect kinds) | CI | `pytest tests/hc_incidents/test_hardening.py` |
+| Validator mutation suite (44 defect kinds) | CI | `pytest tests/hc_incidents/test_hardening.py` |
+| Device-fault label: mapping covers every conclusion code; graph, `incidents.csv` and `category_year.csv` equal a separate SQL implementation on the raw files; graph-internal re-derivation | `validate.py` step 3; CLI | `python -m sources.hc_incidents.checks.fault_sql --extract <raw>/extract [--mapping <csv>]` |
 | Raw side of the reconciliation, recounted at validation time | `validate.py` step 3 | `checks/rawcounts.py` (library) |
 | Competency snapshot: every answer must equal `queries/expected.json` on the snapshot's extract | `validate.py` step 6 | refresh after review: `python -m sources.hc_incidents.checks.snapshot --run-dir <runs/ID> --extract <raw/ID>/extract` |
 
@@ -85,9 +86,80 @@ The design is described in `DECISIONS.md`, and `ontology.ttl` holds every class 
   each link carries a confidence, the evidence and `hci:linkStatus` (Accepted or Rejected). Only Accepted
   links have confidence ≥ 0.6. The graph never uses `owl:sameAs`.
 - `out/<run>/category_year.csv`: one row per linked FDA product code × year, giving incidents, deaths,
-  injuries, recall-linked reports and investigation-conclusion mix, with zero-filled years. Session 5 uses it.
+  injuries, recall-linked reports, investigation-conclusion mix and incidents per device-fault label
+  (`fault_*`), with zero-filled years. The hub shows it (`ca_*` columns).
+- Device-fault label (DECISIONS D25): see the next section. `out/<run>/incidents.csv` has one row per incident
+  with `device_fault_label`, `device_fault_reason` and the deciding codes.
 
-Example SPARQL queries are in `queries/` (q01–q20). q17 crosses into FRINK, so the local validator skips it.
+## Device-fault label ("did the device fail?")
+
+Every incident has exactly one `hci:deviceFaultLabel`: `device_caused`, `not_device_caused`,
+`known_inherent_risk` (IMDRF D12, kept separate) or `unknown`, with `hci:deviceFaultReason` and
+`hci:deviceFaultBasis` (the conclusion code(s) that decided it). It is derived from the investigation
+conclusion codes (IMDRF Annex D) by `mappings/device_fault_label.csv` and a precedence rule
+(`device_caused` > `known_inherent_risk` > `not_device_caused` > `unknown`); incidents without a conclusion code
+are `unknown` with reason `no_conclusion`. The raw codes stay in the graph unchanged.
+
+**Honesty note.** The label reflects the manufacturer's or Health Canada's investigation conclusion, not
+ground truth. Investigations are done by the manufacturer for most reports, are often not completed, and the
+coding is limited by the terminology. Do not read `not_device_caused` as "the device is safe" or
+`device_caused` as a confirmed defect rate: these are reports (see the caveats below), and most incidents
+have no usable conclusion. Each mapping row was checked against the FDA/IMDRF definition of its code: the
+mapping file carries the NCI Thesaurus concept (e.g. D14 = C91894, C1902 = C206572) and the FDA definition
+verbatim, fetched from the NCI EVS REST API (NCIt concepts with an `IMDRF:<code>` cross-reference) on
+2026-12-09; 44 of 46 codes are in NCIt (retired D1401/D1402 and the legacy term 5005 are not). Three rows
+are contested and under human review: D1102 use error and D1108 reasonably foreseeable misuse
+(`not_device_caused`, though both can stem from device design) and D13 falsified device (`device_caused`,
+though the genuine device did not fail); see DECISIONS D25. `end_of_life` (D1105, wear-out) is
+`device_caused`; filter on the reason to leave it out.
+
+**D14 "No Problem Detected"** means, per its FDA definition, "Either it was not confirmed that there was a
+problem with the device, or it was confirmed that there was no problem with the device". It is therefore
+`not_device_caused` only together with the finding C1902 "Device Problem Excluded"; with C1901, with only
+C19 "No Device Problem Found" (not reproduced) or with no finding it is `unknown`, reason
+`no_problem_confirmed_or_not_reproduced`. Only 5 of the 11,842 incidents with D14 carry C1902 (9,665 carry
+C19 alone). D14 with D15 or D16 is `unknown` unless another code decides (2,580 of 2,937 such incidents).
+
+Label distribution (extract of 2026-07-31, build 20261209T143300Z, loaded into :3040; details in
+`eval/reports/hc_incidents_device_fault.md`):
+
+| Label | Incidents | Share of all 327,430 | Share of the 190,514 with a conclusion code |
+|---|---:|---:|---:|
+| `device_caused` | 40,057 | 12.2% | 21.0% |
+| `known_inherent_risk` | 14,697 | 4.5% | 7.7% |
+| `not_device_caused` | 13,635 | 4.2% | 7.2% |
+| `unknown` | 259,041 | **79.1%** | **64.1%** (122,125) |
+| of which `no_conclusion` | 136,916 | 41.8% | – |
+| of which `cause_not_established` (D15) | 109,045 | 33.3% | 57.2% |
+| of which `conclusion_pending` (D16) | 11,327 | 3.5% | 5.9% |
+| of which `no_problem_confirmed_or_not_reproduced` (D14 without C1902) | 10,830 | 3.3% | 5.7% |
+| **definite label** (`device_caused` + `not_device_caused`) | **53,692** | 16.4% | 28.2% |
+
+**Four in five incidents are `unknown`**: 42% have no conclusion code at all and most of the rest say the
+cause was not established. What a model can be trained on is the **53,692 incidents with a definite
+label** (40,057 `device_caused`, 13,635 `not_device_caused`; 302 of the former are `end_of_life`); keep
+`known_inherent_risk` apart. Reasons (an incident can have several): design 16,200, component 13,847,
+manufacturing 6,944 (device caused); user 8,938 (not device caused). 30,015 incidents have several
+conclusion codes and so go through the precedence rule.
+
+Effect of the D14 rule and the D1105 / D21 changes (same extract; before = first mapping, as in the first
+build of this label, 20261209T115647Z):
+
+| Label | Before | After | Change |
+|---|---:|---:|---:|
+| `device_caused` | 39,774 | 40,057 | +283 (272 from `not_device_caused`: D1105 end of life; 9 from `known_inherent_risk`; 2 from `unknown`: D21) |
+| `known_inherent_risk` | 14,706 | 14,697 | −9 |
+| `not_device_caused` | 24,737 | 13,635 | −11,102 (10,830 to `unknown`: D14 without C1902) |
+| `unknown` | 248,213 (75.8%; 58.4% of those with a conclusion) | 259,041 (79.1%; 64.1%) | +10,828 |
+| definite (`device_caused` + `not_device_caused`) | 64,511 | 53,692 | −10,819 |
+
+A second implementation (`checks/fault_sql.py`, SQL over the raw files with the standard-library reader,
+written separately from `fault.py`) agrees with the pipeline on **all 327,430 incidents** (label, reason and basis; 0 differences), and so
+do `incidents.csv` and a re-derivation from the graph's own conclusion and finding codes. Validation
+requires that agreement on every incident. 60 incidents are in `eval/review/hc_device_fault.csv` for human
+review, 20 of them targeted at the contested rows and D14 (see `eval/review/hc_device_fault_README.md`).
+
+Example SPARQL queries are in `queries/` (q01–q22). q17 crosses into FRINK, so the local validator skips it.
 
 ## Caveats for anyone querying it
 
