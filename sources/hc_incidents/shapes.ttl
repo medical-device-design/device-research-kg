@@ -14,7 +14,7 @@ hcs:RecordShape a sh:NodeShape ;
                  hci:ImdrfCode, hci:PreferredNameCode, hci:ProductCodeLink ;
   sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:Literal ] ;
   sh:property [ sh:path core:sourceDataset ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
-  sh:property [ sh:path core:retrievedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+  sh:property [ sh:path core:retrievedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:date ] ;
   sh:property [ sh:path core:sourceRecordId ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] .
 
 hcs:IncidentShape a sh:NodeShape ;

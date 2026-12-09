@@ -107,6 +107,16 @@ GUARDS = {
         FILTER(?cls IN (hci:Incident, hci:IncidentDevice, hci:Device, hci:Company, hci:IncidentCompanyRole,
                         hci:ImdrfCode, hci:PreferredNameCode, hci:ProductCodeLink))
         FILTER NOT EXISTS { ?s core:sourceRecordId ?r ; core:sourceDataset ?d ; core:retrievedAt ?t } }""",
+    # docs/CONFORMANCE.md A3: the build (void:Dataset) and code-scheme nodes carry the provenance block too
+    "dataset_or_scheme_node_without_provenance": P
+    + """SELECT (COUNT(*) AS ?n) WHERE { ?s a ?cls .
+        FILTER(?cls IN (<http://rdfs.org/ns/void#Dataset>, skos:ConceptScheme))
+        FILTER(STRSTARTS(STR(?s), "https://bmedesign.org/hc-device-incidents-kg/id/"))
+        FILTER NOT EXISTS { ?s core:sourceRecordId ?r ; core:sourceDataset ?d ; core:retrievedAt ?t } }""",
+    # docs/CONFORMANCE.md A1: the family writes core:retrievedAt as xsd:date (also on the dataset/scheme nodes,
+    # which the SHACL record shape does not target)
+    "retrieved_at_not_xsd_date": P
+    + """SELECT (COUNT(*) AS ?n) WHERE { ?s core:retrievedAt ?t FILTER(DATATYPE(?t) != xsd:date) }""",
     "record_without_label": P
     + """SELECT (COUNT(*) AS ?n) WHERE { ?s a ?cls .
         FILTER(?cls IN (hci:Incident, hci:IncidentDevice, hci:Device, hci:Company, hci:IncidentCompanyRole,
