@@ -33,6 +33,8 @@ hci:HazardSeverity a owl:Class ; rdfs:label "Hazard severity" .
 hci:CodeType a owl:Class ; rdfs:label "Code type" .
 hci:CompanyRole a owl:Class ; rdfs:label "Company role" .
 hci:LinkStatus a owl:Class ; rdfs:label "Link status" .
+hci:DeviceFaultLabel a owl:Class ; rdfs:subClassOf skos:Concept ; rdfs:label "Device-fault label" ;
+  rdfs:comment "Derived answer to 'did the device cause the event?', taken from the investigation conclusion codes (DECISIONS D25). It reflects the manufacturer's or Health Canada's investigation conclusion, not ground truth." .
 
 # ---------------- incident properties ----------------
 hci:incidentType a owl:ObjectProperty ; rdfs:label "incident type" ; rdfs:domain hci:Incident ; rdfs:range hci:IncidentType .
@@ -55,6 +57,12 @@ hci:investigationMethod a owl:ObjectProperty ; rdfs:label "investigation method 
 hci:investigationFinding a owl:ObjectProperty ; rdfs:label "investigation finding code" ; rdfs:range hci:ImdrfCode .
 hci:investigationConclusion a owl:ObjectProperty ; rdfs:label "investigation conclusion code" ; rdfs:range hci:ImdrfCode .
 hci:unspecifiedCode a owl:ObjectProperty ; rdfs:label "code without code type" ; rdfs:range hci:ImdrfCode .
+hci:deviceFaultLabel a owl:ObjectProperty ; rdfs:label "device-fault label" ; rdfs:domain hci:Incident ; rdfs:range hci:DeviceFaultLabel ;
+  rdfs:comment "Derived from the incident's investigation conclusion codes by mappings/device_fault_label.csv and the precedence rule in DECISIONS D25 (device_caused > known_inherent_risk > not_device_caused > unknown). Exactly one per incident; incidents without a conclusion code are FaultUnknown." .
+hci:deviceFaultBasis a owl:ObjectProperty ; rdfs:label "device-fault label basis" ; rdfs:domain hci:Incident ; rdfs:range hci:ImdrfCode ;
+  rdfs:comment "The investigation conclusion code(s) of this incident that decided its device-fault label (every code with the winning label). Absent when the incident has no conclusion code." .
+hci:deviceFaultReason a owl:DatatypeProperty ; rdfs:label "device-fault reason" ; rdfs:domain hci:Incident ; rdfs:range xsd:string ;
+  rdfs:comment "Short reason for the device-fault label, one value per distinct reason of the deciding codes (e.g. design, user, cause_not_established); 'no_conclusion' when the incident has no conclusion code." .
 
 # ---------------- device / company properties ----------------
 hci:incident a owl:ObjectProperty ; rdfs:label "incident" ; rdfs:range hci:Incident .
@@ -107,6 +115,16 @@ hci:TypeBatchForeign a hci:IncidentType ; rdfs:label "Batch entries (compiled fo
 hci:TypeSummaryMandatory a hci:IncidentType ; rdfs:label "Summary mandatory reports" .
 hci:TypeNoDeviceLicence a hci:IncidentType ; rdfs:label "No device licence" .
 hci:TypeOther a hci:IncidentType ; rdfs:label "Other" .
+
+hci:DeviceFaultLabelScheme a skos:ConceptScheme ; rdfs:label "Device-fault labels (derived, DECISIONS D25)" .
+hci:FaultDeviceCaused a hci:DeviceFaultLabel ; skos:inScheme hci:DeviceFaultLabelScheme ; rdfs:label "Device caused" ; skos:prefLabel "device_caused" ;
+  skos:definition "The investigation conclusion traces the cause to the device: its design, a component, manufacturing, labelling, software, or a cause linked to the device without more detail." .
+hci:FaultNotDeviceCaused a hci:DeviceFaultLabel ; skos:inScheme hci:DeviceFaultLabelScheme ; rdfs:label "Not device caused" ; skos:prefLabel "not_device_caused" ;
+  skos:definition "The investigation conclusion traces the cause away from the device (user, patient condition, procedure, environment, maintenance, another device ...) or found no device problem." .
+hci:FaultKnownInherentRisk a hci:DeviceFaultLabel ; skos:inScheme hci:DeviceFaultLabelScheme ; rdfs:label "Known inherent risk" ; skos:prefLabel "known_inherent_risk" ;
+  skos:definition "The investigation concluded a known inherent risk of the device (IMDRF D12); kept separate from both device_caused and not_device_caused." .
+hci:FaultUnknown a hci:DeviceFaultLabel ; skos:inScheme hci:DeviceFaultLabelScheme ; rdfs:label "Unknown" ; skos:prefLabel "unknown" ;
+  skos:definition "No conclusion code, or the conclusion does not decide the question (cause not established, conclusion pending, no appropriate code, device problem not excluded)." .
 
 hci:SeverityDeath a hci:HazardSeverity ; rdfs:label "Death" .
 hci:SeverityInjury a hci:HazardSeverity ; rdfs:label "Injury" .

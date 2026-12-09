@@ -193,6 +193,26 @@ GUARDS = {
         FILTER(?r > ?f) }""",
     "trade_name_empty": P
     + """SELECT (COUNT(*) AS ?n) WHERE { ?s hci:tradeName ?t FILTER(STRLEN(STR(?t)) = 0) }""",
+    # --- derived device-fault label (D25) ----------------------------------------------------------
+    "incident_fault_label_not_exactly_one": P
+    + """SELECT (COUNT(*) AS ?n) WHERE {
+        { SELECT ?s (COUNT(?l) AS ?k) WHERE { ?s a hci:Incident OPTIONAL { ?s hci:deviceFaultLabel ?l } }
+          GROUP BY ?s } FILTER(?k != 1) }""",
+    "fault_label_not_controlled": P
+    + """SELECT (COUNT(*) AS ?n) WHERE { ?s hci:deviceFaultLabel ?l
+        FILTER(?l NOT IN (hci:FaultDeviceCaused, hci:FaultNotDeviceCaused, hci:FaultKnownInherentRisk,
+                          hci:FaultUnknown)) }""",
+    "fault_basis_not_own_conclusion": P
+    + """SELECT (COUNT(*) AS ?n) WHERE { ?s hci:deviceFaultBasis ?c
+        FILTER NOT EXISTS { ?s hci:investigationConclusion ?c } }""",
+    "fault_conclusion_without_basis": P
+    + """SELECT (COUNT(*) AS ?n) WHERE { ?s a hci:Incident
+        FILTER EXISTS { ?s hci:investigationConclusion ?c } FILTER NOT EXISTS { ?s hci:deviceFaultBasis ?b } }""",
+    "fault_no_conclusion_inconsistent": P
+    + """SELECT (COUNT(*) AS ?n) WHERE { ?s a hci:Incident
+        BIND(EXISTS { ?s hci:investigationConclusion ?c } AS ?has)
+        BIND(EXISTS { ?s hci:deviceFaultReason "no_conclusion" } AS ?nc)
+        FILTER(?has = ?nc || (!?has && NOT EXISTS { ?s hci:deviceFaultLabel hci:FaultUnknown })) }""",
 }
 
 
@@ -224,7 +244,14 @@ def graph_counts(store) -> dict:
         "receipt_dates": c("SELECT (COUNT(*) AS ?n) WHERE { ?s a hci:Incident ; hci:receiptDate ?d }"),
         "awareness_dates": c("SELECT (COUNT(*) AS ?n) WHERE { ?s a hci:Incident ; hci:awarenessDate ?d }"),
         "incident_dates": c("SELECT (COUNT(*) AS ?n) WHERE { ?s a hci:Incident ; hci:incidentDate ?d }"),
+        "fault_basis_links": c(
+            "SELECT (COUNT(*) AS ?n) WHERE { ?s a hci:Incident ; hci:deviceFaultBasis ?b }"
+        ),
     }
+    for lab, concept in FAULT_CONCEPT.items():
+        out[f"fault::{lab}"] = c(
+            f"SELECT (COUNT(*) AS ?n) WHERE {{ ?s a hci:Incident ; hci:deviceFaultLabel hci:{concept} }}"
+        )
     rows = store.select(
         P
         + """SELECT ?p (COUNT(*) AS ?n) WHERE { ?s ?p ?o
@@ -247,6 +274,77 @@ def graph_counts(store) -> dict:
     )
     out["incidents_by_year"] = {r["y"][:4]: int(r["n"]) for r in rows}
     return out
+
+
+FAULT_CONCEPT = {
+    "device_caused": "FaultDeviceCaused",
+    "known_inherent_risk": "FaultKnownInherentRisk",
+    "not_device_caused": "FaultNotDeviceCaused",
+    "unknown": "FaultUnknown",
+}
+_FAULT_LABEL = {v: k for k, v in FAULT_CONCEPT.items()}
+
+
+def _tail(x: str) -> str:
+    return x.rstrip("/").rsplit("/", 1)[1]
+
+
+def _num(x: str):
+    return (0, int(x), "") if x.isdigit() else (1, 0, x)
+
+
+def graph_fault_labels(store) -> dict[str, tuple[str, str, tuple[str, ...]]]:
+    """{incident id: (label, ';'-joined sorted reasons, basis code ids in numeric order)} read from the graph.
+    Several labels on one incident are joined with ';' so the comparison shows them."""
+    out: dict[str, list] = {}
+    for r in store.select(P + "SELECT ?s ?l WHERE { ?s a hci:Incident ; hci:deviceFaultLabel ?l }"):
+        out.setdefault(_tail(r["s"]), [[], [], []])[0].append(_FAULT_LABEL.get(_tail(r["l"]), r["l"]))
+    for r in store.select(P + "SELECT ?s ?x WHERE { ?s a hci:Incident ; hci:deviceFaultReason ?x }"):
+        out.setdefault(_tail(r["s"]), [[], [], []])[1].append(r["x"])
+    for r in store.select(P + "SELECT ?s ?b WHERE { ?s a hci:Incident ; hci:deviceFaultBasis ?b }"):
+        out.setdefault(_tail(r["s"]), [[], [], []])[2].append(_tail(r["b"]))
+    return {
+        k: (";".join(sorted(v[0])), ";".join(sorted(set(v[1]))), tuple(sorted(v[2], key=_num)))
+        for k, v in out.items()
+    }
+
+
+def graph_conclusion_triples(store) -> tuple[list[tuple[str, str, str]], list[str]]:
+    """(incident id, conclusion code id, IMDRF notation or '') from the graph, and all incident ids: the input
+    for re-deriving the label from the graph alone (graph-internal consistency)."""
+    rows = store.select(
+        P
+        + """SELECT ?s ?c ?n WHERE { ?s a hci:Incident ; hci:investigationConclusion ?c
+        OPTIONAL { ?c skos:notation ?n } }"""
+    )
+    inc = [_tail(r["s"]) for r in store.select(P + "SELECT ?s WHERE { ?s a hci:Incident }")]
+    return [(_tail(r["s"]), _tail(r["c"]), r.get("n") or "") for r in rows], inc
+
+
+def compare_labels(want: dict, got: dict) -> dict:
+    """Per-incident comparison of two {incident: (label, reason, basis)} maps."""
+    only_w, only_g = sorted(set(want) - set(got)), sorted(set(got) - set(want))
+    differ = sorted(k for k in set(want) & set(got) if tuple(want[k]) != tuple(got[k]))
+    return {
+        "ok": bool(want) and not only_w and not only_g and not differ,
+        "incidents": len(want),
+        "only_expected": only_w[:5],
+        "only_compared": only_g[:5],
+        "differ": len(differ),
+        "examples": {k: {"expected": list(want[k]), "got": list(got[k])} for k in differ[:5]},
+    }
+
+
+def read_incidents_csv(path: Path) -> dict[str, tuple[str, str, tuple[str, ...]]]:
+    with open(path, encoding="utf-8", newline="") as fh:
+        return {
+            r["incident_id"]: (
+                r["device_fault_label"],
+                r["device_fault_reason"],
+                tuple(x for x in r["device_fault_basis"].split(";") if x),
+            )
+            for r in csv.DictReader(fh)
+        }
 
 
 def flatten(d: dict) -> dict:
@@ -274,10 +372,13 @@ SEVERITY_LABEL = {
 }
 
 
-def raw_expectations(raw_extract: Path, out_dir: Path) -> dict[str, list[tuple]]:
+def raw_expectations(
+    raw_extract: Path, out_dir: Path, fault_mapping: Path | None = None
+) -> dict[str, list[tuple]]:
     """Independent answers for selected competency queries, from the raw .dsv files with the csv-module
     reader (``checks.rawread``) and the matcher's link table; nothing from extract.py, transform.py or
     category_year.csv (independent audit, validation weakness 19)."""
+    from sources.hc_incidents.checks import fault_sql
     from sources.hc_incidents.checks import recount as rc
 
     with open(out_dir / "pref_code_links.csv", encoding="utf-8", newline="") as fh:
@@ -311,12 +412,17 @@ def raw_expectations(raw_extract: Path, out_dir: Path) -> dict[str, list[tuple]]
     q05 = sorted(((c, n) for c, n in deaths.items() if n > 0), key=lambda x: (-x[1], x[0]))[:15]
     sev = Counter(SEVERITY_LABEL[r["HAZARD_SEVERITY_CODE_E"]] for r in rawread.rows(raw_extract, "INCIDENT"))
     rules = Counter((r["linked"], r["rule"]) for r in links if r["fda_code"])
+    fl = fault_sql.raw_labels(raw_extract, fault_mapping or fault_sql.DEFAULT_MAPPING)["labels"]
+    q21 = Counter((lab, x) for lab, reason, _ in fl.values() for x in reason.split(";"))
+    q22 = Counter(fl[i][0] for i in frn_inc)
     return {
         "q01_top_device_problems_for_product_code.rq": q01,
         "q03_deaths_injuries_per_year_for_product_code.rq": q03,
         "q05_top_product_codes_by_deaths.rq": q05,
         "q07_severity_distribution.rq": sorted(sev.items()),
         "q14_link_quality_summary.rq": sorted((r, n) for (_, r), n in rules.items()),
+        "q21_device_fault_label_distribution.rq": sorted(q21.items()),
+        "q22_device_fault_labels_for_product_code.rq": sorted(q22.items()),
     }
 
 
@@ -332,6 +438,10 @@ def graph_answer(name: str, rows: list[dict]) -> list[tuple]:
         return sorted((r["severity"], int(r["incidents"])) for r in rows)
     if name.startswith("q14"):
         return sorted((r["rule"], int(r["links"])) for r in rows)
+    if name.startswith("q21"):
+        return sorted(((r["label"], r["reason"]), int(r["incidents"])) for r in rows)
+    if name.startswith("q22"):
+        return sorted((r["label"], int(r["incidents"])) for r in rows)
     raise KeyError(name)
 
 
@@ -389,8 +499,10 @@ def compare_snapshot(snapshot: dict, results: dict, digest: str) -> dict:
     return {"same_extract": same, "differences": diffs, "queries": len(results)}
 
 
-def run_competency(store, raw_extract: Path, out_dir: Path, run_dir: Path) -> dict:
-    raw = raw_expectations(raw_extract, out_dir)
+def run_competency(
+    store, raw_extract: Path, out_dir: Path, run_dir: Path, fault_mapping: Path | None = None
+) -> dict:
+    raw = raw_expectations(raw_extract, out_dir, fault_mapping)
     results = {}
     for qf in sorted(QUERIES.glob("q*.rq")):
         name = qf.name
@@ -600,12 +712,15 @@ def run_validation(
     competency: bool = True,
     profile: str = "production",
     allow_skip: frozenset[str] | set[str] = frozenset(),
+    fault_mapping: Path | None = None,
 ) -> v.ValidationReport:
     """The whole ladder for one build. ``store_factory(files)`` overrides the temporary TDB2 store
     (tests pass an rdflib store); ``riot=False`` skips the riot step (tests without Jena);
     ``min_link_rate`` and ``competency`` exist so the 4-incident fixture can be validated. A check in
-    ``SKIPPABLE`` that is skipped fails unless it is named in ``allow_skip``."""
+    ``SKIPPABLE`` that is skipped fails unless it is named in ``allow_skip``. ``fault_mapping`` is the
+    committed device-fault mapping the build must have used (default: mappings/device_fault_label.csv)."""
     from sources.hc_incidents import iri as hiri
+    from sources.hc_incidents.checks import fault_sql
     from sources.hc_incidents.checks import rawcounts as rcn_
     from sources.hc_incidents.checks import recount as rc
     from sources.hc_incidents.checks import trace as tr
@@ -616,6 +731,7 @@ def run_validation(
     rep.data["allowed_skips"] = sorted(allow_skip)
     nts = sorted(out_dir.glob("*.nt"))
     extract = raw_dir / "extract"
+    fault_mapping = Path(fault_mapping) if fault_mapping else fault_sql.DEFAULT_MAPPING
     timings = {}
 
     def gate(key: str, ok: bool | None) -> bool | None:
@@ -717,7 +833,7 @@ def run_validation(
     try:
         # 3 reconciliation: raw side recounted now with the csv-module reader (checks/rawcounts.py)
         t0 = time.monotonic()
-        rawc = rcn_.raw_counts(extract, out_dir / "pref_code_links.csv")
+        rawc = rcn_.raw_counts(extract, out_dir / "pref_code_links.csv", fault_mapping)
         raw = rawc["counts"]
         g = graph_counts(store)
         timings["reconciliation_queries"] = round(time.monotonic() - t0, 1)
@@ -766,7 +882,9 @@ def run_validation(
 
         # 3b record-level trace: raw rows -> graph, field by field (hardening report)
         t0 = time.monotonic()
-        trc = tr.run_trace(extract, store, n=trace_n, dataset=str(hiri.dataset(run_id)))
+        trc = tr.run_trace(
+            extract, store, n=trace_n, dataset=str(hiri.dataset(run_id)), fault_mapping=fault_mapping
+        )
         timings["record_trace"] = round(time.monotonic() - t0, 1)
         write_json_atomic(run_dir / "record_trace.json", trc)
         rep.check(
@@ -782,7 +900,9 @@ def run_validation(
 
         # 3c category_year.csv recount (independent raw reader + accepted links), every column
         t0 = time.monotonic()
-        rcn = rc.recount(extract, out_dir / "pref_code_links.csv", out_dir / "category_year.csv")
+        rcn = rc.recount(
+            extract, out_dir / "pref_code_links.csv", out_dir / "category_year.csv", fault_mapping
+        )
         timings["category_year_recount"] = round(time.monotonic() - t0, 1)
         rep.check(
             3,
@@ -812,6 +932,58 @@ def run_validation(
             only_in_graph=sorted(ls["accepted"] - csv_acc)[:5] + sorted(ls["rejected"] - csv_rej)[:5],
             only_in_csv=sorted(csv_acc - ls["accepted"])[:5] + sorted(csv_rej - ls["rejected"])[:5],
         )
+
+        # 3e derived device-fault label (D25)
+        t0 = time.monotonic()
+        rep.check(
+            3,
+            "device-fault mapping covers every investigation conclusion code used in the data (hard check; "
+            "raw .dsv files read with the csv module)",
+            not rawc["fault_unmapped"],
+            unmapped=rawc["fault_unmapped"][:20],
+            mapping=fault_mapping.name,
+        )
+        copy = out_dir / "device_fault_label_mapping.csv"
+        rep.check(
+            3,
+            "the build used the committed device-fault mapping (byte-equal copy in the output directory)",
+            copy.exists() and copy.read_bytes() == fault_mapping.read_bytes(),
+            build_copy_exists=copy.exists(),
+        )
+        want = rawc["fault_labels"]
+        gl = graph_fault_labels(store)
+        cmp_raw = compare_labels(want, gl)
+        rep.check(
+            3,
+            "every incident's device-fault label, reason and basis in the graph equal the independent SQL "
+            "re-implementation run on the raw files (checks/fault_sql.py)",
+            cmp_raw["ok"],
+            **cmp_raw,
+        )
+        triples, ids = graph_conclusion_triples(store)
+        internal = fault_sql.label(triples, ids, fault_sql.read_mapping(fault_mapping))
+        cmp_int = compare_labels(internal["labels"], gl)
+        rep.check(
+            3,
+            "graph-internal consistency: re-deriving each label from the graph's own conclusion codes with the "
+            "SQL rule gives the label, reason and basis stored in the graph",
+            cmp_int["ok"] and not internal["unmapped"],
+            unmapped=internal["unmapped"][:10],
+            **cmp_int,
+        )
+        inc_csv = out_dir / "incidents.csv"
+        cmp_csv = compare_labels(want, read_incidents_csv(inc_csv)) if inc_csv.exists() else {"ok": False}
+        rep.check(
+            3,
+            "incidents.csv: one row per incident whose device_fault_label/reason/basis equal the SQL "
+            "re-implementation on the raw files",
+            cmp_csv["ok"],
+            **cmp_csv,
+        )
+        rep.data["device_fault_labels"] = {
+            k.split("::", 1)[1]: raw[k] for k in raw if k.startswith("fault::")
+        }
+        timings["device_fault_label"] = round(time.monotonic() - t0, 1)
 
         # 4 connections + guards
         cov = link_coverage(store)
@@ -873,7 +1045,7 @@ def run_validation(
             )
             return _finish(rep, run_dir, timings)
         t0 = time.monotonic()
-        cq = run_competency(store, extract, out_dir, run_dir)
+        cq = run_competency(store, extract, out_dir, run_dir, fault_mapping)
         timings["competency_queries"] = round(time.monotonic() - t0, 1)
         ran = {k: r_ for k, r_ in cq.items() if r_["status"] != "skip"}
         rep.check(

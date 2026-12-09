@@ -33,7 +33,7 @@ ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from sources.hc_incidents.checks import rawread  # noqa: E402
+from sources.hc_incidents.checks import fault_sql, rawread  # noqa: E402
 
 FIRST_YEAR = 1998  # D18: coverage starts with the first receipts in the extract
 REGIME_BREAK_MONTH = "2025-05"  # EDA §3: monthly receipts fall about threefold from May 2025
@@ -51,6 +51,7 @@ DERIVED = (
     "incidents_with_device_problem_code",
     "incidents_with_investigation_conclusion",
     *(f"conclusion_{m}" for m in MECHANISM.values()),
+    *(f"fault_{lab}" for lab in fault_sql.LABELS),  # incidents per device-fault label (D25)
 )
 TOPS = ("top_problem_l1_1", "top_problem_l1_2", "top_problem_l1_3")
 
@@ -61,7 +62,9 @@ def accepted_links(links_csv: Path) -> dict[str, str]:
         return {r["pref_code"]: r["fda_code"] for r in csv.DictReader(fh) if r["linked"] == "True"}
 
 
-def expected_counts(extract_dir: Path, accepted: dict[str, str]) -> dict:
+def expected_counts(
+    extract_dir: Path, accepted: dict[str, str], fault_mapping: Path = fault_sql.DEFAULT_MAPPING
+) -> dict:
     inc: dict[str, tuple] = {}
     years: Counter = Counter()
     max_date = ""
@@ -75,6 +78,8 @@ def expected_counts(extract_dir: Path, accepted: dict[str, str]) -> dict:
         code = accepted.get(r["PREF_NAME_CODE"])
         if code:
             pairs.add((r["INCIDENT_ID"], code))
+    linked_ids = {iid for iid, _ in pairs}
+    fault = fault_sql.raw_labels(extract_dir, fault_mapping, only=linked_ids)["labels"]
     # level-1 IMDRF groups per linked incident, through retired -> replacement resolution
     table = rawread.code_table(extract_dir)
     term = {c["imdrf"]: c["term"] for c in table.values() if c["imdrf"]}  # last row wins, as in the table
@@ -102,6 +107,7 @@ def expected_counts(extract_dir: Path, accepted: dict[str, str]) -> dict:
         c["incidents_with_investigation_conclusion"] += any(g.startswith("D") for g in groups)
         for g, name in MECHANISM.items():
             c[f"conclusion_{name}"] += g in groups
+        c[f"fault_{fault[iid][0]}"] += 1
         for g in groups:
             if g.startswith("A"):
                 problems[(code, y)][g] += 1
@@ -119,8 +125,10 @@ def expected_counts(extract_dir: Path, accepted: dict[str, str]) -> dict:
     }
 
 
-def recount(extract_dir: Path, links_csv: Path, cy_csv: Path) -> dict:
-    exp = expected_counts(Path(extract_dir), accepted_links(Path(links_csv)))
+def recount(
+    extract_dir: Path, links_csv: Path, cy_csv: Path, fault_mapping: Path = fault_sql.DEFAULT_MAPPING
+) -> dict:
+    exp = expected_counts(Path(extract_dir), accepted_links(Path(links_csv)), Path(fault_mapping))
     last = exp["last_year"]
     with open(cy_csv, encoding="utf-8", newline="") as fh:
         table = list(csv.DictReader(fh))

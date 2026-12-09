@@ -1,0 +1,47 @@
+imdrf_code,hc_code_id,term,label,reason,rationale
+D01,8010,Cause Traced to Device Design,device_caused,design,IMDRF D01 'Cause Traced to Device Design': the investigation traced the cause to the device's design.
+D0101,8011,Design Inadequate for Purpose,device_caused,design,IMDRF D0101 (under D01): the design was inadequate for its intended purpose.
+D0102,8012,Human Factors Engineering - Device Difficult to Operate,device_caused,design,IMDRF D0102 (under D01): a human-factors design flaw; the device is hard to operate as designed.
+D0103,8013,Human Factors Engineering - Device Difficult to Assemble,device_caused,design,IMDRF D0103 (under D01): a human-factors design flaw; the device is hard to assemble as designed.
+D0104,8014,Human Factors Engineering - Device Difficult to Reprocess,device_caused,design,IMDRF D0104 (under D01): a human-factors design flaw; the device is hard to reprocess as designed.
+D0105,8015,Missing or Inadequate Safety Measures,device_caused,design,IMDRF D0105 (under D01): safety measures in the design are missing or inadequate.
+D0106,8016,Design Change Validation Inadequate,device_caused,design,IMDRF D0106 (under D01): a design change was not adequately validated.
+D0107,8017,Inadequate Cybersecurity,device_caused,design,IMDRF D0107 (under D01): the device's cybersecurity design was inadequate.
+D0108,8018,Inadequate Software Design,device_caused,design,IMDRF D0108 (under D01): the device's software design was inadequate.
+D02,8020,Cause Traced to Component Failure,device_caused,component,IMDRF D02 'Cause Traced to Component Failure': a component of the device failed.
+D03,8030,Cause Traced to Manufacturing,device_caused,manufacturing,IMDRF D03 'Cause Traced to Manufacturing': the cause was traced to how the device was made.
+D0301,8031,Manufacturing Deficiency,device_caused,manufacturing,IMDRF D0301 (under D03): a deficiency in manufacturing.
+D0302,8032,Quality Control Deficiency,device_caused,manufacturing,IMDRF D0302 (under D03): a deficiency in the manufacturer's quality control.
+D04,8040,Cause Traced to Transport/Storage,not_device_caused,transport_storage,IMDRF D04 'Cause Traced to Transport/Storage': the cause lies in handling after manufacture; not traced to the device's design or making.
+D05,8050,Cause Traced to Infrastructure,not_device_caused,infrastructure,IMDRF D05 'Cause Traced to Infrastructure': the cause lies in the facility's infrastructure (e.g. supplies the device depends on); not the device.
+D06,8060,Cause Traced to Environment,not_device_caused,environment,IMDRF D06 'Cause Traced to Environment': the cause lies in the environment of use; not the device.
+D07,8070,Cause Traced to Maintenance,not_device_caused,maintenance,IMDRF D07 'Cause Traced to Maintenance': the cause lies in how the device was maintained; not its design or making.
+D08,8080,Cause Traced to Training,not_device_caused,training,IMDRF D08 'Cause Traced to Training': the cause lies in the training of the people using the device.
+D09,8090,Cause Traced to Labeling,device_caused,labelling,IMDRF D09 'Cause Traced to Labeling': the labelling/instructions supplied with the device caused the event; labelling is part of the device.
+D10,8100,Cause cannot be Traced to Device,not_device_caused,not_traced_to_device,IMDRF D10 'Cause cannot be Traced to Device': the investigation found the device was not the cause.
+D1001,8101,Adverse Event Related to Patient Condition,not_device_caused,patient_condition,IMDRF D1001 (under D10): the event is related to the patient's condition; not the device.
+D1002,8102,Adverse Event Related to Procedure,not_device_caused,procedure,IMDRF D1002 (under D10): the event is related to the clinical procedure; not the device.
+D1003,8103,Adverse Event Related to Commutability,not_device_caused,commutability,IMDRF D1003 (under D10 'cause cannot be traced to device'): the event is related to commutability of materials used with an IVD; not traced to the device.
+D11,8110,Cause Traced to User,not_device_caused,user,IMDRF D11 'Cause Traced to User': the cause was traced to the user.
+D1101,8111,Failure To Follow Instructions,not_device_caused,user,IMDRF D1101 (under D11): the user did not follow the instructions.
+D1102,8112,Unintended Use Error Caused or Contributed to Event,not_device_caused,user,IMDRF D1102 (under D11): an unintended use error by the user caused or contributed to the event.
+D1103,8113,"Cause Traced to Intentional Off-Label, Unapproved, or Contraindicated Use",not_device_caused,user,"IMDRF D1103 (under D11): intentional off-label, unapproved or contraindicated use."
+D1104,8114,Shelf Life/Expiration Date Exceeded,not_device_caused,user,IMDRF D1104 (under D11): the device was used after its shelf life or expiration date.
+D1105,8115,End of Life Problem Identified,not_device_caused,user,IMDRF D1105 (under D11 'cause traced to user'): the device was used past its end of life.
+D1106,8116,Reuse of Single Use Device,not_device_caused,user,IMDRF D1106 (under D11): a single-use device was reused.
+D1107,8117,Sabotage or Intentional Misuse,not_device_caused,user,IMDRF D1107 (under D11): sabotage or intentional misuse.
+D1108,8118,Reasonably Foreseeable Misuse,not_device_caused,user,IMDRF D1108 (under D11 'cause traced to user'): reasonably foreseeable misuse by the user.
+D12,8200,Known Inherent Risk of Device,known_inherent_risk,known_inherent_risk,IMDRF D12 'Known Inherent Risk of Device': a known risk of a device working as intended; kept apart from both device_caused and not_device_caused.
+D13,8300,Falsified Device,device_caused,falsified_device,IMDRF D13 'Falsified Device': the device itself was falsified (not genuine); the cause lies in the device used.
+D14,8400,No Problem Detected,not_device_caused,no_problem_detected,IMDRF D14 'No Problem Detected': the investigation found no problem with the device.
+D1401,8410,Unable to exclude device problem (retired),unknown,device_problem_not_excluded,"Retired IMDRF D1401 'Unable to exclude device problem' (Health Canada: use D14 and C1901): a device problem could be neither confirmed nor excluded; labelled from the assigned code, not from D14."
+D1402,8420,Device problem excluded (retired),not_device_caused,device_problem_excluded,Retired IMDRF D1402 'Device problem excluded' (Health Canada: use D14 and C1902): the investigation excluded a device problem.
+D15,8500,Cause Not Established,unknown,cause_not_established,IMDRF D15 'Cause Not Established': the investigation did not establish a cause.
+D1501,8510,Cause linked to device but unable to trace more specifically,device_caused,linked_to_device_unspecified,IMDRF D1501 (under D15): the cause is linked to the device but could not be traced more specifically.
+D16,8600,Conclusion Not Yet Available,unknown,conclusion_pending,IMDRF D16 'Conclusion Not Yet Available': the investigation has not concluded.
+D17,8700,Appropriate Term/Code Not Available,unknown,no_appropriate_code,IMDRF D17 'Appropriate Term/Code Not Available': no conclusion term fits; the conclusion is not stated.
+D18,8800,Cause traced to software coding,device_caused,software,IMDRF D18 'Cause traced to software coding': the device's software code caused the event.
+D19,8900,Cause Traced to Artificial Intelligence Training/Validation Process,device_caused,ai_training_validation,IMDRF D19 'Cause Traced to Artificial Intelligence Training/Validation Process': the cause lies in how the device's AI was trained or validated (part of the device's development).
+D20,9000,Cause Traced to Another Device,not_device_caused,another_device,IMDRF D20 'Cause Traced to Another Device': another device caused the event; not the reported device.
+D21,9100,Cause Traced to Health Disparity,unknown,health_disparity,IMDRF D21 'Cause Traced to Health Disparity': the term does not say whether the device (e.g. performance across populations) or the care pathway was at fault; left unknown (2 assignments).
+,5005,Device-device incompatibility (retired legacy term),unknown,device_incompatibility,"Retired Health Canada legacy conclusion with no IMDRF code and no replacement: an incompatibility between devices does not say which device, or whether its design, was at fault."

@@ -1,7 +1,7 @@
 """Hardening checks for hc_incidents (eval/reports/hc_incidents_hardening.md), on the fixture extract.
 
 Every check here is also shown to FAIL on a deliberately broken input:
-* mutation suite: 35 defect kinds injected into a built fixture output -> validate.py must fail;
+* mutation suite: 41 defect kinds injected into a built fixture output -> validate.py must fail;
 * record trace, category_year recount, determinism, run-directory ordering, update path.
 """
 
@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 from common.iri import HC_INCIDENTS as HC
-from sources.hc_incidents import transform
+from sources.hc_incidents import fault, transform
 from sources.hc_incidents import validate as hv
 from sources.hc_incidents.checks import determinism, rawread, recount, runs, trace, update_path
 from sources.hc_incidents.extract import parse_code_table, read_all, resolve_retired
@@ -49,14 +49,31 @@ def base(tmp_path_factory):
     return root
 
 
-def _validate(tmp: Path, base: Path, nt=None, extract=None, table=None, extract_after=None):
-    """Copy the fixture build, apply one mutation, run validate.run_validation offline."""
+def _validate(
+    tmp: Path,
+    base: Path,
+    nt=None,
+    extract=None,
+    table=None,
+    extract_after=None,
+    build_mapping=None,
+    mapping=None,
+):
+    """Copy the fixture build, apply one mutation, run validate.run_validation offline.
+
+    ``build_mapping`` / ``mapping`` edit the device-fault mapping the build uses / validation checks against."""
     raw, out, run = tmp / "raw", tmp / "out", tmp / "runs" / RUN_ID
     shutil.copytree(base / "raw", raw)
-    if extract:
-        extract(raw / "extract")
+    if extract or build_mapping:
+        if extract:
+            extract(raw / "extract")
         transform.build(
-            raw / "extract", raw / "frink" / "product_codes.tsv", out, RUN_ID, "2026-12-08T21:24:45Z"
+            raw / "extract",
+            raw / "frink" / "product_codes.tsv",
+            out,
+            RUN_ID,
+            "2026-12-08T21:24:45Z",
+            fault_mapping=build_mapping(tmp / "build_mapping.csv") if build_mapping else fault.MAPPING,
         )
     else:
         shutil.copytree(base / "out", out)
@@ -78,6 +95,7 @@ def _validate(tmp: Path, base: Path, nt=None, extract=None, table=None, extract_
         min_link_rate=0.5,
         competency=False,
         allow_skip=ALLOW,
+        fault_mapping=mapping(tmp / "mapping.csv") if mapping else None,
     )
 
 
@@ -188,6 +206,43 @@ def drop_line(text: str):
     return f
 
 
+def edit_mapping(fn):
+    """A device-fault mapping edited by ``fn(rows) -> rows``, written to the given path."""
+
+    def f(dest: Path) -> Path:
+        with open(fault.MAPPING, encoding="utf-8", newline="") as fh:
+            rows = list(csv.DictReader(fh))
+        rows = fn(rows)
+        with open(dest, "w", encoding="utf-8", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(rows[0]), lineterminator="\n")
+            w.writeheader()
+            w.writerows(rows)
+        return dest
+
+    return f
+
+
+def flip(imdrf: str, label: str):
+    def fn(rows):
+        for r in rows:
+            if r["imdrf_code"] == imdrf:
+                r["label"] = label
+        return rows
+
+    return fn
+
+
+def add_assignment(iid: str, code: str):
+    def f(ex: Path) -> None:
+        p = ex / "INCIDENT_PATIENT_DEVICE_CODE.dsv"
+        p.write_text(p.read_text(encoding="utf-8-sig") + f"{iid}|{code}\n", encoding="utf-8-sig")
+
+    return f
+
+
+INC104 = _i("incident/104")
+FAULT_RAW = "device-fault label, reason and basis in the graph equal"
+FAULT_INTERNAL = "graph-internal consistency"
 DATE = "<http://www.w3.org/2001/XMLSchema#date>"
 MUTATIONS = {
     # kind: (mutation kwargs, failures that must appear)
@@ -356,6 +411,40 @@ MUTATIONS = {
         {"table": edit_table(set_cell("FRN", 2021, "partial_year", "True"))},
         ["category_year.csv"],
     ),
+    # --- derived device-fault label (D25) -------------------------------------------------------------
+    # flip one code's mapping: D01 (incident 101) device_caused -> not_device_caused
+    "fault_mapping_flipped_in_build": (
+        {"build_mapping": edit_mapping(flip("D01", "not_device_caused"))},
+        [
+            "committed device-fault mapping",
+            FAULT_RAW,
+            "incidents.csv",
+            "raw counts == SPARQL counts",
+            "record-level trace",
+            "category_year.csv",
+        ],
+    ),
+    "fault_mapping_flipped_in_validation": (
+        {"mapping": edit_mapping(flip("D01", "not_device_caused"))},
+        ["committed device-fault mapping", FAULT_RAW, FAULT_INTERNAL, "incidents.csv", "raw counts"],
+    ),
+    # incident 104 has D1401 (unknown) + D14 (not_device_caused) -> not_device_caused; a D01 code must win
+    "device_caused_code_added_to_multi_code_incident_raw": (
+        {"extract_after": add_assignment("104", "17")},  # 104 has no accepted link: not in category_year
+        [FAULT_RAW, "incidents.csv", "raw counts", "record-level trace"],
+    ),
+    "device_caused_code_added_to_multi_code_incident_graph": (
+        {"nt": add(f"{INC104} {_n('investigationConclusion')} {_i('code/17')}")},
+        [FAULT_INTERNAL, "raw counts", "record-level trace"],
+    ),
+    "fault_mapping_row_deleted": (
+        {"mapping": edit_mapping(lambda rows: [r for r in rows if r["imdrf_code"] != "D14"])},
+        ["mapping covers every investigation conclusion code", "committed device-fault mapping"],
+    ),
+    "fault_label_concept_changed_in_graph": (
+        {"nt": replace(INC101, _n("deviceFaultLabel"), "FaultDeviceCaused", "FaultUnknown")},
+        [FAULT_RAW, FAULT_INTERNAL, "raw counts", "record-level trace"],
+    ),
 }
 
 
@@ -475,6 +564,150 @@ def test_transform_refuses_repeated_device_rows_that_differ_beyond_trade_name(tm
         transform.build(
             ex, FIX / "frink" / "product_codes.tsv", tmp_path / "out", RUN_ID, "2026-12-08T21:24:45Z"
         )
+
+
+# ---------------- derived device-fault label (D25) ----------------
+FIXTURE_FAULT = {
+    "101": ("device_caused", "design", ("17",)),  # D01
+    "102": ("device_caused", "design", ("18",)),  # D0101
+    "103": ("unknown", "no_conclusion", ()),  # no conclusion code
+    "104": ("not_device_caused", "no_problem_detected", ("21",)),  # D1401 (unknown) + D14 -> D14 wins
+}
+
+
+def test_fault_label_on_fixture_graph_table_and_sql(base):
+    from sources.hc_incidents.checks import fault_sql
+
+    out = base / "out"
+    assert hv.read_incidents_csv(out / "incidents.csv") == FIXTURE_FAULT
+    assert fault_sql.raw_labels(base / "raw" / "extract")["labels"] == FIXTURE_FAULT
+    assert hv.graph_fault_labels(_graph_store(out)) == FIXTURE_FAULT
+    with open(out / "incidents.csv", encoding="utf-8", newline="") as fh:
+        rows = {r["incident_id"]: r for r in csv.DictReader(fh)}
+    assert rows["104"]["device_fault_basis_imdrf"] == "D14" and rows["103"]["device_fault_basis"] == ""
+    assert (out / "device_fault_label_mapping.csv").read_bytes() == fault.MAPPING.read_bytes()
+
+
+def test_category_year_counts_incidents_per_fault_label(base):
+    with open(base / "out" / "category_year.csv", encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    for r in rows:  # the four label columns partition the incidents of each cell
+        assert sum(int(r[f"fault_{lab}"]) for lab in fault.PRECEDENCE) == int(r["incidents"])
+    assert sum(int(r["fault_device_caused"]) for r in rows) > 0
+
+
+def _synthetic(seed: int, n: int = 400):
+    """Random incidents over every mapped code, plus two non-conclusion codes that must be ignored."""
+    import random
+
+    import pandas as pd
+
+    m = fault.load_mapping()
+    rnd = random.Random(seed)
+    codes = pd.DataFrame(
+        {
+            "id": [r.hc_code_id or f"9{i}" for i, r in enumerate(m.itertuples())] + ["70", "71"],
+            "imdrf": [r.imdrf_code or None for r in m.itertuples()] + [None, "A0401"],
+            "type": [fault.CONCLUSION_TYPE] * len(m) + ["Medical Device Problem"] * 2,
+        }
+    )
+    pool = codes["id"].tolist()
+    ids = [str(1000 + i) for i in range(n)]
+    asg = [(i, c) for i in ids for c in rnd.sample(pool, rnd.choice([0, 1, 1, 2, 3, 5]))]
+    asg += asg[:20]  # repeated rows count once
+    return ids, codes, pd.DataFrame(asg, columns=["INCIDENT_ID", "PATIENT_DEV_CD"]), m
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_sql_and_pandas_implementations_agree(seed):
+    import pandas as pd
+
+    from sources.hc_incidents.checks import fault_sql
+
+    ids, codes, asg, m = _synthetic(seed)
+    py = fault.label_incidents(pd.Series(ids), asg, codes, m)
+    got_py = {r.incident_id: (r.label, r.reason, r.basis) for r in py.itertuples()}
+    imdrf = dict(zip(codes["id"], codes["imdrf"].fillna(""), strict=True))
+    conc = set(codes.loc[codes["type"] == fault.CONCLUSION_TYPE, "id"])
+    triples = [(i, c, imdrf[c]) for i, c in asg.itertuples(index=False) if c in conc]
+    sql = fault_sql.label(triples, ids, fault_sql.read_mapping())
+    assert not sql["unmapped"] and got_py == sql["labels"]
+    labels = {v[0] for v in got_py.values()}
+    assert labels == set(fault.PRECEDENCE)  # every label reached
+    assert any(len(v[2]) > 1 for v in got_py.values())  # several deciding codes reached
+
+
+def test_precedence_rule_by_hand():
+    import pandas as pd
+
+    m = fault.load_mapping()
+    hcid = {r.imdrf_code: r.hc_code_id for r in m.itertuples() if r.imdrf_code}
+    codes = pd.DataFrame({"id": list(hcid.values()), "imdrf": list(hcid), "type": fault.CONCLUSION_TYPE})
+    cases = {
+        "1": (["D15", "D11", "D12", "D02"], ("device_caused", "component", ("D02",))),
+        "2": (["D15", "D11", "D12"], ("known_inherent_risk", "known_inherent_risk", ("D12",))),
+        "3": (
+            ["D15", "D16", "D1001", "D11"],
+            ("not_device_caused", "patient_condition;user", ("D1001", "D11")),
+        ),
+        "4": (["D15", "D16"], ("unknown", "cause_not_established;conclusion_pending", ("D15", "D16"))),
+        "5": ([], ("unknown", "no_conclusion", ())),
+        "6": (["D01", "D0101", "D03"], ("device_caused", "design;manufacturing", ("D01", "D0101", "D03"))),
+    }
+    asg = pd.DataFrame(
+        [(i, hcid[c]) for i, (cs, _) in cases.items() for c in cs], columns=["INCIDENT_ID", "PATIENT_DEV_CD"]
+    )
+    out = fault.label_incidents(pd.Series(list(cases)), asg, codes, m)
+    back = {v: k for k, v in hcid.items()}
+    for r in out.itertuples():
+        lab, reason, basis = cases[r.incident_id][1]
+        assert (r.label, r.reason) == (lab, reason), r
+        assert sorted(back[b] for b in r.basis) == sorted(basis), r
+
+
+def test_transform_refuses_an_unmapped_conclusion_code(tmp_path):
+    dest = edit_mapping(lambda rows: [r for r in rows if r["imdrf_code"] != "D01"])(tmp_path / "m.csv")
+    with pytest.raises(fault.MappingError, match="without a device-fault mapping"):
+        transform.build(
+            FIX / "extract",
+            FIX / "frink" / "product_codes.tsv",
+            tmp_path / "out",
+            RUN_ID,
+            "2026-12-08T21:24:45Z",
+            fault_mapping=dest,
+        )
+
+
+def test_mapping_rejects_unknown_label_duplicate_and_blank_reason(tmp_path):
+    for fn, msg in (
+        (flip("D01", "probably_device"), "unknown label"),
+        (lambda rows: rows + [rows[0]], "mapped twice"),
+        (
+            lambda rows: [{**r, "reason": ""} if r["imdrf_code"] == "D02" else r for r in rows],
+            "needs a reason",
+        ),
+    ):
+        with pytest.raises(fault.MappingError, match=msg):
+            fault.load_mapping(edit_mapping(fn)(tmp_path / "m.csv"))
+
+
+def test_mapping_covers_every_conclusion_code_of_the_fixture_and_cites_imdrf():
+    from sources.hc_incidents.checks import fault_sql
+
+    m = fault_sql.read_mapping()
+    assert len(m) == len({(r["imdrf_code"] or "id:" + r["hc_code_id"]) for r in m})
+    assert all(f"IMDRF {r['imdrf_code']} " in r["rationale"] for r in m if r["imdrf_code"])
+    assert {r["label"] for r in m} == set(fault.PRECEDENCE)
+    assert [r["imdrf_code"] for r in m if r["label"] == "known_inherent_risk"] == ["D12"]
+
+
+def test_fault_sql_is_independent_of_the_pipeline():
+    from sources.hc_incidents.checks import fault_sql
+
+    src = Path(fault_sql.__file__).read_text()
+    code = src.split('"""', 2)[2]
+    assert "import fault" not in code and "transform" not in code and "extract import" not in code
+    assert "pandas" not in code
 
 
 def test_rawcounts_independent_of_pipeline(base):
@@ -726,3 +959,22 @@ def test_fetch_update_decisions_against_local_upstream(tmp_path, monkeypatch):
         assert json.loads((src / "cursor.pending.json").read_text())["etag"] == '"v3"'
     finally:
         up.close()
+
+
+def test_device_fault_review_sheet_on_fixture(base, tmp_path):
+    sys.path.insert(0, str(Path(__file__).parents[2] / "eval" / "review"))
+    import hc_device_fault_sheet as sheet
+
+    res = sheet.build(base / "raw" / "extract", base / "out", tmp_path)
+    with open(tmp_path / "hc_device_fault.csv", encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    assert res["items"] == len(rows) == 3  # 101, 102, 104 have conclusion codes; 103 has none
+    assert list(rows[0]) == sheet.SHEET_COLS and {r["verdict"] for r in rows} == {""}
+    r104 = next(r for r in rows if r["incident_id"] == "104")
+    assert (
+        r104["device_fault_label"] == "not_device_caused"
+        and "D14 No Problem Detected" in r104["conclusion_codes"]
+    )
+    with open(tmp_path / "hc_device_fault_key.csv", encoding="utf-8", newline="") as fh:
+        key = {r["item_id"]: r for r in csv.DictReader(fh)}
+    assert key[r104["item_id"]]["labels_among_codes"] == "not_device_caused;unknown"

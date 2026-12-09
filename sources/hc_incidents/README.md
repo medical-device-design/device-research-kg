@@ -30,7 +30,7 @@ Steps, one script each (all take the standard flags from `common_args.py`):
 |---|---|---|
 | fetch | `fetch.py` | `raw/<run>/extract.zip`, `extract/*.dsv` (read-only), `frink/product_codes.tsv` (snapshot of FRINK FDA codes), `fetch_info.json`, pending cursor |
 | EDA refresh (non-fatal) | `eda/run_eda.py` | `eda/<run>/eda.json`, figures, `pref_code_match.csv` |
-| transform | `transform.py` | `out/<run>/*.nt`, `ontology.ttl`, `void.ttl`, `pref_code_links.csv`, `category_year.csv`, `transform_stats.json` |
+| transform | `transform.py` | `out/<run>/*.nt`, `ontology.ttl`, `void.ttl`, `pref_code_links.csv`, `category_year.csv`, `incidents.csv`, `device_fault_label_mapping.csv`, `transform_stats.json` |
 | validate | `validate.py` | `runs/<run>/validation.json`, `competency_results.json` (ladder steps 1–4 and 6; step 5 is FRINK-side and skipped) |
 
 The validator loads the N-Triples into a throw-away TDB2 store (`runs/<run>/tdb_validate`, JVM capped by
@@ -56,7 +56,8 @@ Results and limits: `eval/reports/hc_incidents_hardening.md`. Each check reads t
 | `category_year.csv` exact recount, zero-vs-absent, flags | `validate.py` step 3; CLI | `python -m sources.hc_incidents.checks.recount --extract <raw>/extract --out-dir <out>` |
 | Determinism: two transforms with different `PYTHONHASHSEED` give the same sorted N-Triples hash | CI (fixture); CLI at full scale | `flock $DRKG_ROOT/heavy.lock python -m sources.hc_incidents.checks.determinism --extract <raw>/extract --fda <raw>/frink/product_codes.tsv --work <dir>` |
 | Update path through `run.sh` (unchanged, same bytes, changed, corrupted, truncated) | CI (fixture); `vm-corrupted` at full scale | `python -m sources.hc_incidents.checks.update_path vm-corrupted --extract ... --fda ... --cursor ... --work <dir>` |
-| Validator mutation suite (35 defect kinds) | CI | `pytest tests/hc_incidents/test_hardening.py` |
+| Validator mutation suite (41 defect kinds) | CI | `pytest tests/hc_incidents/test_hardening.py` |
+| Device-fault label: mapping covers every conclusion code; graph, `incidents.csv` and `category_year.csv` equal a separate SQL implementation on the raw files; graph-internal re-derivation | `validate.py` step 3; CLI | `python -m sources.hc_incidents.checks.fault_sql --extract <raw>/extract [--mapping <csv>]` |
 | Raw side of the reconciliation, recounted at validation time | `validate.py` step 3 | `checks/rawcounts.py` (library) |
 | Competency snapshot: every answer must equal `queries/expected.json` on the snapshot's extract | `validate.py` step 6 | refresh after review: `python -m sources.hc_incidents.checks.snapshot --run-dir <runs/ID> --extract <raw/ID>/extract` |
 
@@ -85,9 +86,37 @@ The design is described in `DECISIONS.md`, and `ontology.ttl` holds every class 
   each link carries a confidence, the evidence and `hci:linkStatus` (Accepted or Rejected). Only Accepted
   links have confidence ≥ 0.6. The graph never uses `owl:sameAs`.
 - `out/<run>/category_year.csv`: one row per linked FDA product code × year, giving incidents, deaths,
-  injuries, recall-linked reports and investigation-conclusion mix, with zero-filled years. Session 5 uses it.
+  injuries, recall-linked reports, investigation-conclusion mix and incidents per device-fault label
+  (`fault_*`), with zero-filled years. The hub shows it (`ca_*` columns).
+- Device-fault label (DECISIONS D25): see the next section. `out/<run>/incidents.csv` has one row per incident
+  with `device_fault_label`, `device_fault_reason` and the deciding codes.
 
-Example SPARQL queries are in `queries/` (q01–q20). q17 crosses into FRINK, so the local validator skips it.
+## Device-fault label ("did the device fail?")
+
+Every incident has exactly one `hci:deviceFaultLabel`: `device_caused`, `not_device_caused`,
+`known_inherent_risk` (IMDRF D12, kept separate) or `unknown`, with `hci:deviceFaultReason` and
+`hci:deviceFaultBasis` (the conclusion code(s) that decided it). It is derived from the investigation
+conclusion codes (IMDRF Annex D) by `mappings/device_fault_label.csv` and a precedence rule
+(`device_caused` > `known_inherent_risk` > `not_device_caused` > `unknown`); incidents without a conclusion code
+are `unknown` with reason `no_conclusion`. The raw codes stay in the graph unchanged.
+
+**Honesty note.** The label reflects the manufacturer's or Health Canada's investigation conclusion, not
+ground truth. Investigations are done by the manufacturer for most reports, are often not completed, and the
+coding is limited by the terminology. Do not read `not_device_caused` as "the device is safe" or
+`device_caused` as a confirmed defect rate: these are reports (see the caveats below), and most incidents
+have no conclusion at all. The mapping rows cite the IMDRF code and term name; the IMDRF definition texts were
+not checked verbatim (the source spreadsheet has not been downloaded).
+
+Label distribution: pending the full build (it will be listed here and in
+`eval/reports/hc_incidents_device_fault.md`). 136,916 of the 327,430 incidents have no conclusion code and are
+`unknown` / `no_conclusion` by construction.
+
+A second implementation (`checks/fault_sql.py`, SQL over the raw files with the standard-library reader,
+written separately from `fault.py`) must agree with the pipeline on every incident. Validation requires that
+agreement on every incident, and also re-derives every label from the graph's own conclusion codes. 60
+incidents are in `eval/review/hc_device_fault.csv` for human review (see `eval/review/hc_device_fault_README.md`).
+
+Example SPARQL queries are in `queries/` (q01–q22). q17 crosses into FRINK, so the local validator skips it.
 
 ## Caveats for anyone querying it
 
