@@ -96,7 +96,9 @@ The design is described in `DECISIONS.md`, and `ontology.ttl` holds every class 
 Every incident has exactly one `hci:deviceFaultLabel`: `device_caused`, `not_device_caused`,
 `known_inherent_risk` (IMDRF D12, kept separate) or `unknown`, with `hci:deviceFaultReason` and
 `hci:deviceFaultBasis` (the conclusion code(s) that decided it). It is derived from the investigation
-conclusion codes (IMDRF Annex D) by `mappings/device_fault_label.csv` and a precedence rule
+conclusion codes (IMDRF Annex D) by `mappings/device_fault_label.csv` (all 46 conclusion codes in Health
+Canada's code table; 44 of them have an NCI Thesaurus concept and FDA definition, retired D1401/D1402 and
+the legacy term 5005 have none) and a precedence rule
 (`device_caused` > `known_inherent_risk` > `not_device_caused` > `unknown`); incidents without a conclusion code
 are `unknown` with reason `no_conclusion`. The raw codes stay in the graph unchanged.
 
