@@ -1,0 +1,5 @@
+# Which report editions are covered, and which is the last edition of each year?
+PREFIX rel: <https://bmedesign.org/device-reliability-kg/ns/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX core: <https://bmedesign.org/core/ns/>
+SELECT ?key ?year ?last WHERE { ?e a rel:ReportEdition ; rel:editionKey ?key ; rel:editionYear ?y ; rel:isLastEditionOfYear ?last . BIND(STR(?y) AS ?year) }

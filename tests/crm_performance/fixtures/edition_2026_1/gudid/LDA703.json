@@ -1,0 +1,27 @@
+{
+"search_results": {
+"number_results": "1",
+"result": [
+{
+"ID": [
+{
+"deviceId": "05414734507172",
+"type": "Primary"
+}
+],
+"brandName": "Lakopete\u2122",
+"companyName": "ST. JUDE MEDICAL, INC.",
+"deviceIdentifier": "e098b848-23ba-4255-9054-8715a0ccd0ef",
+"gmdnTerms": [
+{
+"gmdnCode": "35853",
+"gmdnCodeStatus": "Active",
+"implantable": "true",
+"termName": "Endocardial defibrillation lead"
+}
+],
+"modelNumber": "LDA703"
+}
+]
+}
+}

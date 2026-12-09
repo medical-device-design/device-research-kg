@@ -1,0 +1,5 @@
+# Which printed counts are blank in the source (not reported, as opposed to a printed 0)?
+PREFIX rel: <https://bmedesign.org/device-reliability-kg/ns/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX core: <https://bmedesign.org/core/ns/>
+SELECT ?edition ?model ?mode ?page WHERE { ?c a rel:MalfunctionCount ; rel:reportStatus ?st ; rel:failureMode/skos:notation ?mode ; rel:sourcePage ?page ; rel:ofObservation ?o . FILTER(?st IN ("not_reported", "quantity_not_reported")) FILTER NOT EXISTS { ?c rel:quantity ?q } ?o rel:inEdition/rel:editionKey ?edition ; rel:observedModel/rel:modelNumber ?model }

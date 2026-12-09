@@ -1,0 +1,5 @@
+# Which PDF page is the advisory-population figure of CD3365-40Q (2025 second edition) cited to?
+PREFIX rel: <https://bmedesign.org/device-reliability-kg/ns/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX core: <https://bmedesign.org/core/ns/>
+SELECT ?page WHERE { ?m rel:modelNumber "CD3365-40Q" . ?o rel:observedModel ?m ; rel:inEdition/rel:editionKey "2025-2" ; rel:population "advisory" ; rel:sourcePage ?page ; core:sourceUrl ?u FILTER(STRENDS(STR(?u), CONCAT("#page=", STR(?page)))) }

@@ -56,6 +56,9 @@ dcs:ScoreShape a sh:NodeShape ;
   sh:targetClass cyber:CvssScore ;
   sh:property [ sh:path cyber:baseScore ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxInclusive 10 ] ;
   sh:property [ sh:path cyber:cvssVersion ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "2.0" "3.0" "3.1" "4.0" ) ] ;
+  sh:property [ sh:path cyber:vector ; sh:minCount 1 ; sh:maxCount 1 ;
+                sh:pattern "^(CVSS:3\\.[01]/|CVSS:4\\.0/|\\(?AV:[LAN]/AC:[HML]/Au:[MSN]/)" ] ;  # v3.x, v4.0, v2.0; validate checks version = vector
+  sh:property [ sh:path cyber:baseSeverity ; sh:maxCount 1 ; sh:in ( "NONE" "LOW" "MEDIUM" "HIGH" "CRITICAL" ) ] ;
   sh:property [ sh:path cyber:inAdvisory ; sh:minCount 1 ; sh:maxCount 1 ; sh:class cyber:Advisory ] .
 
 dcs:WeaknessShape a sh:NodeShape ;
@@ -63,7 +66,8 @@ dcs:WeaknessShape a sh:NodeShape ;
   sh:property [ sh:path cyber:cweId ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^CWE-\\d{1,5}$" ] ;
   sh:property [ sh:path skos:broader ; sh:class cyber:Weakness ] ;
   sh:property [ sh:path cyber:usedInAdvisory ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ;
-  sh:property [ sh:path cyber:abstraction ; sh:maxCount 1 ; sh:in ( "Pillar" "Class" "Base" "Variant" "Compound" ) ] .
+  sh:property [ sh:path cyber:abstraction ; sh:maxCount 1 ; sh:in ( "Pillar" "Class" "Base" "Variant" "Compound" ) ] ;
+  sh:property [ sh:path cyber:cweKind ; sh:maxCount 1 ; sh:in ( "Weakness" "Category" "View" ) ] .
 
 dcs:RemediationShape a sh:NodeShape ;
   sh:targetClass cyber:Remediation ;
@@ -74,7 +78,7 @@ dcs:RemediationShape a sh:NodeShape ;
   sh:property [ sh:path cyber:url ; sh:maxCount 1 ; sh:datatype xsd:anyURI ] ;
   sh:property [ sh:path cyber:remediates ; sh:minCount 1 ; sh:maxCount 1 ; sh:class cyber:Vulnerability ] ;
   sh:property [ sh:path cyber:inAdvisory ; sh:minCount 1 ; sh:maxCount 1 ; sh:class cyber:Advisory ] ;
-  sh:property [ sh:path cyber:appliesTo ; sh:class cyber:AffectedProduct ] .
+  sh:property [ sh:path cyber:appliesTo ; sh:minCount 1 ; sh:class cyber:AffectedProduct ] .
 
 dcs:VendorShape a sh:NodeShape ;
   sh:targetClass cyber:Vendor ;

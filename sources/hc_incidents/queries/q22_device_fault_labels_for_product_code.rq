@@ -1,0 +1,10 @@
+# Q22 For FRN incidents (accepted links only), how often did the investigation conclude the device caused it?
+# Derived device-fault label (DECISIONS D25); investigation conclusions, not ground truth.
+PREFIX hci: <https://bmedesign.org/hc-device-incidents-kg/ns/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX pc: <https://bmedesign.org/medical-device-kg/id/product-code/>
+SELECT ?label (COUNT(DISTINCT ?inc) AS ?incidents) WHERE {
+  ?link hci:toProductCode pc:frn ; hci:linkStatus hci:LinkAccepted ; hci:fromPrefCode ?pref .
+  ?dev hci:prefNameCode ?pref ; hci:incident ?inc .
+  ?inc hci:deviceFaultLabel ?l . ?l skos:prefLabel ?label .
+} GROUP BY ?label ORDER BY DESC(?incidents) ?label

@@ -1,0 +1,235 @@
+{
+"search_results": {
+"number_results": "1350",
+"result": [
+{
+"ID": [
+{
+"deviceId": "00841767104606",
+"type": "Package"
+},
+{
+"deviceId": "10841767104603",
+"type": "Primary"
+}
+],
+"brandName": "Trinity Sterile, Inc.",
+"companyName": "Trinity Sterile, Inc.",
+"deviceIdentifier": "8b1059d8-271b-48f7-98b7-07b7f6914e68",
+"gmdnTerms": [
+{
+"gmdnCode": "63658",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Surgical soft-tissue manipulation forceps, alligator, single-use"
+}
+],
+"modelNumber": "2310"
+},
+{
+"ID": [
+{
+"deviceId": "00615233081179",
+"type": "Primary"
+}
+],
+"brandName": "Tissue-Tek\u00ae Paraform\u00ae",
+"companyName": "SAKURA FINETEK U.S.A., INC.",
+"deviceIdentifier": "8633e887-31b1-45ad-a5de-d3d68996f067",
+"gmdnTerms": [
+{
+"gmdnCode": "62970",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Histology tissue cassette IVD, laboratory processing, single-use"
+}
+],
+"modelNumber": "2310"
+},
+{
+"ID": [
+{
+"deviceId": "00612649191010",
+"type": "Primary"
+},
+{
+"deviceId": "00612649112107",
+"type": "Package"
+}
+],
+"brandName": "12\" NAFION LINE",
+"companyName": "King Systems Corporation",
+"deviceIdentifier": "889c1835-3d71-4d10-8dd4-791fa7365170",
+"gmdnTerms": [
+{
+"gmdnCode": "45566",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Gas-sampling/monitoring respiratory tubing, single-use"
+}
+],
+"modelNumber": "2310"
+},
+{
+"ID": [
+{
+"deviceId": "00845296070418",
+"type": "Primary"
+}
+],
+"brandName": "MAM",
+"companyName": "Mam USA Corporation",
+"deviceIdentifier": "898fbd2f-6af8-47d0-acf5-61b326bd98e6",
+"gmdnTerms": [
+{
+"gmdnCode": "10243",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Infant care kit"
+}
+],
+"modelNumber": "2310"
+},
+{
+"ID": [
+{
+"deviceId": "00616784704111",
+"type": "Primary"
+},
+{
+"deviceId": "00616784704135",
+"type": "Package"
+},
+{
+"deviceId": "00616784704142",
+"type": "Package"
+}
+],
+"brandName": "IV Adminstration Set, 10 mL, Non-Toxic, 10-Drops / mL, 89\" (226.1 cm) ",
+"companyName": "Dynarex Corporation",
+"deviceIdentifier": "115a91b9-5d1d-468b-8b6a-4307c67099cd",
+"gmdnTerms": [
+{
+"gmdnCode": "58977",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Basic intravenous administration set, noninvasive"
+}
+],
+"modelNumber": "2310"
+},
+{
+"ID": [
+{
+"deviceId": "B17770410",
+"type": "Primary"
+}
+],
+"brandName": "Accu-Beam",
+"companyName": "TRANSAMERICAN TECHNOLOGIES INTERNATIONAL",
+"deviceIdentifier": "b548dc61-f356-428e-8b2e-81e700e4287d",
+"gmdnTerms": [
+{
+"gmdnCode": "36184",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Laser adaptor"
+}
+],
+"modelNumber": "2310"
+},
+{
+"ID": [
+{
+"deviceId": "00818566017109",
+"type": "Primary"
+}
+],
+"brandName": "PremierPro",
+"companyName": "PRESTIGE AMERITECH, LTD.",
+"deviceIdentifier": "ba178e3e-33d3-4cea-aa86-f093cd2b2db5",
+"gmdnTerms": [
+{
+"gmdnCode": "33056",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Cast construction material"
+}
+],
+"modelNumber": "2310"
+},
+{
+"ID": [
+{
+"deviceId": "10850027494026",
+"type": "Package"
+},
+{
+"deviceId": "00850027494029",
+"type": "Primary"
+}
+],
+"brandName": "True Comfort Pro Pen Needles 6MM 32G",
+"companyName": "HOME AIDE DIAGNOSTICS, INC.",
+"deviceIdentifier": "02d42275-e0de-4c5e-ae04-fd38de56a21c",
+"gmdnTerms": [
+{
+"gmdnCode": "59230",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Hypodermic needle, single-use"
+}
+],
+"modelNumber": "I23106 or INSP31-6"
+},
+{
+"ID": [
+{
+"deviceId": "00850632007041",
+"type": "Primary"
+},
+{
+"deviceId": "20850632007045",
+"type": "Unit of Use"
+},
+{
+"deviceId": "10850632007048",
+"type": "Package"
+}
+],
+"brandName": "Pro Comfort Pen Needles 6mm",
+"companyName": "HOME AIDE DIAGNOSTICS, INC.",
+"deviceIdentifier": "6a715904-521b-438a-b8de-9e81361f1860",
+"gmdnTerms": [
+{
+"gmdnCode": "59230",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Hypodermic needle, single-use"
+}
+],
+"modelNumber": "I23106 or INSP31-6"
+},
+{
+"ID": [
+{
+"deviceId": "03700780606344",
+"type": "Primary"
+}
+],
+"brandName": "Erisma\u2122-LP",
+"companyName": "CLARIANCE",
+"deviceIdentifier": "e5343e72-228f-418f-8b1d-2a9e669e59b0",
+"gmdnTerms": [
+{
+"gmdnCode": "46651",
+"gmdnCodeStatus": "Active",
+"implantable": "true",
+"termName": "Spinal bone screw, non-bioabsorbable"
+}
+],
+"modelNumber": "18037580"
+}
+]
+}
+}

@@ -1,0 +1,143 @@
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:   <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:  <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix core:  <https://bmedesign.org/core/ns/> .
+@prefix rel:   <https://bmedesign.org/device-reliability-kg/ns/> .
+
+# device-reliability-kg vocabulary (provisional shortname). Manufacturer-reported field performance of
+# cardiac rhythm management (CRM) devices: Abbott (formerly St. Jude Medical) Product Performance Reports.
+# Facts only, each cited to report edition and PDF page; the reports themselves are not redistributed.
+
+<https://bmedesign.org/device-reliability-kg/ns/> a owl:Ontology ;
+  rdfs:label "Device reliability KG vocabulary" ;
+  dcterms:description "Per-model, per-edition field performance of implantable CRM devices (pacemakers, ICDs, CRT devices, cardiac monitors, leads) as self-reported by the manufacturer: registered and active US implants, malfunction counts by failure mode, survival probability, lead acute/chronic observations and battery longevity, with link nodes to FDA GUDID device records and product codes." .
+
+# ---------------------------------------------------------------- classes
+rel:ReportEdition a owl:Class ; rdfs:label "Report edition" ;
+  rdfs:comment "One edition of a manufacturer product performance report (Abbott publishes a First and a Second Edition each year; counts are cumulative since approval)." .
+rel:DeviceModel a owl:Class ; rdfs:label "Device model" ;
+  rdfs:comment "A device model number as printed in the report (e.g. CDHFA500Q, 1888TC). Several models can be reported together in one row (rel:observedModel)." .
+rel:DeviceType a owl:Class ; rdfs:subClassOf skos:Concept ; rdfs:label "Device type" ;
+  rdfs:comment "Report section the model is reported under (e.g. Dual-Chamber ICDs, Pacing Leads)." .
+rel:PerformanceObservation a owl:Class ; rdfs:label "Performance observation" ;
+  rdfs:comment "One reporting row of one edition: a model (or a group of models reported together) and one population (all implants, the advisory population, or the non-advisory population). Holds the implant counts; malfunction counts, survival points, clinical observations and longevity hang off it." .
+rel:MalfunctionCount a owl:Class ; rdfs:label "Malfunction count" ;
+  rdfs:comment "One printed malfunction cell pair (quantity and rate) for one failure mode, scope (US or worldwide) and therapy impact (with / without compromised therapy, or not split). A count node exists only where the report printed a value (rel:reportStatus 'reported') or printed an explicitly blank cell ('not_reported'); a failure mode without a column in the table has no node. Quantity 0 means zero observed, not missing." .
+rel:ClinicalObservationCount a owl:Class ; rdfs:label "Lead clinical observation count" ;
+  rdfs:comment "Acute (post implant, up to 30 days) or chronic (over 30 days) lead observation / complication count and rate for one category." .
+rel:SurvivalPoint a owl:Class ; rdfs:label "Survival point" ;
+  rdfs:comment "One point of the device survival curve: cumulative survival probability at an interval after implant, with its standard error and effective sample size when printed (detail page) or the probability only (summary table)." .
+rel:LongevityEstimate a owl:Class ; rdfs:label "Battery longevity estimate" ;
+  rdfs:comment "Projected battery longevity in years under one pacing condition, from the Battery Longevity table." .
+rel:AttributeCitation a owl:Class ; rdfs:label "Attribute citation" ;
+  rdfs:comment "Where one attribute of a performance observation (e.g. registered US implants of a model without a detail page) is printed, when that page differs from the observation's own rel:sourcePage." .
+rel:citedProperty a owl:ObjectProperty ; rdfs:label "cited property" ; rdfs:domain rel:AttributeCitation ; rdfs:range rdf:Property .
+rel:FailureMode a owl:Class ; rdfs:subClassOf skos:Concept ; rdfs:label "Failure mode (as reported)" ;
+  rdfs:comment "A malfunction category exactly as the manufacturer reports it. 'total' is the reported aggregate row, not a mode (rel:isAggregate true)." .
+rel:ClinicalCategory a owl:Class ; rdfs:subClassOf skos:Concept ; rdfs:label "Lead clinical observation category" .
+rel:HarmonisedClass a owl:Class ; rdfs:subClassOf skos:Concept ; rdfs:label "Harmonised failure class" ;
+  rdfs:comment "A manufacturer-independent failure class, so that reports using different category names can be compared. Classes follow the grouping of device-related malfunction causes used in ISO 5841-2 (reporting of clinical performance of pacemaker and lead populations) and industry (AdvaMed) performance-report practice: electrical hardware, battery, software, mechanical, lead conductor, lead insulation, connection, external cause, other. The mapping is this project's own (skos:broadMatch), not published by ISO or AdvaMed." .
+rel:LinkAssertion a owl:Class ; rdfs:label "Link assertion" ;
+  rdfs:comment "A link from a device model to a node of the FDA medical-device-kg (a GUDID device record or an FDA product code), with method, confidence, evidence and review status. Never owl:sameAs." .
+
+# ---------------------------------------------------------------- edition
+rel:editionKey a owl:DatatypeProperty ; rdfs:label "edition key (YYYY-N)" ; rdfs:domain rel:ReportEdition ; rdfs:range xsd:string .
+rel:editionYear a owl:DatatypeProperty ; rdfs:label "edition year" ; rdfs:domain rel:ReportEdition ; rdfs:range xsd:gYear .
+rel:editionNumber a owl:DatatypeProperty ; rdfs:label "edition number in the year (1 = First, 2 = Second)" ; rdfs:domain rel:ReportEdition ; rdfs:range xsd:integer .
+rel:isLastEditionOfYear a owl:DatatypeProperty ; rdfs:label "last edition of its year (used for yearly series)" ; rdfs:domain rel:ReportEdition ; rdfs:range xsd:boolean .
+rel:pdfSha256 a owl:DatatypeProperty ; rdfs:label "sha256 of the PDF the facts were read from" ; rdfs:domain rel:ReportEdition ; rdfs:range xsd:string .
+rel:pageCount a owl:DatatypeProperty ; rdfs:label "pages in the PDF" ; rdfs:domain rel:ReportEdition ; rdfs:range xsd:integer .
+
+# ---------------------------------------------------------------- model
+rel:modelNumber a owl:DatatypeProperty ; rdfs:label "model number" ; rdfs:domain rel:DeviceModel ; rdfs:range xsd:string .
+rel:manufacturerName a owl:DatatypeProperty ; rdfs:label "manufacturer (normalised)" ; rdfs:range xsd:string ;
+  rdfs:comment "Normalised manufacturer name ('Abbott'); GUDID lists most of these models under ST. JUDE MEDICAL, INC. (acquired by Abbott in 2017)." .
+rel:familyName a owl:DatatypeProperty ; rdfs:label "family / brand name (latest edition)" ; rdfs:range xsd:string .
+rel:deviceType a owl:ObjectProperty ; rdfs:label "device type" ; rdfs:range rel:DeviceType .
+rel:usApprovalMonth a owl:DatatypeProperty ; rdfs:label "US regulatory approval (month)" ; rdfs:domain rel:DeviceModel ; rdfs:range xsd:gYearMonth .
+rel:insulation a owl:DatatypeProperty ; rdfs:label "lead insulation" ; rdfs:domain rel:DeviceModel ; rdfs:range xsd:string .
+rel:fixation a owl:DatatypeProperty ; rdfs:label "lead type and/or fixation" ; rdfs:domain rel:DeviceModel ; rdfs:range xsd:string .
+rel:polarity a owl:DatatypeProperty ; rdfs:label "lead polarity" ; rdfs:domain rel:DeviceModel ; rdfs:range xsd:string .
+rel:steroidEluting a owl:DatatypeProperty ; rdfs:label "steroid eluting" ; rdfs:domain rel:DeviceModel ; rdfs:range xsd:boolean .
+rel:maxDeliveredEnergyJoules a owl:DatatypeProperty ; rdfs:label "maximum delivered energy (J)" ; rdfs:domain rel:DeviceModel ; rdfs:range xsd:decimal .
+rel:chamberConfiguration a owl:DatatypeProperty ; rdfs:label "chamber configuration" ; rdfs:domain rel:DeviceModel ; rdfs:range xsd:string ;
+  rdfs:comment "single-chamber, dual-chamber or biventricular (CRT), from the report section (and DR/VR for leadless systems); absent for leads and monitors." .
+rel:mriSafetyStatusGudid a owl:DatatypeProperty ; rdfs:label "MRI safety status (GUDID)" ; rdfs:domain rel:DeviceModel ; rdfs:range xsd:string ;
+  rdfs:comment "MRI safety status of the linked GUDID device record(s), when all of them agree. From GUDID, not from the report." .
+rel:firstEdition a owl:ObjectProperty ; rdfs:label "first edition in scope reporting the model" ; rdfs:range rel:ReportEdition .
+rel:lastEdition a owl:ObjectProperty ; rdfs:label "last edition in scope reporting the model" ; rdfs:range rel:ReportEdition .
+
+# ---------------------------------------------------------------- observation
+rel:inEdition a owl:ObjectProperty ; rdfs:label "in edition" ; rdfs:range rel:ReportEdition .
+rel:observedModel a owl:ObjectProperty ; rdfs:label "observed model" ; rdfs:domain rel:PerformanceObservation ; rdfs:range rel:DeviceModel .
+rel:reportedAs a owl:DatatypeProperty ; rdfs:label "row label as printed" ; rdfs:range xsd:string .
+rel:population a owl:DatatypeProperty ; rdfs:label "population" ; rdfs:range xsd:string ;
+  rdfs:comment "all | advisory | non_advisory. The advisory population is the subset of implants under a manufacturer advisory (marked with a dagger in summary tables, or its own detail page)." .
+rel:subsetOf a owl:ObjectProperty ; rdfs:label "population subset of" ; rdfs:domain rel:PerformanceObservation ; rdfs:range rel:PerformanceObservation ;
+  rdfs:comment "Advisory / non-advisory observation -> the all-implants observation of the same models and edition." .
+rel:registeredUsImplants a owl:DatatypeProperty ; rdfs:label "registered US implants" ; rdfs:range xsd:integer .
+rel:estimatedActiveUsImplants a owl:DatatypeProperty ; rdfs:label "estimated active US implants" ; rdfs:range xsd:integer .
+rel:worldwideSales a owl:DatatypeProperty ; rdfs:label "worldwide sales (units)" ; rdfs:range xsd:integer .
+rel:normalBatteryDepletion a owl:DatatypeProperty ; rdfs:label "normal battery depletions (US)" ; rdfs:range xsd:integer .
+rel:estimatedLongevityYears a owl:DatatypeProperty ; rdfs:label "estimated longevity (years)" ; rdfs:range xsd:decimal .
+rel:numberOfUsAdvisories a owl:DatatypeProperty ; rdfs:label "number of US advisories" ; rdfs:range xsd:integer .
+rel:percentReturnedUs a owl:DatatypeProperty ; rdfs:label "percent returned for analysis (US)" ; rdfs:range xsd:decimal .
+rel:percentReturnedWorldwide a owl:DatatypeProperty ; rdfs:label "percent returned for analysis (worldwide)" ; rdfs:range xsd:decimal .
+rel:acuteReturnedForAnalysis a owl:DatatypeProperty ; rdfs:label "acute observations: total returned for analysis" ; rdfs:range xsd:integer .
+rel:chronicReturnedForAnalysis a owl:DatatypeProperty ; rdfs:label "chronic complications: total returned for analysis" ; rdfs:range xsd:integer .
+rel:hasDetailPage a owl:DatatypeProperty ; rdfs:label "PDF page of the model's detail page" ; rdfs:range xsd:integer .
+
+# ---------------------------------------------------------------- counts, points, estimates
+rel:ofObservation a owl:ObjectProperty ; rdfs:label "of observation" ; rdfs:range rel:PerformanceObservation .
+rel:scope a owl:DatatypeProperty ; rdfs:label "geographic scope" ; rdfs:range xsd:string ; rdfs:comment "us | worldwide" .
+rel:therapyImpact a owl:DatatypeProperty ; rdfs:label "therapy impact" ; rdfs:range xsd:string ;
+  rdfs:comment "with_compromised_therapy | without_compromised_therapy | not_split (leads, cardiac monitors)" .
+rel:failureMode a owl:ObjectProperty ; rdfs:label "failure mode" ; rdfs:range rel:FailureMode .
+rel:clinicalCategory a owl:ObjectProperty ; rdfs:label "clinical category" ; rdfs:range rel:ClinicalCategory .
+rel:phase a owl:DatatypeProperty ; rdfs:label "phase" ; rdfs:range xsd:string ; rdfs:comment "acute | chronic" .
+rel:quantity a owl:DatatypeProperty ; rdfs:label "quantity" ; rdfs:range xsd:integer .
+rel:ratePercent a owl:DatatypeProperty ; rdfs:label "rate (%)" ; rdfs:range xsd:decimal ; rdfs:comment "Rate as printed, in percent of the denominator (registered US implants, or worldwide sales)." .
+rel:rateBelowPercent a owl:DatatypeProperty ; rdfs:label "rate below (%)" ; rdfs:range xsd:decimal ; rdfs:comment "Printed as '<0.01%': the rate is below this value." .
+rel:rateAsPrinted a owl:DatatypeProperty ; rdfs:label "rate as printed" ; rdfs:range xsd:string .
+rel:quantityInOtherPrinting a owl:DatatypeProperty ; rdfs:label "quantity in the other printing" ; rdfs:domain rel:MalfunctionCount ; rdfs:range xsd:integer ;
+  rdfs:comment "The same count is printed twice in the edition (detail page and a summary table) with a different value. rel:quantity is the detail-page value (DECISIONS D5); this is the other printing's, on rel:otherPrintingPage in rel:otherPrintingTable. Check rows that carry it before using the count." .
+rel:otherPrintingPage a owl:DatatypeProperty ; rdfs:label "PDF page of the other printing (1-based)" ; rdfs:domain rel:MalfunctionCount ; rdfs:range xsd:integer .
+rel:otherPrintingTable a owl:DatatypeProperty ; rdfs:label "table of the other printing" ; rdfs:domain rel:MalfunctionCount ; rdfs:range xsd:string .
+rel:reportStatus a owl:DatatypeProperty ; rdfs:label "report status" ; rdfs:range xsd:string ;
+  rdfs:comment "reported | not_reported (the table has the column but the cell is blank in the source)." .
+rel:sourcePage a owl:DatatypeProperty ; rdfs:label "PDF page (1-based)" ; rdfs:range xsd:integer .
+rel:printedPage a owl:DatatypeProperty ; rdfs:label "page number printed in the footer" ; rdfs:range xsd:integer .
+rel:sourceTable a owl:DatatypeProperty ; rdfs:label "source table" ; rdfs:range xsd:string ;
+  rdfs:comment "detail page, or summary table id (gen_malf_us_with, lead_malf_ww, surv_incl, longevity, ...)." .
+rel:survivalBasis a owl:DatatypeProperty ; rdfs:label "survival basis" ; rdfs:range xsd:string ;
+  rdfs:comment "including_normal_battery_depletion | excluding_normal_battery_depletion | overall (leads, monitors)" .
+rel:estimateSource a owl:DatatypeProperty ; rdfs:label "estimate source" ; rdfs:range xsd:string ; rdfs:comment "detail_page | summary_table" .
+rel:intervalLabel a owl:DatatypeProperty ; rdfs:label "interval label" ; rdfs:range xsd:string ; rdfs:comment "y<N> (N years after implant) or m<N> (final point, N months)" .
+rel:monthsAfterImplant a owl:DatatypeProperty ; rdfs:label "months after implant" ; rdfs:range xsd:integer .
+rel:survivalPercent a owl:DatatypeProperty ; rdfs:label "survival probability (%)" ; rdfs:range xsd:decimal .
+rel:standardErrorPercent a owl:DatatypeProperty ; rdfs:label "standard error (percentage points)" ; rdfs:range xsd:decimal .
+rel:sampleSize a owl:DatatypeProperty ; rdfs:label "effective sample size" ; rdfs:range xsd:integer .
+rel:pacingCondition a owl:DatatypeProperty ; rdfs:label "pacing condition" ; rdfs:range xsd:string ; rdfs:comment "no_pacing | pacing_25 | pacing_50 | pacing_100 (percent pacing)" .
+rel:longevityYears a owl:DatatypeProperty ; rdfs:label "longevity (years)" ; rdfs:range xsd:decimal .
+
+# ---------------------------------------------------------------- vocabularies
+rel:isAggregate a owl:DatatypeProperty ; rdfs:label "is the reported aggregate (Total)" ; rdfs:range xsd:boolean .
+rel:isSubcategoryOf a owl:ObjectProperty ; rdfs:subPropertyOf skos:broader ; rdfs:label "sub-category of" .
+rel:countsAsDeviceMalfunction a owl:DatatypeProperty ; rdfs:label "counts as a device malfunction" ; rdfs:range xsd:boolean ;
+  rdfs:comment "false for extrinsic factors (damage by external causes, reported but not a device malfunction) and the aggregate." .
+
+# ---------------------------------------------------------------- links
+rel:linkType a owl:DatatypeProperty ; rdfs:label "link type" ; rdfs:range xsd:string ; rdfs:comment "model-udidevice | model-productcode" .
+rel:linkSubject a owl:ObjectProperty ; rdfs:label "link subject" .
+rel:linkObject a owl:ObjectProperty ; rdfs:label "link object" .
+rel:method a owl:DatatypeProperty ; rdfs:label "link method" ; rdfs:range xsd:string .
+rel:confidence a owl:DatatypeProperty ; rdfs:label "confidence" ; rdfs:range xsd:decimal .
+rel:evidence a owl:DatatypeProperty ; rdfs:label "evidence" ; rdfs:range xsd:string .
+rel:reviewStatus a owl:DatatypeProperty ; rdfs:label "review status" ; rdfs:range xsd:string ; rdfs:comment "unreviewed | correct | incorrect | unsure" .
+rel:targetLabel a owl:DatatypeProperty ; rdfs:label "target label (for reading)" ; rdfs:range xsd:string .
+rel:targetDeviceIdentifier a owl:ObjectProperty ; rdfs:label "target UDI device identifier" .
+rel:targetLabeler a owl:ObjectProperty ; rdfs:label "target GUDID labeler" .
+rel:viaDeviceRecord a owl:ObjectProperty ; rdfs:label "via GUDID device record" ; rdfs:comment "model-productcode links: the GUDID record(s) the product code was read from." .

@@ -1,0 +1,27 @@
+{
+"search_results": {
+"number_results": "1",
+"result": [
+{
+"ID": [
+{
+"deviceId": "05414734504362",
+"type": "Primary"
+}
+],
+"brandName": "UNIFY\u2122",
+"companyName": "ST. JUDE MEDICAL, INC.",
+"deviceIdentifier": "1167ceb6-a5c1-486f-a565-88c5f18aa6ec",
+"gmdnTerms": [
+{
+"gmdnCode": "47270",
+"gmdnCodeStatus": "Active",
+"implantable": "true",
+"termName": "Cardiac resynchronization therapy implantable defibrillator"
+}
+],
+"modelNumber": "CD4740-40"
+}
+]
+}
+}

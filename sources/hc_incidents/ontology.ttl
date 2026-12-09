@@ -33,6 +33,8 @@ hci:HazardSeverity a owl:Class ; rdfs:label "Hazard severity" .
 hci:CodeType a owl:Class ; rdfs:label "Code type" .
 hci:CompanyRole a owl:Class ; rdfs:label "Company role" .
 hci:LinkStatus a owl:Class ; rdfs:label "Link status" .
+hci:DeviceFaultLabel a owl:Class ; rdfs:subClassOf skos:Concept ; rdfs:label "Device-fault label" ;
+  rdfs:comment "Derived answer to 'did the device cause the event?', taken from the investigation conclusion codes (DECISIONS D25). It reflects the manufacturer's or Health Canada's investigation conclusion, not ground truth." .
 
 # ---------------- incident properties ----------------
 hci:incidentType a owl:ObjectProperty ; rdfs:label "incident type" ; rdfs:domain hci:Incident ; rdfs:range hci:IncidentType .
@@ -55,11 +57,17 @@ hci:investigationMethod a owl:ObjectProperty ; rdfs:label "investigation method 
 hci:investigationFinding a owl:ObjectProperty ; rdfs:label "investigation finding code" ; rdfs:range hci:ImdrfCode .
 hci:investigationConclusion a owl:ObjectProperty ; rdfs:label "investigation conclusion code" ; rdfs:range hci:ImdrfCode .
 hci:unspecifiedCode a owl:ObjectProperty ; rdfs:label "code without code type" ; rdfs:range hci:ImdrfCode .
+hci:deviceFaultLabel a owl:ObjectProperty ; rdfs:label "device-fault label" ; rdfs:domain hci:Incident ; rdfs:range hci:DeviceFaultLabel ;
+  rdfs:comment "Derived from the incident's investigation conclusion codes by mappings/device_fault_label.csv and the precedence rule in DECISIONS D25 (device_caused > known_inherent_risk > not_device_caused > unknown). Exactly one per incident; incidents without a conclusion code are FaultUnknown." .
+hci:deviceFaultBasis a owl:ObjectProperty ; rdfs:label "device-fault label basis" ; rdfs:domain hci:Incident ; rdfs:range hci:ImdrfCode ;
+  rdfs:comment "The investigation conclusion code(s) of this incident that decided its device-fault label (every code with the winning label). Absent when the incident has no conclusion code." .
+hci:deviceFaultReason a owl:DatatypeProperty ; rdfs:label "device-fault reason" ; rdfs:domain hci:Incident ; rdfs:range xsd:string ;
+  rdfs:comment "Short reason for the device-fault label, one value per distinct reason of the deciding codes (e.g. design, user, cause_not_established); 'no_conclusion' when the incident has no conclusion code." .
 
 # ---------------- device / company properties ----------------
 hci:incident a owl:ObjectProperty ; rdfs:label "incident" ; rdfs:range hci:Incident .
 hci:device a owl:ObjectProperty ; rdfs:label "device" ; rdfs:domain hci:IncidentDevice ; rdfs:range hci:Device .
-hci:tradeName a owl:DatatypeProperty ; rdfs:label "trade name" ; rdfs:range xsd:string .
+hci:tradeName a owl:DatatypeProperty ; rdfs:label "trade name" ; rdfs:comment "Trade name as reported. An incident device can have several when Health Canada repeats the (incident, device) row with a different trade name (D8)." ; rdfs:range xsd:string .
 hci:prefNameCode a owl:ObjectProperty ; rdfs:label "preferred-name code" ; rdfs:range hci:PreferredNameCode .
 hci:riskClass a owl:DatatypeProperty ; rdfs:label "Canadian risk class (1-4)" ; rdfs:range xsd:integer .
 hci:riskClassRecorded a owl:DatatypeProperty ; rdfs:label "risk class as recorded" ; rdfs:comment "Raw value incl. 0 (not a Canadian class)." ; rdfs:range xsd:integer .
@@ -74,8 +82,8 @@ hci:term a owl:DatatypeProperty ; rdfs:label "term (without code)" ; rdfs:range 
 hci:level a owl:DatatypeProperty ; rdfs:label "IMDRF hierarchy level" ; rdfs:range xsd:integer .
 hci:level1 a owl:ObjectProperty ; rdfs:label "IMDRF level-1 category" ; rdfs:range hci:ImdrfCode .
 hci:retired a owl:DatatypeProperty ; rdfs:label "retired" ; rdfs:range xsd:boolean .
-hci:replacedBy a owl:ObjectProperty ; rdfs:label "replaced by" ; rdfs:comment "Final active replacement of a retired code (chains followed)." ; rdfs:range hci:ImdrfCode .
-hci:resolvedTo a owl:ObjectProperty ; rdfs:label "resolved to" ; rdfs:comment "The code itself when active; its replacement when retired; absent when a retired code has no replacement." ; rdfs:range hci:ImdrfCode .
+hci:replacedBy a owl:ObjectProperty ; rdfs:label "replaced by" ; rdfs:comment "Final active replacement of a retired code (chains followed); two codes retired as \"use N and M\" have two." ; rdfs:range hci:ImdrfCode .
+hci:resolvedTo a owl:ObjectProperty ; rdfs:label "resolved to" ; rdfs:comment "The code itself when active; its replacement(s) of the same code type when retired; absent when a retired code has no replacement of its own type (hci:replacedBy keeps every replacement)." ; rdfs:range hci:ImdrfCode .
 hci:placeholder a owl:DatatypeProperty ; rdfs:label "placeholder / non-informative" ; rdfs:range xsd:boolean .
 hci:termInSource a owl:DatatypeProperty ; rdfs:label "term listed by Health Canada" ; rdfs:range xsd:boolean .
 
@@ -107,6 +115,16 @@ hci:TypeBatchForeign a hci:IncidentType ; rdfs:label "Batch entries (compiled fo
 hci:TypeSummaryMandatory a hci:IncidentType ; rdfs:label "Summary mandatory reports" .
 hci:TypeNoDeviceLicence a hci:IncidentType ; rdfs:label "No device licence" .
 hci:TypeOther a hci:IncidentType ; rdfs:label "Other" .
+
+hci:DeviceFaultLabelScheme a skos:ConceptScheme ; rdfs:label "Device-fault labels (derived, DECISIONS D25)" .
+hci:FaultDeviceCaused a hci:DeviceFaultLabel ; skos:inScheme hci:DeviceFaultLabelScheme ; rdfs:label "Device caused" ; skos:prefLabel "device_caused" ;
+  skos:definition "The investigation conclusion traces the cause to the device: its design, a component, manufacturing, labelling, software or AI training, the end of its useful life, inadequate performance in certain groups (health disparity), a falsified device, or a cause linked to the device without more detail." .
+hci:FaultNotDeviceCaused a hci:DeviceFaultLabel ; skos:inScheme hci:DeviceFaultLabelScheme ; rdfs:label "Not device caused" ; skos:prefLabel "not_device_caused" ;
+  skos:definition "The investigation conclusion traces the cause away from the device (user, patient condition, procedure, environment, maintenance, another device ...), or confirmed that there was no device problem (D14 together with finding C1902, or retired D1402)." .
+hci:FaultKnownInherentRisk a hci:DeviceFaultLabel ; skos:inScheme hci:DeviceFaultLabelScheme ; rdfs:label "Known inherent risk" ; skos:prefLabel "known_inherent_risk" ;
+  skos:definition "The investigation concluded a known inherent risk of the device (IMDRF D12); kept separate from both device_caused and not_device_caused." .
+hci:FaultUnknown a hci:DeviceFaultLabel ; skos:inScheme hci:DeviceFaultLabelScheme ; rdfs:label "Unknown" ; skos:prefLabel "unknown" ;
+  skos:definition "No conclusion code, or the conclusion does not decide the question (cause not established, conclusion pending, no appropriate code, device problem not excluded, or D14 'No Problem Detected' without the finding C1902 that confirms there was no problem)." .
 
 hci:SeverityDeath a hci:HazardSeverity ; rdfs:label "Death" .
 hci:SeverityInjury a hci:HazardSeverity ; rdfs:label "Injury" .

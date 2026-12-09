@@ -1,0 +1,4711 @@
+{
+  "generated": "2026-12-09T03:02:58Z",
+  "summary": {
+    "open_payments": {
+      "amount_to_cent": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "change_type": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "device_category": {
+        "compared": 343,
+        "matched": 343,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9889,
+          1.0
+        ],
+        "not_applicable": 2
+      },
+      "device_covered_indicator": {
+        "compared": 345,
+        "matched": 345,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.989,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "device_mention_count": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "device_name": {
+        "compared": 333,
+        "matched": 333,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9886,
+          1.0
+        ],
+        "not_applicable": 12
+      },
+      "device_normalized_di": {
+        "compared": 246,
+        "matched": 246,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9846,
+          1.0
+        ],
+        "not_applicable": 99
+      },
+      "device_pdi_reported": {
+        "compared": 249,
+        "matched": 249,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9848,
+          1.0
+        ],
+        "not_applicable": 96
+      },
+      "device_pdi_status": {
+        "compared": 345,
+        "matched": 345,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.989,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "device_slots": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "device_type": {
+        "compared": 345,
+        "matched": 345,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.989,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "disputed": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "form_of_payment": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "manufacturer_id": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "manufacturer_name": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "nct": {
+        "compared": 49,
+        "matched": 49,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9273,
+          1.0
+        ],
+        "not_applicable": 251
+      },
+      "payment_date": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "preclinical": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "present_in_graph": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "present_live": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "program_year": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "publication_date": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "recipient_category": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "related_product": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "study_name": {
+        "compared": 297,
+        "matched": 297,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9872,
+          1.0
+        ],
+        "not_applicable": 3
+      },
+      "teaching_hospital_ccn": {
+        "compared": 63,
+        "matched": 63,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9425,
+          1.0
+        ],
+        "not_applicable": 237
+      },
+      "teaching_hospital_id": {
+        "compared": 63,
+        "matched": 6,
+        "match_rate": 0.095238,
+        "wilson95": [
+          0.0444,
+          0.1926
+        ],
+        "not_applicable": 237
+      }
+    },
+    "open_payments_reverse": {
+      "live_device_row_in_graph": {
+        "compared": 100,
+        "matched": 100,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.963,
+          1.0
+        ],
+        "not_applicable": 0
+      }
+    },
+    "open_payments_gudid": {
+      "accessgudid_live_found": {
+        "compared": 200,
+        "matched": 200,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9812,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "accessgudid_live_product_codes_equal_graph": {
+        "compared": 200,
+        "matched": 199,
+        "match_rate": 0.995,
+        "wilson95": [
+          0.9722,
+          0.9991
+        ],
+        "not_applicable": 0
+      },
+      "frink_device_equals_viaGudidDevice": {
+        "compared": 200,
+        "matched": 194,
+        "match_rate": 0.97,
+        "wilson95": [
+          0.9361,
+          0.9862
+        ],
+        "not_applicable": 0
+      },
+      "frink_identifierId_equals_normalizedDI": {
+        "compared": 200,
+        "matched": 200,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9812,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "frink_identifier_exists": {
+        "compared": 200,
+        "matched": 200,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9812,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "frink_product_codes_equal_graph_links": {
+        "compared": 200,
+        "matched": 199,
+        "match_rate": 0.995,
+        "wilson95": [
+          0.9722,
+          0.9991
+        ],
+        "not_applicable": 0
+      },
+      "unresolved:unresolved_di_absent_from_frink": {
+        "compared": 41,
+        "matched": 41,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9143,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "unresolved:unresolved_di_absent_from_live_gudid": {
+        "compared": 41,
+        "matched": 41,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9143,
+          1.0
+        ],
+        "not_applicable": 0
+      }
+    },
+    "device_cyber_cves": {
+      "in_nvd": {
+        "compared": 532,
+        "matched": 532,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9928,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "kev_date_added": {
+        "compared": 12,
+        "matched": 12,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.7575,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "kev_flag": {
+        "compared": 532,
+        "matched": 532,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9928,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "nvd_cvss_v3_max_base_score": {
+        "compared": 532,
+        "matched": 532,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9928,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "nvd_cwe_set": {
+        "compared": 532,
+        "matched": 532,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9928,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "nvd_published": {
+        "compared": 532,
+        "matched": 532,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9928,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "nvd_status": {
+        "compared": 532,
+        "matched": 532,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9928,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "nvd_unchanged_since_snapshot": {
+        "compared": 532,
+        "matched": 532,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9928,
+          1.0
+        ],
+        "not_applicable": 0
+      }
+    },
+    "device_cyber_advisories": {
+      "head:advisory_id": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "head:affected_product_leaves": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "head:current_release_date": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "head:cve_set": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "head:cvss_scores_and_vectors": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "head:cwe_per_cve": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "head:document_version": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "head:file_exists": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "head:initial_release_date": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "head:known_affected_edges": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "head:product_names": {
+        "compared": 193,
+        "matched": 192,
+        "match_rate": 0.994819,
+        "wilson95": [
+          0.9712,
+          0.9991
+        ],
+        "not_applicable": 0
+      },
+      "head:remediation_count": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "head:revision_count": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "head:title": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "head:vendor_names": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "pinned:advisory_id": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "pinned:affected_product_leaves": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "pinned:current_release_date": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "pinned:cve_set": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "pinned:cvss_scores_and_vectors": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "pinned:cwe_per_cve": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "pinned:document_version": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "pinned:file_exists": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "pinned:initial_release_date": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "pinned:known_affected_edges": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "pinned:product_names": {
+        "compared": 193,
+        "matched": 192,
+        "match_rate": 0.994819,
+        "wilson95": [
+          0.9712,
+          0.9991
+        ],
+        "not_applicable": 0
+      },
+      "pinned:remediation_count": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "pinned:revision_count": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "pinned:title": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "pinned:vendor_names": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0
+      }
+    },
+    "hc_incidents": {
+      "awareness_date": {
+        "compared": 298,
+        "matched": 298,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9873,
+          1.0
+        ],
+        "not_applicable": 2
+      },
+      "codes_deviceProblem": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "codes_healthEffect": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "codes_investigationConclusion": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "codes_investigationFinding": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "codes_investigationMethod": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "codes_unspecifiedCode": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "company_ids": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "company_label_is_most_frequent_name": {
+        "compared": 625,
+        "matched": 625,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9939,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "company_roles": {
+        "compared": 625,
+        "matched": 625,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9939,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "company_submitter": {
+        "compared": 625,
+        "matched": 625,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9939,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "device_ids": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "device_pref_name_code": {
+        "compared": 318,
+        "matched": 318,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9881,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "device_risk_class": {
+        "compared": 312,
+        "matched": 312,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9878,
+          1.0
+        ],
+        "not_applicable": 6
+      },
+      "device_risk_class_recorded": {
+        "compared": 318,
+        "matched": 318,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9881,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "device_trade_name": {
+        "compared": 318,
+        "matched": 318,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9881,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "device_usage_specialty": {
+        "compared": 318,
+        "matched": 318,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9881,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "flag_batchForeign": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "flag_mandatory": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "flag_recallLinked": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "flag_summaryReport": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "flag_voluntary": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "hazard_severity": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "incident_date": {
+        "compared": 174,
+        "matched": 174,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9784,
+          1.0
+        ],
+        "not_applicable": 126
+      },
+      "incident_type": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "mandatory_report_days": {
+        "compared": 284,
+        "matched": 284,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9867,
+          1.0
+        ],
+        "not_applicable": 16
+      },
+      "manufacturer_shortcut": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "present_in_graph": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "receipt_date": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "receipt_year": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "region_of_occurrence": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0
+      }
+    },
+    "hc_incidents_aggregates": {
+      "incident_devices_per_risk_class": {
+        "compared": 5,
+        "matched": 5,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.5655,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "incidents_per_receipt_year": {
+        "compared": 29,
+        "matched": 29,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.883,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "incidents_per_severity": {
+        "compared": 6,
+        "matched": 6,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.6097,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "incidents_per_type": {
+        "compared": 10,
+        "matched": 10,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.7225,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "incidents_per_year_and_severity": {
+        "compared": 143,
+        "matched": 143,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9738,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "no_implausible_dates_in_graph": {
+        "compared": 1,
+        "matched": 0,
+        "match_rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.7935
+        ],
+        "not_applicable": 0
+      },
+      "totals": {
+        "compared": 11,
+        "matched": 11,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.7412,
+          1.0
+        ],
+        "not_applicable": 0
+      }
+    },
+    "claims": {
+      "benchmark_gold:device_cyber": {
+        "compared": 5,
+        "matched": 5,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.5655,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "benchmark_gold:hc_incidents": {
+        "compared": 2,
+        "matched": 2,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.3424,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "benchmark_gold:hub": {
+        "compared": 5,
+        "matched": 5,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.5655,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "benchmark_gold:open_payments": {
+        "compared": 3,
+        "matched": 3,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.4385,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "claims:device_cyber": {
+        "compared": 12,
+        "matched": 11,
+        "match_rate": 0.916667,
+        "wilson95": [
+          0.6461,
+          0.9851
+        ],
+        "not_applicable": 0
+      },
+      "claims:hc_incidents": {
+        "compared": 9,
+        "matched": 8,
+        "match_rate": 0.888889,
+        "wilson95": [
+          0.565,
+          0.9801
+        ],
+        "not_applicable": 0
+      },
+      "claims:open_payments": {
+        "compared": 11,
+        "matched": 11,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.7412,
+          1.0
+        ],
+        "not_applicable": 0
+      }
+    },
+    "hub_exports": {
+      "device_cyber": {
+        "compared": 1276,
+        "matched": 1276,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.997,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "device_cyber:graph_code_years_missing_from_csv": {
+        "compared": 1,
+        "matched": 1,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.2065,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "hc_incidents": {
+        "compared": 44776,
+        "matched": 44776,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9999,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "hc_incidents:graph_code_years_missing_from_csv": {
+        "compared": 1,
+        "matched": 1,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.2065,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "open_payments": {
+        "compared": 4185,
+        "matched": 4185,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9991,
+          1.0
+        ],
+        "not_applicable": 0
+      },
+      "open_payments:graph_code_years_missing_from_csv": {
+        "compared": 1,
+        "matched": 1,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.2065,
+          1.0
+        ],
+        "not_applicable": 0
+      }
+    }
+  },
+  "per_source": {
+    "open_payments": {
+      "sample": "300 payments, seeded 20261209, stratified 5 program years \u00d7 4 amount bands \u00d7 15",
+      "fields": 27,
+      "fields_perfect": 26,
+      "compared": 7478,
+      "matched": 7421,
+      "classes": {
+        "our_defect": 57
+      }
+    },
+    "open_payments_reverse": {
+      "sample": "100 live device rows at seeded offsets (20 per year)",
+      "fields": 1,
+      "fields_perfect": 1,
+      "compared": 100,
+      "matched": 100,
+      "classes": {}
+    },
+    "open_payments_gudid": {
+      "sample": "200 of 2173 linked UDI identifiers + 41 of 41 unresolved usable DIs",
+      "fields": 8,
+      "fields_perfect": 5,
+      "compared": 1282,
+      "matched": 1274,
+      "classes": {
+        "changed_upstream_since_frink_snapshot": 1,
+        "our_defect": 7
+      }
+    },
+    "device_cyber_cves": {
+      "sample": "all 532 of 532 CVEs",
+      "fields": 8,
+      "fields_perfect": 8,
+      "compared": 3736,
+      "matched": 3736,
+      "classes": {}
+    },
+    "device_cyber_advisories": {
+      "sample": "all 193 advisories \u00d7 2 commits",
+      "fields": 30,
+      "fields_perfect": 28,
+      "compared": 5790,
+      "matched": 5788,
+      "classes": {
+        "our_defect": 2
+      }
+    },
+    "hc_incidents": {
+      "sample": "300 incidents, seeded 20261209",
+      "fields": 31,
+      "fields_perfect": 31,
+      "compared": 10215,
+      "matched": 10215,
+      "classes": {}
+    },
+    "hc_incidents_aggregates": {
+      "sample": "all 327,430 incidents (whole tables)",
+      "fields": 7,
+      "fields_perfect": 6,
+      "compared": 205,
+      "matched": 204,
+      "classes": {
+        "our_defect": 1
+      }
+    },
+    "claims": {
+      "sample": "32 published numbers + 15 benchmark gold queries",
+      "fields": 7,
+      "fields_perfect": 5,
+      "compared": 47,
+      "matched": 45,
+      "classes": {
+        "doc_stale": 1,
+        "doc_nuance": 1
+      }
+    },
+    "hub_exports": {
+      "sample": "every row of the three category_year.csv files",
+      "fields": 6,
+      "fields_perfect": 6,
+      "compared": 50240,
+      "matched": 50240,
+      "classes": {}
+    }
+  },
+  "groups": {
+    "open_payments": {
+      "amount_to_cent": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "change_type": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "device_category": {
+        "compared": 343,
+        "matched": 343,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9889,
+          1.0
+        ],
+        "not_applicable": 2,
+        "mismatches": []
+      },
+      "device_covered_indicator": {
+        "compared": 345,
+        "matched": 345,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.989,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "device_mention_count": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "device_name": {
+        "compared": 333,
+        "matched": 333,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9886,
+          1.0
+        ],
+        "not_applicable": 12,
+        "mismatches": []
+      },
+      "device_normalized_di": {
+        "compared": 246,
+        "matched": 246,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9846,
+          1.0
+        ],
+        "not_applicable": 99,
+        "mismatches": []
+      },
+      "device_pdi_reported": {
+        "compared": 249,
+        "matched": 249,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9848,
+          1.0
+        ],
+        "not_applicable": 96,
+        "mismatches": []
+      },
+      "device_pdi_status": {
+        "compared": 345,
+        "matched": 345,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.989,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "device_slots": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "device_type": {
+        "compared": 345,
+        "matched": 345,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.989,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "disputed": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "form_of_payment": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "manufacturer_id": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "manufacturer_name": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "nct": {
+        "compared": 49,
+        "matched": 49,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9273,
+          1.0
+        ],
+        "not_applicable": 251,
+        "mismatches": []
+      },
+      "payment_date": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "preclinical": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "present_in_graph": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "present_live": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "program_year": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "publication_date": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "recipient_category": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "related_product": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "study_name": {
+        "compared": 297,
+        "matched": 297,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9872,
+          1.0
+        ],
+        "not_applicable": 3,
+        "mismatches": []
+      },
+      "teaching_hospital_ccn": {
+        "compared": 63,
+        "matched": 63,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9425,
+          1.0
+        ],
+        "not_applicable": 237,
+        "mismatches": []
+      },
+      "teaching_hospital_id": {
+        "compared": 63,
+        "matched": 6,
+        "match_rate": 0.095238,
+        "wilson95": [
+          0.0444,
+          0.1926
+        ],
+        "not_applicable": 237,
+        "mismatches": [
+          {
+            "record_id": "901711401",
+            "live": "12674",
+            "graph": "11289",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "914545911",
+            "live": "12676",
+            "graph": "11292",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "914562847",
+            "live": "12672",
+            "graph": "11287",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "915609107",
+            "live": "11369",
+            "graph": "10001",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "957882185",
+            "live": "12118",
+            "graph": "10745",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "914496753",
+            "live": "12671",
+            "graph": "11286",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "914578217",
+            "live": "11566",
+            "graph": "10198",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "918815067",
+            "live": "11604",
+            "graph": "10241",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "872035503",
+            "live": "11357",
+            "graph": "9988",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "926443349",
+            "live": "11863",
+            "graph": "10495",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "938597329",
+            "live": "11916",
+            "graph": "10547",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "961582087",
+            "live": "12143",
+            "graph": "10771",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "901706431",
+            "live": "12158",
+            "graph": "10785",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "918818833",
+            "live": "12354",
+            "graph": "10978",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "951430237",
+            "live": "11431",
+            "graph": "10065",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "957988405",
+            "live": "12305",
+            "graph": "10929",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "957988497",
+            "live": "12305",
+            "graph": "10929",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1021288165",
+            "live": "13148",
+            "graph": "10425",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1024008615",
+            "live": "13061",
+            "graph": "10334",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1039600931",
+            "live": "13711",
+            "graph": "10975",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1039681311",
+            "live": "12739",
+            "graph": "9985",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1051557985",
+            "live": "13296",
+            "graph": "10572",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1021289687",
+            "live": "13410",
+            "graph": "10688",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "986113863",
+            "live": "13941",
+            "graph": "11198",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1021318303",
+            "live": "13907",
+            "graph": "11162",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1039573557",
+            "live": "13340",
+            "graph": "10619",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1039603659",
+            "live": "12739",
+            "graph": "9985",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "972566461",
+            "live": "12739",
+            "graph": "9985",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "972566523",
+            "live": "13502",
+            "graph": "10780",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1037636357",
+            "live": "12809",
+            "graph": "10065",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1103129462",
+            "live": "15114",
+            "graph": "10389",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1110517253",
+            "live": "14473",
+            "graph": "10431",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1147955207",
+            "live": "14674",
+            "graph": "9988",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1137470681",
+            "live": "14424",
+            "graph": "10785",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1138724056",
+            "live": "14585",
+            "graph": "10684",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1072632919",
+            "live": "14683",
+            "graph": "9985",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1123505944",
+            "live": "14678",
+            "graph": "9982",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1134030579",
+            "live": "14284",
+            "graph": "11286",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1149632837",
+            "live": "14642",
+            "graph": "10711",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1155221746",
+            "live": "14642",
+            "graph": "10711",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1120124070",
+            "live": "14545",
+            "graph": "10411",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1173555748",
+            "live": "17071",
+            "graph": "10572",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1185005216",
+            "live": "16261",
+            "graph": "10547",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1192331323",
+            "live": "16867",
+            "graph": "10425",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1236865661",
+            "live": "16277",
+            "graph": "10522",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1242616554",
+            "live": "15902",
+            "graph": "10835",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1207579596",
+            "live": "16905",
+            "graph": "11031",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1221776253",
+            "live": "15881",
+            "graph": "10819",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1236865893",
+            "live": "16986",
+            "graph": "10745",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1206961886",
+            "live": "16263",
+            "graph": "10500",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1235587464",
+            "live": "16313",
+            "graph": "10582",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1244348107",
+            "live": "15601",
+            "graph": "10929",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1248149518",
+            "live": "16678",
+            "graph": "10373",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1249383498",
+            "live": "16435",
+            "graph": "14884",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1253095562",
+            "live": "15911",
+            "graph": "10839",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1254635312",
+            "live": "16933",
+            "graph": "11013",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          },
+          {
+            "record_id": "1243739462",
+            "live": "16263",
+            "graph": "10500",
+            "classification": "our_defect",
+            "note": "graph keeps one CMS Teaching_Hospital_ID per CCN (first seen); CMS issues a new id every program year; raw snapshot = live"
+          }
+        ]
+      }
+    },
+    "open_payments_reverse": {
+      "live_device_row_in_graph": {
+        "compared": 100,
+        "matched": 100,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.963,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      }
+    },
+    "open_payments_gudid": {
+      "accessgudid_live_found": {
+        "compared": 200,
+        "matched": 200,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9812,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "accessgudid_live_product_codes_equal_graph": {
+        "compared": 200,
+        "matched": 199,
+        "match_rate": 0.995,
+        "wilson95": [
+          0.9722,
+          0.9991
+        ],
+        "not_applicable": 0,
+        "mismatches": [
+          {
+            "udi": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/10886705013128",
+            "di": "10886705013128",
+            "graph": [
+              "MBI"
+            ],
+            "live": [
+              "HTY",
+              "JDR",
+              "MAI",
+              "MBI"
+            ],
+            "frink": [
+              "MBI"
+            ],
+            "classification": "changed_upstream_since_frink_snapshot"
+          }
+        ]
+      },
+      "frink_device_equals_viaGudidDevice": {
+        "compared": 200,
+        "matched": 194,
+        "match_rate": 0.97,
+        "wilson95": [
+          0.9361,
+          0.9862
+        ],
+        "not_applicable": 0,
+        "mismatches": [
+          {
+            "udi": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/07630008435455",
+            "graph": [
+              "https://bmedesign.org/medical-device-kg/id/udi/bb746691-f0a6-4c1b-99ec-0a563c84f512"
+            ],
+            "frink": [
+              "https://bmedesign.org/medical-device-kg/id/udi/3b43c1bf-8c02-4c41-9981-dd585c1ad27c",
+              "https://bmedesign.org/medical-device-kg/id/udi/573582ec-f98f-4e2b-815f-3db9edfb8f54",
+              "https://bmedesign.org/medical-device-kg/id/udi/bb746691-f0a6-4c1b-99ec-0a563c84f512"
+            ],
+            "classification": "our_defect",
+            "note": "resolver follows single-valued ex:belongsToDevice; FRINK has several device records per DI via ex:hasIdentifier"
+          },
+          {
+            "udi": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/07630008435479",
+            "graph": [
+              "https://bmedesign.org/medical-device-kg/id/udi/591e4aba-56a0-418d-a775-a0d947e2efa5"
+            ],
+            "frink": [
+              "https://bmedesign.org/medical-device-kg/id/udi/591e4aba-56a0-418d-a775-a0d947e2efa5",
+              "https://bmedesign.org/medical-device-kg/id/udi/5ea60171-ed25-4555-8139-a032810f49d6",
+              "https://bmedesign.org/medical-device-kg/id/udi/8168fd80-afa7-4096-bd47-d3940d3bd15a"
+            ],
+            "classification": "our_defect",
+            "note": "resolver follows single-valued ex:belongsToDevice; FRINK has several device records per DI via ex:hasIdentifier"
+          },
+          {
+            "udi": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/10850014593039",
+            "graph": [
+              "https://bmedesign.org/medical-device-kg/id/udi/4b642067-37cb-499c-89eb-6e445e017311"
+            ],
+            "frink": [
+              "https://bmedesign.org/medical-device-kg/id/udi/4b642067-37cb-499c-89eb-6e445e017311",
+              "https://bmedesign.org/medical-device-kg/id/udi/bdcd57c4-6b9f-444a-a7a1-ac2766e21257"
+            ],
+            "classification": "our_defect",
+            "note": "resolver follows single-valued ex:belongsToDevice; FRINK has several device records per DI via ex:hasIdentifier"
+          },
+          {
+            "udi": "https://bmedesign.org/medical-device-kg/id/udi-identifier/hibcc/b0046001300",
+            "graph": [
+              "https://bmedesign.org/medical-device-kg/id/udi/5500c806-b9a8-439e-a043-5c7535a771da"
+            ],
+            "frink": [
+              "https://bmedesign.org/medical-device-kg/id/udi/21b819a3-4d64-4408-a806-17be71017c40",
+              "https://bmedesign.org/medical-device-kg/id/udi/5500c806-b9a8-439e-a043-5c7535a771da"
+            ],
+            "classification": "our_defect",
+            "note": "resolver follows single-valued ex:belongsToDevice; FRINK has several device records per DI via ex:hasIdentifier"
+          },
+          {
+            "udi": "https://bmedesign.org/medical-device-kg/id/udi-identifier/hibcc/b0046120050",
+            "graph": [
+              "https://bmedesign.org/medical-device-kg/id/udi/058d6ff9-e99e-449a-af05-a8292456e4d8"
+            ],
+            "frink": [
+              "https://bmedesign.org/medical-device-kg/id/udi/058d6ff9-e99e-449a-af05-a8292456e4d8",
+              "https://bmedesign.org/medical-device-kg/id/udi/7962e62a-2fe0-47d8-b858-57f73f3875d9"
+            ],
+            "classification": "our_defect",
+            "note": "resolver follows single-valued ex:belongsToDevice; FRINK has several device records per DI via ex:hasIdentifier"
+          },
+          {
+            "udi": "https://bmedesign.org/medical-device-kg/id/udi-identifier/hibcc/b139wv1500a1",
+            "graph": [
+              "https://bmedesign.org/medical-device-kg/id/udi/a80a2286-3d69-4ee0-a5f7-67a368b7f49a"
+            ],
+            "frink": [
+              "https://bmedesign.org/medical-device-kg/id/udi/a80a2286-3d69-4ee0-a5f7-67a368b7f49a",
+              "https://bmedesign.org/medical-device-kg/id/udi/b858b9ad-f74b-487f-a672-963629c6bb01"
+            ],
+            "classification": "our_defect",
+            "note": "resolver follows single-valued ex:belongsToDevice; FRINK has several device records per DI via ex:hasIdentifier"
+          }
+        ]
+      },
+      "frink_identifierId_equals_normalizedDI": {
+        "compared": 200,
+        "matched": 200,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9812,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "frink_identifier_exists": {
+        "compared": 200,
+        "matched": 200,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9812,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "frink_product_codes_equal_graph_links": {
+        "compared": 200,
+        "matched": 199,
+        "match_rate": 0.995,
+        "wilson95": [
+          0.9722,
+          0.9991
+        ],
+        "not_applicable": 0,
+        "mismatches": [
+          {
+            "udi": "https://bmedesign.org/medical-device-kg/id/udi-identifier/hibcc/b139wv1500a1",
+            "graph": [
+              "QEZ"
+            ],
+            "frink": [
+              "KDQ",
+              "QEZ"
+            ],
+            "classification": "our_defect",
+            "note": "same cause: product code of a second device record sharing the DI is missed"
+          }
+        ]
+      },
+      "unresolved:unresolved_di_absent_from_frink": {
+        "compared": 41,
+        "matched": 41,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9143,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "unresolved:unresolved_di_absent_from_live_gudid": {
+        "compared": 41,
+        "matched": 41,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9143,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      }
+    },
+    "device_cyber_cves": {
+      "in_nvd": {
+        "compared": 532,
+        "matched": 532,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9928,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "kev_date_added": {
+        "compared": 12,
+        "matched": 12,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.7575,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "kev_flag": {
+        "compared": 532,
+        "matched": 532,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9928,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "nvd_cvss_v3_max_base_score": {
+        "compared": 532,
+        "matched": 532,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9928,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "nvd_cwe_set": {
+        "compared": 532,
+        "matched": 532,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9928,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "nvd_published": {
+        "compared": 532,
+        "matched": 532,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9928,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "nvd_status": {
+        "compared": 532,
+        "matched": 532,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9928,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "nvd_unchanged_since_snapshot": {
+        "compared": 532,
+        "matched": 532,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9928,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      }
+    },
+    "device_cyber_advisories": {
+      "head:advisory_id": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "head:affected_product_leaves": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "head:current_release_date": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "head:cve_set": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "head:cvss_scores_and_vectors": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "head:cwe_per_cve": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "head:document_version": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "head:file_exists": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "head:initial_release_date": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "head:known_affected_edges": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "head:product_names": {
+        "compared": 193,
+        "matched": 192,
+        "match_rate": 0.994819,
+        "wilson95": [
+          0.9712,
+          0.9991
+        ],
+        "not_applicable": 0,
+        "mismatches": [
+          {
+            "advisory": "ICSMA-20-343-01",
+            "csaf": [
+              "1.5t brivo mr355",
+              "1.5t signa hdx",
+              "3.0t signa hdxt",
+              "3.0t signa hdxx",
+              "alaris pc unit",
+              "amx 700",
+              "aw",
+              "aws",
+              "brightspeed edge",
+              "brightspeed edge select",
+              "brightspeed elite",
+              "brightspeed elite select",
+              "brivio nm 615",
+              "brivo ct385",
+              "brivo xr118",
+              "brivo xr383",
+              "brivo xr515",
+              "brivo xr575",
+              "definium 5000",
+              "definium 6000",
+              "definium 8000",
+              "discovery ct590rt",
+              "discovery ct750hd",
+              "discovery iq",
+              "discovery mi mi dr",
+              "discovery nm 630",
+              "discovery nm 750b",
+              "discovery nm d530c",
+              "discovery nm/ct 670",
+              "discovery nm/ct 850",
+              "discovery nm/ct 860",
+              "discovery nm/ct 870",
+              "discovery nm/ct d570c",
+              "discovery nm830",
+              "discovery xr650",
+              "discovery xr656",
+              "discovery xr656+",
+              "echopac (turnkey)",
+              "essential",
+              "ge imaging and ultrasound products",
+              "image vault (turnkey)",
+              "infinia",
+              "innova 2000",
+              "innova 2100-iq",
+              "innova 212-iq",
+              "innova 3100",
+              "innova 3100-iq",
+              "innova 313-iq",
+              "innova 4100",
+              "innova 4100-iq",
+              "innova igs 5x0",
+              "innova igs 6x0",
+              "innova igs 7x0",
+              "lightspeed pro16",
+              "lightspeed rt16",
+              "lightspeed vct",
+              "logiq 5",
+              "logiq 7",
+              "logiq 9",
+              "optima 3100",
+              "optima 320",
+              "optima advance",
+              "optima cl320",
+              "optima cl320i",
+              "optima cl323i",
+              "optima ct520",
+              "optima ct540",
+              "optima ct580",
+              "optima ct580rt",
+              "optima ct580w",
+              "optima ct660",
+              "optima ct670",
+              "optima ct680 expert",
+              "optima ct680 professional",
+              "optima ct680 quantum",
+              "optima igs 320",
+              "optima igs 330",
+              "optima mr360",
+              "optima nm/ct640",
+              "optima xr200amx",
+              "optima xr220amx",
+              "optima xr640",
+              "optima xr646",
+              "pet discovery iq",
+              "pet discovery iq upgrade",
+              "petrace 800",
+              "precision 500d",
+              "precision wdr1",
+              "revolution acts",
+              "revolution ct",
+              "revolution discover ct",
+              "revolution evo",
+              "revolution frontier",
+              "revolution frontier es",
+              "revolution hact",
+              "revolution hd",
+              "seno 200d",
+              "seno ds",
+              "senographe pristina",
+              "signa hdi",
+              "signa vibrant",
+              "ventri",
+              "vivid 7",
+              "vivid i",
+              "voluson 730",
+              "xeleris"
+            ],
+            "graph": [
+              "1.5t brivo mr355",
+              "1.5t signa hdx",
+              "3.0t signa hdxt",
+              "3.0t signa hdxx",
+              "alaris pc unit",
+              "amx 700",
+              "aw",
+              "aws",
+              "brightspeed edge",
+              "brightspeed edge select",
+              "brightspeed elite",
+              "brightspeed elite select",
+              "brivio nm 615",
+              "brivo ct385",
+              "brivo xr118",
+              "brivo xr383",
+              "brivo xr515",
+              "brivo xr575",
+              "definium 5000",
+              "definium 6000",
+              "definium 8000",
+              "discovery ct590rt",
+              "discovery ct750hd",
+              "discovery iq",
+              "discovery mi mi dr",
+              "discovery nm 630",
+              "discovery nm 750b",
+              "discovery nm d530c",
+              "discovery nm/ct 670",
+              "discovery nm/ct 850",
+              "discovery nm/ct 860",
+              "discovery nm/ct 870",
+              "discovery nm/ct d570c",
+              "discovery nm830",
+              "discovery xr650",
+              "discovery xr656",
+              "echopac (turnkey)",
+              "essential",
+              "ge imaging and ultrasound products",
+              "image vault (turnkey)",
+              "infinia",
+              "innova 2000",
+              "innova 2100-iq",
+              "innova 212-iq",
+              "innova 3100",
+              "innova 3100-iq",
+              "innova 313-iq",
+              "innova 4100",
+              "innova 4100-iq",
+              "innova igs 5x0",
+              "innova igs 6x0",
+              "innova igs 7x0",
+              "lightspeed pro16",
+              "lightspeed rt16",
+              "lightspeed vct",
+              "logiq 5",
+              "logiq 7",
+              "logiq 9",
+              "optima 3100",
+              "optima 320",
+              "optima advance",
+              "optima cl320",
+              "optima cl320i",
+              "optima cl323i",
+              "optima ct520",
+              "optima ct540",
+              "optima ct580",
+              "optima ct580rt",
+              "optima ct580w",
+              "optima ct660",
+              "optima ct670",
+              "optima ct680 expert",
+              "optima ct680 professional",
+              "optima ct680 quantum",
+              "optima igs 320",
+              "optima igs 330",
+              "optima mr360",
+              "optima nm/ct640",
+              "optima xr200amx",
+              "optima xr220amx",
+              "optima xr640",
+              "optima xr646",
+              "pet discovery iq",
+              "pet discovery iq upgrade",
+              "petrace 800",
+              "precision 500d",
+              "precision wdr1",
+              "revolution acts",
+              "revolution ct",
+              "revolution discover ct",
+              "revolution evo",
+              "revolution frontier",
+              "revolution frontier es",
+              "revolution hact",
+              "revolution hd",
+              "seno 200d",
+              "seno ds",
+              "senographe pristina",
+              "signa hdi",
+              "signa vibrant",
+              "ventri",
+              "vivid 7",
+              "vivid i",
+              "voluson 730",
+              "xeleris"
+            ],
+            "missing_in_graph": [
+              "discovery xr656+"
+            ],
+            "extra_in_graph": [],
+            "classification": "our_defect",
+            "note": "same as pinned (HEAD = pinned commit)"
+          }
+        ]
+      },
+      "head:remediation_count": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "head:revision_count": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "head:title": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "head:vendor_names": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "pinned:advisory_id": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "pinned:affected_product_leaves": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "pinned:current_release_date": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "pinned:cve_set": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "pinned:cvss_scores_and_vectors": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "pinned:cwe_per_cve": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "pinned:document_version": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "pinned:file_exists": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "pinned:initial_release_date": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "pinned:known_affected_edges": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "pinned:product_names": {
+        "compared": 193,
+        "matched": 192,
+        "match_rate": 0.994819,
+        "wilson95": [
+          0.9712,
+          0.9991
+        ],
+        "not_applicable": 0,
+        "mismatches": [
+          {
+            "advisory": "ICSMA-20-343-01",
+            "csaf": [
+              "1.5t brivo mr355",
+              "1.5t signa hdx",
+              "3.0t signa hdxt",
+              "3.0t signa hdxx",
+              "alaris pc unit",
+              "amx 700",
+              "aw",
+              "aws",
+              "brightspeed edge",
+              "brightspeed edge select",
+              "brightspeed elite",
+              "brightspeed elite select",
+              "brivio nm 615",
+              "brivo ct385",
+              "brivo xr118",
+              "brivo xr383",
+              "brivo xr515",
+              "brivo xr575",
+              "definium 5000",
+              "definium 6000",
+              "definium 8000",
+              "discovery ct590rt",
+              "discovery ct750hd",
+              "discovery iq",
+              "discovery mi mi dr",
+              "discovery nm 630",
+              "discovery nm 750b",
+              "discovery nm d530c",
+              "discovery nm/ct 670",
+              "discovery nm/ct 850",
+              "discovery nm/ct 860",
+              "discovery nm/ct 870",
+              "discovery nm/ct d570c",
+              "discovery nm830",
+              "discovery xr650",
+              "discovery xr656",
+              "discovery xr656+",
+              "echopac (turnkey)",
+              "essential",
+              "ge imaging and ultrasound products",
+              "image vault (turnkey)",
+              "infinia",
+              "innova 2000",
+              "innova 2100-iq",
+              "innova 212-iq",
+              "innova 3100",
+              "innova 3100-iq",
+              "innova 313-iq",
+              "innova 4100",
+              "innova 4100-iq",
+              "innova igs 5x0",
+              "innova igs 6x0",
+              "innova igs 7x0",
+              "lightspeed pro16",
+              "lightspeed rt16",
+              "lightspeed vct",
+              "logiq 5",
+              "logiq 7",
+              "logiq 9",
+              "optima 3100",
+              "optima 320",
+              "optima advance",
+              "optima cl320",
+              "optima cl320i",
+              "optima cl323i",
+              "optima ct520",
+              "optima ct540",
+              "optima ct580",
+              "optima ct580rt",
+              "optima ct580w",
+              "optima ct660",
+              "optima ct670",
+              "optima ct680 expert",
+              "optima ct680 professional",
+              "optima ct680 quantum",
+              "optima igs 320",
+              "optima igs 330",
+              "optima mr360",
+              "optima nm/ct640",
+              "optima xr200amx",
+              "optima xr220amx",
+              "optima xr640",
+              "optima xr646",
+              "pet discovery iq",
+              "pet discovery iq upgrade",
+              "petrace 800",
+              "precision 500d",
+              "precision wdr1",
+              "revolution acts",
+              "revolution ct",
+              "revolution discover ct",
+              "revolution evo",
+              "revolution frontier",
+              "revolution frontier es",
+              "revolution hact",
+              "revolution hd",
+              "seno 200d",
+              "seno ds",
+              "senographe pristina",
+              "signa hdi",
+              "signa vibrant",
+              "ventri",
+              "vivid 7",
+              "vivid i",
+              "voluson 730",
+              "xeleris"
+            ],
+            "graph": [
+              "1.5t brivo mr355",
+              "1.5t signa hdx",
+              "3.0t signa hdxt",
+              "3.0t signa hdxx",
+              "alaris pc unit",
+              "amx 700",
+              "aw",
+              "aws",
+              "brightspeed edge",
+              "brightspeed edge select",
+              "brightspeed elite",
+              "brightspeed elite select",
+              "brivio nm 615",
+              "brivo ct385",
+              "brivo xr118",
+              "brivo xr383",
+              "brivo xr515",
+              "brivo xr575",
+              "definium 5000",
+              "definium 6000",
+              "definium 8000",
+              "discovery ct590rt",
+              "discovery ct750hd",
+              "discovery iq",
+              "discovery mi mi dr",
+              "discovery nm 630",
+              "discovery nm 750b",
+              "discovery nm d530c",
+              "discovery nm/ct 670",
+              "discovery nm/ct 850",
+              "discovery nm/ct 860",
+              "discovery nm/ct 870",
+              "discovery nm/ct d570c",
+              "discovery nm830",
+              "discovery xr650",
+              "discovery xr656",
+              "echopac (turnkey)",
+              "essential",
+              "ge imaging and ultrasound products",
+              "image vault (turnkey)",
+              "infinia",
+              "innova 2000",
+              "innova 2100-iq",
+              "innova 212-iq",
+              "innova 3100",
+              "innova 3100-iq",
+              "innova 313-iq",
+              "innova 4100",
+              "innova 4100-iq",
+              "innova igs 5x0",
+              "innova igs 6x0",
+              "innova igs 7x0",
+              "lightspeed pro16",
+              "lightspeed rt16",
+              "lightspeed vct",
+              "logiq 5",
+              "logiq 7",
+              "logiq 9",
+              "optima 3100",
+              "optima 320",
+              "optima advance",
+              "optima cl320",
+              "optima cl320i",
+              "optima cl323i",
+              "optima ct520",
+              "optima ct540",
+              "optima ct580",
+              "optima ct580rt",
+              "optima ct580w",
+              "optima ct660",
+              "optima ct670",
+              "optima ct680 expert",
+              "optima ct680 professional",
+              "optima ct680 quantum",
+              "optima igs 320",
+              "optima igs 330",
+              "optima mr360",
+              "optima nm/ct640",
+              "optima xr200amx",
+              "optima xr220amx",
+              "optima xr640",
+              "optima xr646",
+              "pet discovery iq",
+              "pet discovery iq upgrade",
+              "petrace 800",
+              "precision 500d",
+              "precision wdr1",
+              "revolution acts",
+              "revolution ct",
+              "revolution discover ct",
+              "revolution evo",
+              "revolution frontier",
+              "revolution frontier es",
+              "revolution hact",
+              "revolution hd",
+              "seno 200d",
+              "seno ds",
+              "senographe pristina",
+              "signa hdi",
+              "signa vibrant",
+              "ventri",
+              "vivid 7",
+              "vivid i",
+              "voluson 730",
+              "xeleris"
+            ],
+            "missing_in_graph": [
+              "discovery xr656+"
+            ],
+            "extra_in_graph": [],
+            "classification": "our_defect",
+            "note": "product slug collision: 'Discovery XR656+' and 'Discovery XR656' share product/ge_healthcare/discovery_xr656"
+          }
+        ]
+      },
+      "pinned:remediation_count": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "pinned:revision_count": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "pinned:title": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "pinned:vendor_names": {
+        "compared": 193,
+        "matched": 193,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9805,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      }
+    },
+    "hc_incidents": {
+      "awareness_date": {
+        "compared": 298,
+        "matched": 298,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9873,
+          1.0
+        ],
+        "not_applicable": 2,
+        "mismatches": []
+      },
+      "codes_deviceProblem": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "codes_healthEffect": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "codes_investigationConclusion": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "codes_investigationFinding": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "codes_investigationMethod": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "codes_unspecifiedCode": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "company_ids": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "company_label_is_most_frequent_name": {
+        "compared": 625,
+        "matched": 625,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9939,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "company_roles": {
+        "compared": 625,
+        "matched": 625,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9939,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "company_submitter": {
+        "compared": 625,
+        "matched": 625,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9939,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "device_ids": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "device_pref_name_code": {
+        "compared": 318,
+        "matched": 318,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9881,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "device_risk_class": {
+        "compared": 312,
+        "matched": 312,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9878,
+          1.0
+        ],
+        "not_applicable": 6,
+        "mismatches": []
+      },
+      "device_risk_class_recorded": {
+        "compared": 318,
+        "matched": 318,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9881,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "device_trade_name": {
+        "compared": 318,
+        "matched": 318,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9881,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "device_usage_specialty": {
+        "compared": 318,
+        "matched": 318,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9881,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "flag_batchForeign": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "flag_mandatory": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "flag_recallLinked": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "flag_summaryReport": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "flag_voluntary": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "hazard_severity": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "incident_date": {
+        "compared": 174,
+        "matched": 174,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9784,
+          1.0
+        ],
+        "not_applicable": 126,
+        "mismatches": []
+      },
+      "incident_type": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "mandatory_report_days": {
+        "compared": 284,
+        "matched": 284,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9867,
+          1.0
+        ],
+        "not_applicable": 16,
+        "mismatches": []
+      },
+      "manufacturer_shortcut": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "present_in_graph": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "receipt_date": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "receipt_year": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "region_of_occurrence": {
+        "compared": 300,
+        "matched": 300,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9874,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      }
+    },
+    "hc_incidents_aggregates": {
+      "incident_devices_per_risk_class": {
+        "compared": 5,
+        "matched": 5,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.5655,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "incidents_per_receipt_year": {
+        "compared": 29,
+        "matched": 29,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.883,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "incidents_per_severity": {
+        "compared": 6,
+        "matched": 6,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.6097,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "incidents_per_type": {
+        "compared": 10,
+        "matched": 10,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.7225,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "incidents_per_year_and_severity": {
+        "compared": 143,
+        "matched": 143,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9738,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "no_implausible_dates_in_graph": {
+        "compared": 1,
+        "matched": 0,
+        "match_rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.7935
+        ],
+        "not_applicable": 0,
+        "mismatches": [
+          {
+            "detail": {
+              "awarenessDate": {
+                "count": 14,
+                "min": "2026-09-04",
+                "max": "2030-11-20"
+              },
+              "incidentDate": {
+                "count": 8,
+                "min": "2026-09-04",
+                "max": "2029-04-30"
+              }
+            },
+            "classification": "our_defect",
+            "note": "dates after the extract's last receipt date kept without a flag"
+          }
+        ]
+      },
+      "totals": {
+        "compared": 11,
+        "matched": 11,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.7412,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      }
+    },
+    "claims": {
+      "benchmark_gold:device_cyber": {
+        "compared": 5,
+        "matched": 5,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.5655,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "benchmark_gold:hc_incidents": {
+        "compared": 2,
+        "matched": 2,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.3424,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "benchmark_gold:hub": {
+        "compared": 5,
+        "matched": 5,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.5655,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "benchmark_gold:open_payments": {
+        "compared": 3,
+        "matched": 3,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.4385,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "claims:device_cyber": {
+        "compared": 12,
+        "matched": 11,
+        "match_rate": 0.916667,
+        "wilson95": [
+          0.6461,
+          0.9851
+        ],
+        "not_applicable": 0,
+        "mismatches": [
+          {
+            "id": "cy-triples",
+            "where": "s4 note / memo (N-Triples only; Fuseki also loads ontology.ttl + void.ttl)",
+            "claim": "119,853 instance triples",
+            "published": "119853",
+            "graph_now": "119994",
+            "classification": "doc_stale",
+            "note": "'119,853 triples' counts N-Triples lines of build 20261208T231047Z incl. 132 duplicate lines (119,721 distinct); current build has 120,126 lines / 119,994 distinct"
+          }
+        ]
+      },
+      "claims:hc_incidents": {
+        "compared": 9,
+        "matched": 8,
+        "match_rate": 0.888889,
+        "wilson95": [
+          0.565,
+          0.9801
+        ],
+        "not_applicable": 0,
+        "mismatches": [
+          {
+            "id": "hc-class0",
+            "where": "sources/hc_incidents/DECISIONS.md:16",
+            "claim": "7,211 class-0 rows, no riskClass",
+            "published": "7211",
+            "graph_now": "7186",
+            "classification": "doc_nuance",
+            "note": "DECISIONS counts 7,211 raw rows; 25 of them repeat an (incident, device) pair, so the graph has 7,186 class-0 incident-devices"
+          }
+        ]
+      },
+      "claims:open_payments": {
+        "compared": 11,
+        "matched": 11,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.7412,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      }
+    },
+    "hub_exports": {
+      "device_cyber": {
+        "compared": 1276,
+        "matched": 1276,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.997,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "device_cyber:graph_code_years_missing_from_csv": {
+        "compared": 1,
+        "matched": 1,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.2065,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "hc_incidents": {
+        "compared": 44776,
+        "matched": 44776,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9999,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "hc_incidents:graph_code_years_missing_from_csv": {
+        "compared": 1,
+        "matched": 1,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.2065,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "open_payments": {
+        "compared": 4185,
+        "matched": 4185,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.9991,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      },
+      "open_payments:graph_code_years_missing_from_csv": {
+        "compared": 1,
+        "matched": 1,
+        "match_rate": 1.0,
+        "wilson95": [
+          0.2065,
+          1.0
+        ],
+        "not_applicable": 0,
+        "mismatches": []
+      }
+    }
+  },
+  "context": {
+    "open_payments": {
+      "sample": "300 payments, seeded 20261209, stratified 5 program years \u00d7 4 amount bands \u00d7 15",
+      "graph_payments": 449559,
+      "count_reconciliation": {
+        "2021": {
+          "live": 96525,
+          "graph": 96525,
+          "diff": 0
+        },
+        "2022": {
+          "live": 90654,
+          "graph": 90654,
+          "diff": 0
+        },
+        "2023": {
+          "live": 86364,
+          "graph": 86364,
+          "diff": 0
+        },
+        "2024": {
+          "live": 82308,
+          "graph": 82308,
+          "diff": 0
+        },
+        "2025": {
+          "live": 93708,
+          "graph": 93708,
+          "diff": 0
+        }
+      },
+      "sample_strata": {
+        "(2021, '10k_100k')": 15,
+        "(2021, '1k_10k')": 15,
+        "(2021, 'ge_100k')": 15,
+        "(2021, 'lt_1k')": 15,
+        "(2022, '10k_100k')": 15,
+        "(2022, '1k_10k')": 15,
+        "(2022, 'ge_100k')": 15,
+        "(2022, 'lt_1k')": 15,
+        "(2023, '10k_100k')": 15,
+        "(2023, '1k_10k')": 15,
+        "(2023, 'ge_100k')": 15,
+        "(2023, 'lt_1k')": 15,
+        "(2024, '10k_100k')": 15,
+        "(2024, '1k_10k')": 15,
+        "(2024, 'ge_100k')": 15,
+        "(2024, 'lt_1k')": 15,
+        "(2025, '10k_100k')": 15,
+        "(2025, '1k_10k')": 15,
+        "(2025, 'ge_100k')": 15,
+        "(2025, 'lt_1k')": 15
+      },
+      "cms_datasets": {
+        "2019": {
+          "id": "713a6016-1930-4a0c-b7c2-3e3de4f244c5",
+          "modified": "2026-06-30"
+        },
+        "2020": {
+          "id": "9c248e7e-7c7f-478b-ab84-ce0919d72c1c",
+          "modified": "2026-06-30"
+        },
+        "2021": {
+          "id": "ce1d28dd-0094-5060-a036-580329439600",
+          "modified": "2026-06-30"
+        },
+        "2022": {
+          "id": "fdc3c773-018a-412c-8a81-d7b8a13a037b",
+          "modified": "2026-06-30"
+        },
+        "2023": {
+          "id": "ec9521bf-9d97-4603-814c-f4132d34bc4f",
+          "modified": "2026-06-30"
+        },
+        "2024": {
+          "id": "2f15cb85-8887-4dcc-a318-1f8ec1d815b3",
+          "modified": "2026-06-30"
+        },
+        "2025": {
+          "id": "f0d1de67-6852-4093-a036-c9328c256a05",
+          "modified": "2026-06-30"
+        }
+      },
+      "live_duplicate_record_ids": [],
+      "graph_run_id": "20261208T222611Z",
+      "http_stats": {
+        "requests": 116,
+        "retries": 0,
+        "http_429": 0
+      },
+      "predicate_inventory": {
+        "http://purl.org/dc/terms/license": 9
+      },
+      "privacy_scan": {
+        "device_rows_scanned": {
+          "OP_DTL_RSRCH_PGYR2021_P06302026_06032026.csv": 96525,
+          "OP_DTL_RSRCH_PGYR2022_P06302026_06032026.csv": 90654,
+          "OP_DTL_RSRCH_PGYR2023_P06302026_06032026.csv": 86364,
+          "OP_DTL_RSRCH_PGYR2024_P06302026_06032026.csv": 82308,
+          "OP_DTL_RSRCH_PGYR2025_P06302026_06032026.csv": 93708
+        },
+        "distinct_values": {
+          "npi": 16667,
+          "full_name": 37192,
+          "street_address": 27205,
+          "noncovered_entity_name": 11277
+        },
+        "lines": 18766903,
+        "literal_lines": 13506513,
+        "hits": {
+          "npi": {
+            "confirmed": 0,
+            "by_predicate": {},
+            "subjects": []
+          },
+          "full_name": {
+            "confirmed": 234,
+            "by_predicate": {
+              "rdf-schema#label": 78,
+              "studyName": 78,
+              "sourceRecordId": 78
+            },
+            "subjects": [
+              "https://bmedesign.org/open-payments-kg/id/study/name/051571d5f9077419",
+              "https://bmedesign.org/open-payments-kg/id/study/name/054023c520079431",
+              "https://bmedesign.org/open-payments-kg/id/study/name/08415b281bd18ea2",
+              "https://bmedesign.org/open-payments-kg/id/study/name/0cd08ef391a8fd4d",
+              "https://bmedesign.org/open-payments-kg/id/study/name/10e63dfae8cb6be7",
+              "https://bmedesign.org/open-payments-kg/id/study/name/11411dee8e76ca1a",
+              "https://bmedesign.org/open-payments-kg/id/study/name/143c9181bc67da29",
+              "https://bmedesign.org/open-payments-kg/id/study/name/18b27dee5e75362c",
+              "https://bmedesign.org/open-payments-kg/id/study/name/1ccf012445c78b2e",
+              "https://bmedesign.org/open-payments-kg/id/study/name/20580c79a6b19ddd",
+              "https://bmedesign.org/open-payments-kg/id/study/name/28311c46445d5c61",
+              "https://bmedesign.org/open-payments-kg/id/study/name/2e8dfd1938e50b8c",
+              "https://bmedesign.org/open-payments-kg/id/study/name/3008b0d413234453",
+              "https://bmedesign.org/open-payments-kg/id/study/name/31635a898ac79e1b",
+              "https://bmedesign.org/open-payments-kg/id/study/name/32e33177f8cbdea8",
+              "https://bmedesign.org/open-payments-kg/id/study/name/33b41879bcad57a5",
+              "https://bmedesign.org/open-payments-kg/id/study/name/37a16c4a9271be6a",
+              "https://bmedesign.org/open-payments-kg/id/study/name/3a1871caaf427ef4",
+              "https://bmedesign.org/open-payments-kg/id/study/name/40260293f88cef2a",
+              "https://bmedesign.org/open-payments-kg/id/study/name/45e650258e0dbd9e",
+              "https://bmedesign.org/open-payments-kg/id/study/name/47f6444f37aa8fcd",
+              "https://bmedesign.org/open-payments-kg/id/study/name/49a52d143a962c60",
+              "https://bmedesign.org/open-payments-kg/id/study/name/4c3138cc01ac00f6",
+              "https://bmedesign.org/open-payments-kg/id/study/name/50af5866f7f3d688",
+              "https://bmedesign.org/open-payments-kg/id/study/name/52d255b00bdcb8aa",
+              "https://bmedesign.org/open-payments-kg/id/study/name/53b46c5f10cce57a",
+              "https://bmedesign.org/open-payments-kg/id/study/name/542b0e54a1ad31ae",
+              "https://bmedesign.org/open-payments-kg/id/study/name/5465a971928cc4b4",
+              "https://bmedesign.org/open-payments-kg/id/study/name/568bf7cd7e1ccb3d",
+              "https://bmedesign.org/open-payments-kg/id/study/name/5b5b396df8160811",
+              "https://bmedesign.org/open-payments-kg/id/study/name/5d742aada7dd1273",
+              "https://bmedesign.org/open-payments-kg/id/study/name/5e2264ec83213b01",
+              "https://bmedesign.org/open-payments-kg/id/study/name/60222ef9da5b1468",
+              "https://bmedesign.org/open-payments-kg/id/study/name/6204b0466b2c7a5a",
+              "https://bmedesign.org/open-payments-kg/id/study/name/62d1676ca77ec0c7",
+              "https://bmedesign.org/open-payments-kg/id/study/name/65487f1c02efeb7c",
+              "https://bmedesign.org/open-payments-kg/id/study/name/674a43103c9ef680",
+              "https://bmedesign.org/open-payments-kg/id/study/name/6a5ae491277b7e0a",
+              "https://bmedesign.org/open-payments-kg/id/study/name/6ac43b460c5e96d4",
+              "https://bmedesign.org/open-payments-kg/id/study/name/6d5ac2ccd2a3755d",
+              "https://bmedesign.org/open-payments-kg/id/study/name/71a6ea733a25853b",
+              "https://bmedesign.org/open-payments-kg/id/study/name/74bdad438d118ac1",
+              "https://bmedesign.org/open-payments-kg/id/study/name/75c5b08a9abcb703",
+              "https://bmedesign.org/open-payments-kg/id/study/name/7ec526eeeef3bfdb",
+              "https://bmedesign.org/open-payments-kg/id/study/name/88292c482f79a8b3",
+              "https://bmedesign.org/open-payments-kg/id/study/name/897e03a317a771cc",
+              "https://bmedesign.org/open-payments-kg/id/study/name/8ab2dfee5defcdc2",
+              "https://bmedesign.org/open-payments-kg/id/study/name/9266af31d01e35c7",
+              "https://bmedesign.org/open-payments-kg/id/study/name/93bde34e3c327c7f",
+              "https://bmedesign.org/open-payments-kg/id/study/name/947de12864bcdf42",
+              "https://bmedesign.org/open-payments-kg/id/study/name/97c6648447bdb3c0",
+              "https://bmedesign.org/open-payments-kg/id/study/name/987fdebe11093d73",
+              "https://bmedesign.org/open-payments-kg/id/study/name/9efc815d29e60204",
+              "https://bmedesign.org/open-payments-kg/id/study/name/9ff1c86c17e58263",
+              "https://bmedesign.org/open-payments-kg/id/study/name/a165d398380ec8f2",
+              "https://bmedesign.org/open-payments-kg/id/study/name/a352ed61b5083934",
+              "https://bmedesign.org/open-payments-kg/id/study/name/adc04134bd0ed030",
+              "https://bmedesign.org/open-payments-kg/id/study/name/aed4358f6bbb5f95",
+              "https://bmedesign.org/open-payments-kg/id/study/name/b3a332ce0eb7e7a4",
+              "https://bmedesign.org/open-payments-kg/id/study/name/b6b6113f20729e2b",
+              "https://bmedesign.org/open-payments-kg/id/study/name/b9ff712f06f3e652",
+              "https://bmedesign.org/open-payments-kg/id/study/name/ba2f7b2767dd0362",
+              "https://bmedesign.org/open-payments-kg/id/study/name/bb58cfe0820fba32",
+              "https://bmedesign.org/open-payments-kg/id/study/name/bb6f8cf5583fe0bc",
+              "https://bmedesign.org/open-payments-kg/id/study/name/bd0202e3e904d429",
+              "https://bmedesign.org/open-payments-kg/id/study/name/bf4a006b7ea36ebc",
+              "https://bmedesign.org/open-payments-kg/id/study/name/cea07bd6beebeb28",
+              "https://bmedesign.org/open-payments-kg/id/study/name/dda21f6244d6b5a3",
+              "https://bmedesign.org/open-payments-kg/id/study/name/ddac18f4c080e213",
+              "https://bmedesign.org/open-payments-kg/id/study/name/dfbd66a8d59b652f",
+              "https://bmedesign.org/open-payments-kg/id/study/name/e2cfccab9412b649",
+              "https://bmedesign.org/open-payments-kg/id/study/name/e663546b2cfc8c76",
+              "https://bmedesign.org/open-payments-kg/id/study/name/eaa680aacf1d14e7",
+              "https://bmedesign.org/open-payments-kg/id/study/name/ec9fffd4acd5ce26",
+              "https://bmedesign.org/open-payments-kg/id/study/name/f13aadbec23d832a",
+              "https://bmedesign.org/open-payments-kg/id/study/name/f21b849d7baefa12",
+              "https://bmedesign.org/open-payments-kg/id/study/name/f2ba1187cf2cf325",
+              "https://bmedesign.org/open-payments-kg/id/study/name/f887e07e4b8da8a4"
+            ]
+          },
+          "street_address": {
+            "confirmed": 0,
+            "by_predicate": {},
+            "subjects": []
+          },
+          "noncovered_entity_name": {
+            "confirmed": 759,
+            "by_predicate": {
+              "rdf-schema#label": 479,
+              "alternateName": 2,
+              "city": 2,
+              "studyName": 139,
+              "sourceRecordId": 137
+            },
+            "subjects": [
+              "https://bmedesign.org/open-payments-kg/id/manufacturer/100000005386",
+              "https://bmedesign.org/open-payments-kg/id/manufacturer/100000010791",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/010023",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/010033",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/010039",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/010087",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/010103",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/010104",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/030013",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/030014",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/030022",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/030024",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/030036",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/030038",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/030085",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/030087",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/030092",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/030103",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/030105",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/030123",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/033302",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/040004",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/040016",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/040020",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/040022",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/040114",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/050017",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/050040",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/050047",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/050060",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/050077",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/050108",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/050112",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/050146",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/050180",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/050280",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/050327",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/050376",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/050438",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/050441",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/050444",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/050454",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/050471",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/050496",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/050502",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/050503",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/050573",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/050590",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/050599",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/050625",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/050660",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/050696",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/053300",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/053302",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/053303",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/053304",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/053305",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/060001",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/060011",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/060014",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/060023",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/060028",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/063301",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/070002",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/070006",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/070022",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/070025",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/090001",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/090003",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/090004",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/093300",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/100006",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/100007",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/100009",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/100018",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/100025",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/100034",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/100035",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/100040",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/100073",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/100075",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/100079",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/100087",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/100088",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/100113",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/100128",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/100135",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/100151",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/100173",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/100238",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/103300",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/103301",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/103304",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/110010",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/110078",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/110083",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/110087",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/110122",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/110129",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/113300",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/130006",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/130028",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/140010",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/140018",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/140088",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/140119",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/140208",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/140209",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/140276",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/140281",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/150002",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/150017",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/150033",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/150056",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/150084",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/150162",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/160024",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/160045",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/160058",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/160079",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/160082",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/160083",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/170040",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/180035",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/180067",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/180093",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/180103",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/180141",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/190036",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/190111",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/200009",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/200033",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/210002",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/210004",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/210008",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/210009",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/210019",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/210024",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/210029",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/220031",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/220071",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/220075",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/220086",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/220110",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/220111",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/220116",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/220162",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/220163",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/220171",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/223302",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/230017",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/230019",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/230029",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/230038",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/230041",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/230053",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/230089",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/230097",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/230130",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/230156",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/230165",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/230222",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/230230",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/230236",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/230254",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/230269",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/230302",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/240001",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/240010",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/240047",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/240057",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/240061",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/240063",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/240080",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/240115",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/243302",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/250001",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/250004",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/260020",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/260032",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/260091",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/260104",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/260105",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/260108",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/260138",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/260179",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/263301",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/263302",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/280013",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/280040",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/280060",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/290001",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/300003",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/300034",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/310001",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/310002",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/310014",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/310029",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/310031",
+              "https://bmedesign.org/open-payments-kg/id/teaching-hospital/310044"
+            ]
+          },
+          "npi_equal_to_record_id": {
+            "confirmed": 109,
+            "by_predicate": {
+              "22-rdf-syntax-ns#type": 6,
+              "rdf-schema#label": 6,
+              "programYear": 3,
+              "paymentDate": 3,
+              "amountUSD": 3,
+              "formOfPayment": 3,
+              "preclinicalResearch": 3,
+              "relatedProductIndicator": 3,
+              "recipientCategory": 3,
+              "changeType": 3,
+              "disputed": 3,
+              "publicationDate": 3,
+              "paidBy": 3,
+              "teachingHospital": 1,
+              "forStudy": 3,
+              "deviceMentionCount": 3,
+              "sourceDataset": 6,
+              "retrievedAt": 6,
+              "sourceRecordId": 6,
+              "sourceUrl": 6,
+              "mentionsDevice": 3,
+              "inPayment": 3,
+              "slot": 3,
+              "productType": 3,
+              "productName": 3,
+              "productCategory": 3,
+              "coveredProduct": 3,
+              "reportedPDI": 2,
+              "pdiStatus": 3,
+              "normalizedDI": 2,
+              "udiIdentifier": 2,
+              "ofProduct": 3
+            },
+            "subjects": [
+              "https://bmedesign.org/open-payments-kg/id/device-mention/1013206945/1",
+              "https://bmedesign.org/open-payments-kg/id/device-mention/1174888341/1",
+              "https://bmedesign.org/open-payments-kg/id/device-mention/1245542653/1",
+              "https://bmedesign.org/open-payments-kg/id/payment/1013206945",
+              "https://bmedesign.org/open-payments-kg/id/payment/1174888341",
+              "https://bmedesign.org/open-payments-kg/id/payment/1245542653"
+            ]
+          }
+        },
+        "raw_read_seconds": 46.8,
+        "scan_seconds": 334.6,
+        "total_seconds": 381.4,
+        "skipped": null
+      }
+    },
+    "open_payments_reverse": {
+      "sample": "100 live device rows at seeded offsets (20 per year)"
+    },
+    "open_payments_gudid": {
+      "sample": "200 of 2173 linked UDI identifiers + 41 of 41 unresolved usable DIs"
+    },
+    "device_cyber_cves": {
+      "sample": "all 532 of 532 CVEs",
+      "kev_catalog_version": "2026.12.08",
+      "kev_live_count": 1815,
+      "nvd_http": {
+        "requests": 0,
+        "retries": 0,
+        "http_429": 0
+      },
+      "vector_agreement_informational": {
+        "csaf_v3_vector_in_nvd_v3_vectors": {
+          "compared": 502,
+          "matched": 195,
+          "match_rate": 0.388446,
+          "wilson95": [
+            0.3468,
+            0.4318
+          ],
+          "not_applicable": 30,
+          "examples": [
+            {
+              "cve": "CVE-2004-2761",
+              "csaf": [
+                "CVSS:3.0/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N"
+              ],
+              "nvd": [
+                "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+              ],
+              "classification": "source_data_quirk (CISA and NVD score independently)"
+            },
+            {
+              "cve": "CVE-2005-1794",
+              "csaf": [
+                "CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N"
+              ],
+              "nvd": [
+                "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N"
+              ],
+              "classification": "source_data_quirk (CISA and NVD score independently)"
+            },
+            {
+              "cve": "CVE-2008-4250",
+              "csaf": [
+                "CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+              ],
+              "nvd": [
+                "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+              ],
+              "classification": "source_data_quirk (CISA and NVD score independently)"
+            },
+            {
+              "cve": "CVE-2015-1635",
+              "csaf": [
+                "CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+              ],
+              "nvd": [
+                "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+              ],
+              "classification": "source_data_quirk (CISA and NVD score independently)"
+            },
+            {
+              "cve": "CVE-2016-1181",
+              "csaf": [
+                "CVSS:3.0/AV:L/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
+              ],
+              "nvd": [
+                "CVSS:3.0/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H"
+              ],
+              "classification": "source_data_quirk (CISA and NVD score independently)"
+            }
+          ]
+        }
+      }
+    },
+    "device_cyber_advisories": {
+      "sample": "all 193 advisories \u00d7 2 commits",
+      "pinned_commit": "3969dc434a1224978627da9e898eb5864407f076",
+      "head_commit": "3969dc434a1224978627da9e898eb5864407f076",
+      "head_equals_pinned": true,
+      "icsma_files_at_head": 193,
+      "icsma_at_head_not_in_graph": [],
+      "graph_paths_not_at_head": []
+    },
+    "hc_incidents": {
+      "sample": "300 incidents, seeded 20261209",
+      "newer_extract_published": false,
+      "rows": {
+        "INCIDENT": 327430,
+        "INCIDENT_DEVICE": 350299,
+        "INCIDENT_COMPANY": 680800,
+        "INCIDENT_PATIENT_DEVICE_CODE": 2266549,
+        "PATIENT_DEVICE_CODE_TABLE": 1893,
+        "PREF_NAME_CODE_TABLE": 2647
+      },
+      "pandas_equals_line_count": {
+        "INCIDENT": true,
+        "INCIDENT_DEVICE": true,
+        "INCIDENT_COMPANY": true,
+        "INCIDENT_PATIENT_DEVICE_CODE": true,
+        "PATIENT_DEVICE_CODE_TABLE": true,
+        "PREF_NAME_CODE_TABLE": true
+      },
+      "new_incident_count": null,
+      "graph_run_id": "20261209T011432Z",
+      "download": {
+        "sha256": "400acc9c23a069d86c4eec9dfa34206fbac4b0123a416a5f8931acca62880a0b",
+        "last_modified": "Thu, 01 Oct 2026 17:05:19 GMT",
+        "etag": "\"1407546-65cca6ba0853e\"",
+        "extract_folder_dates": [
+          "2026-07-31"
+        ],
+        "downloaded_at": "2026-12-09T02:08:54Z"
+      }
+    },
+    "hc_incidents_aggregates": {
+      "sample": "all 327,430 incidents (whole tables)",
+      "implausible_dates_in_graph": {
+        "by_property": {
+          "awarenessDate": {
+            "count": 14,
+            "min": "2026-09-04",
+            "max": "2030-11-20"
+          },
+          "incidentDate": {
+            "count": 8,
+            "min": "2026-09-04",
+            "max": "2029-04-30"
+          }
+        },
+        "latest_receipt_date_in_extract": "2026-07-29"
+      },
+      "duplicate_incident_device_rows": {
+        "rows": 118,
+        "pairs": 59,
+        "pairs_whose_rows_differ": 59
+      }
+    },
+    "claims": {
+      "sample": "32 published numbers + 15 benchmark gold queries"
+    },
+    "hub_exports": {
+      "sample": "every row of the three category_year.csv files",
+      "open_payments": {
+        "csv": "/srv/medical-device-kg/work/device-research-kg/open_payments/out/20261208T222611Z/category_year.csv",
+        "rows": 4185
+      },
+      "hc_incidents": {
+        "csv": "/srv/medical-device-kg/work/device-research-kg/hc_incidents/out/20261209T011432Z/category_year.csv",
+        "rows": 44776
+      },
+      "device_cyber": {
+        "csv": "/srv/medical-device-kg/work/device-research-kg/device_cyber/out/20261209T004108Z/category_year.csv",
+        "rows": 1276
+      }
+    }
+  },
+  "previous_builds": [
+    {
+      "file": "device_cyber.20261208T231047Z.json",
+      "graph_run_id": "20261208T231047Z",
+      "fields_not_at_100": {
+        "cves:nvd_cwe_set": "498/532",
+        "advisories:head:product_names": "192/193",
+        "advisories:pinned:product_names": "192/193"
+      }
+    },
+    {
+      "file": "hc_incidents.20261208T220405Z.json",
+      "graph_run_id": "20261208T220405Z",
+      "fields_not_at_100": {
+        "aggregates:no_implausible_dates_in_graph": "0/1"
+      }
+    }
+  ],
+  "defects": [
+    {
+      "severity": "medium",
+      "source": "open_payments",
+      "title": "Investigator names inside free-text study names",
+      "classification": "our_defect",
+      "evidence": "whole-graph scan (18.8 M lines, 6 min 21 s, no lock): 78 study nodes whose op:studyName, rdfs:label and core:sourceRecordId contain the full name of a principal investigator or covered recipient from the raw rows (typical form '\u2026 - Dr. <first> <last>'). 0 NPIs (109 raw hits were CMS Record_IDs that equal an NPI numerically), 0 street addresses; no personal predicate exists",
+      "detail": "CMS's Name_of_Study is free text and companies often put the investigator's name in it. The graph has no recipient or investigator field, but the README / validate `tells_us` claim that no individual's name is present is not true for these values, and the NPI-only guard cannot see them. Either redact names found in the same row's PI/recipient columns from the study name (keep the rest), or document the exception. The study IRIs are listed in independent_audit.json (context \u2192 open_payments \u2192 privacy_scan); the names themselves are not reproduced in the report."
+    },
+    {
+      "severity": "medium",
+      "source": "open_payments",
+      "title": "cmsTeachingHospitalId holds one year's CMS id per hospital",
+      "classification": "our_defect",
+      "evidence": "57/63 sampled hospital payments: live and raw Teaching_Hospital_ID \u2260 graph (e.g. record 901711401: 12674 vs 11289). Raw CSVs: 814 of 959 CCNs have several ids, 0 of 3,567 ids span two program years",
+      "detail": "transform.py:140 `th_ids.setdefault(ccn, hospital_cms_id)` keeps the first payment's id. CMS reissues Teaching_Hospital_ID every program year, so for most payments the id that CMS reports is absent from the graph and the stored one only identifies the hospital in one year. Fix: keep the reported id on the payment (or every (id, year) pair on the hospital) and say in the ontology that the id is per program year."
+    },
+    {
+      "severity": "medium",
+      "source": "hc_incidents",
+      "title": "Future awareness/incident dates kept without the documented flag",
+      "classification": "our_defect",
+      "evidence": "build 20261209T011432Z: 22 values after the extract's last receipt date (awarenessDate 14, incidentDate 8; 2026-09-04 \u2026 2030-11-20); at least one awarenessDate is eight years after its own receipt date. Build 20261208T220405Z additionally had pre-1900 dates (years 0005, 0202, 0222): 27 in total",
+      "detail": "The pre-1900 dates were fixed between builds; the future ones remain. validate.py says future dates are 'kept, flagged' but no flag property exists, and the check is warn-only against a hard-coded 2026-12-31. Either drop them like other impossible dates (DECISIONS D3) or emit an explicit quality flag and count it."
+    },
+    {
+      "severity": "medium",
+      "source": "device_cyber",
+      "title": "nvdWeakness dropped NVD's retired CWE ids (fixed in current build)",
+      "classification": "our_defect",
+      "evidence": "build 20261208T231047Z: 34/532 CVEs lost CWE-255 (21), CWE-310 (7), CWE-264 (3), CWE-16, CWE-17, CWE-388 (1 each); 26 CVEs had no NVD weakness at all although NVD lists one (e.g. CVE-2001-1594). Build 20261209T004108Z: 532/532 match",
+      "detail": "Graph \u2260 the builder's own NVD snapshot = live NVD, so this was a transform defect, not an upstream change. It was only a validation warning. Already fixed; recorded because the validator would not catch a regression (see weaknesses)."
+    },
+    {
+      "severity": "low",
+      "source": "device_cyber",
+      "title": "Product slug collision merges 'Discovery XR656+' into 'Discovery XR656'",
+      "classification": "our_defect",
+      "evidence": "ICSMA-20-343-01: CSAFPID-00046 and CSAFPID-00047 both point to product/ge_healthcare/discovery_xr656; the '+' model's name is absent from the graph (192/193 advisories match on product names, both builds)",
+      "detail": "Slugging strips '+', so two distinct CSAF products become one product node (DECISIONS D6 keys products by vendor + slug). Keep a disambiguating suffix or key by the normalised name with '+' spelled out."
+    },
+    {
+      "severity": "low",
+      "source": "open_payments",
+      "title": "GUDID link follows only ex:belongsToDevice, missing other device records that share the DI",
+      "classification": "our_defect",
+      "evidence": "all 2,173 linked UDI identifiers checked on FRINK: 42 are shared by 2-3 device records (ex:hasIdentifier) and the graph keeps one; 4 DIs miss a product code (00846468084011 ODP, 00860006566715 OWW, 00860006566708 OWW, HIBCC B139WV1500A1 KDQ)",
+      "detail": "resolve.py:28 uses the single-valued forward edge. Query `?d ex:hasIdentifier ?u` instead (or as well) and emit a ProductCodeLink per distinct code."
+    },
+    {
+      "severity": "low",
+      "source": "hc_incidents",
+      "title": "Repeated (incident, device) rows collapsed first-wins, dropping alternate trade names",
+      "classification": "our_defect",
+      "evidence": "59 pairs (118 rows) in INCIDENT_DEVICE; every pair differs only in TRADE_NAME, so 59 trade names are not in the graph",
+      "detail": "Assert repeated rows are identical before collapsing, or keep every TRADE_NAME (e.g. as alternate names). Also explains DECISIONS' 7,211 class-0 rows vs 7,186 in the graph."
+    },
+    {
+      "severity": "info",
+      "source": "device_cyber",
+      "title": "Published triple count counts duplicate N-Triples lines",
+      "classification": "doc_nuance",
+      "evidence": "build 20261208T231047Z: 119,853 lines, 119,721 distinct triples (132 duplicate lines, 112 of them nvdWeakness); current build 120,126 lines / 119,994 distinct",
+      "detail": "Harmless for the store, but documented counts and any line-based reconciliation are off by the duplicates; de-duplicate on write or count distinct triples."
+    },
+    {
+      "severity": "info",
+      "source": "open_payments",
+      "title": "One GUDID DI gained product codes upstream after the FRINK snapshot",
+      "classification": "changed_upstream",
+      "evidence": "DI 10886705013128: graph and FRINK (2026-10-10) list MBI; live AccessGUDID lists HTY, JDR, MAI, MBI",
+      "detail": "Not a defect of this build; refreshes with the next FRINK snapshot."
+    }
+  ],
+  "validation_weaknesses": [
+    {
+      "severity": "high",
+      "source": "all (common)",
+      "weakness": "`ValidationReport.passed` treats `skip` as success for steps 1-4, and a `None` result is a skip. A missing riot binary, or FRINK being unreachable (all three sources turn network errors into None), still lets a run load.",
+      "where": "common/validate.py:107-112, 73",
+      "stronger_check": "A required check that returns None fails unless an explicit, recorded ALLOW_SKIP=<check> is set.",
+      "verified": "code read"
+    },
+    {
+      "severity": "high",
+      "source": "open_payments",
+      "weakness": "No per-record comparison against the raw rows. Step 3 reconciles only per-year totals (rows, mentions, USD), which are invariant to swapped or mis-parsed dates, manufacturers, hospitals, NCTs, forms or PDIs on individual payments.",
+      "where": "sources/open_payments/validate.py:329-360",
+      "stronger_check": "A seeded per-record comparison (at least 2,000 Record_IDs, read with the stdlib csv module) of every kept field, with 100% equality required. This audit's op_audit.compare_payment is a template.",
+      "verified": "code read; the audit's 300-payment comparison found cmsTeachingHospitalId wrong for 57 of 63 hospital payments, which per-year totals cannot see"
+    },
+    {
+      "severity": "high",
+      "source": "open_payments",
+      "weakness": "Competency queries (step 6) are `required=False` and `passed` never looks at step 6, so a wrong total in q01/q06/q07/q14/q16 only becomes `warn`. The README lists them as validation.",
+      "where": "sources/open_payments/validate.py:233; common/validate.py:107-112",
+      "stronger_check": "Make step 6 part of `passed` and every query with `first_row_equals` required.",
+      "verified": "code read"
+    },
+    {
+      "severity": "high",
+      "source": "open_payments",
+      "weakness": "The hub export category_year.csv is checked for shape only (codes x years, zeros present). `payments`, `amount_usd`, `studies` and `manufacturers` are never compared with the graph.",
+      "where": "sources/open_payments/validate.py:423-438",
+      "stronger_check": "Recompute every row with one grouped SPARQL query over distinct (payment, code) pairs and require exact equality on all 4,185 rows. This audit's export_audit.py does it.",
+      "verified": "code read; see hub-export results above"
+    },
+    {
+      "severity": "high",
+      "source": "open_payments",
+      "weakness": "The personal-data guard counts only literals whose whole value equals a raw NPI. An NPI or an investigator's name inside a longer study or product name is not detected, yet `tells_us` claims no individual's NPI or name field is present. The predicate-name regex cannot fire because the vocabulary is controlled.",
+      "where": "sources/open_payments/validate.py:52-53, 160-176, 515",
+      "stronger_check": "Token-level scan of every literal for raw NPIs (10-digit tokens) and for investigator/recipient full names (first+last, both orders), held in memory; 0 hits required or a reviewed allow-list. This audit's op_audit.privacy_scan does it.",
+      "verified": "code read; the audit's token-level scan found 78 study names carrying an investigator's full name that this guard passes"
+    },
+    {
+      "severity": "high",
+      "source": "hc_incidents",
+      "weakness": "'Raw counts == SPARQL counts' takes the raw side from transform_stats.json, computed in the transform process from the same read_dsv dataframes, so a parsing or code-type mapping error would be identical on both sides.",
+      "where": "sources/hc_incidents/validate.py:288-291, 369; transform.py:369-398",
+      "stronger_check": "Recount at validation time without extract.py (line counts, csv module) and compare exactly, as this audit does (all aggregates match).",
+      "verified": "code read"
+    },
+    {
+      "severity": "high",
+      "source": "hc_incidents",
+      "weakness": "The date checks read the raw file with pandas (which rejects years before 1677), while the transform keeps any date that `date.fromisoformat` accepts. The check is labelled 'invalid ones dropped, D3' and is warn-only, so impossible dates reached the graph unnoticed.",
+      "where": "sources/hc_incidents/validate.py:346-353; transform.py:65-72; DECISIONS.md D3",
+      "stronger_check": "Required SPARQL check on the graph: no receipt/awareness/incident date before 1990 (or before 1900) and none after the extract's last receipt date, except an explicit reviewed list.",
+      "verified": "audit: build 20261208T220405Z had 27 implausible date values (years 0005, 0202, 0222 and future dates up to 2030); build 20261209T011432Z drops the pre-1900 ones but keeps 22 future dates, still unflagged"
+    },
+    {
+      "severity": "high",
+      "source": "hc_incidents",
+      "weakness": "category_year.csv (44,776 rows) is compared with SPARQL only for one code (FRN, q03) and the death totals of the top-15 codes (q05); potential_death_injury, recall_linked, the conclusion columns and every other code are never compared.",
+      "where": "sources/hc_incidents/validate.py:190-203",
+      "stronger_check": "Grouped SPARQL per (code, year) for every numeric column, exact equality on all rows (this audit covers incidents, deaths, injuries, potential_death_injury, recall_linked).",
+      "verified": "reviewer, spot-checked"
+    },
+    {
+      "severity": "high",
+      "source": "device_cyber",
+      "weakness": "The 'independent' reconciliation imports the transform's own modules (csaf, cwe, frink, linking, transform) and calls the same functions, so a parser omission, severity-banding error or vendor canonicalisation error is reproduced on both sides. README line 28 even says the same parser is used.",
+      "where": "sources/device_cyber/validate.py:18-25, 64-117",
+      "stronger_check": "A plain-json recount that imports nothing from the source, as this audit's compare.csaf_extract (all 193 advisories match on 14 fields except one merged product).",
+      "verified": "code read"
+    },
+    {
+      "severity": "high",
+      "source": "device_cyber",
+      "weakness": "category_year.csv (1,276 rows) is never read by validate.py.",
+      "where": "sources/device_cyber/validate.py (absent); transform.py:480-481",
+      "stronger_check": "Recompute advisories, CVEs and KEV counts per (code, year) by SPARQL and require equality (this audit's export_audit.py).",
+      "verified": "code read"
+    },
+    {
+      "severity": "medium",
+      "source": "open_payments",
+      "weakness": "The 'independent' raw recount reuses records.py's slot templates and device-type set, and the same pandas read_csv settings as the transform, so a wrong device-type rule or a CSV quoting problem would drop rows on both sides.",
+      "where": "sources/open_payments/validate.py:128-150",
+      "stronger_check": "Count rows with the stdlib csv module and build the device-type set from a fresh value_counts; also compare per-year device-row counts with the CMS datastore count API, as this audit does.",
+      "verified": "code read; live counts match (see count_reconciliation)"
+    },
+    {
+      "severity": "medium",
+      "source": "open_payments",
+      "weakness": "Entity counts (manufacturers, hospitals, studies, products, distinct lookup ids) are compared with the transform's own raw_stats.json, not recounted.",
+      "where": "sources/open_payments/validate.py:244, 361-382",
+      "stronger_check": "Recount distinct manufacturer IDs, CCNs, NCTs and usable PDIs from the raw CSVs in the recount pass.",
+      "verified": "reviewer, spot-checked"
+    },
+    {
+      "severity": "medium",
+      "source": "open_payments",
+      "weakness": "PDI resolution threshold is 95% of distinct ids while 98.15% (and 99.93% of mentions) is observed, and it is computed from transform stats, not the graph. Product-code links are only counted; FRINK checks only that each UDI node exists.",
+      "where": "sources/open_payments/validate.py:44-46, 385-396, 405-407, 466",
+      "stronger_check": "Distinct >= 0.98 and mentions >= 0.998 computed by SPARQL; for every UDI re-derive identifierId and product codes on FRINK and require set equality with the ProductCodeLinks (this audit: 200-link sample).",
+      "verified": "code read"
+    },
+    {
+      "severity": "medium",
+      "source": "open_payments",
+      "weakness": "Several checks are literal `True` or warn-only: PDI distribution, payments reaching a product code, NCT -> clinical-trials-kg rate, bad dates (<= 5, warn). resolve.py swallows an unavailable :3032, so losing every publication link would still pass.",
+      "where": "sources/open_payments/validate.py:306-326, 413-422, 439-449; resolve.py:106",
+      "stronger_check": "Required floors near observed values (NCT rate >= 0.93, publication links >= 0.98 x previous run, payments with code >= 0.70) and an explicit list of known bad dates.",
+      "verified": "reviewer, spot-checked"
+    },
+    {
+      "severity": "medium",
+      "source": "open_payments",
+      "weakness": "expected.json says its values come from the EDA pass, but eda_scan.py does not compute the q06/q07/q16 figures (per-manufacturer and per-hospital totals, devices-per-payment histogram); they were probably copied from the graph.",
+      "where": "sources/open_payments/queries/expected.json:2; eda/eda_scan.py:247-253",
+      "stronger_check": "Generate those expectations with a standalone script over the raw CSVs and commit script and output.",
+      "verified": "reviewer; origin unverified"
+    },
+    {
+      "severity": "medium",
+      "source": "hc_incidents",
+      "weakness": "The future-date check compares with the hard-coded literal 2026-12-31, is warn-only, and says 'kept, flagged' although no flag property exists.",
+      "where": "sources/hc_incidents/validate.py:354-356",
+      "stronger_check": "Compare with the extract's max RECEIPT_DT / folder date and either require 0 or emit an explicit quality flag whose count is reconciled.",
+      "verified": "code read"
+    },
+    {
+      "severity": "medium",
+      "source": "hc_incidents",
+      "weakness": "No per-record field comparison; the 59 repeated (incident, device) rows are collapsed first-wins without checking they are identical.",
+      "where": "sources/hc_incidents/transform.py:314-316",
+      "stronger_check": "Seeded per-incident field comparison; assert repeated rows are identical or keep every trade name.",
+      "verified": "audit: all 59 repeated pairs differ in TRADE_NAME, so 59 alternate trade names are dropped"
+    },
+    {
+      "severity": "medium",
+      "source": "hc_incidents",
+      "weakness": "Link coverage threshold 0.70 (observed 0.7347) is computed from pref_code_links.csv, not the graph; the FRINK target check returns None on any exception, which is a passing skip, and uses the CSV's codes.",
+      "where": "sources/hc_incidents/validate.py:394-422, 489-512",
+      "stronger_check": "Compute coverage by SPARQL with a floor near the observed value; take target IRIs from the graph; fail (or use the committed FRINK snapshot) when FRINK is unreachable.",
+      "verified": "code read"
+    },
+    {
+      "severity": "medium",
+      "source": "hc_incidents",
+      "weakness": "Competency 'raw' sides for q01/q03/q05/q14 come from extract.py, category_year.csv or pref_code_links.csv; snapshot mismatches are computed but do not change the status; 14 of 19 queries only need >= 1 row.",
+      "where": "sources/hc_incidents/validate.py:171-203, 255-257",
+      "stronger_check": "Make snapshot mismatch a failure (or a reviewed diff) and compute the raw sides without the transform's modules.",
+      "verified": "reviewer, spot-checked"
+    },
+    {
+      "severity": "medium",
+      "source": "device_cyber",
+      "weakness": "Per-CVE NVD-derived fields (nvdCvssV3, nvdPublished, nvdWeakness, kevDateAdded, maxCvssV3) are never reconciled; only sums and bucket counts are, which are invariant to swaps between CVEs.",
+      "where": "sources/device_cyber/validate.py:81-97, 132",
+      "stronger_check": "Per-CVE equality against the raw NVD JSON and KEV feed for all 532 CVEs (this audit does it against live NVD with the snapshot as tie-breaker).",
+      "verified": "code read; audit found build 20261208T231047Z dropped retired CWE ids from nvdWeakness on 34 CVEs (fixed in 20261209T004108Z) - no validator check noticed it"
+    },
+    {
+      "severity": "medium",
+      "source": "device_cyber",
+      "weakness": "Step-5 link precision is recorded with ok=True hard-coded, so any precision (even 10%) is a pass once verdicts exist.",
+      "where": "sources/device_cyber/validate.py:374",
+      "stronger_check": "ok = Wilson lower bound >= the agreed target (e.g. 0.80), required once verdicts exist.",
+      "verified": "code read"
+    },
+    {
+      "severity": "medium",
+      "source": "device_cyber",
+      "weakness": "Three identifier checks accept `valid_rate in (1.0, None)`, so zero linked codes, zero DIs or zero CPEs pass.",
+      "where": "sources/device_cyber/validate.py:250-268",
+      "stronger_check": "Require checked >= a floor (e.g. 0.9 x previous run) and valid_rate == 1.0.",
+      "verified": "code read"
+    },
+    {
+      "severity": "medium",
+      "source": "device_cyber",
+      "weakness": "NVD resolution (>= 95%) is warn-only; if the NVD fetch failed entirely both raw and graph sides would be 0 and reconcile. Link-target checks for labelers/devices are tautological (candidates come from the same snapshot) and the live FRINK check is skipped offline or on any exception.",
+      "where": "sources/device_cyber/validate.py:165-183, 296-352",
+      "stronger_check": "NVD rate required >= 0.99; explicit allow-list for the 6 retired CWEs; live FRINK check required for production runs.",
+      "verified": "code read (336-341)"
+    },
+    {
+      "severity": "medium",
+      "source": "all (common)",
+      "weakness": "`reconcile({}, {})` passes (`all([])` is True), so an empty raw side reconciles; `warn` never gates, and many checks pass a literal True.",
+      "where": "common/validate.py:268-283, 74",
+      "stronger_check": "ok = bool(rows) and all(...); a fixed non-empty expected key set; informational numbers under a separate `metrics` key instead of fake checks.",
+      "verified": "code read"
+    },
+    {
+      "severity": "low",
+      "source": "open_payments",
+      "weakness": "Identifier checks are tautological (the transform can only emit ids that passed the same functions); SHACL runs on 1,500 of 449,559 payments; `verbatim_occurrences` counts every 'Device' literal (583,553).",
+      "where": "sources/open_payments/validate.py:178-203, 272-305, 488",
+      "stronger_check": "Replace with checks against external truth; run the key shape constraints as full-graph SPARQL counts; count only op:reportedPDI objects.",
+      "verified": "reviewer, spot-checked"
+    },
+    {
+      "severity": "low",
+      "source": "hc_incidents",
+      "weakness": "Most guards re-assert the transform's construction rules (risk class range, resolvedTo, link-status vs confidence) and cannot fail; SHACL runs on incidents with id % 997 == 0 (~0.1%, not random).",
+      "where": "sources/hc_incidents/validate.py:60-107, 263-281",
+      "stronger_check": "Keep as regression guards but add an independent link-quality check and full-graph shape counts.",
+      "verified": "reviewer"
+    },
+    {
+      "severity": "low",
+      "source": "device_cyber",
+      "weakness": "Informational link-coverage checks are literal True; `affects`/`appliesTo` edges are silently skipped for unknown product ids and never reconciled; the privacy guard covers only e-mails; docs say 18 competency queries ran, 17 ran offline (q04 is endpoint-only).",
+      "where": "sources/device_cyber/validate.py:361-364; transform.py:289, 316",
+      "stronger_check": "Floors near observed values; reconcile affects with known_affected references (this audit: 193/193 advisories match exactly).",
+      "verified": "reviewer; affects completeness verified by the audit"
+    },
+    {
+      "severity": "low",
+      "source": "all (common)",
+      "weakness": "The vocabulary check allow-lists the whole core/ and medical-device-kg/ns/ namespaces and checks only predicates and rdf:type objects, so a typo'd core predicate or individual passes; .ttl files are scanned with an N-Triples regex. count() helpers return 0 when a query returns no row; SHACL Warning-severity results never fail.",
+      "where": "common/validate.py:38-52, 169, 191; sparql.py:95-100",
+      "stronger_check": "Explicit term lists, parse .ttl with rdflib, raise on empty count results, track warning counts.",
+      "verified": "reviewer"
+    },
+    {
+      "severity": "low",
+      "source": "hc_incidents",
+      "weakness": "No check relates the three dates: 725 incidents have incidentDate after receiptDate (2016-10-27 \u2026 2029-04-30). Some may be source typos; awarenessDate after receipt (2,281) can be legitimate when Health Canada informs the manufacturer.",
+      "where": "sources/hc_incidents/validate.py (absent)",
+      "stronger_check": "Warn with counts on incidentDate > receiptDate and fail on any date after the extract date.",
+      "verified": "audit SPARQL on build 20261209T011432Z"
+    }
+  ],
+  "not_weaknesses": [
+    "Reviewer suspected riot reports ill-formed typed literals only as WARN with exit 0, so common/validate.py:139 would miss them. Tested on the VM with riot 5.2.0: `\"abc\"^^xsd:decimal` and `\"2019-02-30\"^^xsd:date` give WARN lines and exit code 1, so the existing check catches them. (A lexically valid but implausible date such as 0005-12-27 is not caught by riot; see the hc_incidents date weakness.)",
+    "reconcile() is exact by default (rel_tol = abs_tol = 0) in all three sources; no tolerance is hiding differences."
+  ]
+}

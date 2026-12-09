@@ -35,7 +35,26 @@ from common_args import EXIT_OK, parse_args  # noqa: E402
 from common.iri import CORE, ref_product_code  # noqa: E402
 from common.manifest import Manifest  # noqa: E402
 from common.provenance import provenance_triples  # noqa: E402
-from common.rdfio import EMAIL_RE, NTriplesWriter, gyear  # noqa: E402
+from common.rdfio import EMAIL_RE, NTriplesWriter, gyear, term_nt  # noqa: E402
+
+
+class DistinctNTriplesWriter(NTriplesWriter):
+    """Writes each triple once. NVD lists one CWE under several sources (nvd@nist.gov and the CNA), which
+    wrote 132 duplicate lines in the 2026-12-08 build; line counts must equal distinct-triple counts."""
+
+    def __init__(self, *args, **kw):
+        super().__init__(*args, **kw)
+        self._seen: set[tuple[str, str, str]] = set()
+
+    def add(self, s, p, o) -> bool:
+        if o is None:
+            return False
+        k = (str(s), str(p), term_nt(o))
+        if k in self._seen:
+            return False
+        self._seen.add(k)
+        return super().add(s, p, o)
+
 
 T = I.term
 REVIEW_FILE = Path(os.environ.get("DC_REVIEW_FILE", HERE.parents[1] / "eval" / "review" / "device_cyber.csv"))
@@ -158,7 +177,7 @@ def build(raw: Path, out_dir: Path, run_dir: Path, reviews: dict[str, str] | Non
     counts: dict = defaultdict(int)
     emitted_cpe: set = set()
 
-    with NTriplesWriter(out_dir, "device_cyber") as w:
+    with DistinctNTriplesWriter(out_dir, "device_cyber") as w:
 
         def add(s_, p_, o_):  # every plain string goes through the e-mail scrubber
             return w.add(s_, p_, scrub(o_, counts) if type(o_) is str else o_)
@@ -210,6 +229,7 @@ def build(raw: Path, out_dir: Path, run_dir: Path, reviews: dict[str, str] | Non
             add(s, T("cweId"), cid)
             add(s, T("abstraction"), c.abstraction)
             add(s, T("cweStatus"), c.status)
+            add(s, T("cweKind"), c.kind)
             add(s, T("description"), scrub(c.description, counts))
             add(s, T("usedInAdvisory"), cid in used_cwe)
             for ph, text in c.mitigations:
@@ -274,7 +294,7 @@ def build(raw: Path, out_dir: Path, run_dir: Path, reviews: dict[str, str] | Non
                 add(ap, T("versionKind"), p.version_kind)
                 add(ap, T("inAdvisory"), s)
                 if p.vendor and p.product:
-                    for cv in L.canonical_vendors(p.vendor):
+                    for cv in L.product_vendors(p.vendor, p.product):
                         add(ap, T("ofProduct"), I.product(cv, p.product))
                 prov(ap, "cisa-csaf", f"{a.id}#{p.product_id}")
                 counts["affected_products"] += 1
@@ -448,7 +468,7 @@ def build(raw: Path, out_dir: Path, run_dir: Path, reviews: dict[str, str] | Non
             counts["links_status_" + status] += 1
             if c.kind == "product-code":
                 advs_of = sorted(
-                    {a.id for a in advs for p in a.products for cv in L.canonical_vendors(p.vendor)
+                    {a.id for a in advs for p in a.products for cv in L.product_vendors(p.vendor, p.product)
                      if p.product and I.product(cv, p.product) == subj}
                 )  # fmt: skip
                 review_rows.append(
@@ -541,7 +561,9 @@ def category_year(advs, product_code_candidates, reviews, kev) -> list[dict]:
                 p.product_id
                 for p in a.products
                 if p.product
-                and any(I.product(cv, p.product) in prod_iris for cv in L.canonical_vendors(p.vendor))
+                and any(
+                    I.product(cv, p.product) in prod_iris for cv in L.product_vendors(p.vendor, p.product)
+                )
             }
             if not pids:
                 continue

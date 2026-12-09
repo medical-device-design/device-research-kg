@@ -5,6 +5,8 @@ Outputs in --out-dir:
                           codes, product-code link nodes, provenance)
   ontology.ttl, void.ttl  vocabulary and dataset description (licence / interpretation caveats)
   category_year.csv       FDA product code x receipt year (for the hub table, DECISIONS D18)
+  incidents.csv           one row per incident: receipt date and the derived device-fault label (D25)
+  device_fault_label_mapping.csv  the conclusion-code -> label mapping this build used (D25)
   pref_code_links.csv     matcher result for every Health Canada preferred-name code
   transform_stats.json    raw-side counts used by validate.py (reconciliation, ladder step 3)
 
@@ -17,13 +19,13 @@ import json
 import shutil
 import sys
 from collections import Counter
-from datetime import date
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
 import pandas as pd
 from rdflib import Literal, URIRef
-from rdflib.namespace import RDF, RDFS, SKOS, XSD
+from rdflib.namespace import RDF, RDFS, SKOS
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common_args import EXIT_OK, parse_args  # noqa: E402
@@ -31,8 +33,8 @@ from common_args import EXIT_OK, parse_args  # noqa: E402
 from common.iri import CORE  # noqa: E402
 from common.manifest import Manifest, read_json, write_json_atomic  # noqa: E402
 from common.provenance import provenance_triples  # noqa: E402
-from common.rdfio import NTriplesWriter, gyear  # noqa: E402
-from sources.hc_incidents import iri, matching  # noqa: E402
+from common.rdfio import GuardError, NTriplesWriter, gyear  # noqa: E402
+from sources.hc_incidents import fault, iri, matching  # noqa: E402
 from sources.hc_incidents.extract import (  # noqa: E402
     CODE_TYPES,
     INCIDENT_TYPES,
@@ -49,6 +51,9 @@ from sources.hc_incidents.extract import (  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 SOURCE_URL = "https://hpr-rps.hres.ca/files/extract.zip"
+VOID_DATASET = URIRef(
+    "https://bmedesign.org/hc-device-incidents-kg/id/void/hc-device-incidents-kg"
+)  # void.ttl
 LETTER_TYPE = {
     "A": "Medical Device Problem",
     "B": "Manufacturer Investigation Method",
@@ -62,14 +67,26 @@ REGIME_BREAK = "2025-05-01"  # EDA §3: monthly receipts fall ~3x from May 2025
 t = iri.t
 
 
+MIN_PLAUSIBLE_YEAR = 1900  # D3: years 0005, 0202, 0222 in the extract are data-entry errors
+
+
 def _date(s: str) -> date | None:
+    """A valid calendar date with a plausible year, else None (dropped and counted, D3)."""
     s = (s or "").strip()
     if not s:
         return None
     try:
-        return date.fromisoformat(s)
+        d = date.fromisoformat(s)
     except ValueError:
         return None
+    return d if d.year >= MIN_PLAUSIBLE_YEAR else None
+
+
+def extract_date(inc: pd.DataFrame) -> date:
+    """The extract's own date for D3: its last valid receipt date. An awareness or incident date after it
+    cannot have been known when the extract was made, so it is dropped and counted like other impossible
+    dates (the 2026-07-31 extract has 22 such values, 2026-09-04 .. 2030-11-20)."""
+    return max(d for d in (_date(x) for x in inc["RECEIPT_DT"]) if d is not None)
 
 
 def _dec(x: float) -> Decimal:
@@ -96,14 +113,19 @@ def build(
     run_id: str,
     retrieved_at: str,
     source_info: dict | None = None,
+    fault_mapping: Path = fault.MAPPING,
 ) -> dict:
     out_dir = Path(out_dir)
+    fmap = fault.load_mapping(Path(fault_mapping))
+    # core:retrievedAt is the UTC day as xsd:date (docs/CONFORMANCE.md A1); the exact time stays in the manifest
+    retrieved_day = retrieved_date(retrieved_at)
     out_dir.mkdir(parents=True, exist_ok=True)
     D = read_all(Path(extract_dir))
     inc, dev, comp = D["INCIDENT"], D["INCIDENT_DEVICE"], D["INCIDENT_COMPANY"]
     asg, pref = D["INCIDENT_PATIENT_DEVICE_CODE"], D["PREF_NAME_CODE_TABLE"]
     codes = parse_code_table(D["PATIENT_DEVICE_CODE_TABLE"])
-    final = resolve_retired(codes)["final"]
+    res = resolve_retired(codes)
+    final, resolved = res["final_all"], res["resolved_all"]
     fda = matching.load_fda_codes(Path(fda_tsv))
     match = matching.classify_all(pref, fda)
     stats: Counter = Counter()
@@ -112,13 +134,15 @@ def build(
     with NTriplesWriter(out_dir, "hc_incidents") as w:
 
         def prov(s: URIRef, rec: str) -> None:
-            w.add_all(provenance_triples(s, ds, retrieved_at, rec))
+            w.add_all(provenance_triples(s, ds, retrieved_day, rec))
 
         # ---- dataset node ----------------------------------------------------------------
         w.add(ds, RDF.type, URIRef("http://rdfs.org/ns/void#Dataset"))
         w.add(ds, RDFS.label, f"Health Canada Medical Device Incident extract, build {run_id}")
         w.add(ds, URIRef("http://purl.org/dc/terms/source"), URIRef(SOURCE_URL))
-        w.add(ds, CORE.retrievedAt, Literal(retrieved_at, datatype=XSD.dateTime))
+        # provenance block like every record (docs/CONFORMANCE.md A3): the build node comes from the
+        # extract download described in void.ttl
+        w.add_all(provenance_triples(ds, VOID_DATASET, retrieved_day, run_id, SOURCE_URL))
         if source_info and source_info.get("extract_folder_date"):
             w.add(ds, t("extractFolderDate"), date.fromisoformat(source_info["extract_folder_date"]))
         if source_info and source_info.get("sha256"):
@@ -141,6 +165,7 @@ def build(
         scheme = iri.scheme()
         w.add(scheme, RDF.type, SKOS.ConceptScheme)
         w.add(scheme, RDFS.label, "Health Canada patient/device codes (IMDRF terms + retired legacy terms)")
+        w.add_all(provenance_triples(scheme, ds, retrieved_day, "PATIENT_DEVICE_CODE_TABLE", SOURCE_URL))
 
         def code_common(s: URIRef, imdrf: str | None, ctype: str) -> None:
             w.add(s, RDF.type, t("ImdrfCode"))
@@ -168,12 +193,18 @@ def build(
             w.add(s, t("termInSource"), True)
             if r.retired:
                 fin = final.get(r.id)
-                if fin:
-                    w.add(s, t("replacedBy"), code_iri[fin])
-                    w.add(s, t("resolvedTo"), code_iri[fin])
+                for f in fin or ():  # usually one; "use N and M" gives two (D13)
+                    w.add(s, t("replacedBy"), code_iri[f])
+                # resolvedTo only to a replacement of the same code type: a retired conclusion must not
+                # resolve to a finding, nor a health effect to a device problem (D13)
+                for f in resolved.get(r.id, ()):
+                    w.add(s, t("resolvedTo"), code_iri[f])
+                if resolved.get(r.id):
                     stats["codes_retired_resolved"] += 1
                 else:
                     stats["codes_retired_unresolved"] += 1
+                if fin and len(resolved.get(r.id, ())) < len(fin):
+                    stats["codes_retired_replacement_of_other_code_type"] += 1
             else:
                 w.add(s, t("resolvedTo"), s)
             prov(s, r.id)
@@ -257,6 +288,7 @@ def build(
 
         # ---- incidents -------------------------------------------------------------------
         inc_iri = {i: iri.incident(i) for i in inc["INCIDENT_ID"].str.strip()}
+        latest = extract_date(inc)
         for r in inc.itertuples(index=False):
             iid = r.INCIDENT_ID.strip()
             s = inc_iri[iid]
@@ -287,6 +319,9 @@ def build(
                 d = _date(raw)
                 if raw and d is None:
                     stats[f"{col}_invalid_dropped"] += 1
+                elif d is not None and d > latest:
+                    stats[f"{col}_after_extract_dropped"] += 1
+                    d = None
                 w.add(s, t(prop), d)
             if sev:
                 w.add(s, t("hazardSeverity"), t(SEVERITIES[sev]))
@@ -307,22 +342,52 @@ def build(
             w.add(inc_iri[iid], prop_for[ty], code_iri[cid])
             stats[f"assign::{CODE_TYPES[ty][0]}"] += 1
 
+        # ---- derived device-fault label from the investigation conclusions (D25) ----------
+        labels = fault.label_incidents(inc["INCIDENT_ID"], asg, codes, fmap)
+        for r in labels.itertuples(index=False):
+            s = inc_iri[r.incident_id]
+            w.add(s, t("deviceFaultLabel"), t(fault.CONCEPT[r.label]))
+            for reason in r.reason.split(";"):
+                w.add(s, t("deviceFaultReason"), reason)
+            for cid in r.basis:
+                w.add(s, t("deviceFaultBasis"), code_iri[cid])
+            stats[f"fault::{r.label}"] += 1
+            stats["fault_basis_links"] += len(r.basis)
+
         # ---- incident devices (D8, D9) ---------------------------------------------------
+        # Repeated (incident, device) rows (59 pairs in the 2026-07-31 extract) differ only in TRADE_NAME:
+        # one IncidentDevice node keeps every distinct trade name (D8). Any other difference is an error.
+        names: dict[tuple[str, str], list[str]] = {}
+        rest: dict[tuple[str, str], tuple] = {}
+        for r in dev.itertuples(index=False):
+            k = (r.INCIDENT_ID.strip(), r.DEVICE_ID.strip())
+            other = (r.PREF_NAME_CODE.strip(), r.RISK_CLASSIFICATION.strip(), r.USAGE_CODE_TERM_E.strip())
+            tn = r.TRADE_NAME.strip()
+            if k in rest:
+                stats["incident_device_duplicate_rows"] += 1
+                if rest[k] != other:
+                    raise GuardError(f"repeated incident-device row {k} differs outside TRADE_NAME: {other}")
+                if tn and tn not in names[k]:
+                    names[k].append(tn)
+                    stats["incident_device_extra_trade_names"] += 1
+                continue
+            rest[k] = other
+            names[k] = [tn] if tn else []
         seen: set[tuple[str, str]] = set()
         for r in dev.itertuples(index=False):
             iid, did = r.INCIDENT_ID.strip(), r.DEVICE_ID.strip()
             if (iid, did) in seen:
-                stats["incident_device_duplicate_rows"] += 1
                 continue
             seen.add((iid, did))
             s = iri.incident_device(iid, did)
-            tn = r.TRADE_NAME.strip()
+            tns = names[(iid, did)]
             pc = r.PREF_NAME_CODE.strip()
             w.add(s, RDF.type, t("IncidentDevice"))
-            w.add(s, RDFS.label, f"{tn or 'device ' + did} in incident {iid}")
+            w.add(s, RDFS.label, f"{tns[0] if tns else 'device ' + did} in incident {iid}")
             w.add(s, t("incident"), inc_iri[iid])
             w.add(s, t("device"), device_iri[did])
-            w.add(s, t("tradeName"), tn or None)
+            for tn in tns:
+                w.add(s, t("tradeName"), tn)
             w.add(s, t("prefNameCode"), pref_iri[pc])
             rc = r.RISK_CLASSIFICATION.strip()
             if rc:
@@ -363,7 +428,9 @@ def build(
     shutil.copyfile(HERE / "ontology.ttl", out_dir / "ontology.ttl")
     shutil.copyfile(HERE / "void.ttl", out_dir / "void.ttl")
     match.to_csv(out_dir / "pref_code_links.csv", index=False)
-    cy = category_year(inc, dev, asg, codes, final, accepted_fda)
+    shutil.copyfile(fault_mapping, out_dir / "device_fault_label_mapping.csv")
+    incidents_table(inc, labels, codes).to_csv(out_dir / "incidents.csv", index=False)
+    cy = category_year(inc, dev, asg, codes, resolved, accepted_fda, labels)
     cy.to_csv(out_dir / "category_year.csv", index=False)
 
     raw = raw_counts(inc, dev, comp, asg, codes, match)
@@ -398,7 +465,32 @@ def raw_counts(inc, dev, comp, asg, codes, match) -> dict:
     }
 
 
-def category_year(inc, dev, asg, codes, final, accepted_fda: dict[str, str]) -> pd.DataFrame:
+def retrieved_date(retrieved_at: str) -> date:
+    """UTC calendar day of an ISO timestamp ('2026-12-08T21:24:45Z' -> 2026-12-08); a bare date passes through."""
+    if "T" not in retrieved_at:
+        return date.fromisoformat(retrieved_at)
+    return datetime.fromisoformat(retrieved_at.replace("Z", "+00:00")).astimezone(timezone.utc).date()
+
+
+def incidents_table(inc: pd.DataFrame, labels: pd.DataFrame, codes: pd.DataFrame) -> pd.DataFrame:
+    """The incident export: one row per incident, in extract order, with the device-fault label (D25)."""
+    imdrf = dict(zip(codes["id"], codes["imdrf"], strict=True))
+    lab = labels.set_index("incident_id")
+    ids = inc["INCIDENT_ID"].str.strip()
+    basis = lab.loc[ids, "basis"].tolist()
+    return pd.DataFrame(
+        {
+            "incident_id": ids.tolist(),
+            "receipt_date": inc["RECEIPT_DT"].str.strip().tolist(),
+            "device_fault_label": lab.loc[ids, "label"].tolist(),
+            "device_fault_reason": lab.loc[ids, "reason"].tolist(),
+            "device_fault_basis": [";".join(b) for b in basis],
+            "device_fault_basis_imdrf": [";".join(imdrf.get(c) or c for c in b) for b in basis],
+        }
+    )
+
+
+def category_year(inc, dev, asg, codes, resolved, accepted_fda: dict[str, str], labels=None) -> pd.DataFrame:
     """FDA product code x receipt year (D18). Zero = observed none; unlinked codes are absent."""
     d = dev.assign(pref=dev["PREF_NAME_CODE"].str.strip(), INCIDENT_ID=dev["INCIDENT_ID"].str.strip())
     d["product_code"] = d["pref"].map(accepted_fda)
@@ -417,12 +509,15 @@ def category_year(inc, dev, asg, codes, final, accepted_fda: dict[str, str]) -> 
     )
     # resolved IMDRF codes per incident
     rid = {
-        cid: (final.get(cid) if ret else cid) for cid, ret in zip(codes["id"], codes["retired"], strict=True)
+        cid: (resolved.get(cid, ()) if ret else (cid,))
+        for cid, ret in zip(codes["id"], codes["retired"], strict=True)
     }
     imdrf = dict(zip(codes["id"], codes["imdrf"], strict=True))
     term = dict(zip(codes["imdrf"], codes["term"], strict=True))
     a = asg.assign(INCIDENT_ID=asg["INCIDENT_ID"].str.strip(), cid=asg["PATIENT_DEV_CD"].str.strip())
-    a["rimdrf"] = a["cid"].map(rid).map(imdrf)
+    a["rcid"] = a["cid"].map(lambda c: list(rid.get(c, ())))
+    a = a.explode("rcid")
+    a["rimdrf"] = a["rcid"].map(imdrf)
     a = a.dropna(subset=["rimdrf"])
     a = a[~a["rimdrf"].isin(NON_INFORMATIVE_IMDRF)]
     a["l1"] = a["rimdrf"].str[:3]
@@ -469,6 +564,14 @@ def category_year(inc, dev, asg, codes, final, accepted_fda: dict[str, str]) -> 
     for code_, name in mech.items():
         col = mc[code_] if code_ in mc.columns else pd.Series(dtype=int)
         out[f"conclusion_{name}"] = [int(col.get(k, 0)) for k in zip(out.product_code, out.year, strict=True)]
+    if labels is not None:  # incidents per device-fault label (D25); they add up to `incidents`
+        fl = p[["INCIDENT_ID", "product_code", "year"]].merge(
+            labels[["incident_id", "label"]], left_on="INCIDENT_ID", right_on="incident_id"
+        )
+        fc = fl.groupby(["product_code", "year", "label"])["INCIDENT_ID"].nunique().unstack(fill_value=0)
+        for lab in fault.PRECEDENCE:
+            col = fc[lab] if lab in fc.columns else pd.Series(dtype=int)
+            out[f"fault_{lab}"] = [int(col.get(k, 0)) for k in zip(out.product_code, out.year, strict=True)]
     for n in (1, 2, 3):
         out[f"top_problem_l1_{n}"] = [
             (tops.get(k, [])[n - 1] if len(tops.get(k, [])) >= n else "")
@@ -496,7 +599,12 @@ def main() -> int:
     m.set_count("triples", summary["writer"]["triples"])
     for f in summary["writer"]["files"]:
         m.add_output(f["path"], triples=f["triples"])
-    for extra in ("category_year.csv", "pref_code_links.csv"):
+    for extra in (
+        "category_year.csv",
+        "pref_code_links.csv",
+        "incidents.csv",
+        "device_fault_label_mapping.csv",
+    ):
         m.add_output(a.out_dir / extra)
     m.save()
     print(json.dumps(summary["stats"], indent=1))

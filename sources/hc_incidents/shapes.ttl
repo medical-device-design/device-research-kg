@@ -14,7 +14,7 @@ hcs:RecordShape a sh:NodeShape ;
                  hci:ImdrfCode, hci:PreferredNameCode, hci:ProductCodeLink ;
   sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:Literal ] ;
   sh:property [ sh:path core:sourceDataset ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
-  sh:property [ sh:path core:retrievedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+  sh:property [ sh:path core:retrievedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:date ] ;
   sh:property [ sh:path core:sourceRecordId ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] .
 
 hcs:IncidentShape a sh:NodeShape ;
@@ -34,7 +34,12 @@ hcs:IncidentShape a sh:NodeShape ;
   sh:property [ sh:path hci:deviceProblem ; sh:class hci:ImdrfCode ] ;
   sh:property [ sh:path hci:healthEffect ; sh:class hci:ImdrfCode ] ;
   sh:property [ sh:path hci:investigationConclusion ; sh:class hci:ImdrfCode ] ;
-  sh:property [ sh:path hci:manufacturer ; sh:class hci:Company ] .
+  sh:property [ sh:path hci:manufacturer ; sh:class hci:Company ] ;
+  # derived device-fault label (D25): exactly one label, at least one reason, basis = conclusion codes
+  sh:property [ sh:path hci:deviceFaultLabel ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:in ( hci:FaultDeviceCaused hci:FaultNotDeviceCaused hci:FaultKnownInherentRisk hci:FaultUnknown ) ] ;
+  sh:property [ sh:path hci:deviceFaultReason ; sh:minCount 1 ; sh:datatype xsd:string ] ;
+  sh:property [ sh:path hci:deviceFaultBasis ; sh:class hci:ImdrfCode ] .
 
 hcs:IncidentDeviceShape a sh:NodeShape ;
   sh:targetClass hci:IncidentDevice ;
@@ -42,7 +47,8 @@ hcs:IncidentDeviceShape a sh:NodeShape ;
   sh:property [ sh:path hci:device ; sh:minCount 1 ; sh:maxCount 1 ; sh:class hci:Device ] ;
   sh:property [ sh:path hci:prefNameCode ; sh:minCount 1 ; sh:maxCount 1 ; sh:class hci:PreferredNameCode ] ;
   sh:property [ sh:path hci:riskClass ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxInclusive 4 ] ;
-  sh:property [ sh:path hci:tradeName ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+  # several values: repeated (incident, device) rows that differ only in TRADE_NAME keep every name (D8)
+  sh:property [ sh:path hci:tradeName ; sh:datatype xsd:string ] .
 
 hcs:IncidentCompanyRoleShape a sh:NodeShape ;
   sh:targetClass hci:IncidentCompanyRole ;
@@ -60,7 +66,8 @@ hcs:CodeShape a sh:NodeShape ;
     sh:in ( hci:CodeTypeDeviceProblem hci:CodeTypeHealthEffect hci:CodeTypeInvestigationMethod hci:CodeTypeInvestigationFinding
             hci:CodeTypeInvestigationConclusion hci:CodeTypeUnspecified ) ] ;
   sh:property [ sh:path hci:retired ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ;
-  sh:property [ sh:path hci:resolvedTo ; sh:maxCount 1 ; sh:class hci:ImdrfCode ] ;
+  # two retired codes say "use N and M" (D13), so a code resolves to at most two codes
+  sh:property [ sh:path hci:resolvedTo ; sh:maxCount 2 ; sh:class hci:ImdrfCode ] ;
   sh:property [ sh:path skos:broader ; sh:maxCount 1 ; sh:class hci:ImdrfCode ] .
 
 hcs:PrefCodeShape a sh:NodeShape ;
