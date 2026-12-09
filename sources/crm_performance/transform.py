@@ -35,10 +35,11 @@ from rdflib import Literal, Namespace, URIRef
 from rdflib.namespace import OWL, RDF, RDFS, SKOS, XSD
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from common.iri import ref_labeler, ref_product_code, ref_udi_identifier  # noqa: E402
+from common.iri import LINK_SCORE, ref_labeler, ref_product_code, ref_udi_identifier  # noqa: E402
 from common.manifest import Manifest, read_json, write_json_atomic  # noqa: E402
 from common.provenance import provenance_triples  # noqa: E402
 from common.rdfio import NTriplesWriter, gyear  # noqa: E402
+from common.void import void_ttl  # noqa: E402
 from sources.crm_performance import agreement, consistency, corrections, linking, models, vocab  # noqa: E402
 from sources.crm_performance import assemble as asm_mod  # noqa: E402
 from sources.crm_performance import iri as I  # noqa: E402
@@ -615,7 +616,7 @@ def build(raw_dir: Path, out_dir: Path, run_id: str, workers: int = 3, extracted
             add(s, T("linkSubject"), subj)
             add(s, T("linkObject"), obj)
             add(s, T("method"), ln["method"])
-            add(s, T("confidence"), Decimal(str(ln["confidence"])))
+            add(s, T(LINK_SCORE), Decimal(str(ln["confidence"])))  # 0-1; not core:confidence
             add(s, T("evidence"), ln["evidence"])
             add(s, T("reviewStatus"), "unreviewed")
             add(s, T("targetLabel"), label)
@@ -640,7 +641,7 @@ def build(raw_dir: Path, out_dir: Path, run_id: str, workers: int = 3, extracted
                 add(s, T("linkSubject"), subj)
                 add(s, T("linkObject"), obj)
                 add(s, T("method"), "via-gudid")
-                add(s, T("confidence"), max(Decimal(str(r["confidence"])) for r in recs))
+                add(s, T(LINK_SCORE), max(Decimal(str(r["confidence"])) for r in recs))
                 add(s, T("evidence"), f"product code {pc} on {len(recs)} linked GUDID record(s) of model {m}")
                 add(s, T("reviewStatus"), "unreviewed")
                 add(s, T("targetLabel"), pc)
@@ -652,7 +653,21 @@ def build(raw_dir: Path, out_dir: Path, run_id: str, workers: int = 3, extracted
         writer_summary = w.summary()
 
     shutil.copyfile(HERE / "ontology.ttl", out_dir / "ontology.ttl")
-    shutil.copyfile(HERE / "void.ttl", out_dir / "void.ttl")
+    # void.ttl in the family form (common/void.py) with this folder's void.ttl merged in. The licence is stated
+    # as it is (no CC0 claim for facts from an All Rights Reserved report): whether they can be released under
+    # CC0 is a PI decision (docs/CONFORMANCE.md), so kgctl L2-METADATA reports it until then.
+    (out_dir / "void.ttl").write_text(
+        void_ttl(
+            I.RELIABILITY,
+            "Abbott CRM Product Performance Reports: extracted facts (device-reliability-kg)",
+            max(ed_info[k]["retrieved_at"] for k in keys),
+            license="Not CC0 (pending PI decision): " + LICENCE_NOTE,
+            triples=writer_summary["triples"],
+            iri=str(I.dataset("crm-performance")),
+            extra=(HERE / "void.ttl").read_text(encoding="utf-8"),
+        ),
+        encoding="utf-8",
+    )
 
     # ---- 5. tables -----------------------------------------------------------------------------------
     links_rows = sorted(R["links"], key=lambda r: (r["model"], r["record_key"]))

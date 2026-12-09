@@ -761,3 +761,17 @@ def test_eda_runs_on_fixture(tmp_path):
     assert r.returncode == 0, r.stderr
     s = json.loads((tmp_path / "run" / "eda_summary.json").read_text())
     assert s["editions_in_scope"] == [ED] and s["per_edition"][ED]["detail_pages"] == 4
+
+
+def test_family_conformance(built, graph):
+    """kgctl: the 0-1 link score is matchScore, every core:retrievedAt is one xsd:date, and void.ttl has the
+    family fields; its licence is honestly not CC0 (facts from an All Rights Reserved report: PI decision)."""
+    from common.void import problems
+
+    ns = "https://bmedesign.org/device-reliability-kg/ns/"
+    preds = set(graph.predicates())
+    assert URIRef(ns + "matchScore") in preds and URIRef(ns + "confidence") not in preds
+    dts = {o.datatype for o in graph.objects(None, CORE.retrievedAt)}
+    assert dts == {XSD.date}
+    probs = problems((built[0] / "void.ttl").read_text())
+    assert len(probs) == 1 and "licence" in probs[0]

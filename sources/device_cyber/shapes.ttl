@@ -110,6 +110,6 @@ dcs:LinkShape a sh:NodeShape ;
                 sh:pattern "^https://bmedesign\\.org/medical-device-kg/id/(labeler/\\d{9}|product-code/[a-z]{3}|udi/[0-9a-f-]{36})$" ] ;
   sh:property [ sh:path cyber:method ; sh:minCount 1 ; sh:maxCount 1 ;
                 sh:in ( "curated-alias" "name-prefix" "brand-exact" "brand-containment" "brand-overlap" "brand-in-product" "code-label-keyword" ) ] ;
-  sh:property [ sh:path cyber:confidence ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxInclusive 1 ] ;
+  sh:property [ sh:path cyber:matchScore ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxInclusive 1 ] ;
   sh:property [ sh:path cyber:evidence ; sh:minCount 1 ; sh:maxCount 1 ] ;
   sh:property [ sh:path cyber:reviewStatus ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "unreviewed" "accepted" "rejected" "unsure" ) ] .

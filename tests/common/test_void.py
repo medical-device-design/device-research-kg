@@ -89,3 +89,22 @@ def test_non_cc0_licence_is_a_literal_and_reported():
 def test_datetime_issued_becomes_utc_day():
     g = Graph().parse(data=void_ttl(DEVICE_CYBER, "c", "2026-12-09T03:00:00+05:00"), format="turtle")
     assert g.value(dataset_iri(DEVICE_CYBER), DCTERMS.issued) == Literal("2026-12-08", datatype=XSD.date)
+
+
+def test_extra_turtle_is_merged_but_family_fields_win():
+    """A source keeps its hand-written description/subsets; title, licence, version and issued come from
+    the helper, and no other subject keeps a title."""
+    top = "https://bmedesign.org/device-reliability-kg/id/dataset/crm-performance"
+    extra = f"""@prefix dcterms: <http://purl.org/dc/terms/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+<{top}> rdfs:label "hand label" ; dcterms:license <http://creativecommons.org/publicdomain/zero/1.0/> ;
+  dcterms:rights "facts only" .
+<{top}/sub> dcterms:title "a subset title" ."""
+    from common.iri import KG
+
+    g = void_graph(KG("device-reliability-kg"), "Reliability KG", date(2026, 12, 9), iri=top, extra=extra)
+    t = URIRef(top)
+    assert set(g.subjects(DCTERMS.title, None)) == {t}
+    assert list(g.objects(t, DCTERMS.license)) == [URIRef(CC0)]
+    assert list(g.objects(t, RDFS.label)) == [Literal("hand label")]
+    assert g.value(t, DCTERMS.rights) == Literal("facts only")
+    assert problems(g) == []

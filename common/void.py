@@ -79,8 +79,27 @@ def void_graph(
     publisher: str | None = None,
     creator: str = CREATOR,
     subsets: Iterable[Subset] = (),
+    iri: str | None = None,
+    extra: str | None = None,
 ) -> Graph:
+    """``iri`` overrides the top dataset IRI (when records already point at subsets of another IRI).
+    ``extra`` is Turtle a source keeps by hand (descriptions, rights, subsets); it is merged in, but the
+    fields the family rule reads (title, licence, version, issued) always come from the arguments, and no
+    other subject keeps a ``dcterms:title``."""
     g = Graph()
+    ds = URIRef(iri) if iri else dataset_iri(kg)
+    if extra:
+        g.parse(data=extra, format="turtle")
+        g.remove((None, DCTERMS.title, None))
+        for p in (
+            DCTERMS.license,
+            OWL.versionInfo,
+            DCAT.version,
+            DCTERMS.issued,
+            DCTERMS.modified,
+            VOID.triples,
+        ):
+            g.remove((ds, p, None))
     for p, ns in (
         ("void", VOID),
         ("dcterms", DCTERMS),
@@ -90,22 +109,24 @@ def void_graph(
         ("rdfs", RDFS),
     ):
         g.bind(p, ns)
-    ds = dataset_iri(kg)
     g.add((ds, RDF.type, VOID.Dataset))
     g.add((ds, DCTERMS.title, Literal(title)))
-    g.add((ds, RDFS.label, Literal(title)))
-    if description:
+    if g.value(ds, RDFS.label) is None:
+        g.add((ds, RDFS.label, Literal(title)))
+    if description and g.value(ds, DCTERMS.description) is None:
         g.add((ds, DCTERMS.description, Literal(description)))
     g.add((ds, DCTERMS.license, _licence(license)))
-    if rights:
+    if rights and g.value(ds, DCTERMS.rights) is None:
         g.add((ds, DCTERMS.rights, Literal(rights)))
     g.add((ds, OWL.versionInfo, Literal(version)))
     g.add((ds, DCTERMS.issued, _day(issued)))
     g.add((ds, DCTERMS.creator, Literal(creator)))
-    if publisher:
+    if publisher and g.value(ds, DCTERMS.publisher) is None:
         g.add((ds, DCTERMS.publisher, Literal(publisher)))
-    g.add((ds, VOID.uriSpace, Literal(kg.ID)))
-    g.add((ds, VOID.vocabulary, URIRef(str(kg.NS))))
+    if g.value(ds, VOID.uriSpace) is None:
+        g.add((ds, VOID.uriSpace, Literal(kg.ID)))
+    if g.value(ds, VOID.vocabulary) is None:
+        g.add((ds, VOID.vocabulary, URIRef(str(kg.NS))))
     if triples is not None:
         g.add((ds, VOID.triples, Literal(int(triples))))
     for s in sources:
