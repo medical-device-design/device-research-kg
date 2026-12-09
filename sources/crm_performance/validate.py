@@ -594,7 +594,7 @@ def main() -> int:
         [
             "that the report's numbers are true: they are the manufacturer's own figures; malfunctions are counted from "
             "returned-product analysis, so devices that are not returned (most are not) are undercounted",
-            "anything outside the US registry for the US figures (registration is US-only and voluntary-patient-card based); "
+            "anything outside the US registry for the US figures (registered = US implants whose patient and device information was provided to Abbott, 2026-1 PDF p7); "
             "worldwide figures use sales as the denominator",
             "anything about models below the report's 500-registered-implant threshold (not reported) or editions before "
             "2017 Second Edition (out of scope)",
