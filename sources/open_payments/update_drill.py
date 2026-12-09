@@ -6,6 +6,11 @@
                 looks changed upstream -> only that year is downloaded again (the others are hard-linked),
                 then rebuild, validate, load into :3040, commit cursor. The re-downloaded file is the same
                 CMS file, so the loaded graph must have exactly the same triple count as before.
+  raw_changed : a local copy of the CMS metastore points ONE year (default the earliest, PY2021: the first
+                row of q01) at a copy of its CSV without every 100th device row, as a CMS refresh would
+                change it. The gate's exact competency values are computed from that run's own raw CSVs,
+                so validation must PASS with the new numbers. Run with --no-load: :3040, latest and the
+                cursor are restored to what they were (the changed data is never served).
   corrupt     : a local copy of the CMS metastore points ONE year at a truncated copy of its CSV (first
                 half of the records) -> transform runs, validation fails (truncation guard), nothing is
                 loaded; latest, cursor and :3040 keep serving the previous good load.
@@ -115,12 +120,55 @@ def truncated_copy(src: Path, dest: Path) -> dict:
     return {"records_original": n, "records_kept": keep}
 
 
+def changed_copy(src: Path, dest: Path, every: int = 100) -> dict:
+    """Copy a research CSV without every <every>-th device row (a plausible upstream revision)."""
+    csv.field_size_limit(sys.maxsize)
+    kept = dropped = dev = 0
+    with open(src, newline="", encoding="utf-8") as fh, open(dest, "w", newline="", encoding="utf-8") as w:
+        rd, wr = csv.reader(fh), csv.writer(w)
+        h = next(rd)
+        wr.writerow(h)
+        t_ix = [
+            i
+            for i, c in enumerate(h)
+            if c.startswith("Indicate_Drug_or_Biological_or_Device_or_Medical_Supply_")
+        ]
+        for rec in rd:
+            if any(rec[i].strip().lower() in ("device", "medical supply") for i in t_ix):
+                dev += 1
+                if dev % every == 0:
+                    dropped += 1
+                    continue
+            kept += 1
+            wr.writerow(rec)
+    return {"device_rows_original": dev, "device_rows_dropped": dropped, "records_kept": kept}
+
+
+def fake_upstream(a, before: dict, evidence: dict, make) -> dict:
+    """Local metastore copy whose research-<year> entry points at <scratch>/upstream/<file> made by make()."""
+    items = requests.get(METASTORE, timeout=120).json()
+    info = json.loads((SRC / "raw" / before["latest"] / "fetch_info.json").read_text())
+    entry = next(e for e in info if e["key"] == f"research-{a.year}")
+    bad = a.scratch / "upstream" / entry["file"]
+    bad.parent.mkdir(exist_ok=True)
+    evidence[a.scenario] = make(SRC / "raw" / before["latest"] / entry["file"], bad)
+    for it in items:
+        if it.get("identifier") == entry["cms_id"]:
+            it["modified"] = "2099-01-01"
+            it["distribution"][0]["downloadURL"] = f"file://{bad}"
+    (a.scratch / "metastore.json").write_text(json.dumps(items))
+    return {"OP_METASTORE": str(a.scratch / "metastore.json")}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--scenario", choices=("nothing_new", "one_year", "corrupt"), required=True)
-    ap.add_argument("--year", default="2025")
+    ap.add_argument(
+        "--scenario", choices=("nothing_new", "one_year", "raw_changed", "corrupt"), required=True
+    )
+    ap.add_argument("--year", default=None, help="default 2025 (one_year, corrupt) / 2021 (raw_changed)")
     ap.add_argument("--scratch", type=Path, required=True)
     a = ap.parse_args()
+    a.year = a.year or ("2021" if a.scenario == "raw_changed" else "2025")
     a.scratch.mkdir(parents=True, exist_ok=True)
     backup = a.scratch / f"cursor.before-{a.scenario}.json"
     shutil.copyfile(SRC / "cursor.json", backup)
@@ -135,18 +183,13 @@ def main() -> int:
             cur["datasets"][key]["modified"] = "2000-01-01"
             (SRC / "cursor.json").write_text(json.dumps(cur, indent=2, sort_keys=True))
         elif a.scenario == "corrupt":
-            items = requests.get(METASTORE, timeout=120).json()
-            info = json.loads((SRC / "raw" / before["latest"] / "fetch_info.json").read_text())
-            entry = next(e for e in info if e["key"] == f"research-{a.year}")
-            bad = a.scratch / "upstream" / entry["file"]
-            bad.parent.mkdir(exist_ok=True)
-            evidence["truncation"] = truncated_copy(SRC / "raw" / before["latest"] / entry["file"], bad)
-            for it in items:
-                if it.get("identifier") == entry["cms_id"]:
-                    it["modified"] = "2099-01-01"
-                    it["distribution"][0]["downloadURL"] = f"file://{bad}"
-            (a.scratch / "metastore.json").write_text(json.dumps(items))
-            env = {"OP_METASTORE": str(a.scratch / "metastore.json")}
+            env = fake_upstream(a, before, evidence, truncated_copy)
+        elif a.scenario == "raw_changed":
+            env = {**fake_upstream(a, before, evidence, changed_copy), "DRKG_NO_LOAD": "1"}
+            ch = evidence["raw_changed"]  # the last run validated these raw rows == the live CMS count
+            env["OP_CMS_LIVE_OVERRIDE"] = json.dumps(
+                {a.year: ch["device_rows_original"] - ch["device_rows_dropped"]}
+            )
         t0 = time.monotonic()
         rc, run_id, tail = run_sh(env)
         evidence.update(
@@ -154,6 +197,13 @@ def main() -> int:
         )
         evidence["run"] = run_facts(run_id) if run_id else None
     finally:
+        if a.scenario == "raw_changed" and Path(os.readlink(SRC / "latest")).name != before["latest"]:
+            (SRC / "latest.tmp").unlink(missing_ok=True)
+            os.symlink(f"runs/{before['latest']}", SRC / "latest.tmp")
+            os.replace(
+                SRC / "latest.tmp", SRC / "latest"
+            )  # validated but never served: back to the last load
+            evidence["latest_restored"] = before["latest"]
         after = state()
         evidence["after"] = after
         if a.scenario != "one_year" or evidence.get("exit_code") != 0:
@@ -180,6 +230,36 @@ def main() -> int:
             and run.get("validation_passed") is True
             and run.get("steps", {}).get("load") == "ok"
             and af["latest"] == run.get("run_id")
+            and same_graph
+        )
+    elif a.scenario == "raw_changed":
+        vf = SRC / "runs" / run.get("run_id", "-") / "validation.json"
+        val = json.loads(vf.read_text()) if vf.exists() else {}
+        exp_q01 = val.get("competency_expected_from_raw", {}).get("q01_payments_by_year", {})
+        q01 = next(
+            (
+                c
+                for c in val.get("steps", {}).get("competency_queries", {}).get("checks", [])
+                if c["name"].startswith("q01")
+            ),
+            {},
+        )
+        served = (b["q01_3040"] or [{}])[0]
+        evidence["q01"] = {
+            "expected_from_this_runs_raw": exp_q01,
+            "check_status": q01.get("status"),
+            "first_row_of_this_build": q01.get("first_row"),
+            "served_on_3040_before": served,
+        }
+        ok = (
+            evidence["exit_code"] == 0
+            and run.get("changed_datasets") == [f"research-{a.year}"]
+            and run.get("validation_passed") is True
+            and run.get("steps", {}).get("load") == "skipped"
+            and q01.get("status") == "pass"
+            and exp_q01.get("payments") != served.get("payments")  # a fixed expectation would have failed
+            and af["latest"] == b["latest"]
+            and af["cursor_sha256"] == b["cursor_sha256"]
             and same_graph
         )
     else:

@@ -23,6 +23,9 @@ FAKE_PI_FIRST = "Zzpifirst"
 # D24: a study name that names its own PI ('Last, First'); the graph must say '[investigator]' instead
 STUDY_WITH_PI = f"Study B (PI: {FAKE_LAST}, {FAKE_PI_FIRST})"
 STUDY_REDACTED = "Study B (PI: [investigator])"
+# D24: title + initial (the form the second independent check found) and the surname alone -> '[PI]'
+STUDY_INITIAL = f"Registry (Dr. Z. {FAKE_LAST}), {FAKE_LAST.upper()} site"
+STUDY_INITIAL_REDACTED = "Registry ([investigator]), [PI] site"
 
 
 def load_module(name: str):
@@ -196,6 +199,7 @@ def rows_2024() -> list[dict]:
             [("Device", "Bad Digit", "00643169845748")],
             ccn="330101",
             hospital_id="98",
+            study=STUDY_INITIAL,
         ),
     ]
 
@@ -303,17 +307,11 @@ def build_world(tmp_path: Path) -> dict[str, str]:
         }
     }
     (tmp_path / "ct.json").write_text(json.dumps(ct))
-    # competency expectations for the fixture world (the real ones come from expected_from_raw.py)
+    # min_rows floors for the tiny fixture world; exact values are computed from its raw CSVs by validate.py
     exp = json.loads((SRC / "queries" / "expected.json").read_text())
     for e in exp.values():
         if isinstance(e, dict):
             e["min_rows"] = 0
-            e.pop("first_row_equals", None)
-    exp["q01_payments_by_year"]["first_row_equals"] = {
-        "year": "2023",
-        "payments": "3",
-        "total_usd": "1760.50",
-    }
     (tmp_path / "expected.json").write_text(json.dumps(exp))
     return {
         "OP_METASTORE": str(tmp_path / "metastore.json"),

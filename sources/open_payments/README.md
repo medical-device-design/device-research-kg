@@ -36,9 +36,9 @@ No personal data: recipients and principal investigators are never read (column 
 | `record_trace.py` | Record-level trace (validate step 3, or standalone against :3040): 2,000 seeded raw rows read with the `csv` module, every kept field compared via SPARQL, personal values looked up as literals. |
 | `OpQueryServer.java` | One JVM answering all of validate's SPARQL over the temp TDB2 (falls back to `tdb2.tdbquery` per query without a JDK). |
 | `determinism_check.py` | Full-scale determinism: re-transform a run's raw input from scratch, compare file bytes + sorted N-Triples. |
-| `update_drill.py` | VM drills of the update path: `nothing_new`, `one_year` (rolled-back cursor), `corrupt` (truncated year). |
+| `update_drill.py` | VM drills of the update path: `nothing_new`, `one_year` (rolled-back cursor), `raw_changed` (a year changed upstream: the gate recomputes its expected values and passes; run without loading), `corrupt` (truncated year). |
 | `ontology.ttl`, `shapes.ttl`, `iri.py` | Vocabulary, SHACL shapes, IRI minting (via `common.iri`). |
-| `queries/*.rq`, `queries/expected.json` | 20 competency questions; exact first-row values are computed from the raw CSVs by `queries/expected_from_raw.py` (→ `expected_from_raw.json`, tested equal). |
+| `queries/*.rq`, `queries/expected.json` | 20 competency questions; `expected.json` holds `min_rows` floors only. Exact first-row values are computed from each run's own raw CSVs by `queries/expected_from_raw.py` and recorded in `validation.json` → `competency_expected_from_raw`. |
 | `eda/` | `eda_scan.py`, `resolve_frink.py`, `nct_overlap.py`, `eda_charts.py`, **[EDA.md](eda/EDA.md)**, charts. |
 | [DECISIONS.md](DECISIONS.md) | Every keep/drop/clean decision tied to an EDA finding. |
 | `../../eval/review/make_open_payments_sheet.py`, `score_open_payments.py` | Human spot-check (50 seeded payments) and its scorer. |
@@ -70,13 +70,15 @@ previous-run comparisons, the manual step 5 and the federated q17 may skip, D27)
    device record of the DI; ≥70% of payments reach a product code; NCT→clinical-trials-kg ≥93% with every
    NCT actually checked; publication links ≥98% of the last good run; `category_year.csv` == SPARQL on
    **every row and column**; guard queries that must return 0; the **whole-graph personal-data scan** (no
-   raw NPI token, recipient / PI full name or street address in any literal) and the **own-row name check**
-   (no study / product text names its own payment's recipient or PIs).
-6. **Competency queries** (gating) with expected values computed from the raw CSVs.
+   raw NPI token, recipient / PI full name or street address in any literal), the **own-row name check**
+   (no study / product text names its own payment's recipient or PIs) and the **own-row surname check**
+   (no study name keeps a surname of its own payment's recipient or PIs; D24 `[PI]`).
+6. **Competency queries** (gating) with expected first-row values computed from **this run's** raw CSVs
+   (`queries/expected_from_raw.py`), so a CMS refresh does not fail on stale numbers.
 
 Passing tells us the graph is a faithful, well-formed, privacy-safe copy of the CMS device research rows
 with correct exact links. It does **not** tell us that manufacturers reported correctly, how a multi-device
 payment's money is split, or anything causal about devices — see `validation.json` → `does_not_tell_us`.
 
-How we know the validator itself works (37 injected defects it must fail on, determinism, update-path
+How we know the validator itself works (39 injected defects it must fail on, determinism, update-path
 drills): [eval/reports/open_payments_hardening.md](../../eval/reports/open_payments_hardening.md).

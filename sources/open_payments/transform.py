@@ -42,7 +42,7 @@ HERE = Path(__file__).parent
 T = I.term
 API = "https://openpaymentsdata.cms.gov/api/1/datastore/query/{cms_id}/0"
 FRINK_URL = "https://apps.okn.us/medical-device-kg/sparql"
-STAGE_VERSION = "6"  # bump when records.py parsing rules change
+STAGE_VERSION = "7"  # bump when records.py parsing rules change
 PUB_CONFIDENCE = {"RESULT": Decimal("1.0"), "DERIVED": Decimal("0.8"), "BACKGROUND": Decimal("0.5")}
 FORBIDDEN = {str(T(n)) for n in ("recipientName", "npi", "principalInvestigator", "recipientAddress")}
 
@@ -79,23 +79,30 @@ def stage_year(path: Path, sha: str, stage_dir: Path) -> list[R.Payment]:
     return out
 
 
-def people_index(raw_dir: Path, research: list[dict]) -> dict[str, set]:
-    """Recipient / PI names of every device row, in memory only (D24 second pass); never cached."""
+def people_index(raw_dir: Path, research: list[dict]) -> tuple[dict[str, set], dict[str, set]]:
+    """Recipient / PI names of every device row (D24 second pass) and the surnames listed on the device
+    rows of each NCT (D24: one registered study = one node, so its names are redacted with all of them).
+    In memory only; never cached."""
     index: dict[str, set] = {}
+    nct_surnames: dict[str, set] = {}
     types = [R.SLOT_TEMPLATES["type"].format(i=i) for i in R.SLOTS]
     for e in research:
         for chunk in pd.read_csv(
             raw_dir / e["file"],
-            usecols=R.NAME_COLUMNS + types,
+            usecols=R.NAME_COLUMNS + types + ["ClinicalTrials_Gov_Identifier"],
             dtype=str,
             keep_default_na=False,
             chunksize=200_000,
             encoding="utf-8",
         ):
             dev = chunk[types].apply(lambda c: c.str.strip().str.lower().isin(R.DEVICE_TYPES)).any(axis=1)
-            for row in chunk.loc[dev, R.NAME_COLUMNS].to_dict("records"):
-                R.index_people(index, R.people_of(row))
-    return index
+            for row in chunk.loc[dev].to_dict("records"):
+                people = R.people_of(row)
+                R.index_people(index, people)
+                nct = R.normalize_nct(R.clean_text(row["ClinicalTrials_Gov_Identifier"]))
+                if nct and people:
+                    nct_surnames.setdefault(nct, set()).update(p[2] for p in people)
+    return index, nct_surnames
 
 
 def read_profiles(raw_dir: Path, info: list[dict]) -> tuple[dict, dict]:
@@ -145,7 +152,7 @@ def main() -> int:
         print(f"staged PY{y}: {len(ps):,} device payments", flush=True)
 
     # ---------- 1b. redact names of people listed on OTHER device rows (D24, memory only) ----------
-    index = people_index(a.raw_dir, research)
+    index, nct_surnames = people_index(a.raw_dir, research)
     memo: dict = {}
     redacted_other = 0
     for p in payments:
@@ -157,6 +164,19 @@ def main() -> int:
             mm.names_redacted += n
     del index, memo
     print(f"names of people listed on other rows redacted in {redacted_other:,} payments", flush=True)
+    nct_pattern: dict[str, object] = {}
+    surname_by_study = 0
+    for p in payments:
+        if p.nct and p.study_name and p.nct in nct_surnames:
+            if p.nct not in nct_pattern:
+                nct_pattern[p.nct] = R.surname_pattern([("", "", x) for x in nct_surnames[p.nct]])
+            p.study_name, n = R.redact_surnames(p.study_name, nct_pattern[p.nct])
+            p.surnames_redacted += n
+            surname_by_study += bool(n)
+    del nct_surnames, nct_pattern
+    print(
+        f"surnames listed on other rows of the same NCT redacted in {surname_by_study:,} payments", flush=True
+    )
 
     # ---------- 2. resolve ----------
     lookup_ids = {mm.pdi.lookup_id for p in payments for mm in p.mentions if mm.pdi.lookup_id}
@@ -475,6 +495,8 @@ def main() -> int:
             "preclinical_rows": sum(1 for p in payments if p.preclinical),
             "rows_study_name_redacted": sum(1 for p in payments if p.names_redacted),
             "rows_redacted_by_other_rows_names": redacted_other,
+            "rows_study_surname_redacted": sum(1 for p in payments if p.surnames_redacted),
+            "rows_surname_redacted_by_same_nct_rows": surname_by_study,
             "mentions_name_redacted": sum(1 for p in payments for mm in p.mentions if mm.names_redacted),
             "teaching_hospital_ids": sum(len(x) for x in th_ids.values()),
             "manufacturers": len(mfr_names),

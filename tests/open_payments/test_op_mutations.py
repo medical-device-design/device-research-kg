@@ -18,7 +18,16 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
-from op_fixtures import FAKE_PI_NPI, ROOT, SRC, STUDY_REDACTED, STUDY_WITH_PI, build_world
+from op_fixtures import (
+    FAKE_LAST,
+    FAKE_PI_NPI,
+    ROOT,
+    SRC,
+    STUDY_INITIAL_REDACTED,
+    STUDY_REDACTED,
+    STUDY_WITH_PI,
+    build_world,
+)
 
 from common.validate import jena_tool
 
@@ -208,7 +217,8 @@ MDKG = "https://bmedesign.org/medical-device-kg/id/"
 MUTATIONS: dict[str, tuple[Edit, list[str]]] = {
     "wrong_amount": (
         sub(P1, "amountUSD", f'"1500"{DEC}', f'"1500.01"{DEC}'),
-        ["independent raw recount", "record-level trace"],
+        # q01: its expected PY2023 total is computed from this run's raw CSVs, not a fixed number
+        ["independent raw recount", "record-level trace", "q01_payments_by_year"],
     ),
     "broken_di_check_digit": (
         sub(None, "normalizedDI", '"00643169845749"', '"00643169845748"'),
@@ -335,6 +345,19 @@ MUTATIONS: dict[str, tuple[Edit, list[str]]] = {
             "no study / product / mention text names its own payment's recipient or PIs",
             "record-level trace",
         ],
+    ),
+    "pi_title_initial_left_in_study_name": (  # 'Dr. <initial>. <Last>' (second independent check)
+        sub(None, "studyName", f'"{STUDY_INITIAL_REDACTED}"', f'"Registry (Dr. Z. {FAKE_LAST}), [PI] site"'),
+        ["no study / product / mention text names its own payment's recipient or PIs", "record-level trace"],
+    ),
+    "pi_surname_left_in_study_name": (  # D24 conservative default: an own surname must read '[PI]'
+        sub(
+            None,
+            "studyName",
+            f'"{STUDY_INITIAL_REDACTED}"',
+            f'"Registry ([investigator]), {FAKE_LAST.upper()} site"',
+        ),
+        ["no study name keeps a surname of its own payment's recipient or PIs", "record-level trace"],
     ),
     "pi_name_in_product_name": (
         sub("device-mention/1000000101/1", "productName", '"Scanner Q"', '"Scanner Q (Dr. Zzfakelastname)"'),

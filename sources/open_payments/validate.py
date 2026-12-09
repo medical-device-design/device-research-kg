@@ -9,12 +9,14 @@ skipped. The only checks allowed to skip are listed in ALLOWED_SKIPS with their 
 skips need OP_VALIDATE_OFFLINE=1 and are recorded under "skipped_on_purpose".
 Exit 0 only if the report passed (run.sh loads into :3040 only then).
 Env: OP_VALIDATE_OFFLINE=1 skips the network re-checks (FRINK, CMS live counts; unit tests only);
-OP_KEEP_TDB=1 keeps the temp store; OP_EXPECTED=<json> replaces queries/expected.json (fixtures).
+OP_KEEP_TDB=1 keeps the temp store; OP_EXPECTED=<json> replaces queries/expected.json's min_rows floors
+(fixtures). Exact competency values are always computed from this run's raw CSVs (expected_from_raw.py).
 """
 
 from __future__ import annotations
 
 import csv
+import importlib.util
 import json
 import os
 import random
@@ -57,7 +59,15 @@ MIN_PUBLICATION_LINKS_VS_PREVIOUS = 0.98
 # Dates CMS itself reports wrongly (kept as reported, D5); any other out-of-year or missing date fails.
 KNOWN_BAD_DATES = {"1154787757": "PY2024 row with Date_of_Payment 11/30/0002 in the CMS file"}
 CMS_QUERY = "https://openpaymentsdata.cms.gov/api/1/datastore/query/{cms_id}/0"
+# update_drill.py raw_changed only: {year: count} the CMS API would report for the drill's own upstream copy
+# (recorded in validation.json; never set by run.sh)
+CMS_LIVE_OVERRIDE = json.loads(os.environ.get("OP_CMS_LIVE_OVERRIDE") or "{}")
 EXPECTED = Path(os.environ.get("OP_EXPECTED") or (Path(__file__).parent / "queries" / "expected.json"))
+_spec = importlib.util.spec_from_file_location(
+    "op_expected_from_raw", HERE / "queries" / "expected_from_raw.py"
+)
+EFR = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(EFR)
 ID = "https://bmedesign.org/open-payments-kg/id/"
 # Terms outside op: that the data may use (explicit, not whole namespaces)
 OTHER_TERMS = {
@@ -349,7 +359,7 @@ def cms_live_device_rows(info: list[dict]) -> dict[str, int] | None:
             break
         out[str(e["year"])] = int(r.json()["count"])
         time.sleep(1.0)
-    return out
+    return out | {str(y): int(n) for y, n in CMS_LIVE_OVERRIDE.items()}
 
 
 def frink_codes(udis: list[str]) -> dict[str, set[str]] | None:
@@ -453,10 +463,15 @@ def _same(got: object, want: object) -> bool:
         return str(got) == str(want)
 
 
-def run_competency(store: TempStore, report: v.ValidationReport) -> list[dict]:
-    """Every competency query runs on the temp store and gates the load: min_rows and, where given,
-    exact first-row values (computed from the raw CSVs by queries/expected_from_raw.py)."""
+def run_competency(store: TempStore, report: v.ValidationReport, raw_dir: Path) -> list[dict]:
+    """Every competency query runs on the temp store and gates the load: min_rows (expected.json) and,
+    for q01/q06/q07/q14/q16, exact first-row values computed from THIS run's raw CSVs
+    (queries/expected_from_raw.py), so a CMS refresh changes the expectation with the data."""
     expected = json.loads(EXPECTED.read_text())
+    computed = EFR.compute(raw_dir)
+    report.data["competency_expected_from_raw"] = {"raw_dir": raw_dir.name, **computed}
+    for q, cols in computed.items():
+        expected.setdefault(q, {})["first_row_equals"] = cols
     results = []
     for rq in sorted((HERE / "queries").glob("*.rq")):
         exp = expected.get(rq.stem, {})
@@ -659,7 +674,13 @@ def main() -> int:
             rl = reconcile(
                 {f"rows_{y}": n for y, n in live.items()}, {f"rows_{y}": g_rows.get(y) for y in live}
             )
-            rep.check(3, "device rows per year == CMS datastore API count (live)", rl["ok"], rows=rl["rows"])
+            rep.check(
+                3,
+                "device rows per year == CMS datastore API count (live)",
+                rl["ok"],
+                rows=rl["rows"],
+                **({"drill_override": CMS_LIVE_OVERRIDE} if CMS_LIVE_OVERRIDE else {}),
+            )
         tr = {f"rows_{y}": stats["device_rows"][y] for y in stats["device_rows"]}
         tr.update({f"usd_cents_{y}": int(Decimal(stats["usd"][y]) * 100) for y in stats["usd"]})
         rec2 = reconcile(tr, {k: exp.get(k) for k in tr})
@@ -984,7 +1005,11 @@ def main() -> int:
             4,
             "whole-graph personal-data scan: no raw NPI token, recipient / PI full name or street address in any literal",
             all(h["count"] == 0 for h in priv["hits"].values()),
-            **{k: x for k, x in priv.items() if k not in ("ok", "own_row_names")},
+            **{
+                k: x
+                for k, x in priv.items()
+                if k not in ("ok", "own_row_names", "own_row_surnames_in_study_names")
+            },
         )
         rep.check(
             4,
@@ -993,6 +1018,14 @@ def main() -> int:
             **priv["own_row_names"],
             redacted_rows_by_transform=stats.get("rows_study_name_redacted"),
             redacted_mentions_by_transform=stats.get("mentions_name_redacted"),
+        )
+        rep.check(
+            4,
+            "no study name keeps a surname of its own payment's recipient or PIs (D24: '[PI]')",
+            priv["own_row_surnames_in_study_names"]["count"] == 0
+            and priv["own_row_surnames_in_study_names"]["study_texts_checked"] > 0,
+            **priv["own_row_surnames_in_study_names"],
+            surname_rows_by_transform=stats.get("rows_study_surname_redacted"),
         )
         quarantined = set(stats.get("quarantined_pdis", [])) - {""}
         q_as_di = cnt(
@@ -1011,7 +1044,7 @@ def main() -> int:
         # 5 human spot check: filled by the team (eval/review/open_payments.csv + score_open_payments.py)
         rep.check(5, "human spot-check sheet", None, required=False, sheet="eval/review/open_payments.csv")
         # 6 competency queries (gating)
-        comp = run_competency(store, rep)
+        comp = run_competency(store, rep, a.raw_dir)
     finally:
         store.close()
 

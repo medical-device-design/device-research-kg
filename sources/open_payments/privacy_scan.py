@@ -10,7 +10,8 @@ study names with an investigator's name that led to D24. Personal values come fr
   addresses: case-folded word n-grams of every literal are looked up in the raw sets.
 * Own row: every study name / label / record id, product name, mention label and product reportedName
   reachable from a payment is checked against THAT payment's own people (first [middle] last,
-  last first, title + surname), so a surname inside longer text is caught too.
+  last first, title [+ first or initial] + surname), so a full name inside longer text is caught too;
+  study texts are also checked for any of that payment's own surnames (D24: they must read '[PI]').
 """
 
 from __future__ import annotations
@@ -133,11 +134,19 @@ def scan(nt_files: list[Path], raw: dict, max_subjects: int = 50) -> dict:
     for mnt, pay in men_pay.items():
         mentions_of[pay].append(mnt)
     own = {"payments_checked": 0, "texts_checked": 0, "count": 0, "by_node": Counter(), "subjects": set()}
+    sur = {"study_texts_checked": 0, "count": 0, "subjects": set()}
     for rid, people in raw["people_by_record"].items():
         pay = pay_rid.get(rid)
         if pay is None:
             continue
         rx = T.person_regex(people)
+        srx = T.surname_regex(people)
+        for t in texts.get(pay_study.get(pay), ()):
+            sur["study_texts_checked"] += 1
+            if T.names_surname(t, srx):
+                sur["count"] += 1
+                if len(sur["subjects"]) < max_subjects:
+                    sur["subjects"].add(pay_study[pay])
         nodes = (
             [pay_study.get(pay)]
             + mentions_of.get(pay, [])
@@ -170,7 +179,12 @@ def scan(nt_files: list[Path], raw: dict, max_subjects: int = 50) -> dict:
             "by_node": dict(own["by_node"]),
             "subjects": sorted(own["subjects"]),
         },
+        "own_row_surnames_in_study_names": {**sur, "subjects": sorted(sur["subjects"])},
         "seconds": round(time.monotonic() - t0, 1),
     }
-    out["ok"] = out["own_row_names"]["count"] == 0 and all(h["count"] == 0 for h in out["hits"].values())
+    out["ok"] = (
+        out["own_row_names"]["count"] == 0
+        and sur["count"] == 0
+        and all(h["count"] == 0 for h in out["hits"].values())
+    )
     return out

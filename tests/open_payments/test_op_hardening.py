@@ -362,3 +362,21 @@ def test_incremental_update_path(tmp_path):
     r, fixed = p.run("update")
     assert r.returncode == 0, r.stdout[-3000:]
     assert p.latest() == fixed and p.loaded() == [full, chg, fixed]
+
+    # 7. CMS revises data the gate's competency values depend on (PY2023, the first q01 row): the expected
+    #    values are recomputed from this run's raw CSVs, so validation passes and the new numbers load
+    r23 = list(csv.DictReader(open(up / "OP_DTL_RSRCH_PGYR2023_TEST.csv", encoding="utf-8")))
+    r23[1]["Total_Amount_of_Payment_USDollars"] = "260.50"  # was 250.50
+    write_csv(up / "OP_DTL_RSRCH_PGYR2023_TEST.csv", r23)
+    _bump(tmp_path, "id-2023", "2027-03-01")
+    r, revised = p.run("update")
+    assert r.returncode == 0, r.stdout[-3000:]
+    val = json.loads((p.src / "runs" / revised / "validation.json").read_text())
+    assert val["passed"] and val["competency_expected_from_raw"]["q01_payments_by_year"] == {
+        "year": "2023",
+        "payments": "3",
+        "total_usd": "1770.50",
+    }
+    q01 = next(c for c in val["steps"]["competency_queries"]["checks"] if c["name"] == "q01_payments_by_year")
+    assert q01["status"] == "pass" and q01["first_row"]["total_usd"] in ("1770.5", "1770.50")
+    assert p.latest() == revised and p.loaded() == [full, chg, fixed, revised]

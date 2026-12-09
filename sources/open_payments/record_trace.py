@@ -51,7 +51,11 @@ STATUS_PRIORITY = [  # a row's stratum = its "most interesting" mention
 ]
 NAME_CAP = 20  # transform keeps at most 20 name variants per study / product (D11)
 REDACTED = "[investigator]"  # D24: a row's own recipient / PI names are replaced by this in free text
+SURNAME_TAG = "[PI]"  # D24: a row's own recipient / PI surname left in a study name is replaced by this
 TITLE = r"(?:dr|doctor|prof|professor)"
+# D24 restated: surname words of 3+ letters that are not name particles are redacted on their own
+SURNAME_MIN = 3
+PARTICLES = {"van", "von", "der", "den", "del", "dela", "las", "los", "san", "das", "dos", "ter"}
 PEOPLE = [("Covered_Recipient", "")] + [(f"Principal_Investigator_{i}", "_") for i in SLOTS]
 # strong identifiers: must not occur as a literal ANYWHERE in the graph
 PERSONAL_GLOBAL = (
@@ -152,11 +156,12 @@ def row_people(row: dict) -> list[tuple[str, str, str]]:
 
 
 def person_regex(people: list[tuple[str, str, str]]) -> re.Pattern | None:
-    """Over norm_words() text: 'first [one word] last', 'last first [one word]', 'title [first] last'."""
+    """Over norm_words() text: 'first [one word] last', 'last first [one word]', 'title [up to two
+    words] last'."""
     alts = []
     for first, _mid, last in people:
         f, la = re.escape(norm_words(first)), re.escape(norm_words(last))
-        alts += [rf"{f}(?: \w+)? {la}", rf"{la} {f}(?: \w+)?", rf"{TITLE} (?:{f}(?: \w+)? )?{la}"]
+        alts += [rf"{f}(?: \w+)? {la}", rf"{la} {f}(?: \w+)?", rf"{TITLE} (?:\w+ ){{0,2}}{la}"]
     return re.compile(r"(?<!\w)(?:" + "|".join(alts) + r")(?!\w)") if alts else None
 
 
@@ -164,18 +169,46 @@ def names_person(text: str | None, rx: re.Pattern | None) -> bool:
     return bool(text and rx and rx.search(norm_words(text)))
 
 
-def redacted_matches(graph: str | None, raw: str | None, rx: re.Pattern | None) -> bool:
-    """The graph's free text equals the raw text with this row's people (and only them) replaced by
-    '[investigator]', and no full name of them is left."""
+def surname_regex(people: list[tuple[str, str, str]]) -> re.Pattern | None:
+    """Over norm_words() text: a whole surname, or one of its words of SURNAME_MIN+ letters that is not
+    a particle (what must not be left in a study name, D24)."""
+    alts = set()
+    for _first, _mid, last in people:
+        words = norm_words(last).split()
+        if len(words) > 1:
+            alts.add(re.escape(" ".join(words)))
+        alts.update(re.escape(w) for w in words if len(w) >= SURNAME_MIN and w not in PARTICLES)
+    return (
+        re.compile(r"(?<!\w)(?:" + "|".join(sorted(alts, key=len, reverse=True)) + r")(?!\w)")
+        if alts
+        else None
+    )
+
+
+def names_surname(text: str | None, srx: re.Pattern | None) -> bool:
+    return bool(text and srx and srx.search(norm_words(text)))
+
+
+def redacted_matches(
+    graph: str | None, raw: str | None, rx: re.Pattern | None, srx: re.Pattern | None = None
+) -> bool:
+    """The graph's free text equals the raw text with this row's people (and only them) replaced:
+    full names by '[investigator]', and - in study names (srx given) - surnames by '[PI]'; no full name
+    (nor, with srx, surname) of them is left."""
     if graph is None or raw is None:
         return graph == raw
-    if names_person(graph, rx):
+    if names_person(graph, rx) or names_surname(graph, srx):
         return False
-    if REDACTED not in graph:
+    tags = [REDACTED] + ([SURNAME_TAG] if srx else [])
+    parts = re.split("(" + "|".join(re.escape(t) for t in tags) + ")", graph)
+    if len(parts) == 1:
         return graph == raw
-    pat = "(.+?)".join(re.escape(x) for x in graph.split(REDACTED))
+    pat = "".join("(.+?)" if i % 2 else re.escape(x) for i, x in enumerate(parts))
     m = re.fullmatch(pat, raw)
-    return bool(m and rx and all(rx.fullmatch(norm_words(g)) for g in m.groups()))
+    if not m:
+        return False
+    want = [rx if t == REDACTED else srx for t in parts[1::2]]
+    return all(w is not None and w.fullmatch(norm_words(g)) for w, g in zip(want, m.groups(), strict=True))
 
 
 def expected(row: dict) -> dict:
@@ -228,6 +261,7 @@ def expected(row: dict) -> dict:
         "ccn": clean(row.get("Teaching_Hospital_CCN")) or None,
         "hospital_id": clean(row.get("Teaching_Hospital_ID")) or None,
         "people": person_regex(row_people(row)),  # memory only
+        "surnames": surname_regex(row_people(row)),  # memory only
         "nct": nct_of(nct_raw),
         "nct_raw": nct_raw or None,
         "study": study or None,
@@ -246,9 +280,17 @@ def row_stratum(row: dict) -> str | None:
 
 
 # ----------------------------------------------------------------- sampling (plain csv module)
-def sample_rows(raw_files: dict[str, Path], n: int = 200, seed: int = 20261209, min_per_stratum: int = 3):
+def sample_rows(
+    raw_files: dict[str, Path],
+    n: int = 200,
+    seed: int = 20261209,
+    min_per_stratum: int = 3,
+    nct_surnames: dict[str, set] | None = None,
+):
     """Stratified (year x PDI status) seeded sample of raw device rows. Reservoirs per stratum keep the
-    scan to one pass; allocation = min(size, min_per_stratum) each, the rest proportional to size."""
+    scan to one pass; allocation = min(size, min_per_stratum) each, the rest proportional to size.
+    nct_surnames (memory only) collects the surnames listed on every device row of each NCT: rows of one
+    registered study share its node, so their names are redacted with all of them (D24)."""
     rnd = random.Random(seed)
     size: Counter = Counter()
     res: dict[tuple, list] = defaultdict(list)
@@ -262,6 +304,10 @@ def sample_rows(raw_files: dict[str, Path], n: int = 200, seed: int = 20261209, 
                 s = row_stratum(row)
                 if s is None:
                     continue
+                if nct_surnames is not None:
+                    nct = nct_of(clean(row.get("ClinicalTrials_Gov_Identifier")))
+                    if nct:
+                        nct_surnames.setdefault(nct, set()).update(p[2] for p in row_people(row))
                 k = (year, s)
                 size[k] += 1
                 if len(res[k]) < n:
@@ -424,11 +470,16 @@ def compare(samples: list[dict], graph: dict, linked: dict, ck: Checker) -> None
             ck.eq(rid, "no forStudy without NCT or study name", st, [])
         if e["study"] and len(st) == 1:
             names = {x["value"] for x in vals(linked.get(st[0]), "studyName")}
-            ok = any(redacted_matches(n, e["study"], e["people"]) for n in names) or len(names) >= NAME_CAP
+            srx = e.get("study_surnames") or e["surnames"]
+            ok = any(redacted_matches(n, e["study"], e["people"], srx) for n in names) or (
+                len(names) >= NAME_CAP
+            )
             ck.eq(rid, "study name kept on the study node (own people redacted)", ok, True)
         for n in vals(linked.get(st[0]) if len(st) == 1 else None, "studyName"):
             if names_person(n["value"], e["people"]):
                 ck.eq(rid, "no own recipient / PI name in the study's names", False, True)
+            if names_surname(n["value"], e["surnames"]):
+                ck.eq(rid, "no own recipient / PI surname in the study's names", False, True)
         want_rti = e["nct_raw"] if (e["nct_raw"] and not e["nct"]) else None
         ck.eq(
             rid,
@@ -516,9 +567,14 @@ def personal_values(rows: list[dict]) -> tuple[list[str], dict[str, list[str]], 
 
 
 def run_trace(raw_files: dict[str, Path], bindings: Bindings, n: int = 200, seed: int = 20261209) -> dict:
-    picked, strata = sample_rows(raw_files, n=n, seed=seed)
+    nct_surnames: dict[str, set] = {}
+    picked, strata = sample_rows(raw_files, n=n, seed=seed, nct_surnames=nct_surnames)
     rows = [r for _, r in picked]
     samples = [expected(r) for r in rows]
+    for e in samples:  # a registered study's names are redacted with every surname listed on its rows
+        if e["nct"] in nct_surnames:
+            e["study_surnames"] = surname_regex([("", "", x) for x in nct_surnames[e["nct"]]])
+    del nct_surnames
     iris = [e["iri"] for e in samples] + [m["iri"] for e in samples for m in e["mentions"]]
     graph = describe(bindings, iris)
     targets = {

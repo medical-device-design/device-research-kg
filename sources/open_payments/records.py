@@ -58,6 +58,9 @@ KEEP_COLUMNS = BASE_COLUMNS + [t.format(i=i) for i in SLOTS for t in SLOT_TEMPLA
 PEOPLE_PREFIXES = ("Covered_Recipient_",) + tuple(f"Principal_Investigator_{i}_" for i in SLOTS)
 NAME_COLUMNS = [f"{p}{part}_Name" for p in PEOPLE_PREFIXES for part in ("First", "Middle", "Last")]
 REDACTED = "[investigator]"
+SURNAME_TAG = "[PI]"  # a surname of the row's own recipient / PI left in a study name (D24)
+MIN_SURNAME_WORD = 3  # shorter surname words are redacted only as part of a full-name form
+SURNAME_PARTICLES = {"van", "von", "der", "den", "del", "dela", "las", "los", "san", "das", "dos", "ter"}
 TITLES = r"(?:dr|doctor|prof|professor)"
 SEP = r"[^\w]+"  # name parts may be separated by any run of non-word characters (" ", ", ", "-", ". ")
 
@@ -177,20 +180,21 @@ def people_of(row: dict) -> list[tuple[str, str, str]]:
 
 def people_pattern(people: list[tuple[str, str, str]]) -> re.Pattern | None:
     """Full-name forms of these people: 'First [one middle word | listed middle] Last', 'Last, First
-    [listed middle | initial]', and a title + surname ('Dr. Last', 'Dr First Last'); name parts separated by any
-    non-word characters ('Last,First', 'Dr.Last', 'Mary-Ann' == 'Mary Ann'). Case-insensitive, whole
-    words only."""
+    [listed middle | initial]', and a title + up to two words + surname ('Dr. Last', 'Dr First Last',
+    'Dr. F. Last', 'Dr. F. M. Last', 'Dr. <given names> Last'); name parts separated by any non-word characters ('Last,First', 'Dr.Last',
+    'Mary-Ann' == 'Mary Ann'). Case-insensitive, whole words only."""
     alts = set()
     for first, middle, last in people:
         f, la = _words(first), _words(last)
         if not f or not la:
             continue
         listed = _words(middle) if middle else ""
-        mid = "(?:" + SEP + "(?:" + (listed + "|" if listed else "") + r"\w+))?"  # bounded by Last
+        not_last = "(?!" + la + r"(?!\w))"  # a free word between the name parts is never the surname itself
+        mid = "(?:" + SEP + "(?:" + (listed + "|" if listed else "") + not_last + r"\w+))?"  # bounded by Last
         tail = "(?:" + SEP + "(?:" + (listed + "|" if listed else "") + r"\w))?"  # listed or initial
         alts.add(f + mid + SEP + la)
         alts.add(la + SEP + f + tail)
-        alts.add(TITLES + SEP + "(?:" + f + mid + SEP + ")?" + la)
+        alts.add(TITLES + SEP + "(?:" + not_last + r"\w+" + SEP + "){0,2}" + la)  # 'Dr. [F.] [M.] Last'
     if not alts:
         return None
     body = "|".join(sorted(alts, key=len, reverse=True))
@@ -202,6 +206,34 @@ def redact_people(text: str, pattern: re.Pattern | None) -> tuple[str, int]:
     if not text or pattern is None:
         return text, 0
     out, n = pattern.subn(REDACTED, text)
+    return (clean_text(out), n) if n else (text, 0)
+
+
+def surname_pattern(people: list[tuple[str, str, str]]) -> re.Pattern | None:
+    """Surnames of these people on their own (D24, conservative default): the whole surname
+    ('De La Cruz', 'Smith-Jones') and each of its words of at least MIN_SURNAME_WORD letters that is not
+    a name particle ('Cruz', 'Smith', 'Jones'). Case-insensitive, whole words only."""
+    alts = set()
+    for _first, _middle, last in people:
+        words = re.findall(r"\w+", last)
+        if len(words) > 1:
+            alts.add(_words(last))
+        alts.update(
+            re.escape(w)
+            for w in words
+            if len(w) >= MIN_SURNAME_WORD and w.casefold() not in SURNAME_PARTICLES
+        )
+    if not alts:
+        return None
+    body = "|".join(sorted(alts, key=len, reverse=True))
+    return re.compile(r"(?<!\w)(?:" + body + r")(?!\w)", re.I)
+
+
+def redact_surnames(text: str, pattern: re.Pattern | None) -> tuple[str, int]:
+    """Replace every surname of the row's people left in a study name by '[PI]' (after redact_people)."""
+    if not text or pattern is None:
+        return text, 0
+    out, n = pattern.subn(SURNAME_TAG, text)
     return (clean_text(out), n) if n else (text, 0)
 
 
@@ -275,6 +307,7 @@ class Payment:
     nct: str | None
     mentions: list[Mention] = field(default_factory=list)
     names_redacted: int = 0  # people's names removed from the study name (D24); the names are not kept
+    surnames_redacted: int = 0  # own surnames replaced by '[PI]' in the study name (D24)
 
 
 def device_mentions(row: dict, people: re.Pattern | None = None) -> list[Mention]:
@@ -306,11 +339,13 @@ def parse_payment(row: dict) -> Payment | None:
     types = [clean_text(row.get(SLOT_TEMPLATES["type"].format(i=i))).lower() for i in SLOTS]
     if not DEVICE_TYPES.intersection(types):
         return None
-    people = people_pattern(people_of(row))  # names stay inside this call (D24)
+    listed = people_of(row)  # names stay inside this call (D24)
+    people = people_pattern(listed)
     mentions = device_mentions(row, people)
     g = lambda c: clean_text(row.get(c))  # noqa: E731
     nct_raw = g("ClinicalTrials_Gov_Identifier")
     study_name, redacted = redact_people(scrub_free_text(row.get("Name_of_Study")), people)
+    study_name, surnames = redact_surnames(study_name, surname_pattern(listed))
     return Payment(
         record_id=g("Record_ID"),
         program_year=int(g("Program_Year")),
@@ -335,6 +370,7 @@ def parse_payment(row: dict) -> Payment | None:
         nct=normalize_nct(nct_raw),
         mentions=mentions,
         names_redacted=redacted,
+        surnames_redacted=surnames,
     )
 
 

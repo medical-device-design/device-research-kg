@@ -8,7 +8,20 @@ from __future__ import annotations
 import json
 
 import pytest
-from op_fixtures import FAKE_LAST, FAKE_PI_FIRST, SRC, STUDY_REDACTED, STUDY_WITH_PI, load_module, row
+from op_fixtures import (
+    FAKE_LAST,
+    FAKE_PI_FIRST,
+    SRC,
+    STUDY_INITIAL,
+    STUDY_INITIAL_REDACTED,
+    STUDY_REDACTED,
+    STUDY_WITH_PI,
+    load_module,
+    row,
+    rows_2023,
+    rows_2024,
+    write_csv,
+)
 from rdflib import Graph, Literal, Namespace, URIRef
 
 R = load_module("records")
@@ -38,7 +51,14 @@ def _with_people(**kw) -> dict:
             "Study of the Zzfakelastnameology valve",
             "Study of the Zzfakelastnameology valve",
         ),  # whole words only
-        (f"{FAKE_LAST} pump study", f"{FAKE_LAST} pump study"),  # a surname alone (no title) is kept
+        # second independent check: title + initial(s) or other given names
+        (STUDY_INITIAL, STUDY_INITIAL_REDACTED),
+        (f"Feasibility - Dr. Z. {FAKE_LAST}", "Feasibility - [investigator]"),
+        (f"Dr {FAKE_PI_FIRST[0]}. Q. {FAKE_LAST} study", "[investigator] study"),
+        (f"Feasibility - Prof. Zzother Zzname {FAKE_LAST}", "Feasibility - [investigator]"),
+        # D24 conservative default: an own surname on its own -> '[PI]' (whole words only)
+        (f"{FAKE_LAST} pump study", "[PI] pump study"),
+        (f"{FAKE_LAST.upper()}/Zzcity Hospital/Registry", "[PI]/Zzcity Hospital/Registry"),
         # forms found by the full-scale validation of the first rebuild (6 rows left after the own pass)
         (f"{FAKE_LAST},{FAKE_PI_FIRST} registry", "[investigator] registry"),  # no space after comma
         (f"Dr.{FAKE_LAST} trial", "[investigator] trial"),  # no space after the title
@@ -49,7 +69,22 @@ def _with_people(**kw) -> dict:
 def test_own_people_are_redacted_from_study_names(study, expected):
     p = R.parse_payment(_with_people(study=study))
     assert p.study_name == expected
-    assert (p.names_redacted > 0) == (study != expected)
+    assert (p.names_redacted + p.surnames_redacted > 0) == (study != expected)
+
+
+def test_surname_rule_bounds():
+    """Surname words under 3 letters and name particles are not redacted on their own; a multi-word
+    surname is replaced whole; product names keep surnames (the rule is for study names)."""
+    assert R.surname_pattern([("Ann", "", "Li")]) is None
+    pat = R.surname_pattern([("Ann", "", "Van Der Zzberg")])
+    assert R.redact_surnames("Van Der Zzberg registry", pat) == ("[PI] registry", 1)
+    assert R.redact_surnames("Van Gogh registry; Zzberg site", pat) == ("Van Gogh registry; [PI] site", 1)
+    assert R.redact_surnames("Zzbergen trial", pat) == ("Zzbergen trial", 0)
+    p = R.parse_payment(_with_people(study="S", product=f"{FAKE_LAST} nail"))
+    assert p.mentions[0].name == f"{FAKE_LAST} nail"
+    t = T.surname_regex([("Ann", "", "Van Der Zzberg")])
+    assert T.names_surname("Zzberg site", t) and not T.names_surname("Van Gogh", t)
+    assert T.surname_regex([("Ann", "", "Li")]) is None
 
 
 def test_product_names_are_redacted_and_names_never_stored():
@@ -109,6 +144,14 @@ def test_people_listed_on_other_rows_are_redacted_too():
 
 def test_trace_accepts_only_the_rows_own_redaction():
     rx = T.person_regex([(FAKE_PI_FIRST, "", FAKE_LAST)])
+    srx = T.surname_regex([(FAKE_PI_FIRST, "", FAKE_LAST)])
+    assert T.redacted_matches(STUDY_INITIAL_REDACTED, STUDY_INITIAL, rx, srx)
+    assert not T.redacted_matches(STUDY_INITIAL_REDACTED, STUDY_INITIAL, rx)  # '[PI]' only in study names
+    assert not T.redacted_matches(
+        "Registry ([investigator]), [PI] site", "Registry (Dr. Z. X), Y site", rx, srx
+    )
+    assert not T.redacted_matches(f"Registry ([investigator]), {FAKE_LAST} site", STUDY_INITIAL, rx, srx)
+    assert T.names_person(f"Registry (Dr. Z. {FAKE_LAST})", rx)  # title + initial
     assert T.redacted_matches(STUDY_REDACTED, STUDY_WITH_PI, rx)
     assert not T.redacted_matches(STUDY_WITH_PI, STUDY_WITH_PI, rx)  # name left in
     assert not T.redacted_matches("Study B (PI: [investigator])", "Study B (PI: Someone Else)", rx)
@@ -146,14 +189,34 @@ def test_old_gudid_cache_entries_are_re_resolved():
 
 
 # ----------------------------------------------------------------- competency expectations
-def test_gating_expectations_come_from_the_raw_csvs():
-    exp = json.loads((SRC / "queries" / "expected.json").read_text())
-    raw = json.loads((SRC / "queries" / "expected_from_raw.json").read_text())
-    gated = {
-        k: e["first_row_equals"] for k, e in exp.items() if isinstance(e, dict) and "first_row_equals" in e
+def test_gating_expectations_are_computed_from_each_runs_raw_csvs(tmp_path):
+    """The gate's exact values come from the run's own raw CSVs (no fixed numbers): hand-computed on the
+    fixture, and they follow a change in the raw data."""
+    EFR = load_module("queries/expected_from_raw")
+    write_csv(tmp_path / "r23.csv", rows_2023())
+    write_csv(tmp_path / "r24.csv", rows_2024())
+    (tmp_path / "org.csv").write_text(
+        "AMGPO_Making_Payment_ID,AMGPO_Making_Payment_Name\n100000000001,Acme  Devices Inc.\n"
+    )
+    info = [
+        {"key": "research-2023", "file": "r23.csv", "year": 2023},
+        {"key": "research-2024", "file": "r24.csv", "year": 2024},
+        {"key": "reporting-entity-profile", "file": "org.csv", "year": None},
+    ]
+    (tmp_path / "fetch_info.json").write_text(json.dumps(info))
+    assert EFR.compute(tmp_path) == {
+        "q01_payments_by_year": {"year": "2023", "payments": "3", "total_usd": "1760.50"},
+        "q06_top_manufacturers": {"name": "Acme Devices Inc.", "total_usd": "3765.50"},
+        "q07_top_teaching_hospitals": {"total_usd": "1505.00"},
+        "q14_study_by_nct": {"payments": "0"},
+        "q16_multi_device_payments": {"devices": "1", "payments": "3"},
     }
-    gated.pop("q17_top_codes_with_maude")  # federated, not run in the temp store
-    assert gated == {k: v for k, v in raw.items() if not k.startswith("_")}
+    changed = rows_2023()
+    changed[1]["Total_Amount_of_Payment_USDollars"] = "260.50"
+    write_csv(tmp_path / "r23.csv", changed)
+    assert EFR.compute(tmp_path)["q01_payments_by_year"]["total_usd"] == "1770.50"
+    exp = json.loads((SRC / "queries" / "expected.json").read_text())
+    assert not any("first_row_equals" in e for e in exp.values() if isinstance(e, dict))
 
 
 # ----------------------------------------------------------------- the gate
