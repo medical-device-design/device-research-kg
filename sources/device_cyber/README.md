@@ -51,6 +51,8 @@ Classes/properties: [ontology.ttl](ontology.ttl); constraints: [shapes.ttl](shap
 scripts/run.sh device_cyber full     # on the VM; loads :3040 dataset device_cyber only if validation passes
 scripts/run.sh device_cyber update
 python sources/device_cyber/cq.py --endpoint http://localhost:3040/device_cyber/sparql   # timings, incl. SERVICE query
+# record-level trace of what :3040 serves against the raw files (also runs inside validate.py on every build)
+python sources/device_cyber/record_trace.py --raw-dir <raw> --endpoint http://localhost:3040/device_cyber/sparql
 python eval/review/device_cyber_review.py merge --candidates <run>/review_candidates.csv --key <run>/review_key.csv
 python eval/review/device_cyber_review.py score
 # review sample (D18): 200 stratified rows, 40 of them double-reviewed; fill this one first
