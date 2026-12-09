@@ -1,0 +1,27 @@
+{
+"search_results": {
+"number_results": "1",
+"result": [
+{
+"ID": [
+{
+"deviceId": "05414734508377",
+"type": "Primary"
+}
+],
+"brandName": "QUADRA ASSURA MP™",
+"companyName": "ST. JUDE MEDICAL, INC.",
+"deviceIdentifier": "7d60f558-db18-4df9-94f7-cb0a79876523",
+"gmdnTerms": [
+{
+"gmdnCode": "47270",
+"gmdnCodeStatus": "Active",
+"implantable": "true",
+"termName": "Cardiac resynchronization therapy implantable defibrillator"
+}
+],
+"modelNumber": "CD3369-40Q"
+}
+]
+}
+}

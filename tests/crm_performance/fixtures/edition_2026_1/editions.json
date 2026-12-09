@@ -1,0 +1,21 @@
+{
+ "editions": [
+  {
+   "bytes": 5683925,
+   "etag": "\"0x8DF1E393CA68E26\"",
+   "in_scope": true,
+   "key": "2026-1",
+   "label": "First Edition 2026",
+   "last_modified": "Tue, 29 Sep 2026 14:52:08 GMT",
+   "number": 1,
+   "path": "pdf/abbott-ppr-2026-1.pdf",
+   "retrieved_at": "2026-12-09T04:53:46Z",
+   "sha256": "faf4bf1416000b37a38bb151d379df2c2bd81a31a93d607fa0893fab7072f080",
+   "status": "new",
+   "url": "https://www.cardiovascular.abbott/content/dam/cv/cardiovascular/hcp/products/product-performance-reports/documents/2026%20First%20Edition%20PPR%20-%20final.pdf",
+   "year": 2026
+  }
+ ],
+ "fetched_at": "2026-12-09T05:36:50Z",
+ "index_url": "https://www.cardiovascular.abbott/us/en/hcp/products/performance-report.html"
+}

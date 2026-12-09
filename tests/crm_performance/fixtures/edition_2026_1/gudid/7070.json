@@ -1,0 +1,235 @@
+{
+"search_results": {
+"number_results": "19",
+"result": [
+{
+"ID": [
+{
+"deviceId": "20845357005421",
+"type": "Package"
+},
+{
+"deviceId": "10845357005424",
+"type": "Primary"
+},
+{
+"deviceId": "30845357005435",
+"type": "Package"
+}
+],
+"brandName": "KWIK-STIK™",
+"companyName": "MICROBIOLOGICS INC.",
+"deviceIdentifier": "053535e8-6d40-4693-b22a-7861de621783",
+"gmdnTerms": [
+{
+"gmdnCode": "61331",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Multiple bacteria species culture isolate identification control IVD, kit"
+}
+],
+"modelNumber": "0296U"
+},
+{
+"ID": [
+{
+"deviceId": "10845357005448",
+"type": "Primary"
+}
+],
+"brandName": "LYFO DISK™",
+"companyName": "MICROBIOLOGICS INC.",
+"deviceIdentifier": "380c0552-b153-45c0-b458-ff389a20f9e2",
+"gmdnTerms": [
+{
+"gmdnCode": "61331",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Multiple bacteria species culture isolate identification control IVD, kit"
+}
+],
+"modelNumber": "0296L"
+},
+{
+"ID": [
+{
+"deviceId": "00802526479045",
+"type": "Primary"
+}
+],
+"brandName": "ACUITY Break-Away™",
+"companyName": "BOSTON SCIENTIFIC CORPORATION",
+"deviceIdentifier": "ad02a060-4740-4f88-abbf-08d393c3de20",
+"gmdnTerms": [
+{
+"gmdnCode": "17846",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Vascular guide-catheter, single-use"
+}
+],
+"modelNumber": "7070"
+},
+{
+"ID": [
+{
+"deviceId": "00841912103911",
+"type": "Primary"
+}
+],
+"brandName": "Multi Angle Biopsy Starter Kit",
+"companyName": "PROTEK MEDICAL PRODUCTS, INC.",
+"deviceIdentifier": "7f739ad8-6f9e-4925-b48b-a561698055f7",
+"gmdnTerms": [
+{
+"gmdnCode": "44713",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Body-surface ultrasound imaging transducer cover"
+},
+{
+"gmdnCode": "45018",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Needle guide, single-use"
+},
+{
+"gmdnCode": "58248",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Ultrasound imaging system tracking positioner, reusable"
+}
+],
+"modelNumber": "7070"
+},
+{
+"ID": [
+{
+"deviceId": "05010058170704",
+"type": "Package"
+},
+{
+"deviceId": "05010058070707",
+"type": "Primary"
+}
+],
+"brandName": "Instrapac",
+"companyName": "ROBINSON HEALTHCARE LIMITED",
+"deviceIdentifier": "944c26fe-9da4-48f8-b561-64887b2424ee",
+"gmdnTerms": [
+{
+"gmdnCode": "62479",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Surgical soft-tissue manipulation forceps, tweezers-like, single-use"
+}
+],
+"modelNumber": "7070"
+},
+{
+"ID": [
+{
+"deviceId": "00614464070709",
+"type": "Primary"
+}
+],
+"brandName": "Therastep Ex Comf Ball Of Foot, French/English, 2pcs/pkg",
+"companyName": "Silipos Holding LLC",
+"deviceIdentifier": "7548c975-e76f-419a-b026-e6ec5942787f",
+"gmdnTerms": [
+{
+"gmdnCode": "59098",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Orthotic insole, prefabricated, antimicrobial"
+}
+],
+"modelNumber": "7070"
+},
+{
+"ID": [
+{
+"deviceId": "00615233081285",
+"type": "Primary"
+}
+],
+"brandName": "Tissue-Tek® Paraform®",
+"companyName": "SAKURA FINETEK U.S.A., INC.",
+"deviceIdentifier": "0b7baea9-8a7a-40fc-89d0-51573ae033f8",
+"gmdnTerms": [
+{
+"gmdnCode": "62970",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Histology tissue cassette IVD, laboratory processing, single-use"
+}
+],
+"modelNumber": "7070"
+},
+{
+"ID": [
+{
+"deviceId": "00615375003916",
+"type": "Primary"
+},
+{
+"deviceId": "00615375006948",
+"type": "Unit of Use"
+}
+],
+"brandName": "Dispos-a-Bite",
+"companyName": "METREX RESEARCH, LLC",
+"deviceIdentifier": "62264240-57d1-4bd4-b56a-7924180250c2",
+"gmdnTerms": [
+{
+"gmdnCode": "16205",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Dental x-ray film holder, reusable"
+}
+],
+"modelNumber": "7070"
+},
+{
+"ID": [
+{
+"deviceId": "00840159909102",
+"type": "Primary"
+}
+],
+"brandName": "Rumex",
+"companyName": "RUMEX INTERNATIONAL CORP.",
+"deviceIdentifier": "914e841c-5d33-4e79-a9c7-3df5b6846fe7",
+"gmdnTerms": [
+{
+"gmdnCode": "39610",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "General-purpose surgical spatula"
+}
+],
+"modelNumber": "7-070"
+},
+{
+"ID": [
+{
+"deviceId": "B17770700",
+"type": "Primary"
+}
+],
+"brandName": "Accu-Beam",
+"companyName": "TRANSAMERICAN TECHNOLOGIES INTERNATIONAL",
+"deviceIdentifier": "762966cf-7d50-4ae0-b5a7-7e87fcd74efa",
+"gmdnTerms": [
+{
+"gmdnCode": "36184",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Laser adaptor"
+}
+],
+"modelNumber": "7070"
+}
+]
+}
+}

@@ -1,0 +1,10 @@
+{
+ "accessgudid": "https://accessgudid.nlm.nih.gov/devices/search.json?query={q}",
+ "frink": "https://apps.okn.us/medical-device-kg/sparql",
+ "frink_candidate_rows": 1147,
+ "frink_devices": 795,
+ "gudid_reused": 187,
+ "gudid_searched": 0,
+ "models": 187,
+ "started": "2026-12-09T05:36:50Z"
+}

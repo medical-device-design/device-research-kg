@@ -1,0 +1,231 @@
+{
+"search_results": {
+"number_results": "14",
+"result": [
+{
+"ID": [
+{
+"deviceId": "D801SP70211",
+"type": "Primary"
+}
+],
+"brandName": "DFV Desensitizing Varnish (Wonderful Varnish) Bubblegum (Tutti-Fruity)",
+"companyName": "SCIENTIFIC PHARMACEUTICALS, INC.",
+"deviceIdentifier": "9e5a44c2-f1b0-4948-8c70-55537132c98b",
+"gmdnTerms": [
+{
+"gmdnCode": "35698",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Dental cavity varnish"
+}
+],
+"modelNumber": "70-21"
+},
+{
+"ID": [
+{
+"deviceId": "00614464070211",
+"type": "Primary"
+}
+],
+"brandName": "Therastep Gel Corn Pads 1 Pk",
+"companyName": "Silipos Holding LLC",
+"deviceIdentifier": "fd8ae3b2-7d4a-4396-b7c5-34bd87081953",
+"gmdnTerms": [
+{
+"gmdnCode": "36295",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Foot friction/impact protector"
+}
+],
+"modelNumber": "7021"
+},
+{
+"ID": [
+{
+"deviceId": "05010058170216",
+"type": "Package"
+},
+{
+"deviceId": "05010058070219",
+"type": "Primary"
+}
+],
+"brandName": "Instrapac",
+"companyName": "ROBINSON HEALTHCARE LIMITED",
+"deviceIdentifier": "a625f992-0bd8-4cad-9f04-3f80553a2c32",
+"gmdnTerms": [
+{
+"gmdnCode": "47987",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Fixed-diameter cervical dilator, single-use"
+}
+],
+"modelNumber": "7021"
+},
+{
+"ID": [
+{
+"deviceId": "00615233081018",
+"type": "Primary"
+}
+],
+"brandName": "Tissue-Tek® Paraform®",
+"companyName": "SAKURA FINETEK U.S.A., INC.",
+"deviceIdentifier": "5612db69-49d8-4f02-9ce1-329674521c41",
+"gmdnTerms": [
+{
+"gmdnCode": "62970",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Histology tissue cassette IVD, laboratory processing, single-use"
+}
+],
+"modelNumber": "7021"
+},
+{
+"ID": [
+{
+"deviceId": "00840516121222",
+"type": "Package"
+},
+{
+"deviceId": "00840516117355",
+"type": "Primary"
+},
+{
+"deviceId": "00840516125091",
+"type": "Package"
+}
+],
+"brandName": "Anodyne Surgical",
+"companyName": "Psi/Eye-Ko, Inc.",
+"deviceIdentifier": "e09e6d1c-4d51-4648-9d4d-aee49915046e",
+"gmdnTerms": [
+{
+"gmdnCode": "46705",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Ophthalmic irrigation/infusion/aspiration cannula, non-illuminating, single-use"
+}
+],
+"modelNumber": "7021"
+},
+{
+"ID": [
+{
+"deviceId": "00840516105994",
+"type": "Unit of Use"
+},
+{
+"deviceId": "00840516113227",
+"type": "Primary"
+}
+],
+"brandName": "Anodyne Surgical",
+"companyName": "Psi/Eye-Ko, Inc.",
+"deviceIdentifier": "c15a5c6e-da1c-4050-8c78-c5f351388780",
+"gmdnTerms": [
+{
+"gmdnCode": "46705",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Ophthalmic irrigation/infusion/aspiration cannula, non-illuminating, single-use"
+}
+],
+"modelNumber": "7021"
+},
+{
+"ID": [
+{
+"deviceId": "00840516105994",
+"type": "Unit of Use"
+},
+{
+"deviceId": "00840516109794",
+"type": "Primary"
+}
+],
+"brandName": "Anodyne Surgical",
+"companyName": "Psi/Eye-Ko, Inc.",
+"deviceIdentifier": "8417b590-87fc-4130-b913-5d30d701228b",
+"gmdnTerms": [
+{
+"gmdnCode": "46705",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Ophthalmic irrigation/infusion/aspiration cannula, non-illuminating, single-use"
+}
+],
+"modelNumber": "7021"
+},
+{
+"ID": [
+{
+"deviceId": "E23570210",
+"type": "Primary"
+}
+],
+"brandName": "Vintage Halo",
+"companyName": "SHOFU DENTAL CORPORATION",
+"deviceIdentifier": "b984416e-e25a-4431-b34b-6038c4591c59",
+"gmdnTerms": [
+{
+"gmdnCode": "16187",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Dental appliance fabrication material, ceramic"
+}
+],
+"modelNumber": "7021"
+},
+{
+"ID": [
+{
+"deviceId": "00841536143683",
+"type": "Primary"
+}
+],
+"brandName": "Thompson",
+"companyName": "Thompson Surgical Instruments, Inc.",
+"deviceIdentifier": "9616fe61-e4b2-438d-bc8b-4e80f4df0e6b",
+"gmdnTerms": [
+{
+"gmdnCode": "45181",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Surgical retraction system, reusable"
+}
+],
+"modelNumber": "7021"
+},
+{
+"ID": [
+{
+"deviceId": "00816611026526",
+"type": "Package"
+},
+{
+"deviceId": "00816611026519",
+"type": "Primary"
+}
+],
+"brandName": "AngioSystems Tray",
+"companyName": "ANGIOSYSTEMS, INCORPORATED",
+"deviceIdentifier": "50e6bffd-7164-46e9-ab85-9b4aab12ebde",
+"gmdnTerms": [
+{
+"gmdnCode": "44057",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "General surgical procedure kit, medicated"
+}
+],
+"modelNumber": "7021"
+}
+]
+}
+}

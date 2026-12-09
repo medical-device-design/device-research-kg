@@ -1,0 +1,27 @@
+{
+"search_results": {
+"number_results": "1",
+"result": [
+{
+"ID": [
+{
+"deviceId": "05414734504546",
+"type": "Primary"
+}
+],
+"brandName": "Unify Quadra™",
+"companyName": "ST. JUDE MEDICAL, INC.",
+"deviceIdentifier": "edbf9484-345f-4640-adfc-25b936b8159e",
+"gmdnTerms": [
+{
+"gmdnCode": "47270",
+"gmdnCodeStatus": "Active",
+"implantable": "true",
+"termName": "Cardiac resynchronization therapy implantable defibrillator"
+}
+],
+"modelNumber": "CD3249-40Q"
+}
+]
+}
+}

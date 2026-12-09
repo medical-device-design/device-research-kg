@@ -1,0 +1,27 @@
+{
+"search_results": {
+"number_results": "1",
+"result": [
+{
+"ID": [
+{
+"deviceId": "05414734505673",
+"type": "Primary"
+}
+],
+"brandName": "Quadra Assura™",
+"companyName": "ST. JUDE MEDICAL, INC.",
+"deviceIdentifier": "97acf10c-3f06-4978-a8bd-9d5ef761a4a0",
+"gmdnTerms": [
+{
+"gmdnCode": "47270",
+"gmdnCodeStatus": "Active",
+"implantable": "true",
+"termName": "Cardiac resynchronization therapy implantable defibrillator"
+}
+],
+"modelNumber": "CD3265-40Q"
+}
+]
+}
+}

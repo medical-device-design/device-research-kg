@@ -1,4 +1,4 @@
-"""Rebuild tests/crm_performance/fixtures/raw from a full raw folder (run by hand, not by pytest).
+"""Rebuild tests/crm_performance/fixtures/edition_2026_1 (a raw folder) from a full raw folder (run by hand, not by pytest).
 
 The fixture is a raw folder as fetch.py writes it, cut down to one edition (2026-1) and six pages; every
 other page is kept but emptied so page numbers stay the PDF's. No PDF is included (tests never need one):
@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE / "fixtures" / "raw"
+OUT = HERE / "fixtures" / "edition_2026_1"
 EDITION = "2026-1"
 PAGES = (19, 20, 40, 122, 131, 135)
 

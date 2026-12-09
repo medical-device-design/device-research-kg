@@ -1,0 +1,215 @@
+{
+"search_results": {
+"number_results": "790",
+"result": [
+{
+"ID": [
+{
+"deviceId": "10884527010288",
+"type": "Primary"
+},
+{
+"deviceId": "20884527010285",
+"type": "Unit of Use"
+}
+],
+"brandName": "Devon",
+"companyName": "Cardinal Health, Inc.",
+"deviceIdentifier": "e037f106-c399-4353-972b-6cbf5093603a",
+"gmdnTerms": [
+{
+"gmdnCode": "35588",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Washbowl, reusable"
+}
+],
+"modelNumber": "31160289"
+},
+{
+"ID": [
+{
+"deviceId": "05099169688001",
+"type": "Package"
+},
+{
+"deviceId": "65099169688003",
+"type": "Primary"
+}
+],
+"brandName": "SPIROTRAC",
+"companyName": "VITALOGRAPH (IRELAND) LIMITED",
+"deviceIdentifier": "57d7f0d5-d820-4e4e-a541-d46c0fdebcdd",
+"gmdnTerms": [
+{
+"gmdnCode": "13680",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Diagnostic spirometer, professional"
+}
+],
+"modelNumber": "7000"
+},
+{
+"ID": [
+{
+"deviceId": "05714464001873",
+"type": "Primary"
+}
+],
+"brandName": "Philips",
+"companyName": "Sbo Hearing A/S",
+"deviceIdentifier": "ccc1b8c5-b325-4f75-a0bb-1f232aacf604",
+"gmdnTerms": [
+{
+"gmdnCode": "34672",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Air-conduction hearing aid, in-the-ear"
+}
+],
+"modelNumber": "197690"
+},
+{
+"ID": [
+{
+"deviceId": "05714464001842",
+"type": "Primary"
+}
+],
+"brandName": "Philips",
+"companyName": "Sbo Hearing A/S",
+"deviceIdentifier": "a8423914-05fc-4b43-a200-26e57a546879",
+"gmdnTerms": [
+{
+"gmdnCode": "34672",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Air-conduction hearing aid, in-the-ear"
+}
+],
+"modelNumber": "197687"
+},
+{
+"ID": [
+{
+"deviceId": "05714464001828",
+"type": "Primary"
+}
+],
+"brandName": "Philips",
+"companyName": "Sbo Hearing A/S",
+"deviceIdentifier": "1ff6e01e-ef82-41da-af57-a9483d5d2b82",
+"gmdnTerms": [
+{
+"gmdnCode": "34672",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Air-conduction hearing aid, in-the-ear"
+}
+],
+"modelNumber": "197685"
+},
+{
+"ID": [
+{
+"deviceId": "05714464001804",
+"type": "Primary"
+}
+],
+"brandName": "Philips",
+"companyName": "Sbo Hearing A/S",
+"deviceIdentifier": "0b331000-ad78-43c8-a0d1-5aa460c86599",
+"gmdnTerms": [
+{
+"gmdnCode": "34672",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Air-conduction hearing aid, in-the-ear"
+}
+],
+"modelNumber": "197683"
+},
+{
+"ID": [
+{
+"deviceId": "05714464001750",
+"type": "Primary"
+}
+],
+"brandName": "Philips",
+"companyName": "Sbo Hearing A/S",
+"deviceIdentifier": "4ba0e101-d957-43d3-b518-de98aff9e5b4",
+"gmdnTerms": [
+{
+"gmdnCode": "34672",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Air-conduction hearing aid, in-the-ear"
+}
+],
+"modelNumber": "197706"
+},
+{
+"ID": [
+{
+"deviceId": "05714464001743",
+"type": "Primary"
+}
+],
+"brandName": "Philips",
+"companyName": "Sbo Hearing A/S",
+"deviceIdentifier": "0d86e06f-9b7c-4bff-ac9e-e8662577d8d0",
+"gmdnTerms": [
+{
+"gmdnCode": "34672",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Air-conduction hearing aid, in-the-ear"
+}
+],
+"modelNumber": "197705"
+},
+{
+"ID": [
+{
+"deviceId": "05714464001897",
+"type": "Primary"
+}
+],
+"brandName": "Philips",
+"companyName": "Sbo Hearing A/S",
+"deviceIdentifier": "6f600914-4e42-49e9-ac19-354915fbfad0",
+"gmdnTerms": [
+{
+"gmdnCode": "34672",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Air-conduction hearing aid, in-the-ear"
+}
+],
+"modelNumber": "197692"
+},
+{
+"ID": [
+{
+"deviceId": "05714464001880",
+"type": "Primary"
+}
+],
+"brandName": "Philips",
+"companyName": "Sbo Hearing A/S",
+"deviceIdentifier": "8b909909-24de-4d6a-b69c-baa2dc7d1da8",
+"gmdnTerms": [
+{
+"gmdnCode": "41209",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Air-conduction hearing aid, canal"
+}
+],
+"modelNumber": "197691"
+}
+]
+}
+}

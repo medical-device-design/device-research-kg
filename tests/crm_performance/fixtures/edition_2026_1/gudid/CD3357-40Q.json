@@ -1,0 +1,27 @@
+{
+"search_results": {
+"number_results": "1",
+"result": [
+{
+"ID": [
+{
+"deviceId": "05414734508216",
+"type": "Primary"
+}
+],
+"brandName": "Unify Assura™",
+"companyName": "ST. JUDE MEDICAL, INC.",
+"deviceIdentifier": "f5dab811-cef4-4ec4-b13e-9c5f0a9b635d",
+"gmdnTerms": [
+{
+"gmdnCode": "47270",
+"gmdnCodeStatus": "Active",
+"implantable": "true",
+"termName": "Cardiac resynchronization therapy implantable defibrillator"
+}
+],
+"modelNumber": "CD3357-40Q"
+}
+]
+}
+}

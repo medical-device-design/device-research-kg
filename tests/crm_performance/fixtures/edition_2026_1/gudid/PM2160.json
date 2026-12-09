@@ -1,0 +1,51 @@
+{
+"search_results": {
+"number_results": "2",
+"result": [
+{
+"ID": [
+{
+"deviceId": "05414734507059",
+"type": "Primary"
+}
+],
+"brandName": "Endurity™",
+"companyName": "ST. JUDE MEDICAL, INC.",
+"deviceIdentifier": "8185f642-d677-466a-b7d5-5eb733b0a5ab",
+"gmdnTerms": [
+{
+"gmdnCode": "47265",
+"gmdnCodeStatus": "Active",
+"implantable": "true",
+"termName": "Dual-chamber implantable pacemaker, rate-responsive"
+}
+],
+"modelNumber": "PM2160"
+},
+{
+"ID": [
+{
+"deviceId": "H834PM21600",
+"type": "Secondary"
+},
+{
+"deviceId": "10381780447375",
+"type": "Primary"
+}
+],
+"brandName": "Integra® Miltex®",
+"companyName": "INTEGRA LIFESCIENCES PRODUCTION CORPORATION",
+"deviceIdentifier": "edeb53e5-a0cc-443b-b28d-f359cbe981f2",
+"gmdnTerms": [
+{
+"gmdnCode": "12726",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Suturing needle holder, reusable"
+}
+],
+"modelNumber": "PM-2160"
+}
+]
+}
+}

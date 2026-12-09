@@ -1,7 +1,7 @@
 """crm_performance: extractor independence and agreement, consistency checks, graph guards, SHACL,
 reconciliation, the 100-fact trace, determinism, the fetch update drills and the review scorer.
 
-Fixtures (tests/crm_performance/fixtures/raw, built by make_fixtures.py): one edition (2026-1), six pages of
+Fixtures (tests/crm_performance/fixtures/edition_2026_1, a raw folder built by make_fixtures.py): one edition (2026-1), six pages of
 the two text renderings (other pages emptied, so page numbers are the PDF's) and the FRINK / AccessGUDID
 lookups of the models on them. No PDF anywhere: the fetch drills use generated dummy PDFs. No network.
 
@@ -29,7 +29,7 @@ from rdflib.namespace import OWL, XSD
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "sources" / "crm_performance"
-FIX = Path(__file__).resolve().parent / "fixtures" / "raw"
+FIX = Path(__file__).resolve().parent / "fixtures" / "edition_2026_1"
 sys.path.insert(0, str(ROOT))
 
 from common import validate as cv  # noqa: E402
