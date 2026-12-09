@@ -140,6 +140,56 @@ def test_eda_edge_cases_on_fixture(tmp_path):
     assert total_2023 == 2 * 1750.50  # summing ACROSS codes double counts: documented, not additive
 
 
+# ----------------------------------------------------------------- record trace without Jena (rdflib)
+def _rdflib_bindings(g):
+    from rdflib import Literal, URIRef
+
+    def term(t):
+        if isinstance(t, URIRef):
+            return {"type": "uri", "value": str(t)}
+        if isinstance(t, Literal):
+            d = {"type": "literal", "value": str(t)}
+            if t.datatype is not None and str(t.datatype) != "http://www.w3.org/2001/XMLSchema#string":
+                d["datatype"] = str(t.datatype)
+            return d
+        return {"type": "bnode", "value": str(t)}
+
+    def run(q):
+        res = g.query(q)
+        return [{str(v): term(r[v]) for v in res.vars if r[v] is not None} for r in res]
+
+    return run
+
+
+def test_record_trace_on_fixture_and_its_failure(tmp_path):
+    """The trace passes on a good build and names the exact field when one is broken (no Jena needed)."""
+    import importlib.util
+
+    from rdflib import Graph, Literal, Namespace, URIRef
+    from rdflib.namespace import XSD
+
+    spec = importlib.util.spec_from_file_location("op_record_trace", SRC / "record_trace.py")
+    trace = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(trace)
+    env = _env(tmp_path)
+    run = tmp_path / "open_payments" / "runs" / "R"
+    for s in ("fetch.py", "transform.py"):
+        assert _run(s, env, "--run-dir", str(run), "--mode", "full").returncode == 0
+    g = Graph()
+    for f in (tmp_path / "open_payments" / "out" / "R").glob("*.nt"):
+        g.parse(f, format="nt")
+    files = trace.raw_files_from(tmp_path / "open_payments" / "raw" / "R")
+    ok = trace.run_trace(files, _rdflib_bindings(g))
+    assert ok["ok"] and ok["sampled_rows"] == 5 and ok["field_checks"] > 150, ok
+    op = Namespace("https://bmedesign.org/open-payments-kg/ns/")
+    pay = URIRef("https://bmedesign.org/open-payments-kg/id/payment/1000000101")
+    g.set((pay, op.amountUSD, Literal("2000.01", datatype=XSD.decimal)))
+    g.set((pay, op.paymentDate, Literal("2024-03-16", datatype=XSD.date)))
+    bad = trace.run_trace(files, _rdflib_bindings(g))
+    assert not bad["ok"]
+    assert set(bad["problems_by_field"]) == {"amountUSD (xsd:decimal, exact)", "paymentDate (xsd:date)"}
+
+
 # ----------------------------------------------------------------- query engine equivalence
 def _strip_timing(val: dict) -> dict:
     drop = {"seconds", "query_engine", "first_row"}
@@ -167,6 +217,21 @@ def test_query_server_gives_same_report_as_tdbquery(tmp_path):
         assert engine["query_engine"] == ("query-server" if flag == "1" else "tdb2.tdbquery")
         reports.append(_strip_timing(val))
     assert reports[0] == reports[1]
+
+
+@NEEDS_JENA
+def test_unreachable_frink_fails_validation(tmp_path):
+    """No silent skip: if FRINK cannot be reached, the link re-check fails (OFFLINE=1 is the explicit opt-out)."""
+    env = _env(
+        tmp_path, OP_VALIDATE_OFFLINE="0", OP_FRINK_FIXTURE="", OP_FRINK_ENDPOINT="http://127.0.0.1:9/sparql"
+    )
+    run = tmp_path / "open_payments" / "runs" / "R"
+    for s in ("fetch.py", "transform.py"):
+        assert _run(s, env, "--run-dir", str(run), "--mode", "full").returncode == 0
+    r = _run("validate.py", env, "--run-dir", str(run), "--mode", "full")
+    val = json.loads((run / "validation.json").read_text())
+    failed = {c["name"] for st in val["steps"].values() for c in st["checks"] if c["status"] == "fail"}
+    assert r.returncode == 1 and "UDI links exist on FRINK (no dangling device links)" in failed, failed
 
 
 # ----------------------------------------------------------------- incremental update path (run.sh)

@@ -296,7 +296,7 @@ def frink_codes(udis: list[str]) -> dict[str, set[str]] | None:
         return {u: {c.rstrip("/").rsplit("/", 1)[1].upper() for c in cs} for u, cs in data.items()}
     if OFFLINE:
         return None
-    client = SparqlClient(endpoint("frink"), timeout=180)
+    client = SparqlClient(os.environ.get("OP_FRINK_ENDPOINT") or endpoint("frink"), timeout=180)
     out: dict[str, set[str]] = {}
     for i, b in enumerate(values_batches(udis, 150)):
         if i:
@@ -723,8 +723,14 @@ def main() -> int:
         udis = sorted(
             {x["u"] for x in store.select(PFX + "SELECT DISTINCT ?u WHERE { ?s op:udiIdentifier ?u }")[0]}
         )
-        frink = frink_codes(udis)
-        if frink is None:
+        try:
+            frink = frink_codes(udis)
+        except Exception as e:  # noqa: BLE001  FRINK unreachable: fail (set OP_VALIDATE_OFFLINE=1 to skip knowingly)
+            frink = None
+            rep.check(4, "UDI links exist on FRINK (no dangling device links)", False, error=str(e)[:500])
+        if frink is None and not OFFLINE and not FRINK_FIXTURE:
+            pass  # failure already recorded above
+        elif frink is None:
             rep.check(
                 4, "UDI links exist on FRINK (no dangling device links)", None, required=False, note="offline"
             )
