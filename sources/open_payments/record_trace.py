@@ -493,7 +493,15 @@ def personal_values(rows: list[dict]) -> tuple[list[str], dict[str, list[str]], 
     surnames: dict[str, list[str]] = {}
     for r in rows:
         rid = r["Record_ID"].strip()
-        g = [clean(r.get(c)) for c in PERSONAL_GLOBAL]
+        study = clean(r.get("Name_of_Study"))
+        g = []
+        for c in PERSONAL_GLOBAL:
+            v = clean(r.get(c))
+            if "Street_Address" in c and not (len(v) >= 8 and re.search(r"\d", v)):
+                continue  # an institution / department name in an address line is not a street address
+            if c == "Context_of_Research" and v == study:
+                continue  # the same text as the row's study name, which is kept (and redacted, D24)
+            g.append(v)
         for pre, sep in PEOPLE:
             first = clean(r.get(f"{pre}{sep or '_'}First_Name"))
             mid = clean(r.get(f"{pre}{sep or '_'}Middle_Name"))

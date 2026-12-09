@@ -58,7 +58,8 @@ KEEP_COLUMNS = BASE_COLUMNS + [t.format(i=i) for i in SLOTS for t in SLOT_TEMPLA
 PEOPLE_PREFIXES = ("Covered_Recipient_",) + tuple(f"Principal_Investigator_{i}_" for i in SLOTS)
 NAME_COLUMNS = [f"{p}{part}_Name" for p in PEOPLE_PREFIXES for part in ("First", "Middle", "Last")]
 REDACTED = "[investigator]"
-TITLES = r"(?:dr|doctor|prof|professor)\.?"
+TITLES = r"(?:dr|doctor|prof|professor)"
+SEP = r"[^\w]+"  # name parts may be separated by any run of non-word characters (" ", ", ", "-", ". ")
 
 # Column-name prefixes that must never be read (checked by tests and by validate.py).
 FORBIDDEN_PREFIXES = (
@@ -159,8 +160,9 @@ def scrub_free_text(value: str | None) -> str:
 
 
 def _words(name: str) -> str:
-    """Regex for a name, words separated by any whitespace (``Mary  Ann`` == ``Mary Ann``)."""
-    return r"\s+".join(re.escape(w) for w in name.split())
+    """Regex for a name's words separated by any non-word characters, so ``Mary-Ann``, ``Mary Ann`` and
+    ``Mary. Ann`` are one form (the validator compares case-folded words only, D24)."""
+    return SEP.join(re.escape(w) for w in re.findall(r"\w+", name))
 
 
 def people_of(row: dict) -> list[tuple[str, str, str]]:
@@ -174,19 +176,21 @@ def people_of(row: dict) -> list[tuple[str, str, str]]:
 
 
 def people_pattern(people: list[tuple[str, str, str]]) -> re.Pattern | None:
-    """Full-name forms of these people: 'First [Middle|M.] Last', 'Last, First [Middle|M.]', and a
-    title + surname ('Dr. Last', 'Dr First Last'). Case-insensitive, whole words only."""
+    """Full-name forms of these people: 'First [one middle word | listed middle] Last', 'Last, First
+    [listed middle | initial]', and a title + surname ('Dr. Last', 'Dr First Last'); name parts separated by any
+    non-word characters ('Last,First', 'Dr.Last', 'Mary-Ann' == 'Mary Ann'). Case-insensitive, whole
+    words only."""
     alts = set()
     for first, middle, last in people:
         f, la = _words(first), _words(last)
-        mid = (
-            r"(?:\s+(?:" + _words(middle) + "|" + re.escape(middle[0]) + r"\.?))?"
-            if middle
-            else r"(?:\s+\w\.?)?"
-        )
-        alts.add(f + mid + r"\s+" + la)
-        alts.add(la + r"\s*,?\s+" + f + mid)
-        alts.add(TITLES + r"\s+(?:" + f + mid + r"\s+)?" + la)
+        if not f or not la:
+            continue
+        listed = _words(middle) if middle else ""
+        mid = "(?:" + SEP + "(?:" + (listed + "|" if listed else "") + r"\w+))?"  # bounded by Last
+        tail = "(?:" + SEP + "(?:" + (listed + "|" if listed else "") + r"\w))?"  # listed or initial
+        alts.add(f + mid + SEP + la)
+        alts.add(la + SEP + f + tail)
+        alts.add(TITLES + SEP + "(?:" + f + mid + SEP + ")?" + la)
     if not alts:
         return None
     body = "|".join(sorted(alts, key=len, reverse=True))
@@ -204,7 +208,9 @@ def redact_people(text: str, pattern: re.Pattern | None) -> tuple[str, int]:
 def index_people(index: dict[str, set], people: list[tuple[str, str, str]]) -> None:
     """Add people to a {first word of the surname, case-folded: {(first, middle, last)}} index."""
     for person in people:
-        index.setdefault(person[2].split()[0].casefold(), set()).add(person)
+        words = re.findall(r"\w+", person[2].casefold())
+        if words:
+            index.setdefault(words[0], set()).add(person)
 
 
 def redact_known_people(text: str, index: dict[str, set], memo: dict | None = None) -> tuple[str, int]:

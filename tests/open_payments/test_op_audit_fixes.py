@@ -39,6 +39,11 @@ def _with_people(**kw) -> dict:
             "Study of the Zzfakelastnameology valve",
         ),  # whole words only
         (f"{FAKE_LAST} pump study", f"{FAKE_LAST} pump study"),  # a surname alone (no title) is kept
+        # forms found by the full-scale validation of the first rebuild (6 rows left after the own pass)
+        (f"{FAKE_LAST},{FAKE_PI_FIRST} registry", "[investigator] registry"),  # no space after comma
+        (f"Dr.{FAKE_LAST} trial", "[investigator] trial"),  # no space after the title
+        (f"{FAKE_PI_FIRST} Quincy {FAKE_LAST} study", "[investigator] study"),  # unlisted middle word
+        (f"{FAKE_PI_FIRST}-{FAKE_LAST} study", "[investigator] study"),  # any non-word separator
     ],
 )
 def test_own_people_are_redacted_from_study_names(study, expected):
@@ -54,6 +59,40 @@ def test_product_names_are_redacted_and_names_never_stored():
         {k: str(v) for k, v in vars(p).items()} | {"m": [str(vars(m)) for m in p.mentions]}, default=str
     )
     assert FAKE_PI_FIRST not in stored and "Zzfakefirst" not in stored
+
+
+def test_name_parts_match_across_punctuation():
+    """A hyphenated name in the CMS column matches the spaced form in free text and vice versa, as in
+    the validator's word-level comparison (record_trace.person_regex)."""
+    for stored, written in [("Zzann-Lee", "Zzann Lee"), ("Zzann Lee", "Zzann-Lee")]:
+        pat = R.people_pattern([(stored, "", "Zzlast")])
+        assert R.redact_people(f"Study ({written} Zzlast)", pat) == ("Study ([investigator])", 1)
+        assert R.redact_people(f"Study (Zzlast, {written})", pat) == ("Study ([investigator])", 1)
+        assert T.names_person(f"Study ({written} Zzlast)", T.person_regex([(stored, "", "Zzlast")]))
+    pat = R.people_pattern([("Zzann", "", "Zzlast")])
+    assert R.redact_people("Zzlastology Zzann trial", pat) == ("Zzlastology Zzann trial", 0)
+
+
+def test_cross_row_index_finds_hyphenated_surnames():
+    index: dict = {}
+    R.index_people(index, [("Ann", "", "Zzsmith-Jones")])
+    assert R.redact_known_people("Registry - Ann Zzsmith Jones", index) == ("Registry - [investigator]", 1)
+
+
+def test_trace_personal_values_are_personal():
+    """Full-scale trace (2,000 rows) flagged texts that are not personal: an address line holding an
+    institution name, and Context_of_Research equal to the kept study name. Street addresses (a digit,
+    >= 8 chars, the privacy scan's rule) and any other research context are still checked."""
+    base = {"Record_ID": "1", "Name_of_Study": "Registry of valves"}
+    rows = [
+        base | {"Recipient_Primary_Business_Street_Address_Line1": "General Hospital Of Zzcity"},
+        base | {"Recipient_Primary_Business_Street_Address_Line1": "12 Zzfake Street"},
+        base | {"Context_of_Research": "Registry of valves"},
+        base | {"Context_of_Research": "Registry of valves at Zzsite"},
+    ]
+    glob, _, _ = T.personal_values(rows)
+    assert "General Hospital Of Zzcity" not in glob and "Registry of valves" not in glob
+    assert "12 Zzfake Street" in glob and "Registry of valves at Zzsite" in glob
 
 
 def test_people_listed_on_other_rows_are_redacted_too():
