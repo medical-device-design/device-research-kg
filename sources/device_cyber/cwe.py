@@ -87,7 +87,7 @@ def _parse(fh) -> tuple[dict[str, CWE], str | None]:
                             c.mitigations.append(("; ".join(p for p in phases if p) or None, desc))
             out[c.id] = c
             el.clear()
-        elif tag == "Category":
+        elif tag in ("Category", "Grouping"):  # CWE schema v8 (catalog 5.0) renamed Category -> Grouping
             c = CWE(id="CWE-" + el.get("ID"), name=el.get("Name"), kind="Category", status=el.get("Status"))
             for ch in el:
                 if _local(ch.tag) == "Summary":

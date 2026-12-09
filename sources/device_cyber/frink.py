@@ -15,6 +15,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
+import iri as I
 import linking as L
 
 from common.sparql import SparqlClient, endpoint, values_batches
@@ -138,15 +139,13 @@ def vendor_company_map(vendor_candidates) -> dict[str, set[str]]:
 
 
 def canonical_products(advisories) -> list[tuple[str, str]]:
-    """(canonical vendor, product family) pairs, one per product IRI (names that slug alike, such as
-    'Battery Pack SP with WiFi' / 'Battery pack SP with Wi-Fi', collapse to the first spelling)."""
-    from common.iri import slug
-
-    seen: dict[tuple[str, str], tuple[str, str]] = {}
-    for a in advisories:
-        for p in a.products:
-            if not p.product:
-                continue
-            for cv in L.canonical_vendors(p.vendor):
-                seen.setdefault((slug(cv), slug(p.product)), (cv, p.product))
+    """(canonical vendor, product family) pairs, one per product IRI (spelling variants such as
+    'Battery pack SP with WiFi' / 'Battery pack SP with WIFI' collapse to the first spelling). Registers the
+    build's product names with iri.register_products first, so names that only slug alike stay apart."""
+    pairs = [(cv, p.product) for a in advisories for p in a.products if p.product
+             for cv in L.product_vendors(p.vendor, p.product)]  # fmt: skip
+    I.register_products(pairs)
+    seen: dict[str, tuple[str, str]] = {}
+    for cv, name in pairs:
+        seen.setdefault(str(I.product(cv, name)), (cv, name))
     return sorted(seen.values())
