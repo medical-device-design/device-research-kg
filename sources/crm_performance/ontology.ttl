@@ -102,6 +102,10 @@ rel:quantity a owl:DatatypeProperty ; rdfs:label "quantity" ; rdfs:range xsd:int
 rel:ratePercent a owl:DatatypeProperty ; rdfs:label "rate (%)" ; rdfs:range xsd:decimal ; rdfs:comment "Rate as printed, in percent of the denominator (registered US implants, or worldwide sales)." .
 rel:rateBelowPercent a owl:DatatypeProperty ; rdfs:label "rate below (%)" ; rdfs:range xsd:decimal ; rdfs:comment "Printed as '<0.01%': the rate is below this value." .
 rel:rateAsPrinted a owl:DatatypeProperty ; rdfs:label "rate as printed" ; rdfs:range xsd:string .
+rel:quantityInOtherPrinting a owl:DatatypeProperty ; rdfs:label "quantity in the other printing" ; rdfs:domain rel:MalfunctionCount ; rdfs:range xsd:integer ;
+  rdfs:comment "The same count is printed twice in the edition (detail page and a summary table) with a different value. rel:quantity is the detail-page value (DECISIONS D5); this is the other printing's, on rel:otherPrintingPage in rel:otherPrintingTable. Check rows that carry it before using the count." .
+rel:otherPrintingPage a owl:DatatypeProperty ; rdfs:label "PDF page of the other printing (1-based)" ; rdfs:domain rel:MalfunctionCount ; rdfs:range xsd:integer .
+rel:otherPrintingTable a owl:DatatypeProperty ; rdfs:label "table of the other printing" ; rdfs:domain rel:MalfunctionCount ; rdfs:range xsd:string .
 rel:reportStatus a owl:DatatypeProperty ; rdfs:label "report status" ; rdfs:range xsd:string ;
   rdfs:comment "reported | not_reported (the table has the column but the cell is blank in the source)." .
 rel:sourcePage a owl:DatatypeProperty ; rdfs:label "PDF page (1-based)" ; rdfs:range xsd:integer .

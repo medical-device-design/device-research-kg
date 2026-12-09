@@ -171,7 +171,7 @@ def check(fact: dict, page: str, forms: list[str]) -> tuple[bool, str]:
         k = months // 12
         got = [r[k - 1] for r in model_rows(sec, models) if len(r) >= k and all(PCTT.match(t) for t in r)]
         return any(g in forms for g in got), f"summary {BASIS_SECTION[basis]} row, value #{k}: {got}"
-    if kind in ("malfunction_quantity", "clinical_quantity"):
+    if kind in ("malfunction_quantity", "malfunction_quantity_other_printing", "clinical_quantity"):
         rate = (fact.get("rate") or "").replace(" ", "")
         if table == "detail":
             target = slug(fact["mode"].split(".")[-1])

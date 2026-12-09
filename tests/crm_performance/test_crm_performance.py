@@ -529,15 +529,79 @@ def test_ml_features_roles_labels_and_split_note(built):
         d = {r["column"]: r for r in csv.DictReader(fh)}
     with open(built[0] / "ml_features.csv", encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh))
-    assert {r["role"] for r in d.values()} == {"identifier", "feature", "outcome", "label"}
+    assert {r["role"] for r in d.values()} == {
+        "identifier",
+        "feature",
+        "outcome_adjacent",
+        "outcome",
+        "label",
+        "quality",
+    }
     assert d["label_any_malfunction"]["role"] == "label" and d["group_id"]["role"] == "identifier"
     assert all(d[c]["role"] in ("feature", "outcome") for c in d if c.endswith("_delta"))
     assert "surv_y11" not in d and all(c in d for c in rows[0])
     keys = [(r["model"], r["edition"]) for r in rows]
     assert len(keys) == len(set(keys))  # one row per model per edition
+    assert all(r["label_check_printings"] == "0" for r in rows)  # the fixture's two printings agree
     assert all(r["group_id"] for r in rows)
     md = (built[0] / "ml_features.dictionary.md").read_text(encoding="utf-8")
     assert "group_id" in md and "leak" in md.lower()
+
+
+# Default model inputs. A column becomes one only by being added here on purpose, after asking whether it can leak
+# the labels of its own edition (advisories, active implants and the advisory split are outcome_adjacent, D17).
+ML_FEATURE_ALLOWLIST = {
+    "edition_year", "edition_number", "is_last_edition_of_year", "device_type", "family", "us_approval_month",
+    "years_since_approval", "group_size", "registered_us_implants", "registered_us_implants_delta", "worldwide_sales",
+    "gudid_records", "product_codes",
+}  # fmt: skip
+
+
+def test_ml_feature_columns_are_allow_listed(built):
+    with open(built[0] / "ml_features.dictionary.csv", encoding="utf-8") as fh:
+        d = {r["column"]: r["role"] for r in csv.DictReader(fh)}
+    assert {c for c, role in d.items() if role == "feature"} == ML_FEATURE_ALLOWLIST
+    assert {"number_of_us_advisories", "advisory_registered_us_implants", "active_share",
+            "estimated_active_us_implants", "populations"} == {c for c, role in d.items() if role == "outcome_adjacent"}  # fmt: skip
+    md = (built[0] / "ml_features.dictionary.md").read_text(encoding="utf-8")
+    assert "outcome_adjacent" in md and "quality" in md
+
+
+def test_mutation_count_printed_differently_is_flagged_in_graph_and_ml_table(extracted, tmp_path):
+    """the lead's US Total is printed on its detail page (p122) and in the summary table (p131). Make the detail
+    page say one less: the graph keeps the detail value (D5) and carries the other printing; the ML row is flagged
+    and gives the total under the other printing; the trace checks each value on its own page."""
+    ex = copy.deepcopy(extracted)
+    for k in ("cells_a", "cells_b"):
+        (c,) = [
+            c for c in ex[k] if int(c["page"]) == 122 and c["row"] == LEAD and c["field"] == "malf.total.qty"
+        ]
+        printed = int(c["raw"].replace(",", ""))
+        c["raw"] = str(printed - 1)
+    T.build(FIX, tmp_path, "20261209T000000Z", workers=1, extracted=ex)
+    g = Graph()
+    for f in sorted(tmp_path.glob("*.nt")):
+        g.parse(f, format="nt")
+    rel = lambda n: URIRef(REL + n)  # noqa: E731
+    (node,) = g.subjects(rel("quantityInOtherPrinting"), None)
+    assert g.value(node, rel("quantity")).toPython() == printed - 1
+    assert g.value(node, rel("quantityInOtherPrinting")).toPython() == printed
+    assert g.value(node, rel("otherPrintingPage")).toPython() == 131
+    assert str(g.value(node, rel("otherPrintingTable"))) == "lead_malf_us"
+    with open(tmp_path / "ml_features.csv", encoding="utf-8") as fh:
+        (row,) = [r for r in csv.DictReader(fh) if r["model"] == LEAD]
+    assert row["printings_disagree_label_totals"] == "1" and row["label_check_printings"] == "1"
+    assert int(row["us_malfunctions_total_other_printing"]) == int(row["us_malfunctions_total"]) + 1
+    with open(tmp_path / "ml_features.csv", encoding="utf-8") as fh:
+        assert all(r["label_check_printings"] == "0" for r in csv.DictReader(fh) if r["model"] != LEAD)
+    ta = V.trace_all(cq.rdflib_select(g), FIX)
+    assert ta["by_kind"]["malfunction_quantity_other_printing"] == {
+        "facts": 1,
+        "failing": 0,
+        "on_page_but_wrong_position": 0,
+    }
+    # the changed detail value is not printed on p122: only that fact fails
+    assert [f["kind"] for f in ta["failures"]] == ["malfunction_quantity"]
 
 
 def test_validate_reports_human_review_as_pending(built, tmp_path):

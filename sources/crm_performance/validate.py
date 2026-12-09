@@ -62,7 +62,7 @@ OUR_CLASSES = ("ReportEdition", "DeviceModel", "PerformanceObservation", "Malfun
                "LinkAssertion", "AttributeCitation")  # fmt: skip
 INT_PROPS = ("quantity", "registeredUsImplants", "estimatedActiveUsImplants", "worldwideSales", "normalBatteryDepletion",
              "numberOfUsAdvisories", "acuteReturnedForAnalysis", "chronicReturnedForAnalysis", "sampleSize",
-             "monthsAfterImplant", "sourcePage", "printedPage")  # fmt: skip
+             "monthsAfterImplant", "sourcePage", "printedPage", "quantityInOtherPrinting", "otherPrintingPage")  # fmt: skip
 DEC_PROPS = ("ratePercent", "rateBelowPercent", "survivalPercent", "standardErrorPercent", "longevityYears",
              "estimatedLongevityYears", "percentReturnedUs", "percentReturnedWorldwide", "confidence",
              "maxDeliveredEnergyJoules")  # fmt: skip
@@ -254,6 +254,11 @@ TRACE_ALL = {
     "clinical_quantity": """SELECT ?s ?ed ?page ?m ?v ?table ?phase ?mode ?rate WHERE { ?s a rel:ClinicalObservationCount ;
         rel:quantity ?v ; rel:sourcePage ?page ; rel:sourceTable ?table ; rel:phase ?phase ;
         rel:clinicalCategory/skos:notation ?mode ; rel:ofObservation ?o . OPTIONAL { ?s rel:rateAsPrinted ?rate }
+        ?o rel:inEdition/rel:editionKey ?ed ; rel:observedModel/rel:modelNumber ?m FILTER(?v >= 10) }""",
+    # the other printing of a count printed twice with different values (D5): traced on its own page and table
+    "malfunction_quantity_other_printing": """SELECT ?s ?ed ?page ?m ?v ?table ?therapy ?mode WHERE { ?s a rel:MalfunctionCount ;
+        rel:quantityInOtherPrinting ?v ; rel:otherPrintingPage ?page ; rel:otherPrintingTable ?table ;
+        rel:therapyImpact ?therapy ; rel:failureMode/skos:notation ?mode ; rel:ofObservation ?o .
         ?o rel:inEdition/rel:editionKey ?ed ; rel:observedModel/rel:modelNumber ?m FILTER(?v >= 10) }""",
     "sample_size": """SELECT ?s ?ed ?page ?m ?v ?table ?basis ?months WHERE { ?s a rel:SurvivalPoint ; rel:sampleSize ?v ;
         rel:sourcePage ?page ; rel:sourceTable ?table ; rel:survivalBasis ?basis ; rel:monthsAfterImplant ?months ;

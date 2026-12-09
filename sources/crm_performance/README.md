@@ -66,7 +66,7 @@ Classes/properties: [ontology.ttl](ontology.ttl); constraints: [shapes.ttl](shap
 |---|---|
 | `crm_performance-0000N.nt`, `ontology.ttl`, `void.ttl` | the graph (loaded into :3040 `crm_performance`) |
 | `category_year.csv` | FDA product code × edition year (last edition of the year): models, observations, registered / active US implants, US malfunctions (+ with compromised therapy), per 1,000 registered, models with an advisory population. Hub contract ([hub/README](../../hub/category_year/README.md)); cumulative since approval, Abbott models only, do not sum across codes (D16) |
-| `ml_features.csv` + `ml_features.dictionary.csv` | one row per model per edition (D17) |
+| `ml_features.csv` + `ml_features.dictionary.csv` | one row per model per edition; column roles identifier / feature (default inputs) / outcome_adjacent / outcome / label / quality: `label_check_printings` = 1 flags rows whose label counts are printed differently on the detail page and in a summary table (D17) |
 | `links.csv`, `unresolved_models.csv` | model → GUDID records with method / evidence; unresolved models with the reason |
 | `extraction/` | `cells_a/b.csv.gz` (each method), `cells.csv.gz` (merged, decided), `agreement.json`, `consistency.json`, `conflicts.csv`, `assembly_anomalies.csv`, `pages.csv` (not loaded) |
 

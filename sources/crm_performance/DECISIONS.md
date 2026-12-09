@@ -38,6 +38,11 @@ prints active = registered 16,892 where p191 prints 3,798). A new difference fai
 spelling differences are the soft check `family_name_differs`. The earlier build reported 521 differences
 as a soft check; among them were our own reading errors (the year shift of D19, the reprinted table of D20,
 merged survival curves), now fixed.
+A malfunction count printed twice with different values (66 US counts, 0 worldwide) keeps the detail-page
+value as `rel:quantity` and carries the other printing as `rel:quantityInOtherPrinting`, `rel:otherPrintingPage`
+and `rel:otherPrintingTable`, so a graph user sees the disagreement; the citation trace checks that value on its
+own page and table (kind `malfunction_quantity_other_printing`). In `ml_features.csv` the `quality` columns
+flag rows whose label Totals disagree (D17).
 Summary-only facts (models without a detail page, worldwide figures, summary-only survival intervals) come from
 the summary table with `rel:sourceTable` and `rel:estimateSource "summary_table"`.
 
@@ -112,9 +117,23 @@ categories mapped to the class; survival columns use the excluding-battery-deple
 and the overall curve for leads and ICMs, of the larger population, from one printing (`survival_source`:
 the one with more yearly points, the detail page on a tie). The dictionary gives each column a role:
 `identifier` (model, edition, group, `group_id`, pages), `feature` (known when the edition is printed:
-device type, approval, registered implants and their per-edition `_delta`), `outcome` (malfunction counts,
-rates, their `_delta` interval counts, survival) and `label` (targets derived from outcomes:
-`label_any_malfunction`, rate targets). Counts are cumulative since approval, so `_delta` = this edition minus
+device type, approval, registered implants and their per-edition `_delta`, worldwide sales, GUDID records;
+the default model inputs, an allow-list a test enforces), `outcome_adjacent` (known at the edition but shaped
+by its malfunctions, so not a default input: `number_of_us_advisories`, `advisory_registered_us_implants` and
+`populations`, because advisories usually follow malfunctions; `estimated_active_us_implants` and
+`active_share`, because active implants fall with removals, including explants after a malfunction; earlier
+builds marked these `feature`), `outcome` (malfunction counts, rates, their `_delta` interval counts,
+survival), `label` (targets derived from outcomes: `label_any_malfunction`, rate targets) and `quality` (never
+an input). The quality columns come from D5: when a US malfunction Total is printed with a different value on
+the detail page and in a summary table, the row uses the detail value and gets
+`printings_disagree_label_totals` (cells), `us_malfunctions_total_other_printing` (the total under the other
+printing) and `printings_disagree_us_counts` (all disagreeing US count cells, category rows included);
+`label_check_printings` = 1 when a label of the row is computed from such a Total (its own edition, the previous
+one for `label_any_new_malfunction`, the next one for `label_new_malfunctions_next_edition`). In the build of
+2026-12-09: 30 rows have a disagreeing Total that feeds a label (e.g. LSP201A 2025-1: 0 with compromised
+therapy on the detail page p170, 10 in the summary table p174), 60 rows carry `label_check_printings` = 1;
+the cases are listed in `eval/reports/crm_performance.md`. Exclude these rows, or check that a result holds
+with the other printing. Counts are cumulative since approval, so `_delta` = this edition minus
 the model's previous edition in the table (negative values occur: 64 registered, 65 malfunctions, where the
 report revised its figures; kept as printed). `group_id` joins every model ever reported together in any
 edition. `surv_y1` … `surv_y10` only: the summary tables print 1 to 10 years (the former `surv_y11` held only

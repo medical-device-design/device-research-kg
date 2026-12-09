@@ -468,6 +468,7 @@ def build(raw_dir: Path, out_dir: Path, run_id: str, workers: int = 3, extracted
             )
             stats["observations"] += 1
 
+        other = other_printing_counts(A.conflicts)
         cnt_nodes: dict[tuple, dict] = defaultdict(dict)
         for (ed, g, pop, scope, therapy, mode, q), f in A.counts.items():
             cnt_nodes[(ed, g, pop, scope, therapy, mode)][q] = f
@@ -485,6 +486,13 @@ def build(raw_dir: Path, out_dir: Path, run_id: str, workers: int = 3, extracted
             add(s, T("failureMode"), I.failure_mode(mode))
             if qf is not None:
                 add(s, T("quantity"), int(qf.value))
+                oc = other.get((ed, g, pop, scope, therapy, mode, "qty"))
+                # printed twice with different values: the other printing too, so users see it (D5)
+                if oc is not None:
+                    add(s, T("quantityInOtherPrinting"), oc["other_value"])
+                    add(s, T("otherPrintingPage"), int(oc["other_page"]))
+                    add(s, T("otherPrintingTable"), oc["other_table"])
+                    stats["counts_printed_differently"] += 1
             add(s, T("reportStatus"), "reported" if qf is not None else "quantity_not_reported")
             if rf is not None:
                 v, below = rate_parts(rf.value)
@@ -714,17 +722,38 @@ CY_COLS = ["product_code", "year", "edition", "models_reported", "observations",
            "us_malfunctions_per_1000_registered", "models_with_advisory_population", "coverage"]  # fmt: skip
 
 
-def _us_total(A, ed, g, pop) -> tuple[int | None, int | None]:
+LABEL_TOTALS = ("with_compromised_therapy", "without_compromised_therapy", "not_split")
+
+
+def other_printing_counts(conflicts: list[dict]) -> dict[tuple, dict]:
+    """count key (edition, group, population, scope, therapy, mode, 'qty') -> the conflicts.csv entry, for a count
+    printed twice (detail page and summary table, or two summary tables) with different values. The graph keeps
+    the detail-page value (D5); the entry holds the other printing's value, page and table."""
+    out: dict[tuple, dict] = {}
+    for c in conflicts:
+        k = tuple(c["key"].split("|vs|")[0].split("|"))
+        if len(k) == 7 and k[3] in ("us", "worldwide") and k[6] == "qty":
+            out[k] = {**c, "other_value": int(str(c["other_value"]).replace(",", ""))}
+    return out
+
+
+def _us_total(A, ed, g, pop, other: dict | None = None) -> tuple[int | None, int | None]:
     """(all US malfunctions, with compromised therapy) for one observation, from the printed Total rows:
-    generators/ICMs: with + without (or the single ICM table); leads: the not-split total."""
+    generators/ICMs: with + without (or the single ICM table); leads: the not-split total. With ``other``
+    (other_printing_counts), a Total printed differently elsewhere takes that other printing's value."""
     c = A.counts
-    w = c.get((ed, g, pop, "us", "with_compromised_therapy", "total", "qty"))
-    wo = c.get((ed, g, pop, "us", "without_compromised_therapy", "total", "qty"))
-    ns = c.get((ed, g, pop, "us", "not_split", "total", "qty"))
+
+    def val(therapy):
+        k = (ed, g, pop, "us", therapy, "total", "qty")
+        if k not in c:
+            return None
+        return other[k]["other_value"] if other and k in other else int(c[k].value)
+
+    w, wo, ns = (val(t) for t in LABEL_TOTALS)
     if w is not None and wo is not None:
-        return int(w.value) + int(wo.value), int(w.value)
+        return w + wo, w
     if ns is not None:
-        return int(ns.value), None
+        return ns, None
     return None, None
 
 
@@ -773,8 +802,10 @@ def category_year(A, ed_info, last_of_year, pc_of) -> list[dict]:
 
 # ---------------------------------------------------------------------------------------------- ML features
 # (column, role, type, unit, meaning). Roles: identifier (never a model input), feature (known at the edition, may be
-# a model input), outcome (what the report measures for the edition: never an input for predicting the same
-# edition), label (a target derived from outcomes).
+# a model input), outcome_adjacent (known at the edition but shaped by its malfunctions: not a default input),
+# outcome (what the report measures for the edition: never an input for predicting the same edition), label (a target
+# derived from outcomes), quality (where the two printings of a count disagree: for excluding or checking rows,
+# never an input).
 _CUM = "cumulative since approval"
 ML_DICT: list[tuple[str, str, str, str, str]] = [
     ("model", "identifier", "string", "", "Abbott model number (one row per model per edition)"),
@@ -791,14 +822,14 @@ ML_DICT: list[tuple[str, str, str, str, str]] = [
     ("us_approval_month", "feature", "string", "YYYY-MM", "US regulatory approval month as printed"),
     ("years_since_approval", "feature", "int", "years", "edition_year - approval year (computed here)"),
     ("group_size", "feature", "int", "models", "Number of models in reporting_group"),
-    ("populations", "feature", "string", "", "Populations combined in this row: all, or advisory+non_advisory"),
+    ("populations", "outcome_adjacent", "string", "", "Populations combined in this row: all, or advisory+non_advisory (the split says the model has an advisory population: see number_of_us_advisories)"),
     ("registered_us_implants", "feature", "int", "devices", f"Registered US implants, {_CUM} (sum over populations): the exposure"),
     ("registered_us_implants_delta", "feature", "int", "devices", "registered_us_implants minus the previous edition's (can be negative: the report revises registrations, check registered_non_decreasing)"),
-    ("estimated_active_us_implants", "feature", "int", "devices", "Estimated active US implants (sum over populations)"),
-    ("active_share", "feature", "decimal", "fraction", "estimated_active / registered (computed here)"),
+    ("estimated_active_us_implants", "outcome_adjacent", "int", "devices", "Estimated active US implants (sum over populations): falls with removals, including explants after a malfunction"),
+    ("active_share", "outcome_adjacent", "decimal", "fraction", "estimated_active / registered (computed here): partly reflects removals, including explants after a malfunction"),
     ("worldwide_sales", "feature", "int", "devices", "Worldwide sales as printed in the worldwide tables (first table; see conflicts.csv)"),
-    ("number_of_us_advisories", "feature", "int", "advisories", "Number of US advisories printed on the detail page (max over populations)"),
-    ("advisory_registered_us_implants", "feature", "int", "devices", "Registered US implants of the advisory population (blank if none)"),
+    ("number_of_us_advisories", "outcome_adjacent", "int", "advisories", "Number of US advisories printed on the detail page (max over populations): advisories usually follow malfunctions"),
+    ("advisory_registered_us_implants", "outcome_adjacent", "int", "devices", "Registered US implants of the advisory population (blank if none): exists because of an advisory"),
     ("gudid_records", "feature", "int", "records", "Linked GUDID device records (FRINK)"),
     ("product_codes", "feature", "string", "", "FDA product codes of the linked records (space-separated; GUDID codes are noisy, see README)"),
     ("normal_battery_depletion", "outcome", "int", "devices", f"Devices reported for normal battery depletion, {_CUM}"),
@@ -824,6 +855,10 @@ ML_DICT: list[tuple[str, str, str, str, str]] = [
     ("label_malfunctions_per_1000_registered", "label", "decimal", "per 1000 registered", "= us_malfunctions_per_1000_registered (cumulative rate target)"),
     ("label_any_new_malfunction", "label", "int", "0/1", "1 if us_malfunctions_total_delta > 0, 0 if <= 0, blank without a previous edition"),
     ("label_new_malfunctions_next_edition", "label", "int", "events", "The NEXT edition's us_malfunctions_total minus this one (forecast target; blank for the model's last edition)"),
+    ("printings_disagree_label_totals", "quality", "int", "cells", "US malfunction Total cells of this row (the counts us_malfunctions_total and the labels are computed from) printed with a different value on the detail page and in a summary table; the detail-page value is used (D5)"),
+    ("us_malfunctions_total_other_printing", "quality", "int", "events", "us_malfunctions_total recomputed with the other printing's Total values (blank when the printings agree)"),
+    ("printings_disagree_us_counts", "quality", "int", "cells", "All US malfunction count cells of this row (category rows included, so also the us_<class> outcomes) whose two printings differ"),
+    ("label_check_printings", "quality", "int", "0/1", "1 if a label of this row is computed from a Total whose printings disagree: this edition (all labels), the previous one (label_any_new_malfunction) or the next one (label_new_malfunctions_next_edition); 0 when the disagreeing Total feeds no label (us_malfunctions_total blank). Exclude or check these rows"),
 ]  # fmt: skip
 ML_COLUMNS = [c for c, *_ in ML_DICT]
 ML_DELTA = ["registered_us_implants", "us_malfunctions_total", "us_malfunctions_with_compromised_therapy",
@@ -838,6 +873,12 @@ ML_SPLIT_NOTE = """How to split without leakage
   question is about new models).
 - Outcome and label columns describe the same edition: never use them as inputs to predict that edition. For a
   forecast, use this edition's features (and, if wanted, its outcomes) to predict label_new_malfunctions_next_edition.
+- outcome_adjacent columns (advisories, the advisory population, active implants and active_share) are known at
+  the edition but are shaped by its malfunctions: advisories usually follow malfunctions, and active implants fall
+  with removals. Leave them out of the default feature set: they leak the labels of the same edition.
+- quality columns flag rows whose label Totals are printed with different values on the detail page and in a
+  summary table (label_check_printings = 1): exclude them, or check that the result holds with
+  us_malfunctions_total_other_printing. Never use them as inputs.
 - Rows of one reporting group share the group's counts (group_size > 1): weight or de-duplicate them per
   reporting_group before summing.
 - Cumulative counts are not independent across editions; the _delta columns are the interval counts.
@@ -867,7 +908,7 @@ def _group_ids(rows: list[dict]) -> dict[str, str]:
 
 
 def ml_features(A, ed_info, last_of_year, model_type, pc_of) -> list[dict]:
-    rows = _ml_base_rows(A, ed_info, last_of_year, model_type, pc_of)
+    rows = _ml_base_rows(A, ed_info, last_of_year, model_type, pc_of, other_printing_counts(A.conflicts))
     gid = _group_ids(rows)
     by_model: dict[str, list[dict]] = defaultdict(list)
     for r in rows:
@@ -890,6 +931,13 @@ def ml_features(A, ed_info, last_of_year, model_type, pc_of) -> list[dict]:
                 if nxt and t != "" and nxt["us_malfunctions_total"] != ""
                 else ""
             )
+            # a disagreeing Total matters only where us_malfunctions_total (and so a label) is computed
+            r["label_check_printings"] = int(
+                any(
+                    x and x["printings_disagree_label_totals"] and x["us_malfunctions_total"] != ""
+                    for x in (r, prev, nxt)
+                )
+            )
     for r in rows:
         r.pop("_groups")
     missing = [c for c in ML_COLUMNS if any(c not in r for r in rows)]
@@ -903,8 +951,10 @@ def ml_dictionary_md() -> str:
         "# ml_features.csv: data dictionary",
         "",
         "One row per model per edition of the Abbott CRM Product Performance Report.",
-        "Roles: **identifier** (never a model input), **feature** (known at the edition), **outcome** (what the report",
-        "measures for the edition), **label** (a target derived from outcomes).",
+        "Roles: **identifier** (never a model input), **feature** (known at the edition: the default inputs),",
+        "**outcome_adjacent** (known at the edition but shaped by its malfunctions: not a default input), **outcome**",
+        "(what the report measures for the edition), **label** (a target derived from outcomes), **quality** (the two",
+        "printings of a label count disagree: exclude or check; never an input).",
         "",
         "## " + ML_SPLIT_NOTE.replace("\n- ", "\n\n- ", 1),
         "## Columns",
@@ -916,7 +966,7 @@ def ml_dictionary_md() -> str:
     return "\n".join(lines) + "\n"
 
 
-def _ml_base_rows(A, ed_info, last_of_year, model_type, pc_of) -> list[dict]:
+def _ml_base_rows(A, ed_info, last_of_year, model_type, pc_of, other: dict) -> list[dict]:
     by_me: dict[tuple[str, str], list] = defaultdict(list)
     for (ed, _g, _pop), o in A.observations.items():
         for m in o.models:
@@ -948,6 +998,11 @@ def _ml_base_rows(A, ed_info, last_of_year, model_type, pc_of) -> list[dict]:
         ]
         tots = [_us_total(A, ed, o.group, o.population) for o in obs]
         tot = sum(t[0] for t in tots) if all(t[0] is not None for t in tots) else ""
+        own = {(ed, o.group, o.population) for o in obs}
+        dis = [k for k in other if k[:3] in own and k[3] == "us"]
+        dis_tot = [k for k in dis if k[5] == "total" and k[4] in LABEL_TOTALS]
+        alts = [_us_total(A, ed, o.group, o.population, other) for o in obs]
+        alt = sum(t[0] for t in alts) if all(t[0] is not None for t in alts) else ""
         comp = sum(t[1] for t in tots) if all(t[1] is not None for t in tots) else ""
         appr_year = int(ap[:4]) if ap and str(ap)[:4].isdigit() else None
         r = {
@@ -963,6 +1018,8 @@ def _ml_base_rows(A, ed_info, last_of_year, model_type, pc_of) -> list[dict]:
             "advisory_registered_us_implants": int(adv.attrs[("registered_us_implants",)].value) if adv and ("registered_us_implants",) in adv.attrs else "",
             "us_malfunctions_total": tot, "us_malfunctions_with_compromised_therapy": comp,
             "us_malfunctions_per_1000_registered": str((Decimal(tot) * 1000 / Decimal(reg)).quantize(Decimal("0.001"))) if tot != "" and reg else "",
+            "printings_disagree_label_totals": len(dis_tot), "printings_disagree_us_counts": len(dis),
+            "us_malfunctions_total_other_printing": alt if dis_tot else "",
         }  # fmt: skip
         hsum: Counter = Counter()
         seen_h = set()
