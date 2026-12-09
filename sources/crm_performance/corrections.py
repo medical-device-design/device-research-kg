@@ -10,11 +10,14 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
+from sources.crm_performance import rules
+
 HERE = Path(__file__).resolve().parent
 LABEL_CORRECTIONS = HERE / "label_corrections.csv"
 
 
-def load(path: Path = LABEL_CORRECTIONS) -> list[dict]:
+def load(path: Path | None = None) -> list[dict]:
+    path = path or rules.path("label_corrections.csv")
     if not path.exists():
         return []
     with open(path, newline="", encoding="utf-8") as fh:

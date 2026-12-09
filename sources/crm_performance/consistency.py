@@ -36,6 +36,7 @@ from collections import defaultdict
 from decimal import Decimal
 from pathlib import Path
 
+from sources.crm_performance import rules
 from sources.crm_performance.assemble import PCT, Assembly
 
 HERE = Path(__file__).resolve().parent
@@ -242,7 +243,8 @@ def run(asm: Assembly) -> dict[str, list[dict]]:
     return v
 
 
-def load_exceptions(path: Path = SOURCE_ANOMALIES) -> dict[tuple[str, str], dict]:
+def load_exceptions(path: Path | None = None) -> dict[tuple[str, str], dict]:
+    path = path or rules.path("source_anomalies.csv")
     if not path.exists():
         return {}
     out = {}

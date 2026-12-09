@@ -5,13 +5,13 @@
 {
 "ID": [
 {
-"deviceId": "05414734508261",
+"deviceId": "05414734504546",
 "type": "Primary"
 }
 ],
-"brandName": "Quadra Assura™",
+"brandName": "Dadem Cidobo\u2122",
 "companyName": "ST. JUDE MEDICAL, INC.",
-"deviceIdentifier": "19517773-2add-4023-b42a-eac98b99e54e",
+"deviceIdentifier": "edbf9484-345f-4640-adfc-25b936b8159e",
 "gmdnTerms": [
 {
 "gmdnCode": "47270",
@@ -20,7 +20,7 @@
 "termName": "Cardiac resynchronization therapy implantable defibrillator"
 }
 ],
-"modelNumber": "CD3365-40C"
+"modelNumber": "CD4716-40Q"
 }
 ]
 }

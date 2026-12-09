@@ -5,13 +5,13 @@
 {
 "ID": [
 {
-"deviceId": "05414734504362",
+"deviceId": "05415067032010",
 "type": "Primary"
 }
 ],
-"brandName": "UNIFY™",
+"brandName": "Fociloz\u2122",
 "companyName": "ST. JUDE MEDICAL, INC.",
-"deviceIdentifier": "1167ceb6-a5c1-486f-a565-88c5f18aa6ec",
+"deviceIdentifier": "d0b376e9-b60e-4694-9f7c-d26059df9341",
 "gmdnTerms": [
 {
 "gmdnCode": "47270",
@@ -20,7 +20,7 @@
 "termName": "Cardiac resynchronization therapy implantable defibrillator"
 }
 ],
-"modelNumber": "CD3231-40"
+"modelNumber": "CDHFA833Q"
 }
 ]
 }

@@ -44,7 +44,7 @@
 "termName": "Manual scalpel blade, single-use"
 }
 ],
-"modelNumber": "7120"
+"modelNumber": "2073"
 },
 {
 "ID": [
@@ -64,7 +64,7 @@
 "termName": "Root canal post, preformed"
 }
 ],
-"modelNumber": "7120"
+"modelNumber": "2073"
 },
 {
 "ID": [
@@ -84,7 +84,7 @@
 "termName": "Microbial medical gas filter, single-use"
 }
 ],
-"modelNumber": "7120"
+"modelNumber": "2073"
 },
 {
 "ID": [
@@ -104,7 +104,7 @@
 "termName": "Surgical retraction system, reusable"
 }
 ],
-"modelNumber": "7120"
+"modelNumber": "2073"
 },
 {
 "ID": [
@@ -124,7 +124,7 @@
 "termName": "Orthodontic pliers"
 }
 ],
-"modelNumber": "7120"
+"modelNumber": "2073"
 },
 {
 "ID": [
@@ -144,7 +144,7 @@
 "termName": "Non-ISO80369-3-standardized oral syringe, single-use"
 }
 ],
-"modelNumber": "7120"
+"modelNumber": "2073"
 },
 {
 "ID": [
@@ -153,7 +153,7 @@
 "type": "Primary"
 }
 ],
-"brandName": "Durata™",
+"brandName": "Tinere\u2122",
 "companyName": "ST. JUDE MEDICAL, INC.",
 "deviceIdentifier": "de63dbdb-b3c5-4ae0-a840-62297b44a288",
 "gmdnTerms": [
@@ -164,7 +164,7 @@
 "termName": "Endocardial defibrillation lead"
 }
 ],
-"modelNumber": "7120"
+"modelNumber": "2073"
 },
 {
 "ID": [
@@ -173,7 +173,7 @@
 "type": "Primary"
 }
 ],
-"brandName": "Durata™",
+"brandName": "Tinere\u2122",
 "companyName": "ST. JUDE MEDICAL, INC.",
 "deviceIdentifier": "0067dcd1-fb14-4ad3-9c8e-01ac85df5ec9",
 "gmdnTerms": [
@@ -184,7 +184,7 @@
 "termName": "Endocardial defibrillation lead"
 }
 ],
-"modelNumber": "7120"
+"modelNumber": "2073"
 },
 {
 "ID": [
@@ -204,7 +204,7 @@
 "termName": "Low density lipoprotein (LDL) cholesterol IVD, kit, spectrophotometry"
 }
 ],
-"modelNumber": "7120"
+"modelNumber": "2073"
 }
 ]
 }

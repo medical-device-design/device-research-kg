@@ -5,13 +5,13 @@
 {
 "ID": [
 {
-"deviceId": "05414734504539",
+"deviceId": "05414734508216",
 "type": "Primary"
 }
 ],
-"brandName": "Unify Quadra™",
+"brandName": "Dadem Religa\u2122",
 "companyName": "ST. JUDE MEDICAL, INC.",
-"deviceIdentifier": "aa370a99-dceb-42d1-92d3-1340217ccdab",
+"deviceIdentifier": "f5dab811-cef4-4ec4-b13e-9c5f0a9b635d",
 "gmdnTerms": [
 {
 "gmdnCode": "47270",
@@ -20,7 +20,7 @@
 "termName": "Cardiac resynchronization therapy implantable defibrillator"
 }
 ],
-"modelNumber": "CD3249-40"
+"modelNumber": "CD4482-40Q"
 }
 ]
 }

@@ -5,13 +5,13 @@
 {
 "ID": [
 {
-"deviceId": "05414734508216",
+"deviceId": "05414734508346",
 "type": "Primary"
 }
 ],
-"brandName": "Unify Assura™",
+"brandName": "QUADRA ASSURA MP\u2122",
 "companyName": "ST. JUDE MEDICAL, INC.",
-"deviceIdentifier": "f5dab811-cef4-4ec4-b13e-9c5f0a9b635d",
+"deviceIdentifier": "775b0ebf-b53d-419a-875f-35bfbae41c88",
 "gmdnTerms": [
 {
 "gmdnCode": "47270",
@@ -20,7 +20,7 @@
 "termName": "Cardiac resynchronization therapy implantable defibrillator"
 }
 ],
-"modelNumber": "CD3357-40Q"
+"modelNumber": "CD4456-40C"
 }
 ]
 }

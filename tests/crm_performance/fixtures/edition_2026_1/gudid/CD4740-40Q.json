@@ -5,13 +5,13 @@
 {
 "ID": [
 {
-"deviceId": "05414734505673",
+"deviceId": "05414734504393",
 "type": "Primary"
 }
 ],
-"brandName": "Quadra Assura™",
+"brandName": "UNIFY\u2122",
 "companyName": "ST. JUDE MEDICAL, INC.",
-"deviceIdentifier": "97acf10c-3f06-4978-a8bd-9d5ef761a4a0",
+"deviceIdentifier": "3ffc5ce2-ae6f-47af-a1c8-525db9e9e34c",
 "gmdnTerms": [
 {
 "gmdnCode": "47270",
@@ -20,7 +20,7 @@
 "termName": "Cardiac resynchronization therapy implantable defibrillator"
 }
 ],
-"modelNumber": "CD3265-40Q"
+"modelNumber": "CD4740-40Q"
 }
 ]
 }

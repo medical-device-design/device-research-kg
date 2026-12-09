@@ -5,13 +5,13 @@
 {
 "ID": [
 {
-"deviceId": "05415067032010",
+"deviceId": "05414734508377",
 "type": "Primary"
 }
 ],
-"brandName": "Gallant™",
+"brandName": "QUADRA ASSURA MP\u2122",
 "companyName": "ST. JUDE MEDICAL, INC.",
-"deviceIdentifier": "d0b376e9-b60e-4694-9f7c-d26059df9341",
+"deviceIdentifier": "7d60f558-db18-4df9-94f7-cb0a79876523",
 "gmdnTerms": [
 {
 "gmdnCode": "47270",
@@ -20,7 +20,7 @@
 "termName": "Cardiac resynchronization therapy implantable defibrillator"
 }
 ],
-"modelNumber": "CDHFA500Q"
+"modelNumber": "CD4456-40Q"
 }
 ]
 }

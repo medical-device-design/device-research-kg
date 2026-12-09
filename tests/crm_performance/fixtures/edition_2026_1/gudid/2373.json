@@ -9,7 +9,7 @@
 "type": "Primary"
 }
 ],
-"brandName": "MicroAire® ",
+"brandName": "MicroAire\u00ae ",
 "companyName": "Microaire Surgical Instruments LLC",
 "deviceIdentifier": "1fc378aa-9417-412e-bbdb-ac985c137069",
 "gmdnTerms": [
@@ -20,7 +20,7 @@
 "termName": "Liposuction system"
 }
 ],
-"modelNumber": "7020"
+"modelNumber": "2373"
 },
 {
 "ID": [
@@ -77,7 +77,7 @@
 "type": "Primary"
 }
 ],
-"brandName": "7020 CONNECTORS",
+"brandName": "2373 CONNECTORS",
 "companyName": "HANS RUDOLPH, INC.",
 "deviceIdentifier": "ddff523e-7e8a-49b4-9e74-d06318ee71fd",
 "gmdnTerms": [
@@ -88,7 +88,7 @@
 "termName": "Straight/elbow breathing circuit connector, reusable"
 }
 ],
-"modelNumber": "7020"
+"modelNumber": "2373"
 },
 {
 "ID": [
@@ -97,7 +97,7 @@
 "type": "Primary"
 }
 ],
-"brandName": "7020 CONNECTORS",
+"brandName": "2373 CONNECTORS",
 "companyName": "HANS RUDOLPH, INC.",
 "deviceIdentifier": "dbdc17d8-f6db-432a-b163-24ad4fa04ccb",
 "gmdnTerms": [
@@ -108,7 +108,7 @@
 "termName": "Straight/elbow breathing circuit connector, reusable"
 }
 ],
-"modelNumber": "7020"
+"modelNumber": "2373"
 },
 {
 "ID": [
@@ -117,7 +117,7 @@
 "type": "Primary"
 }
 ],
-"brandName": "7020 CONNECTORS",
+"brandName": "2373 CONNECTORS",
 "companyName": "HANS RUDOLPH, INC.",
 "deviceIdentifier": "e5ecfd8d-405b-45d6-9744-903e46d22504",
 "gmdnTerms": [
@@ -128,7 +128,7 @@
 "termName": "Straight/elbow breathing circuit connector, reusable"
 }
 ],
-"modelNumber": "7020"
+"modelNumber": "2373"
 },
 {
 "ID": [
@@ -137,7 +137,7 @@
 "type": "Primary"
 }
 ],
-"brandName": "7020 CONNECTORS",
+"brandName": "2373 CONNECTORS",
 "companyName": "HANS RUDOLPH, INC.",
 "deviceIdentifier": "d160c409-23cf-4993-b557-aa43e5515de3",
 "gmdnTerms": [
@@ -148,7 +148,7 @@
 "termName": "Straight/elbow breathing circuit connector, reusable"
 }
 ],
-"modelNumber": "7020"
+"modelNumber": "2373"
 },
 {
 "ID": [
@@ -157,7 +157,7 @@
 "type": "Primary"
 }
 ],
-"brandName": "7020 CONNECTORS",
+"brandName": "2373 CONNECTORS",
 "companyName": "HANS RUDOLPH, INC.",
 "deviceIdentifier": "0444140c-7e32-4aba-a739-3f2787b58813",
 "gmdnTerms": [
@@ -168,7 +168,7 @@
 "termName": "Straight/elbow breathing circuit connector, reusable"
 }
 ],
-"modelNumber": "7020"
+"modelNumber": "2373"
 },
 {
 "ID": [
@@ -177,7 +177,7 @@
 "type": "Primary"
 }
 ],
-"brandName": "7020 CONNECTORS",
+"brandName": "2373 CONNECTORS",
 "companyName": "HANS RUDOLPH, INC.",
 "deviceIdentifier": "c3bd883a-1b65-4a38-9c11-b428f083488d",
 "gmdnTerms": [
@@ -188,7 +188,7 @@
 "termName": "Straight/elbow breathing circuit connector, reusable"
 }
 ],
-"modelNumber": "7020"
+"modelNumber": "2373"
 },
 {
 "ID": [
@@ -197,7 +197,7 @@
 "type": "Primary"
 }
 ],
-"brandName": "7020 CONNECTORS",
+"brandName": "2373 CONNECTORS",
 "companyName": "HANS RUDOLPH, INC.",
 "deviceIdentifier": "6611922d-09e4-4eae-ad2f-6ae74accb9af",
 "gmdnTerms": [
@@ -208,7 +208,7 @@
 "termName": "Straight/elbow breathing circuit connector, reusable"
 }
 ],
-"modelNumber": "7020"
+"modelNumber": "2373"
 }
 ]
 }

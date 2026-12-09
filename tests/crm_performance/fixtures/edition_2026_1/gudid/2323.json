@@ -17,7 +17,7 @@
 "type": "Package"
 }
 ],
-"brandName": "KWIK-STIK™",
+"brandName": "KWIK-STIK\u2122",
 "companyName": "MICROBIOLOGICS INC.",
 "deviceIdentifier": "053535e8-6d40-4693-b22a-7861de621783",
 "gmdnTerms": [
@@ -37,7 +37,7 @@
 "type": "Primary"
 }
 ],
-"brandName": "LYFO DISK™",
+"brandName": "LYFO DISK\u2122",
 "companyName": "MICROBIOLOGICS INC.",
 "deviceIdentifier": "380c0552-b153-45c0-b458-ff389a20f9e2",
 "gmdnTerms": [
@@ -57,7 +57,7 @@
 "type": "Primary"
 }
 ],
-"brandName": "ACUITY Break-Away™",
+"brandName": "ACUITY Break-Away\u2122",
 "companyName": "BOSTON SCIENTIFIC CORPORATION",
 "deviceIdentifier": "ad02a060-4740-4f88-abbf-08d393c3de20",
 "gmdnTerms": [
@@ -68,7 +68,7 @@
 "termName": "Vascular guide-catheter, single-use"
 }
 ],
-"modelNumber": "7070"
+"modelNumber": "2323"
 },
 {
 "ID": [
@@ -100,7 +100,7 @@
 "termName": "Ultrasound imaging system tracking positioner, reusable"
 }
 ],
-"modelNumber": "7070"
+"modelNumber": "2323"
 },
 {
 "ID": [
@@ -124,7 +124,7 @@
 "termName": "Surgical soft-tissue manipulation forceps, tweezers-like, single-use"
 }
 ],
-"modelNumber": "7070"
+"modelNumber": "2323"
 },
 {
 "ID": [
@@ -144,7 +144,7 @@
 "termName": "Orthotic insole, prefabricated, antimicrobial"
 }
 ],
-"modelNumber": "7070"
+"modelNumber": "2323"
 },
 {
 "ID": [
@@ -153,7 +153,7 @@
 "type": "Primary"
 }
 ],
-"brandName": "Tissue-Tek® Paraform®",
+"brandName": "Tissue-Tek\u00ae Paraform\u00ae",
 "companyName": "SAKURA FINETEK U.S.A., INC.",
 "deviceIdentifier": "0b7baea9-8a7a-40fc-89d0-51573ae033f8",
 "gmdnTerms": [
@@ -164,7 +164,7 @@
 "termName": "Histology tissue cassette IVD, laboratory processing, single-use"
 }
 ],
-"modelNumber": "7070"
+"modelNumber": "2323"
 },
 {
 "ID": [
@@ -188,7 +188,7 @@
 "termName": "Dental x-ray film holder, reusable"
 }
 ],
-"modelNumber": "7070"
+"modelNumber": "2323"
 },
 {
 "ID": [
@@ -228,7 +228,7 @@
 "termName": "Laser adaptor"
 }
 ],
-"modelNumber": "7070"
+"modelNumber": "2323"
 }
 ]
 }

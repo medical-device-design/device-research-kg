@@ -24,7 +24,7 @@
 "termName": "General surgical procedure kit, medicated"
 }
 ],
-"modelNumber": "7121"
+"modelNumber": "2070"
 },
 {
 "ID": [
@@ -48,7 +48,7 @@
 "termName": "Manual scalpel blade, single-use"
 }
 ],
-"modelNumber": "7121"
+"modelNumber": "2070"
 },
 {
 "ID": [
@@ -72,7 +72,7 @@
 "termName": "Carbide dental bur, reusable"
 }
 ],
-"modelNumber": "7121"
+"modelNumber": "2070"
 },
 {
 "ID": [
@@ -92,7 +92,7 @@
 "termName": "Orthodontic pliers"
 }
 ],
-"modelNumber": "7121"
+"modelNumber": "2070"
 },
 {
 "ID": [
@@ -116,7 +116,7 @@
 "termName": "Hand-held dental retractor"
 }
 ],
-"modelNumber": "7121"
+"modelNumber": "2070"
 },
 {
 "ID": [
@@ -136,7 +136,7 @@
 "termName": "Dental appliance fabrication material, ceramic"
 }
 ],
-"modelNumber": "7121"
+"modelNumber": "2070"
 },
 {
 "ID": [
@@ -146,7 +146,7 @@
 }
 ],
 "brandName": "n/a",
-"companyName": "Hager &amp; Meisinger Gesellschaft mit beschränkter Haftung",
+"companyName": "Hager &amp; Meisinger Gesellschaft mit beschr\u00e4nkter Haftung",
 "deviceIdentifier": "042f49f5-cbf5-4d80-b947-b5565e893ce7",
 "gmdnTerms": [
 {
@@ -156,7 +156,7 @@
 "termName": "Bone trephine, reusable"
 }
 ],
-"modelNumber": "7121"
+"modelNumber": "2070"
 },
 {
 "ID": [
@@ -176,7 +176,7 @@
 "termName": "Electrical-only medical device connection cable, reusable"
 }
 ],
-"modelNumber": "7121"
+"modelNumber": "2070"
 },
 {
 "ID": [
@@ -200,7 +200,7 @@
 "termName": "Ophthalmic irrigation/infusion/aspiration cannula, non-illuminating, single-use"
 }
 ],
-"modelNumber": "7121"
+"modelNumber": "2070"
 },
 {
 "ID": [

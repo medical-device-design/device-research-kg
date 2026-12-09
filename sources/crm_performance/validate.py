@@ -285,7 +285,9 @@ def _trace_one(kind: str, key: tuple, fact: dict, texts: dict, raw_dir: Path) ->
     forms = _printed(kind, val)
     models = fact["models"]
     # a row whose label was corrected (label_corrections.csv) is printed under the other label
-    printed_as = _CORRECTED.get((ed, page, fact.get("table")), {}).get("+".join(sorted(models)))
+    if "_corrected" not in texts:
+        texts["_corrected"] = _corrected()
+    printed_as = texts["_corrected"].get((ed, page, fact.get("table")), {}).get("+".join(sorted(models)))
     if printed_as:
         models = set(printed_as)
     has_val = any(re.search(r"(?<![\d,.])" + re.escape(f) + r"(?![\d])", t) for f in forms)
@@ -295,11 +297,14 @@ def _trace_one(kind: str, key: tuple, fact: dict, texts: dict, raw_dir: Path) ->
             "position_ok": pos_ok, "checked": where}  # fmt: skip
 
 
-_CORRECTED = {}
-for _r in corrections.load():
-    _CORRECTED.setdefault((_r["edition"], int(_r["page"]), _r["table"]), {})[
-        models.group_key(_r["corrected_label"])
-    ] = models.expand(_r["printed_label"])
+def _corrected() -> dict:
+    """(edition, page, table) -> {corrected group: printed label's models} (label_corrections.csv)"""
+    out: dict = {}
+    for r in corrections.load():
+        out.setdefault((r["edition"], int(r["page"]), r["table"]), {})[
+            models.group_key(r["corrected_label"])
+        ] = models.expand(r["printed_label"])
+    return out
 
 
 def _ok(r: dict) -> bool:
@@ -322,7 +327,9 @@ def _facts(sel, q: str) -> dict[tuple, dict]:
 def trace_facts(sel, raw_dir: Path, n: int = 100, seed: int = TRACE_SEED) -> dict:
     """Seeded sample of n graph facts (40 % malfunction quantities >= 10, 30 % survival percentages, 30 % registered
     implant counts) traced back to the PDF page they cite: the page's text (pdftotext -layout rendering) must
-    show both the model number and the value as printed."""
+    show the value as printed in the model's row and in the fact's column (trace.py: the YEAR column of its
+    curve, the QTY / RATE pair of its category, the n-th count of a summary row), not merely somewhere on the
+    page."""
     import random
 
     rng = random.Random(seed)
@@ -340,14 +347,15 @@ def trace_facts(sel, raw_dir: Path, n: int = 100, seed: int = TRACE_SEED) -> dic
 
 
 def trace_all(sel, raw_dir: Path) -> dict:
-    """Every fact of the TRACE_ALL kinds traced to its cited page (same test as trace_facts)."""
+    """Every fact of the TRACE_ALL kinds traced to its row and column on its cited page (same test as trace_facts)."""
     texts: dict = {}
     by_kind, bad = {}, []
     for kind, q in TRACE_ALL.items():
         by_fact = _facts(sel, q)
         rows = [_trace_one(kind, k, by_fact[k], texts, raw_dir) for k in sorted(by_fact)]
         fails = [r for r in rows if not _ok(r)]
-        by_kind[kind] = {"facts": len(rows), "not_on_cited_page": len(fails)}
+        by_kind[kind] = {"facts": len(rows), "failing": len(fails),
+                         "on_page_but_wrong_position": sum(r["value_on_page"] and r["model_on_page"] for r in fails)}  # fmt: skip
         bad += fails
     return {
         "ok": not bad,
@@ -530,9 +538,8 @@ def main() -> int:
 
     sel, count, engine = make_select(nts, work)
     fix = {}
-    if corrections.LABEL_CORRECTIONS.exists():
-        for r_ in corrections.load():
-            fix[(r_["edition"], r_["page"], r_["table"], r_["printed_label"])] = r_["corrected_label"]
+    for r_ in corrections.load():
+        fix[(r_["edition"], r_["page"], r_["table"], r_["printed_label"])] = r_["corrected_label"]
     # parser B with the committed adjudications applied (a disagreeing cell takes its decided value or is dropped)
     dis = {agreement.key(d["key"]) for d in cmp_["disagreements"]}
     decided = {agreement.key(c): c["value"] for c in cmp_["merged"]}
@@ -550,10 +557,11 @@ def main() -> int:
     rep.check(3, "per-edition totals from parser B (+ committed adjudications) == graph (detail pages, registered, US malfunction totals, survival points)",
               rec["ok"], engine=engine, mismatches=[r_ for r_ in rec["rows"] if not r_["ok"]][:20], metrics=len(rec["rows"]))  # fmt: skip
     tr = trace_facts(sel, raw)
-    rep.check(3, f"{tr['traced']} seeded graph facts traced to the PDF page they cite (value + model on that page)",
+    rep.check(3, f"{tr['traced']} seeded graph facts traced to the PDF page they cite (value in the model's row and the fact's column)",
               tr["ok"], seed=tr["seed"], by_kind=tr["by_kind"], failures=tr["failures"][:20])  # fmt: skip
     ta = trace_all(sel, raw)
-    rep.check(3, f"every printed fact of {len(TRACE_ALL)} kinds ({ta['facts']}) traced to the page it cites", ta["ok"],
+    rep.check(3, f"every printed fact of {len(TRACE_ALL)} kinds ({ta['facts']}) traced to its row and column on the page it cites",
+              ta["ok"],
               by_kind=ta["by_kind"], failures=ta["failures"][:20])  # fmt: skip
     rep.check(
         3,

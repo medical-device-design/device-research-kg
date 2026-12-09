@@ -40,7 +40,7 @@
 "termName": "Foot friction/impact protector"
 }
 ],
-"modelNumber": "7021"
+"modelNumber": "2370"
 },
 {
 "ID": [
@@ -64,7 +64,7 @@
 "termName": "Fixed-diameter cervical dilator, single-use"
 }
 ],
-"modelNumber": "7021"
+"modelNumber": "2370"
 },
 {
 "ID": [
@@ -73,7 +73,7 @@
 "type": "Primary"
 }
 ],
-"brandName": "Tissue-Tek® Paraform®",
+"brandName": "Tissue-Tek\u00ae Paraform\u00ae",
 "companyName": "SAKURA FINETEK U.S.A., INC.",
 "deviceIdentifier": "5612db69-49d8-4f02-9ce1-329674521c41",
 "gmdnTerms": [
@@ -84,7 +84,7 @@
 "termName": "Histology tissue cassette IVD, laboratory processing, single-use"
 }
 ],
-"modelNumber": "7021"
+"modelNumber": "2370"
 },
 {
 "ID": [
@@ -112,7 +112,7 @@
 "termName": "Ophthalmic irrigation/infusion/aspiration cannula, non-illuminating, single-use"
 }
 ],
-"modelNumber": "7021"
+"modelNumber": "2370"
 },
 {
 "ID": [
@@ -136,7 +136,7 @@
 "termName": "Ophthalmic irrigation/infusion/aspiration cannula, non-illuminating, single-use"
 }
 ],
-"modelNumber": "7021"
+"modelNumber": "2370"
 },
 {
 "ID": [
@@ -160,7 +160,7 @@
 "termName": "Ophthalmic irrigation/infusion/aspiration cannula, non-illuminating, single-use"
 }
 ],
-"modelNumber": "7021"
+"modelNumber": "2370"
 },
 {
 "ID": [
@@ -180,7 +180,7 @@
 "termName": "Dental appliance fabrication material, ceramic"
 }
 ],
-"modelNumber": "7021"
+"modelNumber": "2370"
 },
 {
 "ID": [
@@ -200,7 +200,7 @@
 "termName": "Surgical retraction system, reusable"
 }
 ],
-"modelNumber": "7021"
+"modelNumber": "2370"
 },
 {
 "ID": [
@@ -224,7 +224,7 @@
 "termName": "General surgical procedure kit, medicated"
 }
 ],
-"modelNumber": "7021"
+"modelNumber": "2370"
 }
 ]
 }

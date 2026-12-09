@@ -69,7 +69,7 @@
 "type": "Primary"
 }
 ],
-"brandName": "ACUITY Break-Away™",
+"brandName": "ACUITY Break-Away\u2122",
 "companyName": "BOSTON SCIENTIFIC CORPORATION",
 "deviceIdentifier": "5fb94b57-bf2f-4424-b8cc-5f8e7b4fb5d6",
 "gmdnTerms": [
@@ -80,7 +80,7 @@
 "termName": "Vascular guide-catheter, single-use"
 }
 ],
-"modelNumber": "7071"
+"modelNumber": "2320"
 },
 {
 "ID": [
@@ -108,7 +108,7 @@
 "termName": "Compression/pressure sock/stocking, single-use"
 }
 ],
-"modelNumber": "7071"
+"modelNumber": "2320"
 },
 {
 "ID": [
@@ -136,7 +136,7 @@
 "termName": "Cardiopulmonary bypass/extracorporeal membrane oxygenation cannula, return"
 }
 ],
-"modelNumber": "7071"
+"modelNumber": "2320"
 },
 {
 "ID": [
@@ -164,7 +164,7 @@
 "termName": "Cardiopulmonary bypass/extracorporeal membrane oxygenation cannula, return"
 }
 ],
-"modelNumber": "7071"
+"modelNumber": "2320"
 },
 {
 "ID": [
@@ -188,7 +188,7 @@
 "termName": "Cardiopulmonary bypass/extracorporeal membrane oxygenation cannula, return"
 }
 ],
-"modelNumber": "7071"
+"modelNumber": "2320"
 },
 {
 "ID": [
@@ -212,7 +212,7 @@
 "termName": "Soft-tissue biopsy procedure kit, non-medicated"
 }
 ],
-"modelNumber": "7071"
+"modelNumber": "2320"
 },
 {
 "ID": [
@@ -221,7 +221,7 @@
 "type": "Primary"
 }
 ],
-"brandName": "Tissue-Tek® Paraform®",
+"brandName": "Tissue-Tek\u00ae Paraform\u00ae",
 "companyName": "SAKURA FINETEK U.S.A., INC.",
 "deviceIdentifier": "d213d214-1efb-443a-84d3-fce1f04d71fc",
 "gmdnTerms": [
@@ -232,7 +232,7 @@
 "termName": "Histology tissue cassette IVD, laboratory processing, single-use"
 }
 ],
-"modelNumber": "7071"
+"modelNumber": "2320"
 }
 ]
 }

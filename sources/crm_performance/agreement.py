@@ -32,6 +32,8 @@ import re
 from collections import Counter
 from pathlib import Path
 
+from sources.crm_performance import rules
+
 HERE = Path(__file__).resolve().parent
 ADJUDICATIONS = HERE / "adjudications.csv"
 KEY_FIELDS = ("edition", "page", "table", "row", "dagger", "field")
@@ -50,7 +52,8 @@ def norm(field: str, raw: str) -> str:
     return " ".join(s.replace("™", " ").replace("®", " ").split())
 
 
-def load_adjudications(path: Path = ADJUDICATIONS) -> dict[tuple, dict]:
+def load_adjudications(path: Path | None = None) -> dict[tuple, dict]:
+    path = path or rules.path("adjudications.csv")
     if not path.exists():
         return {}
     out = {}

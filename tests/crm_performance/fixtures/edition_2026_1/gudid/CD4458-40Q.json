@@ -5,13 +5,13 @@
 {
 "ID": [
 {
-"deviceId": "05414734505628",
+"deviceId": "05414734508292",
 "type": "Primary"
 }
 ],
-"brandName": "Unify Assura™",
+"brandName": "Zamivi Religa\u2122",
 "companyName": "ST. JUDE MEDICAL, INC.",
-"deviceIdentifier": "69c45273-b350-4502-bdde-b148a0e92ee5",
+"deviceIdentifier": "de9f985a-0c2b-4d73-994c-3536ae02c75a",
 "gmdnTerms": [
 {
 "gmdnCode": "47270",
@@ -20,7 +20,7 @@
 "termName": "Cardiac resynchronization therapy implantable defibrillator"
 }
 ],
-"modelNumber": "CD3257-40"
+"modelNumber": "CD4458-40Q"
 }
 ]
 }

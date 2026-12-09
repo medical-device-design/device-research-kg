@@ -5,13 +5,13 @@
 {
 "ID": [
 {
-"deviceId": "05414734508292",
+"deviceId": "05414734505673",
 "type": "Primary"
 }
 ],
-"brandName": "Quadra Assura™",
+"brandName": "Zamivi Religa\u2122",
 "companyName": "ST. JUDE MEDICAL, INC.",
-"deviceIdentifier": "de9f985a-0c2b-4d73-994c-3536ae02c75a",
+"deviceIdentifier": "97acf10c-3f06-4978-a8bd-9d5ef761a4a0",
 "gmdnTerms": [
 {
 "gmdnCode": "47270",
@@ -20,7 +20,7 @@
 "termName": "Cardiac resynchronization therapy implantable defibrillator"
 }
 ],
-"modelNumber": "CD3365-40Q"
+"modelNumber": "CD4758-40Q"
 }
 ]
 }

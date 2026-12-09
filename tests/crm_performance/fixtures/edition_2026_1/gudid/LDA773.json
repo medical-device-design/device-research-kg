@@ -5,13 +5,13 @@
 {
 "ID": [
 {
-"deviceId": "05414734507172",
+"deviceId": "05414734507202",
 "type": "Primary"
 }
 ],
-"brandName": "Optisure™",
+"brandName": "Lakopete\u2122",
 "companyName": "ST. JUDE MEDICAL, INC.",
-"deviceIdentifier": "e098b848-23ba-4255-9054-8715a0ccd0ef",
+"deviceIdentifier": "bc3017f2-d97d-42f9-8ca9-8813bdaec309",
 "gmdnTerms": [
 {
 "gmdnCode": "35853",
@@ -20,7 +20,7 @@
 "termName": "Endocardial defibrillation lead"
 }
 ],
-"modelNumber": "LDA210"
+"modelNumber": "LDA773"
 }
 ]
 }

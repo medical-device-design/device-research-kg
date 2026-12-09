@@ -5,13 +5,13 @@
 {
 "ID": [
 {
-"deviceId": "05414734504393",
+"deviceId": "05414734505628",
 "type": "Primary"
 }
 ],
-"brandName": "UNIFY™",
+"brandName": "Dadem Religa\u2122",
 "companyName": "ST. JUDE MEDICAL, INC.",
-"deviceIdentifier": "3ffc5ce2-ae6f-47af-a1c8-525db9e9e34c",
+"deviceIdentifier": "69c45273-b350-4502-bdde-b148a0e92ee5",
 "gmdnTerms": [
 {
 "gmdnCode": "47270",
@@ -20,7 +20,7 @@
 "termName": "Cardiac resynchronization therapy implantable defibrillator"
 }
 ],
-"modelNumber": "CD3231-40Q"
+"modelNumber": "CD4782-40"
 }
 ]
 }

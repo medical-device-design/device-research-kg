@@ -24,7 +24,7 @@
 "termName": "Surgical soft-tissue manipulation forceps, alligator, single-use"
 }
 ],
-"modelNumber": "7041"
+"modelNumber": "2310"
 },
 {
 "ID": [
@@ -33,7 +33,7 @@
 "type": "Primary"
 }
 ],
-"brandName": "Tissue-Tek® Paraform®",
+"brandName": "Tissue-Tek\u00ae Paraform\u00ae",
 "companyName": "SAKURA FINETEK U.S.A., INC.",
 "deviceIdentifier": "8633e887-31b1-45ad-a5de-d3d68996f067",
 "gmdnTerms": [
@@ -44,7 +44,7 @@
 "termName": "Histology tissue cassette IVD, laboratory processing, single-use"
 }
 ],
-"modelNumber": "7041"
+"modelNumber": "2310"
 },
 {
 "ID": [
@@ -68,7 +68,7 @@
 "termName": "Gas-sampling/monitoring respiratory tubing, single-use"
 }
 ],
-"modelNumber": "7041"
+"modelNumber": "2310"
 },
 {
 "ID": [
@@ -88,7 +88,7 @@
 "termName": "Infant care kit"
 }
 ],
-"modelNumber": "7041"
+"modelNumber": "2310"
 },
 {
 "ID": [
@@ -116,7 +116,7 @@
 "termName": "Basic intravenous administration set, noninvasive"
 }
 ],
-"modelNumber": "7041"
+"modelNumber": "2310"
 },
 {
 "ID": [
@@ -136,7 +136,7 @@
 "termName": "Laser adaptor"
 }
 ],
-"modelNumber": "7041"
+"modelNumber": "2310"
 },
 {
 "ID": [
@@ -156,7 +156,7 @@
 "termName": "Cast construction material"
 }
 ],
-"modelNumber": "7041"
+"modelNumber": "2310"
 },
 {
 "ID": [
@@ -217,7 +217,7 @@
 "type": "Primary"
 }
 ],
-"brandName": "Erisma™-LP",
+"brandName": "Erisma\u2122-LP",
 "companyName": "CLARIANCE",
 "deviceIdentifier": "e5343e72-228f-418f-8b1d-2a9e669e59b0",
 "gmdnTerms": [

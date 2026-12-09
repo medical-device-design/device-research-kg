@@ -1,9 +1,11 @@
 """crm_performance: extractor independence and agreement, consistency checks, graph guards, SHACL,
 reconciliation, the 100-fact trace, determinism, the fetch update drills and the review scorer.
 
-Fixtures (tests/crm_performance/fixtures/edition_2026_1, a raw folder built by make_fixtures.py): one edition (2026-1), six pages of
-the two text renderings (other pages emptied, so page numbers are the PDF's) and the FRINK / AccessGUDID
-lookups of the models on them. No PDF anywhere: the fetch drills use generated dummy PDFs. No network.
+Fixture (tests/crm_performance/fixtures/edition_2026_1, a raw folder built by make_fixtures.py): SYNTHETIC. One
+edition key (2026-1), seven pages of the two text renderings in the layout of real report pages (other pages
+empty) but with made-up model numbers, family names and values, plus the FRINK / AccessGUDID lookups of the
+renamed models and the fixture's own rule files (fixtures/.../rules, used through CRM_RULES_DIR). No report
+text and no PDF anywhere: the fetch drills use generated dummy PDFs. No network.
 
 Mutation tests: each changes one thing a real defect would change and asserts that the check meant to catch it
 fails (and that the same check passes on the untouched data, so the failure is caused by the mutation).
@@ -41,6 +43,17 @@ from sources.crm_performance import validate as V  # noqa: E402
 
 ED = "2026-1"
 REL = "https://bmedesign.org/device-reliability-kg/ns/"
+FIX_PAGES = (19, 20, 40, 122, 128, 131, 135)
+LEAD = "2077Q"  # the fixture's lead with a detail page (p122), summary rows (p128, p131) and GUDID records
+SHIFTED = "LDA703"  # p128 row printed with its 1-year value in the FAMILY column (make_fixtures.Y1_IN_FAMILY)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def fixture_rules():
+    """the fixture's own adjudications / source anomalies / label corrections (its pages are not the report's)"""
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("CRM_RULES_DIR", str(FIX / "rules"))
+        yield
 
 
 # ------------------------------------------------------------------------------------------------ fixtures
@@ -115,13 +128,44 @@ def test_no_pdf_committed():
     assert not [p for d in ("sources", "tests", "eval") for p in (ROOT / d).rglob("*.pdf")]
 
 
+def test_fixture_is_synthetic_not_report_text():
+    import gzip
+
+    text = (FIX / "text" / f"{ED}.layout.txt").read_text(encoding="utf-8")
+    pages = [p for p in text.split("\f") if p.strip()]
+    assert len(pages) == len(FIX_PAGES) and all("SYNTHC FIXTURE NOTREALDATA SAMPLE" in p for p in pages)
+    words = json.loads(gzip.open(FIX / "text" / f"{ED}.words.json.gz", "rt", encoding="utf-8").read())
+    assert words["source"].startswith("synthetic fixture")
+    assert [p["page"] for p in words["pages"] if p["words"]] == list(FIX_PAGES)
+    blob = text + json.dumps(words, ensure_ascii=False)
+    for real in (
+        "ABBOTT",
+        "Abbott",
+        "7122Q",
+        "CD3365-40Q",
+        "PM2160",
+        "Durata",
+        "Quadra",
+        "Optisure",
+        "Endurity",
+        "Riata",
+    ):
+        assert real not in blob, (
+            real
+        )  # model numbers and brands of the real report pages the layout came from
+    eds = json.loads((FIX / "editions.json").read_text(encoding="utf-8"))["editions"]
+    assert all(e["url"].startswith("https://example.invalid/") for e in eds)
+
+
 # ------------------------------------------------------------------------------------------------ agreement
 def test_extractors_agree_on_fixture_and_every_disagreement_is_adjudicated(built):
     ag = json.loads((built[0] / "extraction" / "agreement.json").read_text())
     s = ag["summary"]
     assert s["cells_union"] > 800 and s["agreement_rate"] > 0.98
     assert s["unresolved"] == 0 and not ag["stale_adjudications"]
-    assert s["disagreements"] > 0  # the adjudicated PM2160 page (p135) is in the fixture
+    assert (
+        s["disagreements"] > 0
+    )  # the adjudicated pacemaker page with a stray column (p135) is in the fixture
     assert not ag["errors"]["A"]["unaccepted"] and not ag["errors"]["B"]["unaccepted"]
 
 
@@ -154,8 +198,8 @@ def test_mutation_stale_label_correction(extracted):
 
 def test_unparsable_value_is_listed_and_detected(extracted):
     A = asm.assemble(merged_cells(extracted), page_sections(extracted))
-    pages = {(ED, p) for p in (19, 20, 40, 122, 131, 135)}
-    assert any(a["kind"] == "unparsable" and a["page"] in (20, "20") for a in A.anomalies)  # '5,5517'
+    pages = {(ED, p) for p in FIX_PAGES}
+    assert any(a["kind"] == "unparsable" and a["page"] in (20, "20") for a in A.anomalies)  # '8,8802'
     assert consistency.unparsable(A.anomalies, pages=pages)["unlisted"] == []
     assert consistency.unparsable(A.anomalies, exceptions={}, pages=pages)["unlisted"]
 
@@ -172,7 +216,7 @@ def _mutate(cells, page, field_end, value, row=None, cond=lambda c: True):
 def test_mutation_rate_does_not_match_count(extracted):
     cells = merged_cells(extracted)
     assert not failing(cells, extracted, "rate_matches_count")
-    bad = _mutate(cells, 131, "total.rate", "9.99%", row="7000/7001")
+    bad = _mutate(cells, 131, "total.rate", "9.99%", row="2333/2330")
     assert failing(bad, extracted, "rate_matches_count")
 
 
@@ -180,9 +224,9 @@ def test_mutation_categories_do_not_sum_to_total(extracted):
     cells = merged_cells(extracted)
     assert not failing(cells, extracted, "categories_sum_to_total")
     tot = next(
-        c for c in cells if int(c["page"]) == 131 and c["row"] == "7000/7001" and c["field"] == "total.qty"
+        c for c in cells if int(c["page"]) == 131 and c["row"] == "2333/2330" and c["field"] == "total.qty"
     )
-    bad = _mutate(cells, 131, "total.qty", str(int(tot["value"].replace(",", "")) + 7), row="7000/7001")
+    bad = _mutate(cells, 131, "total.qty", str(int(tot["value"].replace(",", "")) + 7), row="2333/2330")
     assert failing(bad, extracted, "categories_sum_to_total")
 
 
@@ -205,8 +249,108 @@ def test_mutation_active_above_registered(extracted):
 def test_mutation_count_above_denominator(extracted):
     cells = merged_cells(extracted)
     assert not failing(cells, extracted, "count_le_denominator")
-    bad = _mutate(cells, 131, "registered_us_implants", "3", row="7000/7001")
+    bad = _mutate(cells, 131, "registered_us_implants", "3", row="2333/2330")
     assert failing(bad, extracted, "count_le_denominator")
+
+
+def _cells_on(cells, page, row=None):
+    return [c for c in cells if int(c["page"]) == page and (row is None or c["row"] == row)]
+
+
+def test_mutation_detail_vs_summary_disagreement_is_a_hard_failure(extracted):
+    """the same number printed on the detail page and in a summary table with different values fails unless listed"""
+    cells = merged_cells(extracted)
+    assert not failing(cells, extracted, "detail_vs_summary")
+    y2 = next(c for c in _cells_on(cells, 128, LEAD) if c["field"] == "y2")
+    worse = f"{Decimal(y2['value'].rstrip('%')) - Decimal('0.01')}%"  # still non-increasing
+    bad = _mutate(cells, 128, "y2", worse, row=LEAD, cond=lambda c: c["field"] == "y2")
+    fails = failing(bad, extracted, "detail_vs_summary")
+    assert len(fails) == 1 and fails[0]["key"].startswith(f"{ED}|{LEAD}|all|overall|y2|")
+    reg = next(c for c in _cells_on(cells, 131, LEAD) if c["field"] == "registered_us_implants")
+    bad = _mutate(
+        cells, 131, "registered_us_implants", f"{int(reg['value'].replace(',', '')) + 1:,}", row=LEAD
+    )
+    assert failing(bad, extracted, "detail_vs_summary")
+    # listed in source_anomalies.csv (with its reason) -> excepted, not failing
+    A = asm.assemble(bad, page_sections(extracted))
+    viol = consistency.run(A)
+    exc = {("detail_vs_summary", v["key"]): {"page": v["page"]} for v in viol["detail_vs_summary"]}
+    pages = {(c["edition"], int(c["page"])) for c in bad}
+    assert not consistency.evaluate(viol, exceptions=exc, pages=pages)["hard"]["detail_vs_summary"]["failing"]
+
+
+def test_mutation_model_in_two_groups(extracted):
+    """one physical model in two reporting groups of one edition would be counted twice (the 2535T/2535K case)"""
+    cells = merged_cells(extracted)
+    assert not failing(cells, extracted, "model_in_one_group")
+    bad = copy.deepcopy(cells)
+    for c in _cells_on(bad, 128, LEAD):
+        c["row"] = f"{LEAD}/2073Q"  # the lead printed as part of another group's label on one page
+    assert {f["key"] for f in failing(bad, extracted, "model_in_one_group")} >= {f"{ED}|{LEAD}"}
+
+
+def test_reprinted_survival_table_is_detected_and_not_loaded(extracted):
+    """an EXCLUDING table that repeats the INCLUDING table of its page cell for cell (2025-2 p145)"""
+    cells = [c for c in merged_cells(extracted) if not (int(c["page"]) == 128 and c["table"] == "surv")]
+    surv = [c for c in merged_cells(extracted) if int(c["page"]) == 128 and c["table"] == "surv"]
+    incl = [{**c, "table": "surv_incl"} for c in surv]
+    excl = [{**c, "table": "surv_excl"} for c in surv]
+    assert asm.reprinted_tables(incl + excl) == {(ED, 128, "surv_excl"): "surv_incl"}
+    assert failing(cells + incl + excl, extracted, "survival_table_reprinted")
+    A = asm.assemble(cells + incl + excl, page_sections(extracted))
+    assert not [k for k in A.survival if k[2:5] == ("all", "excluding_normal_battery_depletion", "summary_table")
+                and int(A.survival[k].page) == 128]  # fmt: skip
+    k = next(i for i, c in enumerate(excl) if c["field"] == "y1")
+    excl[k] = {**excl[k], "value": "1.00%", "raw": "1.00%"}  # a genuinely different EXCLUDING table
+    assert asm.reprinted_tables(incl + excl) == {}
+
+
+def test_y1_printed_in_family_column_is_read_as_year_1(extracted):
+    """the 2024-1 p156 / 2025-1 p165 layout: 1-year value in the FAMILY column, the rest one column left"""
+    for side in ("cells_a", "cells_b"):
+        row = {c["field"]: c["raw"] for c in _cells_on(extracted[side], 128, SHIFTED)}
+        assert row.get("layout.y1_in_family_column") == "yes" and "family" not in row, side
+        assert (row["y1"], row["y2"], row["y9"]) == ("98.25%", "97.62%", "91.67%") and "y10" not in row, side
+    A = asm.assemble(merged_cells(extracted), page_sections(extracted))
+    assert [
+        a for a in A.anomalies if a["kind"] == "survival_y1_in_family_column" and a["page"] in (128, "128")
+    ]
+
+
+def test_mutation_parser_reads_y1_in_family_column_the_old_way(extracted):
+    """a parser that takes the FAMILY-column percent as the family name shifts every year by one: caught"""
+    cb = []
+    for c in extracted["cells_b"]:
+        if int(c["page"]) == 128 and c["row"] == SHIFTED:
+            if c["field"] == "layout.y1_in_family_column":
+                continue
+            if c["field"] == "y1":
+                c = {**c, "field": "family"}
+            elif c["field"][:1] == "y":
+                c = {**c, "field": f"y{int(c['field'][1:]) - 1}"}
+        cb.append(c)
+    assert agreement.compare(extracted["cells_a"], extracted["cells_b"])["unresolved"] == []
+    assert len(agreement.compare(extracted["cells_a"], cb)["unresolved"]) >= 8
+
+
+def test_mutation_column_shift_caught_by_positional_trace(graph):
+    """survival values moved one column (each interval given the next interval's value, the defect of D19): every
+    value is still printed on the cited page, so only the column-aware trace can see it"""
+    sel = cq.rdflib_select(graph)
+    assert V.trace_all(sel, FIX)["ok"]
+    g = Graph()
+    for t in graph:
+        g.add(t)
+    pct = URIRef(REL + "survivalPercent")
+    curve = f"/survival/2026_1/{LEAD.lower()}/all/detail_page/overall/y"
+    pts = sorted((int(str(s).rsplit("/y", 1)[1]), s, o) for s, o in g.subject_objects(pct) if curve in str(s))
+    assert len(pts) >= 6
+    for (_i, s, _o), (_j, _s2, o2) in zip(pts, pts[1:], strict=False):
+        g.set((s, pct, o2))
+    ta = V.trace_all(cq.rdflib_select(g), FIX)
+    surv = [f for f in ta["failures"] if f["kind"].startswith("survival")]
+    assert not ta["ok"] and len(surv) >= len(pts) - 1
+    assert all(f["value_on_page"] and f["model_on_page"] for f in surv)  # a value-only trace would pass
 
 
 # ------------------------------------------------------------------------------------------------ graph guards
@@ -261,8 +405,8 @@ def shacl_sample(graph, tmp_path_factory):
         "/model/",
         "/link/",
         "/edition/",
-        "/count/2026_1/7122q/",
-        "/observation/2026_1/7122q/",
+        "/count/2026_1/2077q/",
+        "/observation/2026_1/2077q/",
         "/dataset/",
         "/device-type/",
         "/failure-mode/",
@@ -380,6 +524,33 @@ def test_ml_features_dictionary_covers_every_column(built):
     assert set(cols) <= described
 
 
+def test_ml_features_roles_labels_and_split_note(built):
+    with open(built[0] / "ml_features.dictionary.csv", encoding="utf-8") as fh:
+        d = {r["column"]: r for r in csv.DictReader(fh)}
+    with open(built[0] / "ml_features.csv", encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+    assert {r["role"] for r in d.values()} == {"identifier", "feature", "outcome", "label"}
+    assert d["label_any_malfunction"]["role"] == "label" and d["group_id"]["role"] == "identifier"
+    assert all(d[c]["role"] in ("feature", "outcome") for c in d if c.endswith("_delta"))
+    assert "surv_y11" not in d and all(c in d for c in rows[0])
+    keys = [(r["model"], r["edition"]) for r in rows]
+    assert len(keys) == len(set(keys))  # one row per model per edition
+    assert all(r["group_id"] for r in rows)
+    md = (built[0] / "ml_features.dictionary.md").read_text(encoding="utf-8")
+    assert "group_id" in md and "leak" in md.lower()
+
+
+def test_validate_reports_human_review_as_pending(built, tmp_path):
+    """step 5 has no verdicts yet: PENDING, not pass, and the run summary says so"""
+    r = subprocess.run([sys.executable, "-I", str(SRC / "validate.py"), "--run-dir", str(tmp_path / "run"), "--mode", "full",
+                        "--source-dir", str(tmp_path), "--raw-dir", str(FIX), "--out-dir", str(built[0])],
+                       capture_output=True, text=True, timeout=600, env={**os.environ, "CRM_RULES_DIR": str(FIX / "rules")})  # fmt: skip
+    rep = json.loads((tmp_path / "run" / "validation.json").read_text())
+    step = rep["steps"]["human_spot_check"]
+    assert step["status"] == "pending" and [c["status"] for c in step["checks"]] == ["pending"]
+    assert rep["summary"]["pending"] == 1 and "1 pending review" in r.stdout
+
+
 def test_counts_are_integers_rates_decimals_no_floats(graph):
     for _s, p, o in graph:
         if isinstance(o, Literal) and o.datatype in (XSD.float, XSD.double):
@@ -390,11 +561,32 @@ def test_counts_are_integers_rates_decimals_no_floats(graph):
 
 def test_lead_linked_by_length_suffixed_catalog_number(built):
     with open(built[0] / "links.csv", encoding="utf-8") as fh:
-        rows = [r for r in csv.DictReader(fh) if r["model"] == "7122Q"]
+        rows = [r for r in csv.DictReader(fh) if r["model"] == LEAD]
     assert rows and {r["method"] for r in rows} == {"lead-length"}
     assert all(
-        r["catalog_number"].startswith("7122Q-") or r["model_number"].startswith("7122Q-") for r in rows
+        r["catalog_number"].startswith(LEAD + "-") or r["model_number"].startswith(LEAD + "-") for r in rows
     )
+
+
+def test_printed_designation_link_and_no_general_suffix_rule():
+    """5157 links to the GUDID record '5157M/S' only because the report prints that designation (cited)"""
+    from sources.crm_performance import linking
+
+    des = linking.printed_designations()
+    assert set(des) == {"5157", "5357"} and all(
+        r["designation"] == m + "M/S" and r["page"] for m, r in des.items()
+    )
+    fr = "https://bmedesign.org/medical-device-kg/id/udi/"
+    sj = "ST. JUDE MEDICAL, INC."
+    dev = {fr + k: {"device": fr + k, "record_key": k, "model_number": mn, "catalog_number": mn, "company": sj}
+           for k, mn in (("a", "5157M/S"), ("b", "7120Q"))}  # fmt: skip
+    m = [{"model": "5157", "device": fr + "a", "how": "printed-designation", "company": sj}]
+    res = linking.resolve(["5157", "7120"], m, dev, {})
+    (link,) = res["links"]
+    assert (
+        link["model"] == "5157" and link["method"] == "printed-designation" and "5157M/S" in link["evidence"]
+    )
+    assert [u["model"] for u in res["unresolved"]] == ["7120"]  # 7120Q is another model, never a suffix match
 
 
 # ------------------------------------------------------------------------------------------------ fetch drills
