@@ -74,7 +74,16 @@ def test_only_device_rows_and_reconciliation(built):
 def test_no_personal_data_anywhere(built):
     _, _, out, _ = built
     text = "".join(f.read_text() for f in out.iterdir() if f.is_file())
-    for bad in (FAKE_NPI, FAKE_PI_NPI, FAKE_LAST, "Zzfakefirst", "1 Fake St", "@example.org", "fake.person"):
+    for bad in (
+        FAKE_NPI,
+        FAKE_PI_NPI,
+        FAKE_LAST,
+        "Zzfakefirst",
+        "Zzpifirst",
+        "1 Fake St",
+        "@example.org",
+        "fake.person",
+    ):
         assert bad not in text, bad
 
 
@@ -105,7 +114,7 @@ def test_product_code_and_publication_link_nodes(built):
     _, _, _, g = built
     links = list(g.subjects(RDF.type, OP.ProductCodeLink))
     codes = sorted(str(g.value(x, OP.productCode)) for x in links)
-    assert codes == ["DXY", "LLN", "LWP"]
+    assert codes == ["DXY", "LLN", "LWP", "MQB"]  # MQB: second GUDID device record sharing the HIBCC DI
     for link in links:
         assert g.value(link, OP.method) == Literal("gudid-di-exact")
         assert Decimal(str(g.value(link, OP.confidence))) == 1
@@ -172,13 +181,14 @@ def test_update_with_nothing_new_exits_3(built):
     commit_cursor(src)
     r = run("fetch.py", src / "runs" / "20261208T010000Z", mode="update", prev=run_dir.name)
     assert r.returncode == 3, r.stdout + r.stderr
-    assert (src / "raw" / "20261208T010000Z" / "OP_DTL_RSRCH_PGYR2024_TEST.csv").exists()  # hard-linked
+    assert not list((src / "raw" / "20261208T010000Z").iterdir())  # hard links removed again: no trace
 
 
 @pytest.mark.skipif(jena_tool("tdb2.tdbloader") is None, reason="needs Jena (JENA_HOME) for the temp TDB2")
 def test_validate_passes_on_fixture(built):
     src, run_dir, _, _ = built
     r = run("validate.py", run_dir)
+    assert (run_dir / "validation.json").exists(), r.stdout[-3000:] + r.stderr[-5000:]
     val = json.loads((run_dir / "validation.json").read_text())
     steps = {k: s["status"] for k, s in val["steps"].items()}
     assert r.returncode == 0, json.dumps(val["steps"], indent=1)[:4000]

@@ -9,7 +9,7 @@ A complete offline example is [`_template/`](_template/) — `cp -r sources/_tem
 |---|---|
 | `fetch.py` | Download everything (`full`) or only what changed since the committed cursor (`update`) into `--raw-dir`. Record inputs (`Manifest.add_input`: path, url, sha256). Write the new cursor with `write_pending_cursor()`. **Exit 3** if `update` finds nothing new (run stops cleanly). |
 | `transform.py` | Raw → RDF in `--out-dir`: `*.nt` (≤ 1 GB each, via `common.rdfio.NTriplesWriter`) + `ontology.ttl` (+ `void.ttl`). `--out-dir` must hold the **complete** graph for the dataset after this run (the loader rebuilds the TDB2 from it); in `update` mode reuse unchanged parts from `<source-dir>/out/<prev-run-id>/` (hard-link or copy). |
-| `validate.py` | Run every automatable ladder step (spec §8) with `common.validate`, write `<run-dir>/validation.json` (`ValidationReport.save`). **Exit 0 only if `report.passed`** — otherwise nothing is loaded and the cursor does not move. |
+| `validate.py` | Run every automatable ladder step (spec §8) with `common.validate`, write `<run-dir>/validation.json` (`ValidationReport.save`). **Exit 0 only if `report.passed`** — otherwise nothing is loaded and the cursor does not move. A report with a top-level `drill_override` (a test-only override of an upstream number) is never loaded by `run.sh`. |
 | `iri.py` | Source-specific minting built on `common.iri.KG` (no string-built IRIs anywhere else). |
 | `ontology.ttl`, `shapes.ttl` | Vocabulary (every class/property used) and SHACL shapes. `shapes*.ttl` is never loaded into Fuseki. |
 | `queries/*.rq` (+ `expected.json`) | Competency queries (ladder step 6). |
