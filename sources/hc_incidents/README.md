@@ -107,12 +107,27 @@ coding is limited by the terminology. Do not read `not_device_caused` as "the de
 have no conclusion at all. The mapping rows cite the IMDRF code and term name; the IMDRF definition texts were
 not checked verbatim (the source spreadsheet has not been downloaded).
 
-Label distribution: pending the full build (it will be listed here and in
-`eval/reports/hc_incidents_device_fault.md`). 136,916 of the 327,430 incidents have no conclusion code and are
-`unknown` / `no_conclusion` by construction.
+Label distribution (extract of 2026-07-31, sandbox build 20261209T120000Z; details in
+`eval/reports/hc_incidents_device_fault.md`):
+
+| Label | Incidents | Share of all 327,430 | Share of the 190,514 with a conclusion code |
+|---|---:|---:|---:|
+| `device_caused` | 39,774 | 12.1% | 20.9% |
+| `known_inherent_risk` | 14,706 | 4.5% | 7.7% |
+| `not_device_caused` | 24,737 | 7.6% | 13.0% |
+| `unknown` | 248,213 | 75.8% | 58.4% (111,297) |
+| of which `no_conclusion` | 136,916 | 41.8% | – |
+| of which `cause_not_established` (D15) | 107,405 | 32.8% | 56.4% |
+| of which `conclusion_pending` (D16) | 10,240 | 3.1% | 5.4% |
+
+**Three in four incidents are `unknown`**: 42% have no conclusion code at all and most of the rest say the
+cause was not established. Largest reasons: design 16,200, component 13,847, manufacturing 6,944 (device
+caused); no problem detected 11,313, user 9,210 (not device caused). 30,015 incidents have several conclusion
+codes and so go through the precedence rule.
 
 A second implementation (`checks/fault_sql.py`, SQL over the raw files with the standard-library reader,
-written separately from `fault.py`) must agree with the pipeline on every incident. Validation requires that
+written separately from `fault.py`) agrees with the pipeline on **all 327,430 incidents** (label, reason and
+basis; 0 differences), and so do `incidents.csv` and a re-derivation from the graph's own codes. Validation requires that
 agreement on every incident, and also re-derives every label from the graph's own conclusion codes. 60
 incidents are in `eval/review/hc_device_fault.csv` for human review (see `eval/review/hc_device_fault_README.md`).
 
