@@ -6,6 +6,7 @@ shared_di_*, unknown_device_type_*, category_year_wrong_study_count)."""
 from __future__ import annotations
 
 import json
+import sys
 
 import pytest
 from op_fixtures import (
@@ -222,6 +223,17 @@ def test_gating_expectations_are_computed_from_each_runs_raw_csvs(tmp_path):
 # ----------------------------------------------------------------- the gate
 def test_gate_fails_on_required_skip_warn_and_empty_reconcile(monkeypatch):
     monkeypatch.syspath_prepend(str(SRC))
+    # other sources' in-process tests leave same-named modules (e.g. device_cyber's record_trace) behind
+    for name in (
+        "record_trace",
+        "raw_scan",
+        "privacy_scan",
+        "records",
+        "common_args",
+        "iri",
+        "category_year",
+    ):
+        monkeypatch.delitem(sys.modules, name, raising=False)
     V = load_module("validate")
     rep = V.OpReport("open_payments", "R")
     for step in (1, 2, 3, 4, 6):
