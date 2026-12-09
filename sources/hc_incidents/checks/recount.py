@@ -83,7 +83,7 @@ def expected_counts(extract_dir: Path, accepted: dict[str, str]) -> dict:
     for r in rawread.rows(extract_dir, "INCIDENT_PATIENT_DEVICE_CODE"):
         if r["INCIDENT_ID"] not in linked:
             continue
-        for f in table.get(r["PATIENT_DEV_CD"], {}).get("final", ()):
+        for f in table.get(r["PATIENT_DEV_CD"], {}).get("resolved", ()):
             imd = table[f]["imdrf"]
             if imd and imd not in NON_INFORMATIVE:
                 l1[r["INCIDENT_ID"]].add(imd[:3])

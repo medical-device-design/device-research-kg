@@ -321,7 +321,7 @@ def expected(iid: str, raw: dict, codes: dict[str, dict]) -> dict:
             SKOS_NOTATION: {lit(c["imdrf"])} if c["imdrf"] else set(),
             h("retired"): {lit(c["retired"])},
             h("codeType"): {iri(h(CODE_PROPERTY[c["type"]][1]))},
-            h("resolvedTo"): {iri(HC.mint("code", f)) for f in c["final"]},
+            h("resolvedTo"): {iri(HC.mint("code", f)) for f in c["resolved"]},
             h("replacedBy"): {iri(HC.mint("code", f)) for f in c["final"]} if c["retired"] else set(),
             RDF_TYPE: {iri(h("ImdrfCode")), iri("http://www.w3.org/2004/02/skos/core#Concept")},
         }

@@ -115,7 +115,8 @@ def build(
     inc, dev, comp = D["INCIDENT"], D["INCIDENT_DEVICE"], D["INCIDENT_COMPANY"]
     asg, pref = D["INCIDENT_PATIENT_DEVICE_CODE"], D["PREF_NAME_CODE_TABLE"]
     codes = parse_code_table(D["PATIENT_DEVICE_CODE_TABLE"])
-    final = resolve_retired(codes)["final_all"]
+    res = resolve_retired(codes)
+    final, resolved = res["final_all"], res["resolved_all"]
     fda = matching.load_fda_codes(Path(fda_tsv))
     match = matching.classify_all(pref, fda)
     stats: Counter = Counter()
@@ -180,13 +181,18 @@ def build(
             w.add(s, t("termInSource"), True)
             if r.retired:
                 fin = final.get(r.id)
-                if fin:
-                    for f in fin:  # usually one; "use N and M" gives two (D13)
-                        w.add(s, t("replacedBy"), code_iri[f])
-                        w.add(s, t("resolvedTo"), code_iri[f])
+                for f in fin or ():  # usually one; "use N and M" gives two (D13)
+                    w.add(s, t("replacedBy"), code_iri[f])
+                # resolvedTo only to a replacement of the same code type: a retired conclusion must not
+                # resolve to a finding, nor a health effect to a device problem (D13)
+                for f in resolved.get(r.id, ()):
+                    w.add(s, t("resolvedTo"), code_iri[f])
+                if resolved.get(r.id):
                     stats["codes_retired_resolved"] += 1
                 else:
                     stats["codes_retired_unresolved"] += 1
+                if fin and len(resolved.get(r.id, ())) < len(fin):
+                    stats["codes_retired_replacement_of_other_code_type"] += 1
             else:
                 w.add(s, t("resolvedTo"), s)
             prov(s, r.id)
@@ -398,7 +404,7 @@ def build(
     shutil.copyfile(HERE / "ontology.ttl", out_dir / "ontology.ttl")
     shutil.copyfile(HERE / "void.ttl", out_dir / "void.ttl")
     match.to_csv(out_dir / "pref_code_links.csv", index=False)
-    cy = category_year(inc, dev, asg, codes, final, accepted_fda)
+    cy = category_year(inc, dev, asg, codes, resolved, accepted_fda)
     cy.to_csv(out_dir / "category_year.csv", index=False)
 
     raw = raw_counts(inc, dev, comp, asg, codes, match)
@@ -433,7 +439,7 @@ def raw_counts(inc, dev, comp, asg, codes, match) -> dict:
     }
 
 
-def category_year(inc, dev, asg, codes, final, accepted_fda: dict[str, str]) -> pd.DataFrame:
+def category_year(inc, dev, asg, codes, resolved, accepted_fda: dict[str, str]) -> pd.DataFrame:
     """FDA product code x receipt year (D18). Zero = observed none; unlinked codes are absent."""
     d = dev.assign(pref=dev["PREF_NAME_CODE"].str.strip(), INCIDENT_ID=dev["INCIDENT_ID"].str.strip())
     d["product_code"] = d["pref"].map(accepted_fda)
@@ -452,7 +458,7 @@ def category_year(inc, dev, asg, codes, final, accepted_fda: dict[str, str]) -> 
     )
     # resolved IMDRF codes per incident
     rid = {
-        cid: (final.get(cid, ()) if ret else (cid,))
+        cid: (resolved.get(cid, ()) if ret else (cid,))
         for cid, ret in zip(codes["id"], codes["retired"], strict=True)
     }
     imdrf = dict(zip(codes["id"], codes["imdrf"], strict=True))

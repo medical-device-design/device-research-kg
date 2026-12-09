@@ -126,8 +126,11 @@ def resolve_retired(t: pd.DataFrame) -> dict:
     """Follow 'Retired - use N [and M]' chains.
 
     Returns {'final': id -> first final active id | None, 'final_all': id -> tuple of every final active
-    id (one per listed replacement that resolves; empty when none does), 'stats': {...}}. Two codes say
-    "use N and M" (a conclusion and a finding); both replacements are kept (DECISIONS D13).
+    id (one per listed replacement that resolves; empty when none does), 'resolved_all': the subset of
+    'final_all' with the same code type as the retired code, 'stats': {...}}. Two codes say "use N and M"
+    (a conclusion and a finding); both replacements are kept in 'final_all' (``hci:replacedBy``), but only
+    the same-type one in 'resolved_all' (``hci:resolvedTo``), so a conclusion never resolves to a finding
+    (DECISIONS D13).
     """
     repl = dict(zip(t["id"], t["replacement_ids"], strict=True))
     retired = dict(zip(t["id"], t["retired"], strict=True))
@@ -169,7 +172,13 @@ def resolve_retired(t: pd.DataFrame) -> dict:
         got = [follow(cid, f) for f in firsts]
         final_all[cid] = tuple(dict.fromkeys(g for g in got if g))
     final = {cid: (v[0] if v else None) for cid, v in final_all.items()}
-    return {"final": final, "final_all": final_all, "stats": dict(stats)}
+    ctype = dict(zip(t["id"], t["type"], strict=True))
+    resolved_all: dict[str, tuple[str, ...]] = {}
+    for cid, v in final_all.items():
+        resolved_all[cid] = tuple(f for f in v if ctype[f] == ctype[cid])
+        if len(resolved_all[cid]) < len(v):
+            stats["replacement_of_other_code_type"] += len(v) - len(resolved_all[cid])
+    return {"final": final, "final_all": final_all, "resolved_all": resolved_all, "stats": dict(stats)}
 
 
 def resolved_id(t: pd.DataFrame) -> dict[str, str | None]:

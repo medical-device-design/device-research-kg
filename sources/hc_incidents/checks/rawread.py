@@ -123,7 +123,8 @@ def parse_code(desc: str) -> dict:
 
 
 def code_table(extract_dir: str | Path) -> dict[str, dict]:
-    """id -> {imdrf, retired, replacements, type, final: tuple of resolved active ids}."""
+    """id -> {imdrf, retired, replacements, type, final: every resolved active replacement (replacedBy),
+    resolved: the ones of the same code type (resolvedTo)}."""
     table: dict[str, dict] = {}
     for r in rows(extract_dir, "PATIENT_DEVICE_CODE_TABLE"):
         table[r["PATIENT_DEV_CD"]] = {**parse_code(r["DESC_E"]), "type": r["CODE_TYPE_E"]}
@@ -150,4 +151,6 @@ def code_table(extract_dir: str | Path) -> dict[str, dict]:
             c["final"] = tuple(out)
         else:
             c["final"] = (cid,)
+    for c in table.values():  # resolvedTo: only replacements of the same code type (D13)
+        c["resolved"] = tuple(f for f in c["final"] if table[f]["type"] == c["type"])
     return table

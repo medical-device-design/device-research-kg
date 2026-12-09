@@ -75,7 +75,7 @@ hci:level a owl:DatatypeProperty ; rdfs:label "IMDRF hierarchy level" ; rdfs:ran
 hci:level1 a owl:ObjectProperty ; rdfs:label "IMDRF level-1 category" ; rdfs:range hci:ImdrfCode .
 hci:retired a owl:DatatypeProperty ; rdfs:label "retired" ; rdfs:range xsd:boolean .
 hci:replacedBy a owl:ObjectProperty ; rdfs:label "replaced by" ; rdfs:comment "Final active replacement of a retired code (chains followed); two codes retired as \"use N and M\" have two." ; rdfs:range hci:ImdrfCode .
-hci:resolvedTo a owl:ObjectProperty ; rdfs:label "resolved to" ; rdfs:comment "The code itself when active; its replacement(s) when retired; absent when a retired code has no replacement." ; rdfs:range hci:ImdrfCode .
+hci:resolvedTo a owl:ObjectProperty ; rdfs:label "resolved to" ; rdfs:comment "The code itself when active; its replacement(s) of the same code type when retired; absent when a retired code has no replacement of its own type (hci:replacedBy keeps every replacement)." ; rdfs:range hci:ImdrfCode .
 hci:placeholder a owl:DatatypeProperty ; rdfs:label "placeholder / non-informative" ; rdfs:range xsd:boolean .
 hci:termInSource a owl:DatatypeProperty ; rdfs:label "term listed by Health Canada" ; rdfs:range xsd:boolean .
 

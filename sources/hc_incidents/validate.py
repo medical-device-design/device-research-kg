@@ -80,8 +80,14 @@ GUARDS = {
     "dangling_broader": P
     + "SELECT (COUNT(*) AS ?n) WHERE { ?c skos:broader ?p FILTER NOT EXISTS { ?p a hci:ImdrfCode } }",
     "retired_replacement_not_resolved": P
-    + """SELECT (COUNT(*) AS ?n) WHERE { ?c hci:retired true ; hci:replacedBy ?r
-        FILTER NOT EXISTS { ?c hci:resolvedTo ?r } }""",
+    + """SELECT (COUNT(*) AS ?n) WHERE { ?c hci:retired true ; hci:codeType ?t ; hci:replacedBy ?r .
+        ?r hci:codeType ?t FILTER NOT EXISTS { ?c hci:resolvedTo ?r } }""",
+    "resolved_to_other_code_type": P
+    + """SELECT (COUNT(*) AS ?n) WHERE { ?c hci:resolvedTo ?r ; hci:codeType ?a .
+        ?r hci:codeType ?b FILTER(?a != ?b) }""",
+    "retired_resolved_to_non_replacement": P
+    + """SELECT (COUNT(*) AS ?n) WHERE { ?c hci:retired true ; hci:resolvedTo ?r
+        FILTER NOT EXISTS { ?c hci:replacedBy ?r } }""",
     "resolved_to_retired_code": P
     + "SELECT (COUNT(*) AS ?n) WHERE { ?c hci:resolvedTo ?r . ?r hci:retired true }",
     "active_code_not_resolved_to_itself": P
@@ -278,7 +284,7 @@ def raw_expectations(raw_extract: Path, out_dir: Path) -> dict[str, list[tuple]]
     for r in rawread.rows(raw_extract, "INCIDENT_PATIENT_DEVICE_CODE"):
         if r["INCIDENT_ID"] not in frn_inc:
             continue
-        for f in table.get(r["PATIENT_DEV_CD"], {}).get("final", ()):
+        for f in table.get(r["PATIENT_DEV_CD"], {}).get("resolved", ()):
             c = table[f]
             if c["type"] == "Medical Device Problem" and c["imdrf"] and c["imdrf"] not in rc.NON_INFORMATIVE:
                 by_notation.setdefault(c["imdrf"], set()).add(r["INCIDENT_ID"])
@@ -520,12 +526,32 @@ def allowed_skips(profile: str) -> frozenset[str]:
     return frozenset(env)
 
 
+# The fixture profile is for the test fixture only (4 incidents); a real extract refuses it.
+FIXTURE_MAX_INCIDENTS = 100
+
+
+def validate_profile(extract: Path) -> str:
+    """HC_VALIDATE_PROFILE=fixture lets the update-path test (checks/update_path.py) push the 4-incident
+    fixture through run.sh: lower link-rate floor, competency and FRINK-now may be skipped (recorded in
+    validation.json). It is refused (SystemExit, so the run fails and nothing is loaded) when the extract
+    has more than FIXTURE_MAX_INCIDENTS incidents, so it can never relax a production build."""
+    want = os.environ.get("HC_VALIDATE_PROFILE", "") or "production"
+    if want not in ("production", "fixture"):
+        raise SystemExit(f"HC_VALIDATE_PROFILE={want!r}: choose production or fixture")
+    if want == "fixture":
+        for n, _ in enumerate(rawread.rows(extract, "INCIDENT"), start=1):
+            if n > FIXTURE_MAX_INCIDENTS:
+                raise SystemExit(
+                    f"HC_VALIDATE_PROFILE=fixture refused: the extract has more than {FIXTURE_MAX_INCIDENTS}"
+                    " incidents; the fixture profile is only for the test fixture"
+                )
+    return want
+
+
 def main() -> int:
     a = parse_args(__doc__)
-    # HC_VALIDATE_PROFILE=fixture lets the update-path test (checks/update_path.py) push the 4-incident
-    # fixture through run.sh: lower link-rate floor, competency and FRINK-now may be skipped. Recorded.
-    fixture = os.environ.get("HC_VALIDATE_PROFILE") == "fixture"
-    profile = "fixture" if fixture else "production"
+    profile = validate_profile(a.raw_dir / "extract")
+    fixture = profile == "fixture"
     rep = run_validation(
         a.run_dir,
         a.out_dir,

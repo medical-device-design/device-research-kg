@@ -1,7 +1,7 @@
 """Hardening checks for hc_incidents (eval/reports/hc_incidents_hardening.md), on the fixture extract.
 
 Every check here is also shown to FAIL on a deliberately broken input:
-* mutation suite: 30 defect kinds injected into a built fixture output -> validate.py must fail;
+* mutation suite: 32 defect kinds injected into a built fixture output -> validate.py must fail;
 * record trace, category_year recount, determinism, run-directory ordering, update path.
 """
 
@@ -68,7 +68,6 @@ def _validate(tmp: Path, base: Path, nt=None, extract=None, table=None, extract_
     if extract_after:  # the graph came from a different extract than the one validated against
         extract_after(raw / "extract")
     run.mkdir(parents=True)
-    os.environ["HC_FRINK_OFFLINE"] = "1"
     return hv.run_validation(
         run,
         out,
@@ -83,6 +82,12 @@ def _validate(tmp: Path, base: Path, nt=None, extract=None, table=None, extract_
 
 
 ALLOW = frozenset({"riot", "frink_now", "competency"})  # no Jena, no network, no competency on 4 incidents
+
+
+@pytest.fixture(autouse=True)
+def _frink_offline(monkeypatch):
+    """Validation here never calls FRINK; monkeypatch keeps the variable out of other test modules."""
+    monkeypatch.setenv("HC_FRINK_OFFLINE", "1")
 
 
 def failures(rep) -> set[str]:
@@ -266,6 +271,19 @@ MUTATIONS = {
         {"nt": drop(INC103)},
         ["raw counts == SPARQL counts", "guard:dangling_incident_reference", "record-level trace"],
     ),
+    "conclusion_resolved_to_finding": (  # D1401 (23) -> C1901 (22): a conclusion resolving to a finding
+        {"nt": add(f"{_i('code/23')} {_n('resolvedTo')} {_i('code/22')}")},
+        ["guard:resolved_to_other_code_type", "record-level trace"],
+    ),
+    "retired_code_resolved_to_non_replacement": (
+        {"nt": replace(_i("code/12"), _n("resolvedTo"), "code/11>", "code/21>")},
+        [
+            "guard:retired_resolved_to_non_replacement",
+            "guard:retired_replacement_not_resolved",
+            "guard:resolved_to_other_code_type",
+            "record-level trace",
+        ],
+    ),
     "retired_code_resolved_to_retired_code": (
         {"nt": replace(_i("code/13"), _n("resolvedTo"), "code/11>", "code/12>")},
         ["guard:resolved_to_retired_code", "guard:retired_replacement_not_resolved", "record-level trace"],
@@ -353,6 +371,38 @@ def test_allowed_skips_env(monkeypatch):
     monkeypatch.setenv("HC_ALLOW_SKIP", "guards")
     with pytest.raises(SystemExit):
         hv.allowed_skips("production")
+
+
+def test_fixture_profile_refused_outside_the_fixture(tmp_path, monkeypatch):
+    """HC_VALIDATE_PROFILE=fixture lowers the link floor; a real-sized extract must refuse it."""
+    ext = tmp_path / "extract"
+    shutil.copytree(FIX / "extract", ext)
+    monkeypatch.delenv("HC_VALIDATE_PROFILE", raising=False)
+    assert hv.validate_profile(ext) == "production"
+    monkeypatch.setenv("HC_VALIDATE_PROFILE", "fixture")
+    assert hv.validate_profile(ext) == "fixture"
+    f = ext / "INCIDENT.dsv"
+    text = f.read_text(encoding="utf-8-sig")
+    last = text.splitlines()[-1]
+    rest = last.split("|", 1)[1]
+    extra = "".join(f"{9000 + k}|{rest}\n" for k in range(hv.FIXTURE_MAX_INCIDENTS))
+    f.write_text(text.rstrip("\n") + "\n" + extra, encoding="utf-8-sig")
+    with pytest.raises(SystemExit, match="refused"):
+        hv.validate_profile(ext)
+    monkeypatch.setenv("HC_VALIDATE_PROFILE", "lenient")
+    with pytest.raises(SystemExit):
+        hv.validate_profile(ext)
+
+
+def test_resolved_to_keeps_code_type():
+    """D1401 'use D14 and C1901': replacedBy keeps both, resolvedTo only the conclusion (D13)."""
+    t = parse_code_table(read_all(FIX / "extract")["PATIENT_DEVICE_CODE_TABLE"])
+    res = resolve_retired(t)
+    assert res["final_all"]["23"] == ("21", "22") and res["resolved_all"]["23"] == ("21",)
+    assert res["stats"]["replacement_of_other_code_type"] == 1
+    raw = rawread.code_table(FIX / "extract")
+    assert raw["23"]["final"] == ("21", "22") and raw["23"]["resolved"] == ("21",)
+    assert raw["21"]["resolved"] == ("21",)
 
 
 def test_competency_snapshot_gates_same_extract_only():

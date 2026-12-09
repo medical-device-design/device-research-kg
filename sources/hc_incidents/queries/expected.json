@@ -1,5 +1,5 @@
 {
- "_note": "Competency answers of run 20261209T090000Z; validate.py requires them to match exactly on this extract and lists differences for review on a new one. Refresh with checks/snapshot.py.",
+ "_note": "Competency answers of run 20261209T100000Z; validate.py requires them to match exactly on this extract and lists differences for review on a new one. Refresh with checks/snapshot.py.",
  "_extract_sha256": "b727ebf7dac21ef114bb00b8cb433a1dc2634387fa7a8e8c8e0f6a2a260c098b",
  "q01_top_device_problems_for_product_code.rq": {
   "rows": 10,
@@ -11,13 +11,13 @@
   "rows_sha256": "3f5496a864eedb71b700f855aa79eebcb327b2859f6c4597f3850124698a6b09"
  },
  "q02_investigation_conclusions_for_product_code.rq": {
-  "rows": 20,
+  "rows": 19,
   "first_row": {
    "incidents": "13552",
    "l1label": "D01 - Cause Traced to Device Design",
    "l1notation": "D01"
   },
-  "rows_sha256": "6f0db69da57ae94498f6019d27521de8d50f8635ab3a4f4fb97f87ca00d0fe43"
+  "rows_sha256": "deb7e74e2869fcd8347269379f3ec175caf53f28ad858375afe399c6aaab0328"
  },
  "q03_deaths_injuries_per_year_for_product_code.rq": {
   "rows": 29,
