@@ -94,7 +94,7 @@ Env: `CRM_RENDER_WORKERS` (3), `CRM_EXTRACT_WORKERS` (3), `CRM_STAGES` (fetch st
 * Categories follow the report's definitions (ISO 5841-2:2014(E) / AdvaMed 2009 per the report); our
   harmonised classes are our own grouping (D12). Abbott only: no other manufacturer's report is in this graph.
 * Detail page and summary table sometimes disagree (521 facts): the detail page is used (D5).
-* GUDID links: 166 links for 121 of 187 models; older leads and generators (pre-UDI or discontinued) have no
+* GUDID links: 166 links for 121 of 187 models; older leads and generators (probably discontinued before GUDID listing; not verified one by one) have no
   GUDID record. Links are exact-identifier matches, still `reviewStatus "unreviewed"` until the review sheet is
   scored.
 

@@ -100,5 +100,5 @@ Models dropped (first edition they no longer appear in): 2018-2: 1336T, 1342T, 1
   (LPA1200M-52) or in `catalogNumber` with a family code as model (Tendril 2088TC-58, model "STS").
 * AccessGUDID's search API is a loose full-text search that does not match length-suffixed catalogue
   numbers; it is a cross-check only.
-* Older leads (Riata 1570/1580/1582, Tendril 1888T/1699T, …) and older generators are pre-UDI or
-  discontinued: no GUDID record.
+* Older leads (Riata 1570/1580/1582, Tendril 1888T/1699T, …) and older generators have no record on FRINK, probably because they were discontinued before or soon after GUDID listing (not verified one by one); see
+  `unresolved_models.csv`.
