@@ -10,3 +10,6 @@
 18|"D0101 - Design deficiency"|"D0101 - Défaut de conception"|"Manufacturer Investigation Conclusion"|"Conclusion"
 19|"B01 - Actual Device Involved"|"B01 - Dispositif"|"Manufacturer Investigation Method"|"Méthode"
 20|"C0601 - Degradation Problem Identified"|"C0601 - Dégradation"|"Manufacturer Investigation Findings"|"Constatations"
+21|"D14 - No Problem Detected"|"D14 - Aucun problème détecté"|"Manufacturer Investigation Conclusion"|"Conclusion"
+22|"C1901 - Unable to Exclude Device Problem"|""|"Manufacturer Investigation Findings"|"Constatations"
+23|"D1401 - Unable to exclude device problem (Retired - use 21 and 22)"|"D1401 - Impossible d'exclure (Retiré - utilise 21 et 22)"|"Manufacturer Investigation Conclusion"|"Conclusion"

@@ -62,14 +62,19 @@ REGIME_BREAK = "2025-05-01"  # EDA §3: monthly receipts fall ~3x from May 2025
 t = iri.t
 
 
+MIN_PLAUSIBLE_YEAR = 1900  # D3: years 0005, 0202, 0222 in the extract are data-entry errors
+
+
 def _date(s: str) -> date | None:
+    """A valid calendar date with a plausible year, else None (dropped and counted, D3)."""
     s = (s or "").strip()
     if not s:
         return None
     try:
-        return date.fromisoformat(s)
+        d = date.fromisoformat(s)
     except ValueError:
         return None
+    return d if d.year >= MIN_PLAUSIBLE_YEAR else None
 
 
 def _dec(x: float) -> Decimal:
@@ -103,7 +108,7 @@ def build(
     inc, dev, comp = D["INCIDENT"], D["INCIDENT_DEVICE"], D["INCIDENT_COMPANY"]
     asg, pref = D["INCIDENT_PATIENT_DEVICE_CODE"], D["PREF_NAME_CODE_TABLE"]
     codes = parse_code_table(D["PATIENT_DEVICE_CODE_TABLE"])
-    final = resolve_retired(codes)["final"]
+    final = resolve_retired(codes)["final_all"]
     fda = matching.load_fda_codes(Path(fda_tsv))
     match = matching.classify_all(pref, fda)
     stats: Counter = Counter()
@@ -169,8 +174,9 @@ def build(
             if r.retired:
                 fin = final.get(r.id)
                 if fin:
-                    w.add(s, t("replacedBy"), code_iri[fin])
-                    w.add(s, t("resolvedTo"), code_iri[fin])
+                    for f in fin:  # usually one; "use N and M" gives two (D13)
+                        w.add(s, t("replacedBy"), code_iri[f])
+                        w.add(s, t("resolvedTo"), code_iri[f])
                     stats["codes_retired_resolved"] += 1
                 else:
                     stats["codes_retired_unresolved"] += 1
@@ -417,12 +423,15 @@ def category_year(inc, dev, asg, codes, final, accepted_fda: dict[str, str]) -> 
     )
     # resolved IMDRF codes per incident
     rid = {
-        cid: (final.get(cid) if ret else cid) for cid, ret in zip(codes["id"], codes["retired"], strict=True)
+        cid: (final.get(cid, ()) if ret else (cid,))
+        for cid, ret in zip(codes["id"], codes["retired"], strict=True)
     }
     imdrf = dict(zip(codes["id"], codes["imdrf"], strict=True))
     term = dict(zip(codes["imdrf"], codes["term"], strict=True))
     a = asg.assign(INCIDENT_ID=asg["INCIDENT_ID"].str.strip(), cid=asg["PATIENT_DEV_CD"].str.strip())
-    a["rimdrf"] = a["cid"].map(rid).map(imdrf)
+    a["rcid"] = a["cid"].map(lambda c: list(rid.get(c, ())))
+    a = a.explode("rcid")
+    a["rimdrf"] = a["rcid"].map(imdrf)
     a = a.dropna(subset=["rimdrf"])
     a = a[~a["rimdrf"].isin(NON_INFORMATIVE_IMDRF)]
     a["l1"] = a["rimdrf"].str[:3]

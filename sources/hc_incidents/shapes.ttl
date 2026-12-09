@@ -60,7 +60,8 @@ hcs:CodeShape a sh:NodeShape ;
     sh:in ( hci:CodeTypeDeviceProblem hci:CodeTypeHealthEffect hci:CodeTypeInvestigationMethod hci:CodeTypeInvestigationFinding
             hci:CodeTypeInvestigationConclusion hci:CodeTypeUnspecified ) ] ;
   sh:property [ sh:path hci:retired ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ;
-  sh:property [ sh:path hci:resolvedTo ; sh:maxCount 1 ; sh:class hci:ImdrfCode ] ;
+  # two retired codes say "use N and M" (D13), so a code resolves to at most two codes
+  sh:property [ sh:path hci:resolvedTo ; sh:maxCount 2 ; sh:class hci:ImdrfCode ] ;
   sh:property [ sh:path skos:broader ; sh:maxCount 1 ; sh:class hci:ImdrfCode ] .
 
 hcs:PrefCodeShape a sh:NodeShape ;

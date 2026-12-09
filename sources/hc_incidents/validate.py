@@ -8,6 +8,7 @@ competency queries run as SPARQL on exactly what will be loaded into :3040. Writ
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 import time
@@ -22,9 +23,13 @@ from common import validate as v  # noqa: E402
 from common.ids import is_product_code  # noqa: E402
 from common.manifest import Manifest, read_json, write_json_atomic  # noqa: E402
 from sources.hc_incidents.extract import (  # noqa: E402
+    CODE_TYPES,
+    INCIDENT_TYPES,
+    ROLES,
+    SEVERITIES,
     parse_code_table,
     read_all,
-    resolved_id,
+    resolved_ids,
 )
 
 HERE = Path(__file__).resolve().parent
@@ -35,6 +40,8 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
 PREFIX core: <https://bmedesign.org/core/ns/>
 PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 """
 ASSIGN_PROPS = (
     "deviceProblem",
@@ -105,6 +112,64 @@ GUARDS = {
         FILTER NOT EXISTS { ?s rdfs:label ?l } }""",
     "risk_class_out_of_range": P
     + "SELECT (COUNT(*) AS ?n) WHERE { ?d hci:riskClass ?r FILTER(?r < 1 || ?r > 4) }",
+    # --- added by the hardening pass (eval/reports/hc_incidents_hardening.md) ---------------------
+    "owl_same_as_used": P + "SELECT (COUNT(*) AS ?n) WHERE { ?s owl:sameAs ?o }",
+    "incident_type_not_controlled": P
+    + f"""SELECT (COUNT(*) AS ?n) WHERE {{ ?s hci:incidentType ?v
+        FILTER(?v NOT IN ({", ".join("hci:" + x for x in INCIDENT_TYPES.values())})) }}""",
+    "severity_not_controlled": P
+    + f"""SELECT (COUNT(*) AS ?n) WHERE {{ ?s hci:hazardSeverity ?v
+        FILTER(?v NOT IN ({", ".join("hci:" + x for x in SEVERITIES.values())})) }}""",
+    "role_not_controlled": P
+    + f"""SELECT (COUNT(*) AS ?n) WHERE {{ ?s hci:role ?v
+        FILTER(?v NOT IN ({", ".join("hci:" + x for x in ROLES.values())})) }}""",
+    "code_type_not_controlled": P
+    + f"""SELECT (COUNT(*) AS ?n) WHERE {{ ?s hci:codeType ?v
+        FILTER(?v NOT IN ({", ".join("hci:" + x[1] for x in CODE_TYPES.values())})) }}""",
+    "link_status_not_controlled": P
+    + """SELECT (COUNT(*) AS ?n) WHERE { ?s hci:linkStatus ?v
+        FILTER(?v NOT IN (hci:LinkAccepted, hci:LinkRejected)) }""",
+    "incident_not_exactly_one_receipt_date_type_year": P
+    + """SELECT (COUNT(*) AS ?n) WHERE { { SELECT ?i WHERE { ?i a hci:Incident .
+        OPTIONAL { ?i hci:receiptDate ?d } OPTIONAL { ?i hci:incidentType ?t } OPTIONAL { ?i hci:receiptYear ?y } }
+        GROUP BY ?i HAVING (COUNT(DISTINCT ?d) != 1 || COUNT(DISTINCT ?t) != 1 || COUNT(DISTINCT ?y) != 1) } }""",
+    "incident_more_than_one_severity": P
+    + """SELECT (COUNT(*) AS ?n) WHERE { { SELECT ?i WHERE { ?i hci:hazardSeverity ?v }
+        GROUP BY ?i HAVING (COUNT(DISTINCT ?v) > 1) } }""",
+    "receipt_year_differs_from_receipt_date": P
+    + """SELECT (COUNT(*) AS ?n) WHERE { ?i hci:receiptDate ?d ; hci:receiptYear ?y
+        FILTER(SUBSTR(STR(?d), 1, 4) != STR(?y)) }""",
+    "date_literal_not_a_valid_xsd_date": P
+    + """SELECT (COUNT(*) AS ?n) WHERE { ?s ?p ?d
+        FILTER(?p IN (hci:receiptDate, hci:awarenessDate, hci:incidentDate))
+        FILTER(!isLiteral(?d) || DATATYPE(?d) != xsd:date
+               || !REGEX(STR(?d), "^(19|20)[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$")
+               || (SUBSTR(STR(?d), 6, 5) IN ("02-30", "02-31", "04-31", "06-31", "09-31", "11-31"))
+               || (SUBSTR(STR(?d), 6, 5) = "02-29" && (xsd:integer(SUBSTR(STR(?d), 1, 4)) / 4) !=
+                   FLOOR(xsd:integer(SUBSTR(STR(?d), 1, 4)) / 4))) }""",
+    "orphan_incident_device": P
+    + """SELECT (COUNT(*) AS ?n) WHERE { ?d a hci:IncidentDevice
+        FILTER(NOT EXISTS { ?d hci:incident ?i . ?i a hci:Incident }
+               || NOT EXISTS { ?d hci:device ?x . ?x a hci:Device }
+               || NOT EXISTS { ?d hci:prefNameCode ?p }) }""",
+    "orphan_company_role": P
+    + """SELECT (COUNT(*) AS ?n) WHERE { ?r a hci:IncidentCompanyRole
+        FILTER(NOT EXISTS { ?r hci:incident ?i . ?i a hci:Incident }
+               || NOT EXISTS { ?r hci:company ?c . ?c a hci:Company }
+               || NOT EXISTS { ?r hci:role ?x }) }""",
+    "link_missing_endpoint_status_or_confidence": P
+    + """SELECT (COUNT(*) AS ?n) WHERE { ?l a hci:ProductCodeLink
+        FILTER NOT EXISTS { ?l hci:fromPrefCode ?p ; hci:toProductCode ?t ; hci:linkStatus ?s ;
+                            hci:confidence ?c } }""",
+    "product_code_iri_malformed": P
+    + """SELECT (COUNT(*) AS ?n) WHERE { ?l hci:toProductCode ?pc
+        FILTER(!REGEX(STR(?pc), "^https://bmedesign[.]org/medical-device-kg/id/product-code/[a-z]{3}$")) }""",
+    "imdrf_notation_malformed": P
+    + """SELECT (COUNT(*) AS ?n) WHERE { ?c a hci:ImdrfCode ; skos:notation ?x
+        FILTER(!REGEX(STR(?x), "^[A-G][0-9]{2}([0-9]{2})*$")) }""",
+    "pref_code_notation_malformed": P
+    + """SELECT (COUNT(*) AS ?n) WHERE { ?c a hci:PreferredNameCode ; skos:notation ?x
+        FILTER(!REGEX(STR(?x), "^[0-9]{2}[A-Z]{3}$")) }""",
 }
 
 
@@ -170,7 +235,7 @@ def raw_expectations(raw_extract: Path, out_dir: Path) -> dict[str, list[tuple]]
     """Independent pandas answers (from the raw .dsv files / category_year.csv) for selected queries."""
     D = read_all(raw_extract)
     codes = parse_code_table(D["PATIENT_DEVICE_CODE_TABLE"])
-    rid = resolved_id(codes)
+    rid = resolved_ids(codes)
     links = pd.read_csv(out_dir / "pref_code_links.csv", dtype=str, keep_default_na=False)
     acc = links[links["linked"] == "True"]
     frn_prefs = set(acc.loc[acc["fda_code"] == "FRN", "pref_code"])
@@ -178,7 +243,8 @@ def raw_expectations(raw_extract: Path, out_dir: Path) -> dict[str, list[tuple]]
     frn_inc = set(dev.loc[dev["PREF_NAME_CODE"].isin(frn_prefs), "INCIDENT_ID"])
     asg = D["INCIDENT_PATIENT_DEVICE_CODE"]
     a = asg[asg["INCIDENT_ID"].isin(frn_inc)].copy()
-    a["rid"] = a["PATIENT_DEV_CD"].map(rid)
+    a["rid"] = a["PATIENT_DEV_CD"].map(lambda c: list(rid.get(c, ())))
+    a = a.explode("rid")
     info = codes.set_index("id")
     a = a.dropna(subset=["rid"])
     a = a[a["rid"].map(info["type"]) == "Medical Device Problem"]
@@ -281,17 +347,102 @@ def shacl_sample(nts: list[Path], dest: Path, every: int = 997) -> Path:
     return dest
 
 
+def make_store(run_dir: Path, files: list[Path]):
+    """Temporary TDB2 store (Jena); without Jena, an in-memory rdflib store for fixture-sized graphs."""
+    from sources.hc_incidents.localtdb import LocalTDB, RdflibStore, jena_available
+
+    if jena_available():
+        store = LocalTDB(run_dir / "tdb_validate")
+        store.load(files)
+        return store
+    size = sum(Path(f).stat().st_size for f in files)
+    if size > RdflibStore.MAX_BYTES:
+        raise RuntimeError("Jena tdb2 tools not found and the graph is too large for rdflib (set JENA_HOME)")
+    return RdflibStore(files)
+
+
+def frink_offline() -> bool:
+    return os.environ.get("HC_FRINK_OFFLINE", "") not in ("", "0")
+
+
+def snapshot_codes(fda_tsv: Path) -> set[str]:
+    """FDA product codes in the FRINK snapshot the matcher used (raw/frink/product_codes.tsv)."""
+    if not fda_tsv.exists():
+        return set()
+    out = set()
+    for line in fda_tsv.read_text(encoding="utf-8").splitlines()[1:]:
+        cols = line.split("\t")
+        if len(cols) > 1 and cols[1].strip('"'):
+            out.add(cols[1].strip('"'))
+    return out
+
+
+def link_sets(store) -> dict[str, set[tuple[str, str]]]:
+    rows = store.select(
+        P
+        + """SELECT ?n ?pc ?st WHERE { ?l a hci:ProductCodeLink ; hci:linkStatus ?st ;
+        hci:fromPrefCode/skos:notation ?n ; hci:toProductCode ?pc }"""
+    )
+    out: dict[str, set] = {"accepted": set(), "rejected": set()}
+    for r in rows:
+        key = "accepted" if r["st"].endswith("LinkAccepted") else "rejected"
+        out[key].add((r["n"], r["pc"].rsplit("/", 1)[1].upper()))
+    return out
+
+
 def main() -> int:
     a = parse_args(__doc__)
-    from sources.hc_incidents.localtdb import LocalTDB
+    # HC_VALIDATE_PROFILE=fixture lets the update-path test (checks/update_path.py) push the 4-incident
+    # fixture through run.sh: lower link-rate threshold, no competency queries. Recorded in validation.json.
+    fixture = os.environ.get("HC_VALIDATE_PROFILE") == "fixture"
+    rep = run_validation(
+        a.run_dir,
+        a.out_dir,
+        a.raw_dir,
+        a.run_id,
+        min_link_rate=0.5 if fixture else 0.70,
+        competency=not fixture,
+        profile="fixture" if fixture else "production",
+    )
+    m = Manifest(a.run_dir)
+    m.set_tests(
+        {"validation_passed": rep.passed, "steps": {k: s_["status"] for k, s_ in rep.data["steps"].items()}}
+    )
+    m.save()
+    print(
+        json.dumps({k: s_["status"] for k, s_ in rep.data["steps"].items()}, indent=1), "passed:", rep.passed
+    )
+    return EXIT_OK if rep.passed else EXIT_FAILED
 
-    rep = v.ValidationReport("hc_incidents", a.run_id)
-    nts = sorted(a.out_dir.glob("*.nt"))
-    stats = read_json(a.out_dir / "transform_stats.json") or {}
+
+def run_validation(
+    run_dir: Path,
+    out_dir: Path,
+    raw_dir: Path,
+    run_id: str,
+    store_factory=None,
+    riot: bool = True,
+    trace_n: int = 200,
+    min_link_rate: float = 0.70,
+    competency: bool = True,
+    profile: str = "production",
+) -> v.ValidationReport:
+    """The whole ladder for one build. ``store_factory(files)`` overrides the temporary TDB2 store
+    (tests pass an rdflib store); ``riot=False`` skips the riot step (tests without Jena);
+    ``min_link_rate`` and ``competency`` exist so the 4-incident fixture can be validated."""
+    from sources.hc_incidents import iri as hiri
+    from sources.hc_incidents.checks import recount as rc
+    from sources.hc_incidents.checks import trace as tr
+
+    run_dir, out_dir, raw_dir = Path(run_dir), Path(out_dir), Path(raw_dir)
+    rep = v.ValidationReport("hc_incidents", run_id)
+    rep.data["profile"] = profile
+    nts = sorted(out_dir.glob("*.nt"))
+    stats = read_json(out_dir / "transform_stats.json") or {}
     raw = stats.get("raw", {})
     for p_ in ASSIGN_PROPS:
         raw.setdefault(f"assign::{p_}", 0)
-    extract = a.raw_dir / "extract"
+    extract = raw_dir / "extract"
     timings = {}
 
     # 0 EDA
@@ -305,11 +456,14 @@ def main() -> int:
 
     # 1 format
     t0 = time.monotonic()
-    r = v.riot_validate(nts + [a.out_dir / "ontology.ttl", a.out_dir / "void.ttl"])
+    if riot:
+        r = v.riot_validate(nts + [out_dir / "ontology.ttl", out_dir / "void.ttl"])
+    else:
+        r = {"ok": None, "files": 0, "errors": ["riot skipped by caller"]}
     timings["riot"] = round(time.monotonic() - t0, 1)
     rep.check(1, "riot --validate", r["ok"], files=r["files"], errors=r["errors"][:3])
     t0 = time.monotonic()
-    sample = shacl_sample(nts, a.run_dir / "shacl_sample.nt")
+    sample = shacl_sample(nts, run_dir / "shacl_sample.nt")
     s = v.shacl_validate([sample], HERE / "shapes.ttl", HERE / "ontology.ttl")
     timings["shacl_sample"] = round(time.monotonic() - t0, 1)
     rep.check(
@@ -335,7 +489,7 @@ def main() -> int:
     pref = D["PREF_NAME_CODE_TABLE"]["PREF_NAME_CODE"]
     ids = v.id_validity(pref, lambda x: bool(re.fullmatch(r"\d{2}[A-Z]{3}", x)))
     rep.check(2, "preferred-name codes match NNXXX", ids["valid_rate"] == 1.0, **ids)
-    links = pd.read_csv(a.out_dir / "pref_code_links.csv", dtype=str, keep_default_na=False)
+    links = pd.read_csv(out_dir / "pref_code_links.csv", dtype=str, keep_default_na=False)
     pcs = v.id_validity(links.loc[links["fda_code"] != "", "fda_code"], is_product_code)
     rep.check(2, "FDA product codes on link nodes match ^[A-Z]{3}$", pcs["valid_rate"] == 1.0, **pcs)
     codes = parse_code_table(D["PATIENT_DEVICE_CODE_TABLE"])
@@ -357,10 +511,32 @@ def main() -> int:
     )
     iid = v.id_validity(inc["INCIDENT_ID"], str.isdigit)
     rep.check(2, "incident ids numeric", iid["valid_rate"] == 1.0, **iid)
+    dups = inc["INCIDENT_ID"].str.strip()
+    dups = sorted(dups[dups.duplicated()].unique())
+    rep.check(2, "incident ids unique in INCIDENT.dsv", not dups, duplicates=len(dups), examples=dups[:10])
+    known = set(inc["INCIDENT_ID"].str.strip())
+    refs = {
+        f: sorted(set(D[f]["INCIDENT_ID"].str.strip()) - known)
+        for f in ("INCIDENT_DEVICE", "INCIDENT_COMPANY", "INCIDENT_PATIENT_DEVICE_CODE")
+    }
+    unknown_codes = sorted(
+        set(D["INCIDENT_PATIENT_DEVICE_CODE"]["PATIENT_DEV_CD"].str.strip()) - set(codes["id"])
+    )
+    unknown_pref = sorted(set(D["INCIDENT_DEVICE"]["PREF_NAME_CODE"].str.strip()) - set(pref.str.strip()))
+    rep.check(
+        2,
+        "every incident id, code id and preferred-name code referenced exists in its table",
+        not any(refs.values()) and not unknown_codes and not unknown_pref,
+        unknown_incident_ids={f: x[:5] for f, x in refs.items() if x},
+        unknown_code_ids=unknown_codes[:10],
+        unknown_pref_codes=unknown_pref[:10],
+    )
 
-    # build temporary TDB2 for SPARQL steps
-    store = LocalTDB(a.run_dir / "tdb_validate")
-    timings["tdb_load"] = round(store.load(nts + [a.out_dir / "ontology.ttl"]), 1)
+    # build temporary TDB2 (or the caller's store) for the SPARQL steps
+    t0 = time.monotonic()
+    files = nts + [out_dir / "ontology.ttl"]
+    store = store_factory(files) if store_factory else make_store(run_dir, files)
+    timings["store_load"] = round(time.monotonic() - t0, 1)
     try:
         # 3 reconciliation
         t0 = time.monotonic()
@@ -390,6 +566,55 @@ def main() -> int:
             },
         )
 
+        # 3b record-level trace: raw rows -> graph, field by field (hardening report)
+        t0 = time.monotonic()
+        trc = tr.run_trace(extract, store, n=trace_n, dataset=str(hiri.dataset(run_id)))
+        timings["record_trace"] = round(time.monotonic() - t0, 1)
+        write_json_atomic(run_dir / "record_trace.json", trc)
+        rep.check(
+            3,
+            f"record-level trace of {trace_n} seeded stratified incidents (independent raw reader) matches "
+            "the graph field by field, dropped columns absent",
+            trc["ok"],
+            **{k: trc[k] for k in ("seed", "sampled", "nodes_checked", "fields_compared")},
+            incidents_with_mismatch=trc["incidents_with_mismatch"],
+            mismatch_kinds=trc["mismatch_kinds"],
+            examples=dict(list(trc["examples"].items())[:3]),
+        )
+
+        # 3c category_year.csv recount (independent raw reader + accepted links)
+        t0 = time.monotonic()
+        rcn = rc.recount(extract, out_dir / "pref_code_links.csv", out_dir / "category_year.csv")
+        timings["category_year_recount"] = round(time.monotonic() - t0, 1)
+        rep.check(
+            3,
+            "category_year.csv: incidents/deaths/injuries per (code, year) recounted from raw equal exactly; "
+            "zero-vs-absent and partial_year/regime_break rules hold",
+            rcn["ok"],
+            **{
+                k: rcn[k]
+                for k in ("checks", "rows", "codes", "count_mismatches", "missing_cells", "extra_cells")
+            },
+            examples=rcn["count_mismatch_examples"][:3] + rcn["flag_mismatches"][:3],
+        )
+
+        # 3d the link sets in the graph equal the matcher's table
+        ls = link_sets(store)
+        csv_acc = {(r_.pref_code, r_.fda_code) for r_ in links[links["linked"] == "True"].itertuples()}
+        csv_rej = {
+            (r_.pref_code, r_.fda_code)
+            for r_ in links[(links["linked"] != "True") & (links["fda_code"] != "")].itertuples()
+        }
+        rep.check(
+            3,
+            "accepted / rejected link sets in the graph equal pref_code_links.csv",
+            ls["accepted"] == csv_acc and ls["rejected"] == csv_rej,
+            accepted=len(ls["accepted"]),
+            rejected=len(ls["rejected"]),
+            only_in_graph=sorted(ls["accepted"] - csv_acc)[:5] + sorted(ls["rejected"] - csv_rej)[:5],
+            only_in_csv=sorted(csv_acc - ls["accepted"])[:5] + sorted(csv_rej - ls["rejected"])[:5],
+        )
+
         # 4 connections + guards
         dr = links.assign(rows=0)
         usage = D["INCIDENT_DEVICE"]["PREF_NAME_CODE"].value_counts()
@@ -399,7 +624,7 @@ def main() -> int:
         rep.check(
             4,
             "device rows linked to an FDA product code (accepted links)",
-            rate >= 0.70,
+            rate >= min_link_rate,
             rate=round(rate, 4),
             linked_rows=linked_rows,
             total_rows=int(dr["rows"].sum()),
@@ -413,10 +638,23 @@ def main() -> int:
             collision_codes=int((dr["match_class"] == "collision").sum()),
             collision_device_rows=int(dr.loc[dr["match_class"] == "collision", "rows"].sum()),
         )
-        fr = frink_resolution(sorted(links.loc[links["linked"] == "True", "fda_code"].unique()))
+        targets = sorted({pc for _, pc in ls["accepted"]})
+        snap = snapshot_codes(raw_dir / "frink" / "product_codes.tsv")
         rep.check(
             4,
-            "accepted FDA product-code targets exist on FRINK",
+            "accepted FDA product-code targets in the graph exist in the FRINK snapshot used for matching",
+            bool(snap) and set(targets) <= snap,
+            targets=len(targets),
+            snapshot_codes=len(snap),
+            missing=sorted(set(targets) - snap)[:20],
+        )
+        if frink_offline():
+            fr = {"rate": None, "note": "HC_FRINK_OFFLINE set"}
+        else:
+            fr = frink_resolution(targets)
+        rep.check(
+            4,
+            "accepted FDA product-code targets in the graph exist on FRINK now",
             fr.get("rate") == 1.0 if fr.get("rate") is not None else None,
             **fr,
         )
@@ -436,8 +674,11 @@ def main() -> int:
         )
 
         # 6 competency queries
+        if not competency:
+            rep.check(6, "competency queries", None, note="skipped by caller (fixture graph)")
+            return _finish(rep, run_dir, timings)
         t0 = time.monotonic()
-        cq = run_competency(store, extract, a.out_dir, a.run_dir)
+        cq = run_competency(store, extract, out_dir, run_dir)
         timings["competency_queries"] = round(time.monotonic() - t0, 1)
         ran = {k: r_ for k, r_ in cq.items() if r_["status"] != "skip"}
         rep.check(
@@ -452,7 +693,10 @@ def main() -> int:
         )
     finally:
         store.drop()
+    return _finish(rep, run_dir, timings)
 
+
+def _finish(rep: v.ValidationReport, run_dir: Path, timings: dict) -> v.ValidationReport:
     rep.data["timings_seconds"] = timings
     rep.interpret(
         tells_us=[
@@ -464,6 +708,13 @@ def main() -> int:
             "confidence below 0.6; every accepted FDA target exists on FRINK; no dangling or orphan nodes.",
             "Selected competency answers computed by SPARQL equal answers computed independently with pandas "
             "from the raw files.",
+            "For 200 seeded, stratified incidents every kept field (dates, type flags, severity, region, devices, "
+            "companies and roles, every code with its retired -> replacement resolution) equals what an "
+            "independent csv-module reader derives from the raw rows, and no dropped (French) value is present.",
+            "category_year.csv equals an independent recount (incidents, deaths, injuries per code and year), "
+            "with zeros only inside coverage and the partial_year / regime_break flags as documented.",
+            "Controlled values (type, severity, role, code type, link status) are all from the declared lists; no "
+            "owl:sameAs; incidents carry exactly one receipt date, year and type; dates are valid calendar dates.",
         ],
         does_not_tell_us=[
             "Whether Health Canada's own coding is right (we reproduce the extract faithfully, errors included).",
@@ -472,18 +723,12 @@ def main() -> int:
             "Anything causal: incident counts are suspected associations, not incidence or risk; the May 2025 "
             "volume drop and the partial 2026 year are reporting artefacts.",
             "Whether rejected candidates (possible renames, unverifiable codes) are wrong — they lower recall only.",
+            "The record trace covers 200 incidents (0.06%); a defect confined to rare records outside the sample is "
+            "caught only if it also moves an aggregate count or a guard.",
         ],
     )
-    rep.save(a.run_dir)
-    m = Manifest(a.run_dir)
-    m.set_tests(
-        {"validation_passed": rep.passed, "steps": {k: s_["status"] for k, s_ in rep.data["steps"].items()}}
-    )
-    m.save()
-    print(
-        json.dumps({k: s_["status"] for k, s_ in rep.data["steps"].items()}, indent=1), "passed:", rep.passed
-    )
-    return EXIT_OK if rep.passed else EXIT_FAILED
+    rep.save(run_dir)
+    return rep
 
 
 def frink_resolution(codes: list[str]) -> dict:

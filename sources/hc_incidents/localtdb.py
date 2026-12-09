@@ -18,6 +18,38 @@ from pathlib import Path
 from common.validate import jena_tool
 
 
+def jena_available() -> bool:
+    return bool(jena_tool("tdb2.tdbloader") and jena_tool("tdb2.tdbquery"))
+
+
+class RdflibStore:
+    """Same select/count/drop interface as LocalTDB, in memory with rdflib. Used by the tests and, when
+    Jena is not installed, by validate.py for small (fixture-sized) graphs only."""
+
+    MAX_BYTES = 50_000_000
+
+    def __init__(self, files: list[str | os.PathLike] | None = None, graph=None):
+        from rdflib import Graph
+
+        self.g = graph if graph is not None else Graph()
+        for f in files or []:
+            self.g.parse(str(f), format="nt" if str(f).endswith(".nt") else None)
+        self.last_seconds = 0.0
+
+    def select(self, query: str, max_limit: int | None = None) -> list[dict]:
+        t0 = time.monotonic()
+        rows = [{k: str(v) for k, v in r.asdict().items()} for r in self.g.query(query)]
+        self.last_seconds = time.monotonic() - t0
+        return rows
+
+    def count(self, query: str) -> int:
+        rows = self.select(query)
+        return int(float(next(iter(rows[0].values())))) if rows and rows[0] else 0
+
+    def drop(self) -> None:
+        self.g = None
+
+
 class LocalTDB:
     def __init__(self, location: str | os.PathLike):
         self.loc = Path(location)

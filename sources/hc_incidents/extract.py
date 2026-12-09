@@ -70,7 +70,8 @@ PLACEHOLDER_TERMS = {"Not Specified", "Pending Assessment"}
 NON_INFORMATIVE_IMDRF = {"A26", "A27", "E2401", "E2402", "F24", "C20", "C21", "D15", "D16"}
 
 _RX_CODE = re.compile(r"^([A-G]\d{2}(?:\d{2})*)\s*-\s*(.+)$")
-_RX_RET = re.compile(r"\(Retired(?:\s*-\s*use\s*(\d+))?\)\s*$", re.I)
+# "(Retired)", "(Retired - use 1234)" and, for two codes, "(Retired - use 8400 and 7691)" (hardening report)
+_RX_RET = re.compile(r"\(Retired(?:\s*-\s*use\s*(\d+(?:\s*(?:and|,)\s*\d+)*))?\)\s*$", re.I)
 
 
 def read_dsv(path: Path) -> pd.DataFrame:
@@ -94,7 +95,7 @@ def parse_code_table(codes: pd.DataFrame) -> pd.DataFrame:
         desc = r.DESC_E.strip()
         m_ret = _RX_RET.search(desc)
         retired = bool(m_ret)
-        repl = m_ret.group(1) if m_ret and m_ret.group(1) else None
+        repls = tuple(re.findall(r"\d+", m_ret.group(1))) if m_ret and m_ret.group(1) else ()
         term = _RX_RET.sub("", desc).strip() if retired else desc
         m = _RX_CODE.match(term)
         imdrf = m.group(1) if m else None
@@ -109,7 +110,8 @@ def parse_code_table(codes: pd.DataFrame) -> pd.DataFrame:
                 "term": term,
                 "type": r.CODE_TYPE_E.strip(),
                 "retired": retired,
-                "replacement_id": repl,
+                "replacement_id": repls[0] if repls else None,
+                "replacement_ids": repls,
                 "placeholder": (imdrf is None and not retired and term in PLACEHOLDER_TERMS)
                 or (imdrf in NON_INFORMATIVE_IMDRF),
             }
@@ -121,43 +123,67 @@ def parse_code_table(codes: pd.DataFrame) -> pd.DataFrame:
 
 
 def resolve_retired(t: pd.DataFrame) -> dict:
-    """Follow 'Retired - use N' chains. Returns {'final': id -> final active id | None, 'stats': {...}}."""
-    repl = dict(zip(t["id"], t["replacement_id"], strict=True))
+    """Follow 'Retired - use N [and M]' chains.
+
+    Returns {'final': id -> first final active id | None, 'final_all': id -> tuple of every final active
+    id (one per listed replacement that resolves; empty when none does), 'stats': {...}}. Two codes say
+    "use N and M" (a conclusion and a finding); both replacements are kept (DECISIONS D13).
+    """
+    repl = dict(zip(t["id"], t["replacement_ids"], strict=True))
     retired = dict(zip(t["id"], t["retired"], strict=True))
-    final: dict[str, str | None] = {}
     stats: Counter[str] = Counter()
+
+    def follow(cid: str, first: str) -> str | None:
+        seen, cur, hops = {cid}, first, 0
+        while True:
+            if cur not in repl:
+                stats["replacement_id_missing_from_table"] += 1
+                return None
+            hops += 1
+            if cur in seen:
+                stats["cycle"] += 1
+                return None
+            seen.add(cur)
+            if not retired[cur]:
+                stats[f"resolved_in_{hops}_hop"] += 1
+                return cur
+            nxt = repl[cur]
+            if not nxt:
+                stats["chain_dead_end"] += 1
+                return None
+            if len(nxt) > 1:
+                stats["chain_branches"] += 1
+            cur = nxt[0]
+
+    final_all: dict[str, tuple[str, ...]] = {}
     for cid in t["id"]:
         if not retired[cid]:
             continue
-        seen, cur, hops = {cid}, cid, 0
-        while True:
-            nxt = repl.get(cur)
-            if nxt is None:
-                final[cid] = None
-                stats["no_replacement_given" if hops == 0 else "chain_dead_end"] += 1
-                break
-            if nxt not in repl:
-                final[cid] = None
-                stats["replacement_id_missing_from_table"] += 1
-                break
-            hops += 1
-            if nxt in seen:
-                final[cid] = None
-                stats["cycle"] += 1
-                break
-            seen.add(nxt)
-            if not retired[nxt]:
-                final[cid] = nxt
-                stats[f"resolved_in_{hops}_hop"] += 1
-                break
-            cur = nxt
-    return {"final": final, "stats": dict(stats)}
+        firsts = repl[cid]
+        if not firsts:
+            stats["no_replacement_given"] += 1
+            final_all[cid] = ()
+            continue
+        if len(firsts) > 1:
+            stats["multiple_replacements_given"] += 1
+        got = [follow(cid, f) for f in firsts]
+        final_all[cid] = tuple(dict.fromkeys(g for g in got if g))
+    final = {cid: (v[0] if v else None) for cid, v in final_all.items()}
+    return {"final": final, "final_all": final_all, "stats": dict(stats)}
 
 
 def resolved_id(t: pd.DataFrame) -> dict[str, str | None]:
-    """id -> the id to use for analysis: itself when active, final replacement when retired (or None)."""
+    """id -> the id to use for analysis: itself when active, first final replacement when retired (or None)."""
     fin = resolve_retired(t)["final"]
     return {cid: (fin.get(cid) if ret else cid) for cid, ret in zip(t["id"], t["retired"], strict=True)}
+
+
+def resolved_ids(t: pd.DataFrame) -> dict[str, tuple[str, ...]]:
+    """id -> every id to use for analysis: (itself,) when active, all final replacements when retired."""
+    fin = resolve_retired(t)["final_all"]
+    return {
+        cid: (fin.get(cid, ()) if ret else (cid,)) for cid, ret in zip(t["id"], t["retired"], strict=True)
+    }
 
 
 def imdrf_parent(code: str) -> str | None:
