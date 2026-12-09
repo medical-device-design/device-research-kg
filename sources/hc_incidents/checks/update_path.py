@@ -208,7 +208,12 @@ def scenario(base_extract: Path, changed_extract: Path, tsv: bytes, work: Path) 
     z_c = make_zip(corrupt_receipt_date(changed_extract, work / "corrupt"), zips / "c.zip")
     z_t = truncate(z_b, zips / "t.zip")
     up = Upstream(tsv)
-    sb = Sandbox(work / "root", up, env={"HC_VALIDATE_PROFILE": "fixture"})
+    env = {"HC_VALIDATE_PROFILE": "fixture"}
+    from common.validate import jena_tool
+
+    if not jena_tool("riot"):  # CI lint-test job has no Jena: the riot skip must be allowed explicitly
+        env["HC_ALLOW_SKIP"] = "riot"
+    sb = Sandbox(work / "root", up, env=env)
     out = []
 
     def case(name: str, mode: str, z: Path, etag: str, expect: dict) -> dict:
