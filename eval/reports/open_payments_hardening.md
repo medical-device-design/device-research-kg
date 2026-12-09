@@ -18,7 +18,7 @@ shown to **fail** on deliberately broken input.
 |---|---|---|---|---|
 | 1 | Record-level trace: 2,000 seeded raw rows (year × PDI status), every kept field via SPARQL, redaction-aware; personal values looked up as literals | validate step 3; `record_trace.py` vs :3040 | **pass** on `20261209T060621Z`: 2,000 rows, 2,531 mentions, 85,662 field checks, 0 mismatches; 7,665 personal values absent from the whole graph, 12,297 absent from their own record (200-row version on `20261208T222611Z`: 8,942 checks, 0 mismatches) | 21 of the 37 mutations (wrong amount, date, year, name, lost hospital link or hospital id, PI name left in, …); rdflib test names the exact fields |
 | 2 | Validator mutation tests: 37 kinds of injected defect | CI (`test_op_mutations.py`, Jena job) | n/a (fixture) | **37 / 37 killed**, each by the checks it was meant to trip (table below) |
-| 3 | Determinism: transform twice → byte-identical files, identical sorted N-Triples | CI (fixture, 2 seeds, no stage cache); `determinism_check.py` on the VM | **pass**: 8/8 files byte-identical; sorted N-Triples sha256 `24bb93b0…25b1c8` both times (18,766,903 lines); re-parse from raw 587 s | the digest test proves a one-character change is detected and a pure re-ordering is not mistaken for a change |
+| 3 | Determinism: transform twice → byte-identical files, identical sorted N-Triples | CI (fixture, 2 seeds, no stage cache); `determinism_check.py` on the VM | **pass** on both builds: `20261208T222611Z` 8/8 files byte-identical (18,766,903 lines, re-parse 587 s); **`20261209T060621Z` (audit fixes)** 8/8 byte-identical, sorted N-Triples sha256 `f3657188…29ff0fd` both times (18,768,587 lines, re-parse 699 s) | the digest test proves a one-character change is detected and a pure re-ordering is not mistaken for a change |
 | 4a | Update, nothing new upstream | CI (`run.sh` + fake loader); `update_drill.py nothing_new` on the VM | **pass**: `fetch` exit 3 → run.sh exit 0 "nothing new"; latest, cursor sha, :3040 triples (18,767,189) and Q01 unchanged; no files left in raw/ or out/ | CI asserts each of these |
 | 4b | Update, one program year changed | CI (PY2024 gains a row); `update_drill.py one_year` (PY2025 cursor rolled back) | **pass**: only `research-2025` fetched, 6 datasets reused; validated + loaded (run `20261209T031501Z`, 26 min); :3040 triples and Q01 for all 5 years identical. The same route then built `20261209T060621Z` with the audit fixes | CI: only the changed year fetched, others hard-linked (same inode), new row in graph, loaded |
 | 4c | Update, corrupted input | CI (truncated year; unreadable file); `update_drill.py corrupt` (PY2025 cut to half) | **pass**: PY2025 cut to 465,979 of 931,959 records → transform ok, **validation failed** (truncation guard: 2025 −73.3%; record trace) → not loaded; latest, cursor sha and :3040 unchanged | CI: validation / transform fails, loader never called, latest + cursor kept; recovery run passes |
@@ -179,7 +179,10 @@ warn, step 6 not passing or an empty reconciliation each fail).
 * VM (`determinism_check.py`, under `heavy.lock`): run `20261208T222611Z` re-transformed from its raw CSVs
   into a scratch dir (empty stage cache, seed 20261209, GUDID/CT resolution cache copied so no network):
   `payments-0000{1..4}.nt`, `entities-00001.nt`, `ontology.ttl`, `void.ttl`, `category_year.csv` all
-  byte-identical; sorted N-Triples identical (18,766,903 lines each).
+  byte-identical; sorted N-Triples identical (18,766,903 lines each). Repeated on the loaded build with the
+  audit fixes, `20261209T060621Z` (hash seed 20261209, empty stage cache, 699 s): all 8 files byte-identical,
+  sorted N-Triples identical (18,768,587 lines). The redaction, hospital-id and union-query changes kept
+  the output deterministic.
 * **Tells us:** a rebuild of the same input gives the same graph, so a diff between two runs is a real
   upstream change; the loaded graph is exactly what today's code produces.
 * **Does not tell us:** that a rebuild with a *fresh* FRINK / clinical-trials resolution gives the same
