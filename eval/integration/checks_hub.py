@@ -57,6 +57,12 @@ def measure_cols(hub: pd.DataFrame, prefix: str) -> list[str]:
     return [c for c in hub.columns if c.startswith(prefix + "_") and c not in NOT_MEASURES]
 
 
+def cnorm(v) -> str:
+    """Hub contract: booleans True/False are stored as 1/0; otherwise values must be equal (norm)."""
+    v = norm(v)
+    return {"True": "1", "False": "0"}.get(v, v)
+
+
 def _key(df: pd.DataFrame) -> pd.Series:
     return df["product_code"].str.upper() + "|" + df["year"].astype(str)
 
@@ -66,7 +72,7 @@ def _mismatches(a: dict, b: dict, cols: list[tuple[str, str]], limit: int = 15) 
     for k in sorted(set(a) & set(b)):
         ra, rb = a[k], b[k]
         for ca, cb in cols:
-            va, vb = norm(ra.get(ca)), norm(rb.get(cb))
+            va, vb = cnorm(ra.get(ca)), cnorm(rb.get(cb))
             if va != vb:
                 per_col[ca] = per_col.get(ca, 0) + 1
                 if len(ex) < limit:

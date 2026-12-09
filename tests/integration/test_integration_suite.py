@@ -349,6 +349,26 @@ def test_broken_zero_vs_absent_fails():
     assert checks_hub.coverage_semantics(hub_table(op_payments="")).status == FAIL
 
 
+def test_hub_vs_export_bool_contract_and_blank_to_zero():
+    hub = hub_table().assign(ca_regime_break="0", ca_top_problem_l1_1="0")
+    export = pd.DataFrame(
+        [
+            {
+                "product_code": "FMF",
+                "year": "2024",
+                "incidents": "2",
+                "deaths": "0",
+                "regime_break": "False",
+                "top_problem_l1_1": "",
+            }
+        ]
+    )
+    c = checks_hub.hub_vs_export(hub, "ca", export)
+    assert c.counts["mismatching_cells_per_column"] == {
+        "ca_top_problem_l1_1": 1
+    }  # False -> 0 is the contract
+
+
 def test_hub_vs_export_detects_drift():
     export = pd.DataFrame([{"product_code": "FMF", "year": "2024", "incidents": "2", "deaths": "1"}])
     c = checks_hub.hub_vs_export(hub_table(), "ca", export)
