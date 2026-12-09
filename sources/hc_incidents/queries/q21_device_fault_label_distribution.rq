@@ -1,0 +1,9 @@
+# Q21 Did the device fail? Incidents per derived device-fault label and reason (DECISIONS D25).
+# The label reflects the manufacturer's or Health Canada's investigation conclusion, not ground truth.
+# An incident whose deciding codes have several reasons is counted once under each reason.
+PREFIX hci: <https://bmedesign.org/hc-device-incidents-kg/ns/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?label ?reason (COUNT(DISTINCT ?inc) AS ?incidents) WHERE {
+  ?inc a hci:Incident ; hci:deviceFaultLabel ?l ; hci:deviceFaultReason ?reason .
+  ?l skos:prefLabel ?label .
+} GROUP BY ?label ?reason ORDER BY ?label DESC(?incidents) ?reason

@@ -22,7 +22,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-TABLES = ("category_year.csv", "pref_code_links.csv")
+TABLES = ("category_year.csv", "pref_code_links.csv", "incidents.csv")
 RUN_ID = "19700101T000000Z"
 RETRIEVED = "1970-01-01T00:00:00Z"
 

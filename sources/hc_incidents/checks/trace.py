@@ -39,7 +39,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from common.iri import HC_INCIDENTS as HC  # noqa: E402  (the shared IRI contract, spec §4)
-from sources.hc_incidents.checks import rawread  # noqa: E402
+from sources.hc_incidents.checks import fault_sql, rawread  # noqa: E402
 
 SEED = 20261208
 HCI = HC.base + "ns/"
@@ -100,6 +100,12 @@ CODE_PROPERTY = {  # D14
     "": ("unspecifiedCode", "CodeTypeUnspecified"),
 }
 CODE_CHECKED = ("retired", "codeType", "resolvedTo", "replacedBy")
+FAULT_CONCEPT = {  # D25: derived device-fault label -> concept (restated; labels from checks.fault_sql)
+    "device_caused": "FaultDeviceCaused",
+    "known_inherent_risk": "FaultKnownInherentRisk",
+    "not_device_caused": "FaultNotDeviceCaused",
+    "unknown": "FaultUnknown",
+}
 
 
 def iri(x: object) -> tuple:
@@ -313,6 +319,12 @@ def expected(iid: str, raw: dict, codes: dict[str, dict]) -> dict:
         e.add((h("regionOfOccurrence"), lit(r["SOURCE_OF_RECALL_E"])))
     if r["MANDATORY_RPT"]:
         e.add((h("mandatoryReportDays"), lit(int(r["MANDATORY_RPT"]), INT)))
+    lab, reason, basis = raw["fault"][iid]  # D25, from the SQL re-implementation
+    e.add((h("deviceFaultLabel"), iri(h(FAULT_CONCEPT[lab]))))
+    for x in reason.split(";"):
+        e.add((h("deviceFaultReason"), lit(x)))
+    for cid in basis:
+        e.add((h("deviceFaultBasis"), iri(HC.mint("code", cid))))
     for cid in raw["codes"].get(iid, []):
         e.add((h(CODE_PROPERTY[codes[cid]["type"]][0]), iri(HC.mint("code", cid))))
         c = codes[cid]
@@ -483,13 +495,23 @@ def compare(exp: dict, got: dict[str, set], dataset: str | None) -> list[dict]:
     return bad
 
 
-def run_trace(extract_dir: Path, store, n: int = 200, seed: int = SEED, dataset: str | None = None) -> dict:
+def run_trace(
+    extract_dir: Path,
+    store,
+    n: int = 200,
+    seed: int = SEED,
+    dataset: str | None = None,
+    fault_mapping: Path | None = None,
+) -> dict:
     extract_dir = Path(extract_dir)
     codes = rawread.code_table(extract_dir)
     feats = scan(extract_dir, codes)
     ids = sample(feats, n, seed)
     raw = collect(extract_dir, ids)
     raw["latest_receipt"] = feats["latest_receipt"]
+    raw["fault"] = fault_sql.raw_labels(extract_dir, fault_mapping or fault_sql.DEFAULT_MAPPING, set(ids))[
+        "labels"
+    ]
     exps = {i: expected(i, raw, codes) for i in ids}
     extra = sorted({s for e in exps.values() for s, nd in e["nodes"].items() if nd["closed"] is None})
     got = fetch(store, ids, extra)

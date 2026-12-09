@@ -17,7 +17,7 @@ import csv
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from sources.hc_incidents.checks import rawread
+from sources.hc_incidents.checks import fault_sql, rawread
 from sources.hc_incidents.checks.trace import CODE_PROPERTY
 
 KEYS = (
@@ -39,10 +39,14 @@ KEYS = (
     "awareness_dates",
     "incident_dates",
     *(f"assign::{p}" for p, _ in CODE_PROPERTY.values()),
+    *(f"fault::{lab}" for lab in fault_sql.LABELS),  # device-fault labels (D25), by the SQL re-implementation
+    "fault_basis_links",
 )
 
 
-def raw_counts(extract_dir: str | Path, links_csv: str | Path) -> dict:
+def raw_counts(
+    extract_dir: str | Path, links_csv: str | Path, fault_mapping: str | Path = fault_sql.DEFAULT_MAPPING
+) -> dict:
     """Every reconciled number, from the raw .dsv files (and the links table for the two link counts).
 
     Also returns, outside the compared keys, ``several_trade_names``: {(incident, device): sorted names} for
@@ -120,6 +124,11 @@ def raw_counts(extract_dir: str | Path, links_csv: str | Path) -> dict:
             elif r["fda_code"]:
                 out["links_rejected"] += 1
 
+    fl = fault_sql.raw_labels(ex, Path(fault_mapping))
+    for lab, _, basis in fl["labels"].values():
+        out[f"fault::{lab}"] += 1
+        out["fault_basis_links"] += len(basis)
+
     res = {k: int(out[k]) for k in KEYS}
     res.update({k: dict(sorted(v.items())) for k, v in by_year.items()})
     return {
@@ -127,4 +136,6 @@ def raw_counts(extract_dir: str | Path, links_csv: str | Path) -> dict:
         "several_trade_names": several,
         "dates_dropped": dict(dropped),
         "latest_receipt_date": latest.isoformat(),
+        "fault_labels": fl["labels"],
+        "fault_unmapped": fl["unmapped"],
     }

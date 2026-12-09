@@ -14,7 +14,7 @@ hcs:RecordShape a sh:NodeShape ;
                  hci:ImdrfCode, hci:PreferredNameCode, hci:ProductCodeLink ;
   sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:Literal ] ;
   sh:property [ sh:path core:sourceDataset ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
-  sh:property [ sh:path core:retrievedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+  sh:property [ sh:path core:retrievedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:date ] ;
   sh:property [ sh:path core:sourceRecordId ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] .
 
 hcs:IncidentShape a sh:NodeShape ;
@@ -34,7 +34,12 @@ hcs:IncidentShape a sh:NodeShape ;
   sh:property [ sh:path hci:deviceProblem ; sh:class hci:ImdrfCode ] ;
   sh:property [ sh:path hci:healthEffect ; sh:class hci:ImdrfCode ] ;
   sh:property [ sh:path hci:investigationConclusion ; sh:class hci:ImdrfCode ] ;
-  sh:property [ sh:path hci:manufacturer ; sh:class hci:Company ] .
+  sh:property [ sh:path hci:manufacturer ; sh:class hci:Company ] ;
+  # derived device-fault label (D25): exactly one label, at least one reason, basis = conclusion codes
+  sh:property [ sh:path hci:deviceFaultLabel ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:in ( hci:FaultDeviceCaused hci:FaultNotDeviceCaused hci:FaultKnownInherentRisk hci:FaultUnknown ) ] ;
+  sh:property [ sh:path hci:deviceFaultReason ; sh:minCount 1 ; sh:datatype xsd:string ] ;
+  sh:property [ sh:path hci:deviceFaultBasis ; sh:class hci:ImdrfCode ] .
 
 hcs:IncidentDeviceShape a sh:NodeShape ;
   sh:targetClass hci:IncidentDevice ;
