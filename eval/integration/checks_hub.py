@@ -1,0 +1,306 @@
+"""Part C9: hub consistency. Every hub product code x year row's per-source columns must equal
+
+1. an independent recount from the raw files + that source's accepted links (``oracle``),
+2. the source's own ``category_year.csv`` export (pass-through), and
+3. the hub's RDF (``hub:ProductCodeYear`` measure triples).
+
+Semantics checked on the way: ``cov_<src>`` True => every measure of that source is filled (0 = observed
+none); ``cov_<src>`` False => every measure is blank (absent = not covered).
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pandas as pd
+
+from eval.integration.checks_c import norm
+from eval.integration.results import FAIL, PASS, WARN, Check
+
+# hub column -> oracle / source-export column
+RECOUNT = {
+    "ca": {
+        "ca_incidents": "incidents",
+        "ca_deaths": "deaths",
+        "ca_injuries": "injuries",
+        "ca_potential_death_injury": "potential_death_injury",
+        "ca_recall_linked": "recall_linked",
+    },
+    "op": {
+        "op_payments": "payments",
+        "op_amount_usd": "amount_usd",
+        "op_studies": "studies",
+        "op_manufacturers": "manufacturers",
+    },
+    "cyber": {
+        "cyber_advisories": "advisories",
+        "cyber_cves": "cves",
+        "cyber_cves_with_vendor_fix": "cves_with_vendor_fix",
+        "cyber_share_cves_vendor_fix": "share_cves_vendor_fix",
+        "cyber_max_cvss": "max_cvss",
+        "cyber_critical_or_high_cves": "critical_or_high_cves",
+        "cyber_known_exploited_cves": "known_exploited_cves",
+        "cyber_linked_products": "linked_products",
+        "cyber_link_confidence_max": "link_confidence_max",
+        "cyber_link_confidence_min": "link_confidence_min",
+    },
+}
+SOURCE_OF = {"ca": "hc_incidents", "op": "open_payments", "cyber": "device_cyber"}
+NOT_MEASURES = {"product_code", "year", "partial_year"}
+
+
+def read_csv(path: Path) -> pd.DataFrame:
+    return pd.read_csv(path, dtype=str, keep_default_na=False)
+
+
+def measure_cols(hub: pd.DataFrame, prefix: str) -> list[str]:
+    return [c for c in hub.columns if c.startswith(prefix + "_") and c not in NOT_MEASURES]
+
+
+def _key(df: pd.DataFrame) -> pd.Series:
+    return df["product_code"].str.upper() + "|" + df["year"].astype(str)
+
+
+def _mismatches(a: dict, b: dict, cols: list[tuple[str, str]], limit: int = 15) -> tuple[dict, list]:
+    per_col, ex = {}, []
+    for k in sorted(set(a) & set(b)):
+        ra, rb = a[k], b[k]
+        for ca, cb in cols:
+            va, vb = norm(ra.get(ca)), norm(rb.get(cb))
+            if va != vb:
+                per_col[ca] = per_col.get(ca, 0) + 1
+                if len(ex) < limit:
+                    ex.append({"key": k, "column": ca, "hub": va, "other": vb})
+    return per_col, ex
+
+
+def coverage_semantics(hub: pd.DataFrame) -> Check:
+    c = Check(
+        id="C9.coverage_semantics",
+        title="cov_<src> True => measures filled (0 = none); False => blank",
+        status=PASS,
+    )
+    probs = {}
+    for prefix in ("mdr", "k510", "pma", "recall", "papers", "ca", "op", "cyber"):
+        cov = f"cov_{prefix}"
+        if cov not in hub.columns:
+            continue
+        # measure columns of this block = columns after cov_x up to the next cov_ column
+        cols = list(hub.columns)
+        i = cols.index(cov) + 1
+        block = []
+        while i < len(cols) and not cols[i].startswith("cov_") and cols[i] != "partial_year":
+            block.append(cols[i])
+            i += 1
+        # text-valued columns (top problems, link methods, share/max when nothing to score) may be blank
+        numeric = [
+            b
+            for b in block
+            if not any(
+                t in b
+                for t in (
+                    "top_problem",
+                    "link_methods",
+                    "review_status",
+                    "share_",
+                    "max_cvss",
+                    "link_confidence",
+                    "partial_year",
+                    "regime_break",
+                )
+            )
+        ]
+        t = hub[cov] == "True"
+        f = hub[cov] == "False"
+        blank_when_true = {b: int((t & (hub[b] == "")).sum()) for b in numeric}
+        filled_when_false = {b: int((f & (hub[b] != "")).sum()) for b in block}
+        bad = {
+            k: v
+            for k, v in {
+                **{"blank_when_covered:" + k: v for k, v in blank_when_true.items()},
+                **{"filled_when_not_covered:" + k: v for k, v in filled_when_false.items()},
+            }.items()
+            if v
+        }
+        other = int((~(t | f)).sum())
+        if other:
+            bad["cov_not_boolean"] = other
+        if bad:
+            probs[prefix] = bad
+    c.counts = {"rows": len(hub), "problems": probs}
+    c.status = FAIL if probs else PASS
+    c.tells_us = "Zero and absent are kept apart in the hub table, as the hub contract says."
+    c.does_not_tell_us = (
+        "That the coverage flag itself is set for the right code x year cells - see C9.hub_vs_raw.*."
+    )
+    return c
+
+
+def hub_vs_raw(hub: pd.DataFrame, prefix: str, recount: pd.DataFrame) -> Check:
+    src = SOURCE_OF[prefix]
+    c = Check(
+        id=f"C9.hub_vs_raw.{src}",
+        title=f"hub {prefix}_* columns == independent recount from {src} raw files",
+        status=PASS,
+    )
+    cov = f"cov_{prefix}"
+    hk = hub.assign(_k=_key(hub)).set_index("_k")
+    rc = recount.assign(year=recount["year"].astype(str))
+    rk = rc.assign(_k=_key(rc)).set_index("_k")
+    hub_cov = set(hk.index[hk[cov] == "True"])
+    rec_keys = set(rk.index)
+    not_in_hub = sorted(rec_keys - set(hk.index))
+    hub_not_cov = sorted(rec_keys & set(hk.index) - hub_cov)
+    hub_extra_cov = sorted(hub_cov - rec_keys)
+    cols = [(h, o) for h, o in RECOUNT[prefix].items() if o in rk.columns and h in hk.columns]
+    a = {k: hk.loc[k].to_dict() for k in sorted(rec_keys & hub_cov)}
+    b = {k: rk.loc[k].to_dict() for k in a}
+    per_col, ex = _mismatches(a, b, cols)
+    c.counts = {
+        "recount_cells": len(rec_keys),
+        "hub_covered_cells": len(hub_cov),
+        "compared_cells": len(a),
+        "columns": [h for h, _ in cols],
+        "mismatching_cells_per_column": per_col,
+        "recount_cells_missing_from_hub": len(not_in_hub),
+        "recount_cells_hub_marks_not_covered": len(hub_not_cov),
+        "hub_covered_cells_without_recount": len(hub_extra_cov),
+        "recount_codes": int(rk["product_code"].nunique()),
+        "nonzero_cells_recount": int((rk[[o for _, o in cols][0]].map(norm) != "0").sum()) if cols else 0,
+    }
+    c.evidence = {
+        "mismatch_examples": ex,
+        "missing_from_hub": not_in_hub[:15],
+        "hub_not_covered": hub_not_cov[:15],
+        "hub_covered_without_recount": hub_extra_cov[:15],
+    }
+    failed = per_col or not_in_hub or hub_not_cov or hub_extra_cov
+    c.status = FAIL if failed else PASS
+    if failed:
+        c.defects.append(
+            {
+                "source": f"{src} / hub",
+                "summary": f"hub {prefix}_* disagrees with raw recount",
+                "evidence": c.evidence,
+            }
+        )
+    c.tells_us = (
+        f"Every covered {prefix}_* hub cell (code x year) equals a count recomputed from the raw {src} "
+        "files plus its accepted links, without using the source's transform code; zero vs absent agree."
+    )
+    c.does_not_tell_us = (
+        "That the accepted links are right (both sides use them) or that the columns not "
+        "recounted here (IMDRF-derived HC columns, link-method text) are right."
+    )
+    return c
+
+
+def hub_vs_export(hub: pd.DataFrame, prefix: str, export: pd.DataFrame) -> Check:
+    src = SOURCE_OF[prefix]
+    c = Check(
+        id=f"C9.hub_vs_export.{src}", title=f"hub {prefix}_* columns == {src} category_year.csv", status=PASS
+    )
+    cov = f"cov_{prefix}"
+    hk = hub.assign(_k=_key(hub)).set_index("_k")
+    ek = export.assign(_k=_key(export)).set_index("_k")
+    hub_cov = set(hk.index[hk[cov] == "True"])
+    cols = [
+        (h, h[len(prefix) + 1 :]) for h in measure_cols(hub, prefix) if h[len(prefix) + 1 :] in ek.columns
+    ]
+    a = {k: hk.loc[k].to_dict() for k in sorted(set(ek.index) & hub_cov)}
+    b = {k: ek.loc[k].to_dict() for k in a}
+    per_col, ex = _mismatches(a, b, cols)
+    missing = sorted(set(ek.index) - hub_cov)
+    extra = sorted(hub_cov - set(ek.index))
+    c.counts = {
+        "export_rows": len(ek),
+        "compared": len(a),
+        "columns": len(cols),
+        "mismatching_cells_per_column": per_col,
+        "export_rows_not_covered_in_hub": len(missing),
+        "hub_covered_rows_not_in_export": len(extra),
+    }
+    c.evidence = {"examples": ex, "not_covered": missing[:15], "extra": extra[:15]}
+    c.status = FAIL if (per_col or missing or extra) else PASS
+    c.tells_us = f"The hub copies {src}'s own export cell for cell (all {len(cols)} shared columns)."
+    c.does_not_tell_us = "That the export is right - see C9.hub_vs_raw."
+    return c
+
+
+def camel(col: str) -> str:
+    parts = col.split("_")
+    return parts[0] + "".join(p[:1].upper() + p[1:] for p in parts[1:])
+
+
+HUB_NS = "https://bmedesign.org/device-hub/ns/"
+
+
+def hub_rdf_vs_csv(hub: pd.DataFrame, run) -> Check:
+    """Hub RDF measure triples == hub CSV, for every measure predicate the hub ontology uses."""
+    c = Check(
+        id="C9.hub_rdf_vs_csv",
+        title="hub:ProductCodeYear measure triples == hub category_year.csv",
+        status=PASS,
+    )
+    hk = hub.assign(_k=_key(hub)).set_index("_k")
+    preds = {
+        r["p"]
+        for r in run(f"""SELECT DISTINCT ?p WHERE {{ ?n a <{HUB_NS}ProductCodeYear> ; ?p ?o
+        FILTER(STRSTARTS(STR(?p), "{HUB_NS}")) }}""")
+    }
+    nodes = run(f"""SELECT (COUNT(*) AS ?c) WHERE {{ ?n a <{HUB_NS}ProductCodeYear> }}""")[0]["c"]
+    per, ex, compared, unmapped = {}, [], 0, []
+    for col in [x for x in hub.columns if x not in NOT_MEASURES and not x.startswith("cov_")]:
+        p = HUB_NS + camel(col)
+        if p not in preds:
+            unmapped.append(col)
+            continue
+        rows = run(f"""SELECT ?n ?v WHERE {{ ?n <{p}> ?v }}""")
+        for r in rows:
+            code, year = r["n"].rstrip("/").split("/")[-2:]
+            k = f"{code.upper()}|{year}"
+            compared += 1
+            hv = norm(hk.loc[k, col]) if k in hk.index else "<no csv row>"
+            if hv != norm(r["v"]):
+                per[col] = per.get(col, 0) + 1
+                if len(ex) < 15:
+                    ex.append({"key": k, "column": col, "csv": hv, "rdf": norm(r["v"])})
+    c.counts = {
+        "nodes": int(nodes),
+        "triples_compared": compared,
+        "mismatches_per_column": per,
+        "csv_columns_without_predicate": unmapped,
+    }
+    c.evidence = ex
+    c.status = FAIL if per else (WARN if unmapped else PASS)
+    c.tells_us = (
+        "What a SPARQL user reads from the hub is what the CSV/SQLite says (no drift between exports)."
+    )
+    c.does_not_tell_us = (
+        "That cells with no RDF node (all-zero rows) are right - they are checked in the CSV."
+    )
+    return c
+
+
+def run_hub_checks(hub_csv: Path, exports: dict[str, Path], oracle, run=None) -> list[Check]:
+    hub = read_csv(hub_csv)
+    out = [coverage_semantics(hub)]
+    recounts = {"ca": oracle.hc_code_year, "op": oracle.op_code_year, "cyber": oracle.cyber_code_year}
+    for prefix, fn in recounts.items():
+        try:
+            out.append(hub_vs_raw(hub, prefix, fn()))
+        except Exception as e:  # noqa: BLE001 - reported, not fatal
+            out.append(
+                Check(
+                    id=f"C9.hub_vs_raw.{SOURCE_OF[prefix]}",
+                    title="recount",
+                    status=FAIL,
+                    evidence={"error": f"{type(e).__name__}: {e}"},
+                )
+            )
+        ex = exports.get(SOURCE_OF[prefix])
+        if ex and Path(ex).exists():
+            out.append(hub_vs_export(hub, prefix, read_csv(ex)))
+    if run is not None:
+        out.append(hub_rdf_vs_csv(hub, run))
+    return out

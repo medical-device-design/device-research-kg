@@ -1,0 +1,481 @@
+"""Fixture-scale tests of the cross-dataset integration checks (eval/integration). No network, no VM.
+
+The good fixture must pass every check; each deliberately broken fixture must make the check that guards
+against it FAIL (colliding IRI, dangling product code, mismatched case, wrong hub count, missing provenance,
+blank node, owl:sameAs, label conflict, mixed datatypes, union-count drift).
+"""
+
+from __future__ import annotations
+
+import json
+from decimal import Decimal
+
+import pandas as pd
+import pytest
+
+from eval.integration import checks_a, checks_b, checks_c, checks_hub
+from eval.integration.results import FAIL, PASS, WARN
+
+OK = (PASS, WARN)
+
+
+def by_id(checks):
+    return {c.id: c for c in checks}
+
+
+def part_a(work, keys, union=None):
+    from eval.integration.ntscan import count_lines
+
+    if union is None:  # what a store would hold: distinct triples over all sources
+        union = len(set().union(*((work / k / "triples.nt").read_text().splitlines() for k in keys)))
+        assert union <= sum(count_lines(work / k / "triples.nt") for k in keys)
+    return by_id(checks_a.run_part_a(work, keys, union))
+
+
+# ------------------------------------------------------------------------------------------- good
+def test_good_fixture_passes_part_a(make_scan):
+    work, keys = make_scan()
+    res = part_a(work, keys)
+    bad = {i: (c.status, c.counts, c.evidence) for i, c in res.items() if c.status not in OK}
+    assert not bad, json.dumps(bad, default=str, indent=1)[:3000]
+    assert res["A2.union_count"].counts["shared_triples"] == 0
+    assert res["A3.minted_twice"].counts["collisions"] == 0
+    for k in keys:
+        assert res[f"A4.provenance.{k}"].counts["own_subjects_without_provenance"] == 0
+
+
+def test_good_fixture_passes_part_b(make_scan, fake_remote):
+    work, keys = make_scan()
+    checks, dangling = checks_b.check_references(work, keys, fake_remote)
+    assert checks[0].status == PASS and dangling == []
+    assert (
+        checks[0].counts["referenced_total"] == 4
+    )  # fmf in op, hc and hub + frn in cyber (counted per source)
+    spell = checks_b.check_product_code_spelling(work, keys, {}, None, [])
+    assert spell.status == PASS, spell.evidence
+
+
+def test_shared_identical_statement_is_counted_once_and_explained(make_scan, G):
+    same = (G.iri(G.PC + "fmf"), G.iri(G.LABEL), G.lit("Syringe, piston"))
+
+    def mutate(g):  # both op and hc copy the FDA label of the code: identical triple, external subject
+        g["open_payments"].append(same)
+        g["hc_incidents"].append(same)
+
+    work, keys = make_scan(mutate)
+    res = part_a(work, keys)
+    u = res["A2.union_count"]
+    assert u.counts["shared_triples"] == 1 and u.counts["expected_union"] == u.counts["union_sparql"]
+    assert u.status == PASS and u.evidence[0]["explained"]
+    # ...but it is a statement about a node neither source owns, which the external-subject check reports
+    assert res["A3.statements_about_other_graphs"].status != PASS
+
+
+# ---------------------------------------------------------------------------------- broken fixtures
+def test_broken_colliding_iri_fails(make_scan, G):
+    """hc_incidents types an Open Payments payment IRI: minted twice + foreign namespace."""
+
+    def mutate(g):
+        g["hc_incidents"].append(
+            (
+                G.iri(G.iid("open_payments", "payment/1")),
+                G.iri(G.RDF_TYPE),
+                G.iri(G.ns("hc_incidents") + "Incident"),
+            )
+        )
+
+    work, keys = make_scan(mutate)
+    res = part_a(work, keys)
+    assert res["A3.minted_twice"].status == FAIL
+    assert res["A3.minted_twice"].evidence[0]["sources"] == ["hc_incidents", "open_payments"]
+    assert res["A3.namespaces"].status == FAIL
+
+
+def test_broken_dangling_product_code_fails(make_scan, fake_remote, G):
+    """device_cyber links to product code ZZZ, which FDA does not have."""
+
+    def mutate(g):
+        cl = G.iri(G.iid("device_cyber", "link/2"))
+        g["device_cyber"] += [
+            (cl, G.iri(G.RDF_TYPE), G.iri(G.ns("device_cyber") + "LinkAssertion")),
+            (cl, G.iri(G.ns("device_cyber") + "linkObject"), G.iri(G.PC + "zzz")),
+            *G.prov("device_cyber", G.iid("device_cyber", "link/2"), "c2"),
+        ]
+
+    work, keys = make_scan(mutate)
+    checks, dangling = checks_b.check_references(work, keys, fake_remote)
+    assert checks[0].status == FAIL
+    assert dangling == [
+        {
+            "source": "device_cyber",
+            "type": "mdkg:product-code",
+            "iri": G.PC + "zzz",
+            "triples": 1,
+            "documented_reason": "",
+        }
+    ]
+    # a documented reason turns it into an accepted exception
+    checks, _ = checks_b.check_references(work, keys, fake_remote, {G.PC + "zzz": "code retired by FDA"})
+    assert checks[0].status == PASS
+
+
+def test_broken_mismatched_case_fails(make_scan, G):
+    """Open Payments spells the product-code IRI in upper case: it would not join hc / hub / FRINK."""
+
+    def mutate(g):
+        g["open_payments"] = [
+            (s, p, G.iri(G.PC + "FMF") if o == G.iri(G.PC + "fmf") else o) for s, p, o in g["open_payments"]
+        ]
+
+    work, keys = make_scan(mutate)
+    c = checks_b.check_product_code_spelling(work, keys, {}, None, [])
+    assert c.status == FAIL
+    assert c.counts["bad_iris"] == 1 and c.evidence[0]["iri"].endswith("/FMF")
+
+
+def test_broken_literal_disagrees_with_iri_fails(make_scan, G):
+    work, keys = make_scan()
+    pairs = [
+        {
+            "source": "open_payments",
+            "node": "n",
+            "p": "op:productCode",
+            "literal": "FMF",
+            "iri": G.PC + "fmf",
+        },
+        {
+            "source": "open_payments",
+            "node": "m",
+            "p": "op:productCode",
+            "literal": "FMG",
+            "iri": G.PC + "fmf",
+        },
+    ]
+    c = checks_b.check_product_code_spelling(work, keys, {}, None, pairs)
+    assert c.status == FAIL and c.counts["literal_iri_mismatch_on_link_nodes"] == 1
+
+
+def test_broken_missing_provenance_fails(make_scan, G):
+    """A Health Canada node without core:sourceDataset (the real defect class found on the VM)."""
+
+    def mutate(g):
+        s = G.iri(G.iid("hc_incidents", "scheme/codes"))
+        g["hc_incidents"] += [
+            (s, G.iri(G.RDF_TYPE), G.iri("http://www.w3.org/2004/02/skos/core#ConceptScheme")),
+            (s, G.iri(G.LABEL), G.lit("codes")),
+        ]
+
+    work, keys = make_scan(mutate)
+    c = part_a(work, keys)["A4.provenance.hc_incidents"]
+    assert c.status == FAIL
+    assert c.counts["own_subjects_without_provenance"] == 1
+    assert c.counts["missing_by_class"] == {"http://www.w3.org/2004/02/skos/core#ConceptScheme": 1}
+
+
+def test_broken_provenance_pointing_to_other_source_fails(make_scan, G):
+    def mutate(g):
+        node = G.iid("device_cyber", "product/acme/pump")
+        g["device_cyber"] = [
+            (
+                s,
+                p,
+                G.iri(G.iid("open_payments", "dataset/main"))
+                if s == G.iri(node) and p.endswith("sourceDataset>")
+                else o,
+            )
+            for s, p, o in g["device_cyber"]
+        ]
+
+    work, keys = make_scan(mutate)
+    c = part_a(work, keys)["A4.provenance.device_cyber"]
+    assert c.status == FAIL and c.counts["targets_outside_own_namespace"]
+
+
+def test_broken_blank_node_and_sameas_fail(make_scan, G):
+    def mutate(g):
+        g["hub"].append(("_:b0", G.iri(G.LABEL), G.lit("anonymous")))
+        g["open_payments"].append(
+            (
+                G.iri(G.iid("open_payments", "product/di/1")),
+                G.iri("http://www.w3.org/2002/07/owl#sameAs"),
+                G.iri(G.iid("device_cyber", "product/acme/pump")),
+            )
+        )
+
+    work, keys = make_scan(mutate)
+    res = part_a(work, keys)
+    assert res["A3.blank_nodes"].status == FAIL
+    assert res["A3.no_owl_sameas"].status == FAIL
+
+
+def test_broken_label_conflict_fails(make_scan, G):
+    """Two sources label the same external node differently in the same language."""
+
+    def mutate(g):
+        g["open_payments"].append((G.iri(G.PC + "fmf"), G.iri(G.LABEL), G.lit("Syringe, piston")))
+        g["hc_incidents"].append((G.iri(G.PC + "fmf"), G.iri(G.LABEL), G.lit("Piston syringe")))
+
+    work, keys = make_scan(mutate)
+    assert part_a(work, keys)["A3.label_conflicts"].status == FAIL
+
+
+def test_broken_shared_property_datatype_fails(make_scan, G):
+    """core:retrievedAt as a plain string in one source (xsd:dateTime elsewhere)."""
+
+    def mutate(g):
+        node = G.iri(G.iid("hub", "product-code-year/fmf/2024"))
+        g["hub"] = [
+            (s, p, G.lit("2026-12-08") if s == node and p.endswith("retrievedAt>") else o)
+            for s, p, o in g["hub"]
+        ]
+
+    work, keys = make_scan(mutate)
+    assert part_a(work, keys)["A3.shared_property_datatypes"].status == FAIL
+
+
+def test_mixed_numeric_datatypes_on_one_predicate_are_reported(make_scan, G):
+    """hub:caIncidents as xsd:integer and xsd:decimal (the opAmountUsd pattern seen on the VM)."""
+
+    def mutate(g):
+        row = G.iri(G.iid("hub", "product-code-year/fmf/2023"))
+        g["hub"] += [
+            (row, G.iri(G.RDF_TYPE), G.iri(G.ns("hub") + "ProductCodeYear")),
+            (row, G.iri(G.ns("hub") + "caIncidents"), G.lit("2.0", "decimal")),
+            *G.prov("hub", G.iid("hub", "product-code-year/fmf/2023"), "FMF|2023"),
+        ]
+
+    work, keys = make_scan(mutate)
+    c = part_a(work, keys)["A3.predicate_datatypes"]
+    assert c.status in (WARN, FAIL) and c.status != PASS
+
+
+def test_broken_union_count_fails(make_scan):
+    """The store holds one triple fewer than the files (a lost file, a failed load)."""
+    work, keys = make_scan()
+    res = part_a(
+        work,
+        keys,
+        union=sum(json.loads((work / k / "scan.json").read_text())["distinct_nonblank_triples"] for k in keys)
+        - 1,
+    )
+    assert res["A2.union_count"].status == FAIL
+
+
+def test_broken_undeclared_term_fails(make_scan, G):
+    def mutate(g):
+        g["device_cyber"].append(
+            (
+                G.iri(G.iid("device_cyber", "product/acme/pump")),
+                G.iri(G.ns("device_cyber") + "colour"),
+                G.lit("red"),
+            )
+        )
+
+    work, keys = make_scan(mutate)
+    c = part_a(work, keys)["A3.vocabulary"]
+    assert c.status == FAIL and "colour" in json.dumps(c.evidence)
+
+
+# ------------------------------------------------------------------------------------------- hub C9
+def hub_table(ca_incidents="2", cov_ca="True", op_payments="1"):
+    return pd.DataFrame(
+        [
+            {
+                "product_code": "FMF",
+                "year": "2024",
+                "cov_ca": cov_ca,
+                "ca_incidents": ca_incidents,
+                "ca_deaths": "0",
+                "cov_op": "True",
+                "op_payments": op_payments,
+                "op_amount_usd": "10.00",
+                "partial_year": "False",
+            },
+            {
+                "product_code": "FRN",
+                "year": "2024",
+                "cov_ca": "False",
+                "ca_incidents": "",
+                "ca_deaths": "",
+                "cov_op": "False",
+                "op_payments": "",
+                "op_amount_usd": "",
+                "partial_year": "False",
+            },
+        ]
+    )
+
+
+RECOUNT_CA = pd.DataFrame(
+    [
+        {
+            "product_code": "FMF",
+            "year": 2024,
+            "incidents": 2,
+            "deaths": 0,
+            "injuries": 0,
+            "potential_death_injury": 0,
+            "recall_linked": 0,
+        }
+    ]
+)
+
+
+def test_hub_consistency_good():
+    c = checks_hub.hub_vs_raw(hub_table(), "ca", RECOUNT_CA)
+    assert c.status == PASS, c.evidence
+    assert checks_hub.coverage_semantics(hub_table()).status == PASS
+
+
+def test_broken_wrong_hub_count_fails():
+    c = checks_hub.hub_vs_raw(hub_table(ca_incidents="3"), "ca", RECOUNT_CA)
+    assert c.status == FAIL
+    assert c.counts["mismatching_cells_per_column"] == {"ca_incidents": 1}
+    assert c.evidence["mismatch_examples"][0] == {
+        "key": "FMF|2024",
+        "column": "ca_incidents",
+        "hub": "3",
+        "other": "2",
+    }
+
+
+def test_broken_hub_marks_covered_cell_absent_fails():
+    c = checks_hub.hub_vs_raw(hub_table(cov_ca="False", ca_incidents=""), "ca", RECOUNT_CA)
+    assert c.status == FAIL and c.counts["recount_cells_hub_marks_not_covered"] == 1
+
+
+def test_broken_zero_vs_absent_fails():
+    """A covered cell left blank (absent) where the contract says 0 = observed none."""
+    assert checks_hub.coverage_semantics(hub_table(op_payments="")).status == FAIL
+
+
+def test_hub_vs_export_detects_drift():
+    export = pd.DataFrame([{"product_code": "FMF", "year": "2024", "incidents": "2", "deaths": "1"}])
+    c = checks_hub.hub_vs_export(hub_table(), "ca", export)
+    assert c.status == FAIL and c.counts["mismatching_cells_per_column"] == {"ca_deaths": 1}
+
+
+# ---------------------------------------------------------------------------------- C8 comparison
+@pytest.mark.parametrize(
+    ("a", "b"),
+    [
+        ("10", 10),
+        ("10.00", Decimal("10")),
+        ("2372887757.43", Decimal("2372887757.430")),
+        ("1.0E1", 10),
+        ("true", True),
+        ("", None),
+        ("", float("nan")),
+        ("RECRUITING", " RECRUITING "),
+    ],
+)
+def test_norm_equates_equal_values(a, b):
+    assert checks_c.norm(a) == checks_c.norm(b)
+
+
+def test_compare_rows_and_sets():
+    from eval.integration.questions import Question
+
+    q = Question(id="T", persona="t", question="t", sources=["a", "b"], sparql="", expected=None)
+    exp = [{"code": "FMF", "n": 2}, {"code": "FRN", "n": 1}]
+    assert checks_c.compare(q, exp, [{"code": "FRN", "n": "1"}, {"code": "FMF", "n": "2.0"}])["equal"]
+    r = checks_c.compare(
+        q, exp, [{"code": "FMF", "n": "2"}, {"code": "FRN", "n": "1"}, {"code": "FRN", "n": "1"}]
+    )
+    assert not r["equal"] and r["n_extra"] == 1  # duplicate rows matter in "rows" mode
+    q.compare = "set"
+    assert checks_c.compare(
+        q, exp, [{"code": "FMF", "n": "2"}, {"code": "FRN", "n": "1"}, {"code": "FRN", "n": "1"}]
+    )["equal"]
+
+
+def test_question_set_meets_plan():
+    from eval.integration.questions import QUESTIONS
+
+    assert len(QUESTIONS) >= 25
+    for q in QUESTIONS.values():
+        assert len({s.split(" ")[0] for s in q.sources}) >= 2, q.id
+    assert sum(1 for q in QUESTIONS.values() if q.federated) >= 5
+    for q in QUESTIONS.values():
+        if isinstance(q.sparql, str):
+            from rdflib.plugins.sparql import prepareQuery
+
+            prepareQuery(q.sparql)  # every static question parses
+
+
+def test_question_runner_reports_failures_not_crashes():
+    from eval.integration.questions import Question
+
+    q = Question(
+        id="T",
+        persona="t",
+        question="t",
+        sources=["a", "b"],
+        sparql="SELECT * {}",
+        expected=lambda o: [{"x": 1}],
+    )
+    assert checks_c.run_question(q, lambda s: [{"x": "1"}], None).status == PASS
+    assert checks_c.run_question(q, lambda s: [{"x": "2"}], None).status == FAIL
+
+    def boom(_):
+        raise RuntimeError("endpoint down")
+
+    c = checks_c.run_question(q, boom, None)
+    assert c.status == FAIL and "endpoint down" in c.evidence["error"]
+
+
+# ---------------------------------------------------------------------------------- raw re-implementations
+def test_raw_rules():
+    from eval.integration.oracle import looks_like_npi
+    from eval.integration.rawindex import classify_pdi, gs1_check_ok, norm_nct
+
+    assert gs1_check_ok("00885074358994") and not gs1_check_ok("00885074358998")
+    assert classify_pdi("00885074358994") == ("gtin14", "00885074358994")
+    assert classify_pdi("885074358994") == ("gtin_padded", "00885074358994")
+    assert classify_pdi("885074358998")[0] == "bad_check_digit"
+    assert classify_pdi("8.85074E+11")[0] == "excel_mangled"
+    assert classify_pdi("+H123ABC1")[1] == "H123ABC1"
+    assert classify_pdi("")[0] == "missing"
+    assert norm_nct(" nct 01234567 ") == "NCT01234567" and norm_nct("NCT123") is None
+    assert looks_like_npi("1234567893") and not looks_like_npi("1234567890")
+
+
+def test_report_renders(tmp_path):
+    from eval.integration.report import write_report
+    from eval.integration.results import Check
+
+    c = Check(
+        "A3.x",
+        "t",
+        FAIL,
+        counts={"n": 1},
+        tells_us="a",
+        does_not_tell_us="b",
+        defects=[{"source": "hc_incidents", "summary": "s", "evidence": ["e"]}],
+    )
+    q = Check("C8.X01", "question?", PASS, counts={"sources": ["a", "b"], "federated": [], "rows": 5})
+    res = {
+        "started": "s",
+        "finished": "f",
+        "endpoint": "e",
+        "summary": {"pass": 1, "fail": 1},
+        "inputs": {"hub": {"run_id": "r", "bytes": 1, "manifest_triples": None}},
+        "timings_seconds": {},
+        "remote": {},
+        "dangling": [],
+        "checks": [c.to_dict(), q.to_dict()],
+    }
+    md, js = write_report(res, tmp_path)
+    text = md.read_text()
+    assert "## Defects by owning source" in text and "### hc_incidents" in text and "| X01 |" in text
+    assert json.loads(js.read_text())["summary"]["fail"] == 1
+
+
+@pytest.mark.vm
+def test_vm_combined_store_answers():  # pragma: no cover - needs the VM's :3041
+    from common.sparql import SparqlClient
+
+    n = SparqlClient("http://localhost:3041/integration_all/sparql").select(
+        "SELECT (COUNT(*) AS ?n) { ?s ?p ?o }"
+    )
+    assert int(n[0]["n"]) > 0

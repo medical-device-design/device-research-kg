@@ -1,0 +1,57 @@
+# Cross-dataset integration suite
+
+Tests open_payments, hc_incidents, device_cyber and the hub **together** and against the graphs we already
+have (FRINK medical-device-kg, clinical-trials-kg on :3032, the legacy PubMed/FDA store on :3031).
+
+```bash
+scripts/integration_check.sh               # on the VM: load (if needed) + parts A, B, C, H -> eval/reports/integration.md
+scripts/integration_check.sh --benchmark   # + refresh the cross-dataset benchmark rows and re-run eval/run_benchmark.py
+pytest tests/integration                   # fixture-scale checks (CI, no network)
+```
+
+## What gets tested
+
+**Snapshot.** By default the latest validated hub run plus exactly the source runs it was built from (the
+hub records them in `category_year.json`), so every part sees one consistent snapshot.
+`INTEGRATION_INPUTS=latest` takes the newest validated run of each instead. Check `D.snapshot_is_latest`
+warns when a newer validated source run exists (the hub has to be rebuilt before it can be tested
+together).
+
+**Combined store.** `scripts/integration_load.sh` bulk-loads the exact files each per-source :3040 load
+used into a separate TDB2 dataset `integration_all`, served by its own Fuseki on **:3041**
+(root `$DRKG_ROOT/integration/fuseki`). :3040 is never restarted. The load runs under
+`flock $DRKG_ROOT/heavy.lock` and is skipped when the store already holds the same run ids.
+
+| part | checks | how |
+|---|---|---|
+| A2 | union count = sum of parts − shared triples; every shared triple explained | `ntscan` streams every file into sorted side files; `sort -m \| uniq -d` finds shared triples; one COUNT on :3041 (and on :3040 when it serves the same runs) |
+| A3 | no IRI typed by two sources; every class/property declared in exactly one source ontology or a shared vocabulary; no IRI in another source's namespace; no blank nodes; shared properties (`core:sourceDataset`, `retrievedAt`, `sourceRecordId`, `sourceUrl`, `rdfs:label`) with one datatype; one datatype per predicate; no conflicting labels in one language; no `owl:sameAs`; no statements about other graphs' nodes | k-way merges over the sorted side files |
+| A4 | every own node has `core:sourceDataset` pointing to its own source's dataset node; no dangling internal objects | same |
+| B5 | every external IRI (product codes, UDI identifiers and device records, labelers, 510(k)/PMA, NCT studies, PubMed publications) exists in its target graph | VALUES batches of 150 on FRINK (2.5 s apart, 429 backoff), :3032, :3031; cached in `work/cache` |
+| B6 | product codes spelled identically (`…/product-code/<lowercase>` IRIs, uppercase literals agreeing with the IRI on the same link node) across graphs, exports and the hub table | |
+| C7/C8 | 28 realistic cross-dataset questions (`questions.py`), each joining ≥ 2 sources, 8 federated (SERVICE to FRINK / :3032 / :3031) | the graph answer must equal an answer computed **independently** (`oracle.py`) from the raw files (`rawindex.py`, which re-implements each source's parsing rules from its DECISIONS.md without importing `sources/*`) plus the sources' accepted link decisions and direct FRINK / trials lookups |
+| C9 (H) | every hub product code × year cell for `ca_*`, `op_*`, `cyber_*` equals the raw recount; equals the source's own `category_year.csv`; hub RDF equals the hub CSV; `cov_*` True ⇒ filled (0 = observed none), False ⇒ blank (absent = not covered) | `checks_hub.py` |
+| C10 | cross-dataset questions in `eval/questions.jsonl` (category `cross-dataset`), gold = verified answers | `benchmark_ext.py`, then `eval/run_benchmark.py` |
+
+Every check reports what passing tells us and what it does not (`results.Check`), and every defect names
+its owning source. Nothing is fixed in `sources/*` by this suite.
+
+## What the independent answers take as given
+
+* hc_incidents: `pref_code_links.csv` of the tested run (accepted = `linked` True) — link decisions, read as data.
+* device_cyber: `review_candidates.csv` + `review_key.csv` (product → code candidates and confidence) and,
+  from the graph, the CSAF product id → canonical product mapping and product record ids
+  (`oracle.CYBER_LINK_QUERIES`); vendor/product canonicalisation is a curated alias table, not something a
+  recount should re-guess.
+* open_payments: nothing from the source; PDI → GUDID → product code is looked up again on FRINK.
+
+So the questions test that the graphs and the hub carry the raw data and the accepted links faithfully; they
+do not test whether the links are right (that is the human link review).
+
+## Files
+
+`inputs.py` snapshot · `ntscan.py` streaming scan · `checks_a.py` / `checks_b.py` / `checks_c.py` /
+`checks_hub.py` checks · `remote.py` cached read-only lookups · `rawindex.py` raw indexes · `oracle.py`
+independent answers · `questions.py` the questions · `benchmark_ext.py` C10 · `run.py` orchestrator ·
+`report.py` Markdown/JSON report. Work files live in `$DRKG_ROOT/integration/work` on the VM (scans,
+raw indexes, caches, `results.json`); Health Canada data stays there (local only).
