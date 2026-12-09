@@ -664,9 +664,10 @@ def build(raw_dir: Path, out_dir: Path, run_id: str, workers: int = 3, extracted
     cy = category_year(A, ed_info, last_of_year, pc_of)
     write_csv(out_dir / "category_year.csv", CY_COLS, cy)
     feats = ml_features(A, ed_info, last_of_year, model_type, pc_of)
-    write_csv(out_dir / "ml_features.csv", [c for c, *_ in ML_DICT], feats)
-    write_csv(out_dir / "ml_features.dictionary.csv", ["column", "type", "unit", "meaning"],
-              [dict(zip(("column", "type", "unit", "meaning"), r, strict=True)) for r in ML_DICT])  # fmt: skip
+    write_csv(out_dir / "ml_features.csv", ML_COLUMNS, feats)
+    write_csv(out_dir / "ml_features.dictionary.csv", ["column", "role", "type", "unit", "meaning"],
+              [dict(zip(("column", "role", "type", "unit", "meaning"), r, strict=True)) for r in ML_DICT])  # fmt: skip
+    (out_dir / "ml_features.dictionary.md").write_text(ml_dictionary_md(), encoding="utf-8")
 
     summary = {
         "editions": keys,
@@ -771,43 +772,151 @@ def category_year(A, ed_info, last_of_year, pc_of) -> list[dict]:
 
 
 # ---------------------------------------------------------------------------------------------- ML features
-ML_DICT: list[tuple[str, str, str, str]] = [
-    ("model", "string", "", "Abbott model number (one row per model per edition)"),
-    ("edition", "string", "", "PPR edition key YYYY-N (N=1 first, 2 second edition of the year)"),
-    ("edition_year", "int", "year", "Year of the edition"),
-    ("edition_number", "int", "", "1 or 2"),
-    ("is_last_edition_of_year", "bool", "", "True for the edition used in category_year.csv"),
-    ("device_type", "string", "", "Device type slug from the report section of the model's detail page (vocab.SECTIONS)"),
-    ("family", "string", "", "Product family as printed (latest printing in this edition)"),
-    ("us_approval_month", "string", "YYYY-MM", "US regulatory approval month as printed"),
-    ("reporting_group", "string", "", "Models reported together on one row ('+'-joined); values below are for the whole group"),
-    ("group_size", "int", "models", "Number of models in reporting_group"),
-    ("populations", "string", "", "Populations combined in this row: all, or advisory+non_advisory"),
-    ("registered_us_implants", "int", "devices", "Registered US implants, cumulative since approval (sum over populations)"),
-    ("estimated_active_us_implants", "int", "devices", "Estimated active US implants (sum over populations)"),
-    ("active_share", "decimal", "fraction", "estimated_active / registered (computed here)"),
-    ("worldwide_sales", "int", "devices", "Worldwide sales as printed in the worldwide tables (first table; see conflicts.csv)"),
-    ("normal_battery_depletion", "int", "devices", "Devices returned/reported for normal battery depletion"),
-    ("number_of_us_advisories", "int", "advisories", "Number of US advisories printed on the detail page (max over populations)"),
-    ("advisory_registered_us_implants", "int", "devices", "Registered US implants of the advisory population (blank if none)"),
-    ("us_malfunctions_total", "int", "events", "US malfunctions, all categories (with + without compromised therapy, or lead total); blank if not printed"),
-    ("us_malfunctions_with_compromised_therapy", "int", "events", "US malfunctions with compromised therapy (generators/ICMs only)"),
-    ("us_malfunctions_per_1000_registered", "decimal", "per 1000 registered", "us_malfunctions_total * 1000 / registered (computed here)"),
-    *[(f"us_{h}", "int", "events", f"US malfunctions in harmonised class '{h}' (sum of the report categories mapped to it)")
+# (column, role, type, unit, meaning). Roles: identifier (never a model input), feature (known at the edition, may be
+# a model input), outcome (what the report measures for the edition: never an input for predicting the same
+# edition), label (a target derived from outcomes).
+_CUM = "cumulative since approval"
+ML_DICT: list[tuple[str, str, str, str, str]] = [
+    ("model", "identifier", "string", "", "Abbott model number (one row per model per edition)"),
+    ("edition", "identifier", "string", "", "PPR edition key YYYY-N (N=1 first, 2 second edition of the year)"),
+    ("group_id", "identifier", "string", "", "Models ever reported together in any edition ('+'-joined, connected over all editions): split train/test by this, never by row"),
+    ("reporting_group", "identifier", "string", "", "Models reported together on one row in this edition ('+'-joined); count values are for the whole group"),
+    ("source_pages", "identifier", "string", "", "PDF pages the row's facts come from"),
+    ("previous_edition", "identifier", "string", "", "The model's previous edition in this table (blank for its first); the _delta columns are this edition minus that one"),
+    ("edition_year", "feature", "int", "year", "Year of the edition"),
+    ("edition_number", "feature", "int", "", "1 or 2"),
+    ("is_last_edition_of_year", "feature", "bool", "", "True for the edition used in category_year.csv"),
+    ("device_type", "feature", "string", "", "Device type slug from the report section of the model's detail page (vocab.SECTIONS)"),
+    ("family", "feature", "string", "", "Product family as printed (detail page when there is one)"),
+    ("us_approval_month", "feature", "string", "YYYY-MM", "US regulatory approval month as printed"),
+    ("years_since_approval", "feature", "int", "years", "edition_year - approval year (computed here)"),
+    ("group_size", "feature", "int", "models", "Number of models in reporting_group"),
+    ("populations", "feature", "string", "", "Populations combined in this row: all, or advisory+non_advisory"),
+    ("registered_us_implants", "feature", "int", "devices", f"Registered US implants, {_CUM} (sum over populations): the exposure"),
+    ("registered_us_implants_delta", "feature", "int", "devices", "registered_us_implants minus the previous edition's (can be negative: the report revises registrations, check registered_non_decreasing)"),
+    ("estimated_active_us_implants", "feature", "int", "devices", "Estimated active US implants (sum over populations)"),
+    ("active_share", "feature", "decimal", "fraction", "estimated_active / registered (computed here)"),
+    ("worldwide_sales", "feature", "int", "devices", "Worldwide sales as printed in the worldwide tables (first table; see conflicts.csv)"),
+    ("number_of_us_advisories", "feature", "int", "advisories", "Number of US advisories printed on the detail page (max over populations)"),
+    ("advisory_registered_us_implants", "feature", "int", "devices", "Registered US implants of the advisory population (blank if none)"),
+    ("gudid_records", "feature", "int", "records", "Linked GUDID device records (FRINK)"),
+    ("product_codes", "feature", "string", "", "FDA product codes of the linked records (space-separated; GUDID codes are noisy, see README)"),
+    ("normal_battery_depletion", "outcome", "int", "devices", f"Devices reported for normal battery depletion, {_CUM}"),
+    ("us_malfunctions_total", "outcome", "int", "events", f"US malfunctions, all categories (with + without compromised therapy, or lead total), {_CUM}; blank if not printed"),
+    ("us_malfunctions_total_delta", "outcome", "int", "events", "us_malfunctions_total minus the previous edition's: malfunctions confirmed between the two editions (negative when the report re-classifies)"),
+    ("us_malfunctions_with_compromised_therapy", "outcome", "int", "events", f"US malfunctions with compromised therapy (generators/ICMs only), {_CUM}"),
+    ("us_malfunctions_with_compromised_therapy_delta", "outcome", "int", "events", "Interval count, as for us_malfunctions_total_delta"),
+    ("us_malfunctions_per_1000_registered", "outcome", "decimal", "per 1000 registered", "us_malfunctions_total * 1000 / registered (computed here)"),
+    *[(f"us_{h}", "outcome", "int", "events", f"US malfunctions in harmonised class '{h}' (sum of the report categories mapped to it), {_CUM}")
       for h in sorted(set(v[1] for v in vocab.FAILURE_MODES.values()) - {"aggregate"})],
-    ("lead_acute_total", "int", "events", "Lead acute observations (<=30 days), total"),
-    ("lead_chronic_total", "int", "events", "Lead chronic complications (>30 days), total"),
-    ("survival_basis", "string", "", "Curve used for surv_y*: overall (leads, ICMs) or excluding normal battery depletion (generators)"),
-    ("survival_population", "string", "", "Population whose curve is used (the larger one when split)"),
-    *[(f"surv_y{n}", "decimal", "percent", f"Survival probability at {n} years as printed (blank if not printed)") for n in range(1, 13)],
-    ("max_months_reported", "int", "months", "Longest interval with a printed survival estimate"),
-    ("gudid_records", "int", "records", "Linked GUDID device records (FRINK)"),
-    ("product_codes", "string", "", "FDA product codes of the linked records (space-separated)"),
-    ("source_pages", "string", "", "PDF pages the row's facts come from"),
+    *[(f"us_{h}_delta", "outcome", "int", "events", f"Interval count of us_{h} (this edition minus the previous)")
+      for h in sorted(set(v[1] for v in vocab.FAILURE_MODES.values()) - {"aggregate"})],
+    ("lead_acute_total", "outcome", "int", "events", f"Lead acute observations (<=30 days), total, {_CUM}"),
+    ("lead_acute_total_delta", "outcome", "int", "events", "Interval count of lead_acute_total"),
+    ("lead_chronic_total", "outcome", "int", "events", f"Lead chronic complications (>30 days), total, {_CUM}"),
+    ("lead_chronic_total_delta", "outcome", "int", "events", "Interval count of lead_chronic_total"),
+    ("survival_basis", "outcome", "string", "", "Curve used for surv_y*: overall (leads, ICMs) or excluding normal battery depletion (generators)"),
+    ("survival_source", "outcome", "string", "", "detail_page or summary_table: the one printing the surv_y* values come from (never a mix)"),
+    ("survival_population", "outcome", "string", "", "Population whose curve is used (the larger one when split)"),
+    *[(f"surv_y{n}", "outcome", "decimal", "percent", f"Survival probability at {n} years as printed (blank if that printing has no {n}-year estimate)") for n in range(1, 11)],
+    ("max_months_reported", "outcome", "int", "months", "Longest interval with a printed survival estimate in that printing (detail pages go beyond 10 years)"),
+    ("label_any_malfunction", "label", "int", "0/1", "1 if us_malfunctions_total > 0, 0 if = 0, blank if not printed"),
+    ("label_malfunctions_per_1000_registered", "label", "decimal", "per 1000 registered", "= us_malfunctions_per_1000_registered (cumulative rate target)"),
+    ("label_any_new_malfunction", "label", "int", "0/1", "1 if us_malfunctions_total_delta > 0, 0 if <= 0, blank without a previous edition"),
+    ("label_new_malfunctions_next_edition", "label", "int", "events", "The NEXT edition's us_malfunctions_total minus this one (forecast target; blank for the model's last edition)"),
 ]  # fmt: skip
+ML_COLUMNS = [c for c, *_ in ML_DICT]
+ML_DELTA = ["registered_us_implants", "us_malfunctions_total", "us_malfunctions_with_compromised_therapy",
+            *[f"us_{h}" for h in sorted(set(v[1] for v in vocab.FAILURE_MODES.values()) - {"aggregate"})],
+            "lead_acute_total", "lead_chronic_total"]  # fmt: skip
+ML_SPLIT_NOTE = """How to split without leakage
+- One row is a model in one edition; the same model appears in up to 18 editions, and its cumulative counts carry
+  over from one edition to the next. Never split at random over rows: the test set would contain later or earlier
+  editions of training models.
+- Split by group_id (all models ever reported together, in all their editions, go to the same side), or by time
+  (train on editions up to year T, test on later editions; then also drop test models seen in training if the
+  question is about new models).
+- Outcome and label columns describe the same edition: never use them as inputs to predict that edition. For a
+  forecast, use this edition's features (and, if wanted, its outcomes) to predict label_new_malfunctions_next_edition.
+- Rows of one reporting group share the group's counts (group_size > 1): weight or de-duplicate them per
+  reporting_group before summing.
+- Cumulative counts are not independent across editions; the _delta columns are the interval counts.
+"""
+
+
+def _group_ids(rows: list[dict]) -> dict[str, str]:
+    """model -> '+'-joined connected component of models ever reported together (any edition)."""
+    parent: dict[str, str] = {}
+
+    def find(x):
+        parent.setdefault(x, x)
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for r in rows:
+        for ms in r["_groups"]:
+            for m in ms:
+                parent.setdefault(m, m)
+                parent[find(m)] = find(ms[0])
+    comp: dict[str, set] = defaultdict(set)
+    for m in parent:
+        comp[find(m)].add(m)
+    return {m: "+".join(sorted(comp[find(m)])) for m in parent}
 
 
 def ml_features(A, ed_info, last_of_year, model_type, pc_of) -> list[dict]:
+    rows = _ml_base_rows(A, ed_info, last_of_year, model_type, pc_of)
+    gid = _group_ids(rows)
+    by_model: dict[str, list[dict]] = defaultdict(list)
+    for r in rows:
+        r["group_id"] = gid[r["model"]]
+        by_model[r["model"]].append(r)
+    for rs in by_model.values():  # rows are in edition order per model
+        for i, r in enumerate(rs):
+            prev = rs[i - 1] if i else None
+            nxt = rs[i + 1] if i + 1 < len(rs) else None
+            r["previous_edition"] = prev["edition"] if prev else ""
+            for c in ML_DELTA:
+                r[f"{c}_delta"] = r[c] - prev[c] if prev and r[c] != "" and prev[c] != "" else ""
+            t = r["us_malfunctions_total"]
+            r["label_any_malfunction"] = "" if t == "" else int(t > 0)
+            r["label_malfunctions_per_1000_registered"] = r["us_malfunctions_per_1000_registered"]
+            d = r["us_malfunctions_total_delta"]
+            r["label_any_new_malfunction"] = "" if d == "" else int(d > 0)
+            r["label_new_malfunctions_next_edition"] = (
+                nxt["us_malfunctions_total"] - t
+                if nxt and t != "" and nxt["us_malfunctions_total"] != ""
+                else ""
+            )
+    for r in rows:
+        r.pop("_groups")
+    missing = [c for c in ML_COLUMNS if any(c not in r for r in rows)]
+    if missing:
+        raise ValueError(f"ml_features: columns without values: {missing}")
+    return rows
+
+
+def ml_dictionary_md() -> str:
+    lines = [
+        "# ml_features.csv: data dictionary",
+        "",
+        "One row per model per edition of the Abbott CRM Product Performance Report.",
+        "Roles: **identifier** (never a model input), **feature** (known at the edition), **outcome** (what the report",
+        "measures for the edition), **label** (a target derived from outcomes).",
+        "",
+        "## " + ML_SPLIT_NOTE.replace("\n- ", "\n\n- ", 1),
+        "## Columns",
+        "",
+        "| column | role | type | unit | meaning |",
+        "|---|---|---|---|---|",
+    ]
+    lines += [f"| {c} | {r} | {t} | {u} | {m} |" for c, r, t, u, m in ML_DICT]
+    return "\n".join(lines) + "\n"
+
+
+def _ml_base_rows(A, ed_info, last_of_year, model_type, pc_of) -> list[dict]:
     by_me: dict[tuple[str, str], list] = defaultdict(list)
     for (ed, _g, _pop), o in A.observations.items():
         for m in o.models:
@@ -840,8 +949,10 @@ def ml_features(A, ed_info, last_of_year, model_type, pc_of) -> list[dict]:
         tots = [_us_total(A, ed, o.group, o.population) for o in obs]
         tot = sum(t[0] for t in tots) if all(t[0] is not None for t in tots) else ""
         comp = sum(t[1] for t in tots) if all(t[1] is not None for t in tots) else ""
+        appr_year = int(ap[:4]) if ap and str(ap)[:4].isdigit() else None
         r = {
-            "model": m, "edition": ed, "edition_year": e["year"], "edition_number": e["number"],
+            "model": m, "edition": ed, "_groups": [o.models for o in obs],
+            "years_since_approval": e["year"] - appr_year if appr_year else "", "edition_year": e["year"], "edition_number": e["number"],
             "is_last_edition_of_year": last_of_year[e["year"]] == ed, "device_type": dt[0] if dt else "",
             "family": fam, "us_approval_month": ap, "reporting_group": "|".join(groups),
             "group_size": max(len(o.models) for o in obs), "populations": "+".join(o.population for o in obs),
@@ -913,9 +1024,9 @@ def ml_features(A, ed_info, last_of_year, model_type, pc_of) -> list[dict]:
                     basis = alt
                     break
         r["survival_basis"] = basis if curve else ""
-        r["survival_source"] = src
+        r["survival_source"] = src if curve else ""
         r["survival_population"] = sp.population if curve else ""
-        for n in range(1, 13):
+        for n in range(1, 11):
             f = curve.get(f"y{n}")
             r[f"surv_y{n}"] = str(f.value) if f else ""
         r["max_months_reported"] = max((months_of(iv) for iv in curve), default="")
@@ -941,7 +1052,14 @@ def main() -> int:
         raise
     for f in sorted(a.out_dir.glob("crm_performance-*.nt")):
         m.add_output(f)
-    for extra in ("category_year.csv", "ml_features.csv", "links.csv", "unresolved_models.csv"):
+    for extra in (
+        "category_year.csv",
+        "ml_features.csv",
+        "ml_features.dictionary.csv",
+        "ml_features.dictionary.md",
+        "links.csv",
+        "unresolved_models.csv",
+    ):
         m.add_output(a.out_dir / extra)
     m.set_count("triples", s["writer"]["triples"])
     m.set_count("observations", s["assembly"]["observations"])
