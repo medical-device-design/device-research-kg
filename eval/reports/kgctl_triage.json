@@ -1,0 +1,75 @@
+{
+ "about": "Root-cause rules for kgctl findings on our graphs. scripts/kgctl_check.py parse attaches the first rule whose graph ('*' = any), check_id and regex (searched in message, predicate, subject, value, file) match. class: a = real defect in our output, b = provisional-registration artifact, c = kgctl limitation. Evidence and counts: eval/reports/kgctl.md, docs/CONFORMANCE.md.",
+ "rules": [
+  {
+   "id": "retrievedAt-datetime",
+   "graph": "*",
+   "check_id": "L2-SHAPES",
+   "match": "retrievedAt must be a single xsd:date",
+   "class": "a",
+   "owner": "common/provenance.py (shared helper; every source)",
+   "cause": "common.provenance.retrieved_literal() writes core:retrievedAt as xsd:dateTime; core.ttl declares rdfs:range xsd:date and core-shapes.ttl requires a single xsd:date. Every record fails, one value each (no record has two).",
+   "fix": "Emit core:retrievedAt as xsd:date (UTC day of retrieval); keep the exact time in the run manifest or a local property. `kgctl conform` truncates it to a date, but our pipeline does not run conform."
+  },
+  {
+   "id": "confidence-name-collision",
+   "graph": "*",
+   "check_id": "L2-COREIDS",
+   "match": "core equivalent \\(core:confidence\\)",
+   "class": "a",
+   "owner": "source that emits <ns>confidence (link nodes)",
+   "cause": "Our link nodes carry a local `confidence` property with a numeric score (0-1). kgctl treats any local property named like a core provenance property as needing a mapping, but core:confidence is the family's high|medium|low label, so mapping ours to it would then fail core:ConfidenceShape.",
+   "fix": "Rename the numeric score (e.g. <ns>matchScore, which is what core:matchScore means: a 0-1 score) or also emit core:confidence high|medium|low with core:extractionMethod. Alternatively ask the PI to record the suggested mapping as rejected (kgctl accept --exclude)."
+  },
+  {
+   "id": "void-no-dcterms-title",
+   "graph": "*",
+   "check_id": "L2-METADATA",
+   "match": "no dataset with dcterms:title",
+   "class": "a",
+   "owner": "the source's void.ttl writer",
+   "cause": "Our void.ttl names the dataset with rdfs:label only; the family rule reads dcterms:title, dcterms:license (CC0, https IRI), owl:versionInfo matching the registry and dcterms:issued or dcterms:modified.",
+   "fix": "Write void.ttl the family way (bmedkg.commons.void_ttl): dcterms:title, dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/>, owl:versionInfo \"v0.0.1\", dcterms:issued \"YYYY-MM-DD\"^^xsd:date on the main dataset."
+  },
+  {
+   "id": "hub-build-node-no-provenance",
+   "graph": "hub",
+   "check_id": "L1-PROV",
+   "match": "id/build/",
+   "class": "a",
+   "owner": "hub (hub/category_year/rdf.py, HubBuild node)",
+   "cause": "The hub types its build node hub:HubBuild and points every record's core:sourceDataset at it, but the build node itself has no core:sourceDataset or core:retrievedAt. kgctl requires provenance on every typed record, so the hub is L0.",
+   "fix": "Give the build node core:sourceDataset (the source graphs and run ids it merges, joined with '; ' as the family hub rule says) and core:retrievedAt (date of the newest input), or describe the build in void.ttl and do not type it in the data."
+  },
+  {
+   "id": "void-missing",
+   "graph": "*",
+   "check_id": "L2-METADATA",
+   "match": "void.ttl is missing",
+   "class": "a",
+   "owner": "the build that writes the output folder",
+   "cause": "The output folder has no void.ttl.",
+   "fix": "Write void.ttl (bmedkg.commons.void_ttl layout) next to the N-Triples."
+  },
+  {
+   "id": "hc-licence-not-cc0",
+   "graph": "hc_incidents",
+   "check_id": "L2-METADATA",
+   "match": "not CC0|licence",
+   "class": "b",
+   "owner": "PI decision (hc_incidents is local only)",
+   "cause": "Health Canada data is not CC0; our void.ttl says so on purpose. The family L2 rule requires CC0, so this graph cannot reach L2 as long as it is honest about its licence.",
+   "fix": "None in the data. PI decides whether hc_incidents is registered at all (it is never uploaded); if it is, an L2-METADATA exemption is needed. Never run kgctl conform for upload on it: conform writes a CC0 void.ttl."
+  },
+  {
+   "id": "registry-hub-shortname",
+   "graph": "*",
+   "check_id": "REG-SCHEMA",
+   "match": "end in -kg",
+   "class": "b",
+   "owner": "PI decision (registry)",
+   "cause": "The provisional shortname device-hub does not end in -kg, which the family naming rule requires; our hub IRIs use https://bmedesign.org/device-hub/.",
+   "fix": "PI decides: rename to e.g. device-hub-kg (all hub IRIs change) or grant an exception."
+  }
+ ]
+}

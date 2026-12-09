@@ -1,0 +1,83 @@
+# PROVISIONAL registry entries for our four graphs, used ONLY in a temporary copy of the master control
+# (bmedesign-kg) so that `kgctl check <shortname> --path ...` can run. kgctl refuses graphs that are not
+# in registry/kgs.yaml. Nothing here is in the master repo: the namespaces await the PI's ruling
+# (bmedesign-kg issue #1). scripts/kgctl_check.sh appends the `graphs:` items below to the copy's
+# registry/kgs.yaml; it never edits /srv/medical-device-kg/master/.
+#
+# Every value is a placeholder for the PI to confirm. Choices made and why:
+# - owner roche + developer roche: REG-DEVELOPERS requires the owner to be a listed developer.
+# - developer prabhjot: the only team member already defined under `people:` in the master registry.
+#   Other team members are not added (adding people is the PI's call).
+# - current_release v0.0.1: none of our void.ttl files carries a version yet (see docs/CONFORMANCE.md).
+# - profiles [organization] where the ontology declares a subclass of core:Organization (op, hci, cyber).
+# - hosts: build on hofstra-vm only. No full_load / publish host: nothing is uploaded (hc_incidents never).
+# - device-hub keeps the shortname our IRIs use. It does NOT end in -kg, so REG-SCHEMA reports it:
+#   that finding is expected and is listed as a PI decision.
+graphs:
+  - shortname: open-payments-kg
+    title: Open Payments device research payments (PROVISIONAL, device-research-kg)
+    owner: roche
+    developers:
+      - {person: roche, since: 2026-12}
+      - {person: prabhjot, since: 2026-12, modules: [device-research-kg coordinator]}
+    namespace: https://bmedesign.org/open-payments-kg/
+    repo: medical-device-design/device-research-kg
+    vm_path: /srv/medical-device-kg/work/device-research-kg/open_payments
+    profiles: [organization]
+    core_version: 0.4.0
+    current_release: v0.0.1
+    status: in-development
+    update: {schedule: on-demand, last_refresh: 2026-12-08}
+    licence: CC0-1.0
+    hosts: {build: hofstra-vm}
+
+  - shortname: hc-device-incidents-kg
+    title: Health Canada medical device incidents (PROVISIONAL, LOCAL ONLY, never uploaded)
+    owner: roche
+    developers:
+      - {person: roche, since: 2026-12}
+      - {person: prabhjot, since: 2026-12, modules: [device-research-kg coordinator]}
+    namespace: https://bmedesign.org/hc-device-incidents-kg/
+    repo: medical-device-design/device-research-kg
+    vm_path: /srv/medical-device-kg/work/device-research-kg/hc_incidents
+    profiles: [organization]
+    core_version: 0.4.0
+    current_release: v0.0.1
+    status: in-development
+    update: {schedule: on-demand, last_refresh: 2026-12-08}
+    licence: Health Canada terms of use (not CC0; local build only)
+    hosts: {build: hofstra-vm}
+
+  - shortname: device-cyber-kg
+    title: Medical device cybersecurity advisories (PROVISIONAL, device-research-kg)
+    owner: roche
+    developers:
+      - {person: roche, since: 2026-12}
+      - {person: prabhjot, since: 2026-12, modules: [device-research-kg coordinator]}
+    namespace: https://bmedesign.org/device-cyber-kg/
+    repo: medical-device-design/device-research-kg
+    vm_path: /srv/medical-device-kg/work/device-research-kg/device_cyber
+    profiles: [organization]
+    core_version: 0.4.0
+    current_release: v0.0.1
+    status: in-development
+    update: {schedule: on-demand, last_refresh: 2026-12-08}
+    licence: CC0-1.0
+    hosts: {build: hofstra-vm}
+
+  - shortname: device-hub
+    title: Medical Device Hub summary graph (PROVISIONAL, device-research-kg)
+    owner: roche
+    developers:
+      - {person: roche, since: 2026-12}
+      - {person: prabhjot, since: 2026-12, modules: [device-research-kg coordinator]}
+    namespace: https://bmedesign.org/device-hub/
+    repo: medical-device-design/device-research-kg
+    vm_path: /srv/medical-device-kg/work/device-research-kg/hub
+    profiles: []
+    core_version: 0.4.0
+    current_release: v0.0.1
+    status: in-development
+    update: {schedule: on-demand, last_refresh: 2026-12-08}
+    licence: CC0-1.0
+    hosts: {build: hofstra-vm}

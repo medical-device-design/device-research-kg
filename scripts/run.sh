@@ -1,18 +1,22 @@
 #!/usr/bin/env bash
-# Usage: scripts/run.sh <source-key> full|update [--no-load]
+# Usage: scripts/run.sh <source-key> full|update [--no-load] [--kgctl]
 #
 # Spec §7: fetch (full, or delta from the stored cursor) -> EDA refresh -> transform -> validate
 #          -> load into :3040 ONLY if validation passed -> commit cursor -> manifest.
 # Layout:  $DRKG_ROOT/<key>/{raw,out,runs}/<run-id>/   (run-id = UTC YYYYMMDDTHHMMSSZ)
 # Exit:    0 ok (or nothing new), 1 failure, 2 usage. Contract: sources/README.md
+# --kgctl (or DRKG_KGCTL=1): after validate, run the PI's master-control gate on this run
+#          (scripts/kgctl_check.sh <key> --run-id <run> --level L1). Off by default until the PI accepts our
+#          namespaces; informational (recorded as step "kgctl"), never blocks the load. DRKG_KGCTL=strict blocks.
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 
-usage() { echo "usage: $0 <source-key> full|update [--no-load]" >&2; exit 2; }
+usage() { echo "usage: $0 <source-key> full|update [--no-load] [--kgctl]" >&2; exit 2; }
 [[ $# -ge 2 ]] || usage
 KEY="$1"; MODE="$2"; shift 2
 NO_LOAD="${DRKG_NO_LOAD:-0}"
-for a in "$@"; do case "$a" in --no-load) NO_LOAD=1 ;; *) usage ;; esac; done
+KGCTL="${DRKG_KGCTL:-0}"
+for a in "$@"; do case "$a" in --no-load) NO_LOAD=1 ;; --kgctl) [[ "$KGCTL" == strict ]] || KGCTL=1 ;; *) usage ;; esac; done
 [[ "$KEY" =~ ^_?[a-z][a-z0-9_]{1,40}$ ]] || { echo "bad source key: $KEY" >&2; exit 2; }
 [[ "$MODE" == full || "$MODE" == update ]] || usage
 SRC="${DRKG_SOURCES_DIR:-$DRKG_REPO/sources}/$KEY"
@@ -63,6 +67,16 @@ set -e
 [[ -f "$RUN_DIR/validation.json" ]] || fail validate "no validation.json written"
 [[ $rc -eq 0 ]] || fail validate "validation did not pass (see $RUN_DIR/validation.json); not loaded"
 step validate ok
+
+if [[ "$KGCTL" == 1 || "$KGCTL" == strict ]]; then
+  if "$DRKG_REPO/scripts/kgctl_check.sh" "$KEY" --run-id "$RUN_ID" --level L1 --no-report; then
+    step kgctl ok "L1 reached (eval/reports/kgctl_$KEY.json)"
+  elif [[ "$KGCTL" == strict ]]; then
+    fail kgctl "kgctl gate below L1 (eval/reports/kgctl_$KEY.json)"
+  else
+    step kgctl failed "non-fatal: below L1 or kgctl error (eval/reports/kgctl_$KEY.json)"
+  fi
+fi
 
 if [[ "$NO_LOAD" == 1 ]]; then
   step load skipped "no-load flag"
