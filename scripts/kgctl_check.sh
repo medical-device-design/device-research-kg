@@ -159,6 +159,8 @@ for KEY in "${KEYS[@]}"; do
     meta_json "$KEY" as-built "$M" "$FOLDER" "$RAW/as-built" "$RAW/info.json" "$LEVEL" "$SEED" > "$RAW/as-built/meta.json"
     "$PY" "$HELPER" parse "$KEY" --run-folder "$RAW/as-built" --checks "$MASTER_COPY/conformance/checks.yaml" \
       --meta "$RAW/as-built/meta.json" --triage "$TRIAGE" --out "$KGCTL_REPORTS/kgctl_$KEY.json" --level "$LEVEL" || FAILED=1
+    mkdir -p "$KGCTL_REPORTS/kgctl_suggested_mappings"  # kgctl's suggested SSSOM rows (IRIs only, no data)
+    cp "$RAW/as-built"/suggested_mappings.*.tsv "$KGCTL_REPORTS/kgctl_suggested_mappings/" 2>/dev/null || true
   else
     FAILED=1; continue
   fi

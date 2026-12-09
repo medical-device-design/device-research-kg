@@ -1,7 +1,7 @@
 {
  "key": "open_payments",
  "shortname": "open-payments-kg",
- "generated_at": "2026-12-09T08:10:32Z",
+ "generated_at": "2026-12-09T09:20:43Z",
  "kgctl_run_id": "20261209T031225005763Z-e211c5",
  "kgctl_command": "check open-payments-kg --path /srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/release/open_payments/sample-20261208",
  "control": {
@@ -116,7 +116,7 @@
      "class": "b",
      "owner": "PI (master mappings/<kg>.sssom.tsv) or the source (emit core natively)",
      "cause": "A local property holds a shared identifier (NCT, PMID, FDA product code ...) and the master has no mappings/<kg>.sssom.tsv for our provisional graphs yet, so kgctl finds no core equivalent. Every family graph got a reviewed mapping file when it was registered.",
-     "fix": "Either the PI adds the suggested rows (kgctl writes them to the run folder; copies in eval/reports/kgctl.md) at registration and runs kgctl align, or the source also emits the core property natively (core:nctId, core:pmid, core:fdaProductCode), which needs no mapping (docs/ADDING_A_KG.md step 2).",
+     "fix": "Either the PI adds the suggested rows (kgctl writes them to the run folder; copies in eval/reports/kgctl_suggested_mappings/) at registration and runs kgctl align, or the source also emits the core property natively (core:nctId, core:pmid, core:fdaProductCode), which needs no mapping (docs/ADDING_A_KG.md step 2).",
      "errors": 3,
      "warnings": 0,
      "examples": [

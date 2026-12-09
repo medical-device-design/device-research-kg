@@ -49,7 +49,7 @@
    "class": "b",
    "owner": "PI (master mappings/<kg>.sssom.tsv) or the source (emit core natively)",
    "cause": "A local property holds a shared identifier (NCT, PMID, FDA product code ...) and the master has no mappings/<kg>.sssom.tsv for our provisional graphs yet, so kgctl finds no core equivalent. Every family graph got a reviewed mapping file when it was registered.",
-   "fix": "Either the PI adds the suggested rows (kgctl writes them to the run folder; copies in eval/reports/kgctl.md) at registration and runs kgctl align, or the source also emits the core property natively (core:nctId, core:pmid, core:fdaProductCode), which needs no mapping (docs/ADDING_A_KG.md step 2)."
+   "fix": "Either the PI adds the suggested rows (kgctl writes them to the run folder; copies in eval/reports/kgctl_suggested_mappings/) at registration and runs kgctl align, or the source also emits the core property natively (core:nctId, core:pmid, core:fdaProductCode), which needs no mapping (docs/ADDING_A_KG.md step 2)."
   },
   {
    "id": "void-no-dcterms-title",

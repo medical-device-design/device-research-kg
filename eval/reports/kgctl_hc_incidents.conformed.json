@@ -1,7 +1,7 @@
 {
  "key": "hc_incidents",
  "shortname": "hc-device-incidents-kg",
- "generated_at": "2026-12-09T08:10:32Z",
+ "generated_at": "2026-12-09T09:20:44Z",
  "kgctl_run_id": "20261209T064329893776Z-09f165",
  "kgctl_command": "check hc-device-incidents-kg --path /srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/conformed/hc_incidents",
  "control": {

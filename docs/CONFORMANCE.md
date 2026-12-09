@@ -130,9 +130,19 @@ roughly 60 to 90 GB in kgctl's in-memory model.
 
 **Do the samples stand for the whole graph?** Every finding below is per class or per property, not per record,
 except the SHACL counts, which scale with the sample. The sampler keeps every class and every predicate (none
-missing), and a second seed (7) and the PI's own 1% sampler (`reference/sample_release.py`) gave the same set of
-failing checks and causes (counts differ only with sample size). We also grepped the newest builds (open_payments
-20261209T031501Z, hc_incidents 20261209T054015Z, device_cyber 20261209T044923Z): every defect below is still present.
+missing). Cross-checks:
+
+| check | open_payments | hc_incidents |
+|---|---|---|
+| seed 20261208 (above) | L1; COREIDS 5, SHAPES 28,735 + 1, METADATA 1 | L0; PROV 2, COREIDS 1, SHAPES 18,560, METADATA 1 |
+| seed 7, newest build (20261209T060621Z / 20261209T054015Z) | L1; COREIDS 5, SHAPES 28,586 + 1, METADATA 1 | L0; PROV 2, COREIDS 1, SHAPES 18,536, METADATA 1 |
+| PI sampler, 1 record in 100 (`reference/sample_release.py`) | L1; COREIDS **4** (no `nctId`), SHAPES 10,393 + 1, METADATA 1 | **L1**; COREIDS 1, SHAPES 13,929, METADATA 1 (**no L1-PROV**) |
+
+The two seeds agree on every check and cause. The PI's 1% sampler misses whatever lives on only a few records: it
+never picks hc_incidents' single dataset node or scheme node, so it reports **L1 for a graph that is L0**, and it
+misses `nctId` in open_payments. That is why our sampler adds the lowest-hash records of every class and predicate.
+We also grepped the newest builds (open_payments 20261209T031501Z, hc_incidents 20261209T054015Z, device_cyber
+20261209T044923Z): every defect below is still present.
 
 ## 4. Findings and root causes
 
@@ -224,7 +234,10 @@ adds the suggested class mapping and drops the profile until then).
 
 **B1. Identifier properties need master mapping rows** (L2-COREIDS, open_payments: `nctId`, `pmid`,
 `productCode`). Every family graph has a `mappings/<kg>.sssom.tsv` in the master; ours do not exist yet. kgctl wrote
-suggested rows (`core:nctId`, `core:pmid`, `core:fdaProductCode`); they are correct. Either the PI adds them at
+suggested rows (`core:nctId`, `core:pmid`, `core:fdaProductCode`; copies in
+[`eval/reports/kgctl_suggested_mappings/`](../eval/reports/kgctl_suggested_mappings/)); those three are correct. The
+same files also suggest `confidence` -> `core:confidence` (wrong, see A6) and `reportedTrialIdentifier` ->
+`core:fundedBy` (wrong, see C1); do not accept those two. Either the PI adds them at
 registration and runs `kgctl align`, or the source emits the core properties natively. Not a data defect.
 
 **B2. `device-hub` does not end in `-kg`** (REG-SCHEMA, reported in every run because the registry is shared).
@@ -252,6 +265,10 @@ No check fails on this today, but L2-SHAPES does not check `sourceDataset`'s dat
 and all studies as parts of `id/study/name`. Harmless for L1/L2 today (parts inherit provenance from the record, and
 these nodes carry their own), but a sample that keeps whole records keeps all or none of them. Worth knowing before
 the PI samples open_payments.
+
+**C5. A plain 1% record sample can pass a graph that fails** (see section 3): the PI's `reference/sample_release.py`
+drops singleton records, and L1-PROV failures often sit exactly there (dataset, scheme and build nodes). Samples
+for kgctl should keep at least one record of every class and predicate, as `scripts/kgctl_check.py sample` does.
 
 **C4. Memory.** kgctl loads everything into rdflib (3 to 5 KB of memory per triple at peak). The two 18.8M-triple graphs (60 to 90 GB) can
 only be checked on samples on this VM.
