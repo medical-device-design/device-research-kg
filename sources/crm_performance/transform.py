@@ -34,9 +34,7 @@ from pathlib import Path
 from rdflib import Literal, Namespace, URIRef
 from rdflib.namespace import OWL, RDF, RDFS, SKOS, XSD
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common_args import EXIT_FAILED, EXIT_OK, parse_args  # noqa: E402
-
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from common.iri import ref_labeler, ref_product_code, ref_udi_identifier  # noqa: E402
 from common.manifest import Manifest, read_json, write_json_atomic  # noqa: E402
 from common.provenance import provenance_triples  # noqa: E402
@@ -44,6 +42,7 @@ from common.rdfio import NTriplesWriter, gyear  # noqa: E402
 from sources.crm_performance import agreement, consistency, corrections, linking, models, vocab  # noqa: E402
 from sources.crm_performance import assemble as asm_mod  # noqa: E402
 from sources.crm_performance import iri as I  # noqa: E402
+from sources.crm_performance.common_args import EXIT_FAILED, EXIT_OK, parse_args  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 T = I.T
@@ -205,8 +204,9 @@ def build(raw_dir: Path, out_dir: Path, run_id: str, workers: int = 3, extracted
     write_cells(xdir / "cells_a.csv.gz", X["cells_a"])
     write_cells(xdir / "cells_b.csv.gz", X["cells_b"])
     cmp = agreement.compare(X["cells_a"], X["cells_b"])
-    err_a = agreement.check_errors(X["errors_a"], "A")
-    err_b = agreement.check_errors(X["errors_b"], "B")
+    read = {(c["edition"], int(c["page"])) for c in X["cells_a"] + X["cells_b"]}
+    err_a = agreement.check_errors(X["errors_a"], "A", pages=read)
+    err_b = agreement.check_errors(X["errors_b"], "B", pages=read)
     merged, corr_info = corrections.apply(cmp["merged"])
     write_cells(xdir / "cells.csv.gz", merged, ("agreement",))
     pages = {(p["edition"], int(p["page"])): p for p in X["pages_b"]}
@@ -229,7 +229,7 @@ def build(raw_dir: Path, out_dir: Path, run_id: str, workers: int = 3, extracted
     page_sections = {k: vocab.normalise_section(p.get("section", "")) for k, p in pages.items()}
     A = asm_mod.assemble(merged, page_sections)
     viol = consistency.run(A)
-    cons = consistency.evaluate(viol)
+    cons = consistency.evaluate(viol, pages=set(pages))
     write_json_atomic(xdir / "consistency.json", cons)
     write_csv(
         xdir / "assembly_anomalies.csv",
@@ -421,14 +421,18 @@ def build(raw_dir: Path, out_dir: Path, run_id: str, workers: int = 3, extracted
             add(s, T("population"), pop)
             add(s, T("hasDetailPage"), bool(o.detail_pages))
             at = o.attrs
+            main_page = min(o.detail_pages or o.pages)  # the detail page when there is one
+            cited: list[tuple[str, asm_mod.Fact]] = []
             for a, p in (("registered_us_implants", "registeredUsImplants"), ("estimated_active_us_implants", "estimatedActiveUsImplants"),
                          ("worldwide_sales", "worldwideSales"), ("normal_battery_depletion", "normalBatteryDepletion"),
                          ("number_of_us_advisories", "numberOfUsAdvisories"), ("acute_returned", "acuteReturnedForAnalysis"),
                          ("chronic_returned", "chronicReturnedForAnalysis")):  # fmt: skip
                 if (a,) in at:
                     add(s, T(p), int(at[(a,)].value))
+                    cited.append((p, at[(a,)]))
             if ("estimated_longevity",) in at:
                 add(s, T("estimatedLongevityYears"), Decimal(at[("estimated_longevity",)].value))
+                cited.append(("estimatedLongevityYears", at[("estimated_longevity",)]))
             for scope, p in (("us", "percentReturnedUs"), ("worldwide", "percentReturnedWorldwide")):
                 f = next(
                     (
@@ -440,7 +444,19 @@ def build(raw_dir: Path, out_dir: Path, run_id: str, workers: int = 3, extracted
                 )
                 if f is not None:
                     add(s, T(p), Decimal(f.value))
-            main_page = min(o.detail_pages or o.pages)  # the detail page when there is one
+                    cited.append((p, f))
+            for (
+                p,
+                f,
+            ) in cited:  # an attribute printed on another page than the observation's gets its own citation
+                if int(f.page) == main_page:
+                    continue
+                c = URIRef(f"{s}/cite/{p}")
+                add(c, RDF.type, T("AttributeCitation"))
+                add(c, T("ofObservation"), s)
+                add(c, T("citedProperty"), T(p))
+                fact_common(c, ed, f, f"observation/{ed}/{g}/{pop}/{p}")
+                stats["attribute_citations"] += 1
             add(s, T("sourcePage"), main_page)
             add(s, T("printedPage"), printed(ed, main_page))
             prov(

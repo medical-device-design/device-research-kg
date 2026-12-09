@@ -322,7 +322,8 @@ def e18(R: Raw):
         ("gen_malf_ww_without", "without_compromised_therapy"),
     ):
         d = {c["field"]: c["value"] for c in R.by[(LATEST, t)] if c["row"] == "CDHFA500Q"}
-        out.append({"therapy": therapy, "sales": d["worldwide_sales"], "total": d["total.qty"]})
+        if "worldwide_sales" in d and "total.qty" in d:
+            out.append({"therapy": therapy, "sales": d["worldwide_sales"], "total": d["total.qty"]})
     return out
 
 

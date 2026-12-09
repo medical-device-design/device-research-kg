@@ -143,7 +143,11 @@ def compare(cells_a: list[dict], cells_b: list[dict], adjudications: dict[tuple,
                 "adjudication_reason": r["reason"],
             }
         )
-    stale = [dict(zip(KEY_FIELDS, k, strict=True)) for k in adj if k not in used_adj and k[2] != "_errors"]
+    # an adjudication is stale when its page was extracted and it settled nothing (a run over part of the
+    # editions, e.g. the test fixtures, cannot judge rows for pages it did not read)
+    seen = {(k[0], k[1]) for k in a} | {(k[0], k[1]) for k in b}
+    stale = [dict(zip(KEY_FIELDS, k, strict=True)) for k in adj
+             if k not in used_adj and k[2] != "_errors" and (k[0], k[1]) in seen]  # fmt: skip
     total = len(set(a) | set(b))
     summary = {
         "cells_a": len(a),
@@ -178,12 +182,15 @@ def _err_page(e: str) -> tuple[str, int]:
     return m.group(1), int(m.group(2))
 
 
-def check_errors(errors: list[str], method: str, adjudications: dict[tuple, dict] | None = None) -> dict:
-    """Extractor errors ("2025-2 p115: ..."). Returns {accepted, unaccepted, stale} lists."""
+def check_errors(
+    errors: list[str], method: str, adjudications: dict[tuple, dict] | None = None, pages: set | None = None
+) -> dict:
+    """Extractor errors ("2025-2 p115: ..."). Returns {accepted, unaccepted, stale} lists. ``pages`` = the
+    (edition, page) pairs with cells in this run (None = all); acceptances for other pages are not judged."""
     adj = load_adjudications() if adjudications is None else adjudications
     acc = {(k[0], k[1]) for k in adj if k[2] == "_errors" and k[3] == method}
     accepted = [e for e in errors if _err_page(e) in acc]
     unaccepted = [e for e in errors if _err_page(e) not in acc]
     seen = {_err_page(e) for e in errors}
-    stale = sorted(p for p in acc if p not in seen)
+    stale = sorted(p for p in acc if p not in seen and (pages is None or p in pages))
     return {"accepted": accepted, "unaccepted": unaccepted, "stale": stale}

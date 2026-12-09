@@ -11,7 +11,7 @@
 rs:RecordShape a sh:NodeShape ;
   sh:targetClass rel:ReportEdition , rel:DeviceModel , rel:PerformanceObservation , rel:MalfunctionCount ,
                  rel:ClinicalObservationCount , rel:SurvivalPoint , rel:LongevityEstimate , rel:FailureMode ,
-                 rel:ClinicalCategory , rel:HarmonisedClass , rel:DeviceType , rel:LinkAssertion ;
+                 rel:ClinicalCategory , rel:HarmonisedClass , rel:DeviceType , rel:LinkAssertion , rel:AttributeCitation ;
   sh:property [ sh:path core:sourceRecordId ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
   sh:property [ sh:path core:retrievedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
   sh:property [ sh:path core:sourceDataset ; sh:minCount 1 ; sh:nodeKind sh:IRI ] ;
@@ -20,7 +20,7 @@ rs:RecordShape a sh:NodeShape ;
 # Facts printed in a report: page cited.
 rs:PrintedFactShape a sh:NodeShape ;
   sh:targetClass rel:PerformanceObservation , rel:MalfunctionCount , rel:ClinicalObservationCount ,
-                 rel:SurvivalPoint , rel:LongevityEstimate ;
+                 rel:SurvivalPoint , rel:LongevityEstimate , rel:AttributeCitation ;
   sh:property [ sh:path core:sourceUrl ; sh:minCount 1 ; sh:pattern "#page=\\d+$" ] ;
   sh:property [ sh:path rel:sourcePage ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
   sh:property [ sh:path rel:printedPage ; sh:maxCount 1 ; sh:datatype xsd:integer ] .
@@ -104,6 +104,12 @@ rs:LongevityShape a sh:NodeShape ;
   sh:targetClass rel:LongevityEstimate ;
   sh:property [ sh:path rel:ofObservation ; sh:minCount 1 ; sh:maxCount 1 ; sh:class rel:PerformanceObservation ] ;
   sh:property [ sh:path rel:longevityYears ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ] .
+
+rs:AttributeCitationShape a sh:NodeShape ;
+  sh:targetClass rel:AttributeCitation ;
+  sh:property [ sh:path rel:ofObservation ; sh:minCount 1 ; sh:maxCount 1 ; sh:class rel:PerformanceObservation ] ;
+  sh:property [ sh:path rel:citedProperty ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+  sh:property [ sh:path rel:sourceTable ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] .
 
 rs:ConceptShape a sh:NodeShape ;
   sh:targetClass rel:FailureMode , rel:ClinicalCategory , rel:HarmonisedClass , rel:DeviceType ;

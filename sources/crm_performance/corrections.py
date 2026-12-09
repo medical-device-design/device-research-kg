@@ -43,9 +43,10 @@ def apply(cells: list[dict], corrections: list[dict] | None = None) -> tuple[lis
                 "label_correction": r["reason"],
             }
         out.append(c)
+    seen = {(c["edition"], int(c["page"])) for c in cells}
     stale = [
         dict(zip(("edition", "page", "table", "printed_label"), k, strict=True))
         for k, n in used.items()
-        if n == 0
+        if n == 0 and (k[0], k[1]) in seen
     ]
     return out, {"applied": sum(used.values()), "rows": len(corr), "stale": stale}

@@ -28,11 +28,10 @@ import shutil
 import subprocess
 import sys
 from collections import defaultdict
+from decimal import Decimal
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common_args import EXIT_FAILED, EXIT_OK, parse_args  # noqa: E402
-
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from common import validate as v  # noqa: E402
 from common.manifest import Manifest, read_json  # noqa: E402
 from sources.crm_performance import (  # noqa: E402
@@ -44,6 +43,7 @@ from sources.crm_performance import (  # noqa: E402
     models,
     vocab,
 )
+from sources.crm_performance.common_args import EXIT_FAILED, EXIT_OK, parse_args  # noqa: E402
 from sources.crm_performance.transform import read_cells  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -58,7 +58,7 @@ UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 EDITION_RE = re.compile(r"^\d{4}-[12]$")
 OUR_CLASSES = ("ReportEdition", "DeviceModel", "PerformanceObservation", "MalfunctionCount", "ClinicalObservationCount",
                "SurvivalPoint", "LongevityEstimate", "FailureMode", "ClinicalCategory", "HarmonisedClass", "DeviceType",
-               "LinkAssertion")  # fmt: skip
+               "LinkAssertion", "AttributeCitation")  # fmt: skip
 INT_PROPS = ("quantity", "registeredUsImplants", "estimatedActiveUsImplants", "worldwideSales", "normalBatteryDepletion",
              "numberOfUsAdvisories", "acuteReturnedForAnalysis", "chronicReturnedForAnalysis", "sampleSize",
              "monthsAfterImplant", "sourcePage", "printedPage")  # fmt: skip
@@ -79,7 +79,7 @@ GUARDS = {
       FILTER NOT EXISTS {{ ?s core:sourceDataset ?d ; core:retrievedAt ?t ; core:sourceRecordId ?r }} }}""",
     "printed_fact_without_page": PFX
     + """SELECT (COUNT(DISTINCT ?s) AS ?n) WHERE { VALUES ?c { rel:PerformanceObservation rel:MalfunctionCount
-      rel:ClinicalObservationCount rel:SurvivalPoint rel:LongevityEstimate } ?s a ?c .
+      rel:ClinicalObservationCount rel:SurvivalPoint rel:LongevityEstimate rel:AttributeCitation } ?s a ?c .
       FILTER NOT EXISTS { ?s rel:sourcePage ?p ; core:sourceUrl ?u FILTER(CONTAINS(STR(?u), "#page=")) } }""",
     "count_not_integer": PFX
     + f"""SELECT (COUNT(*) AS ?n) WHERE {{ VALUES ?p {{ {_vals(INT_PROPS)} }} ?s ?p ?o
@@ -226,6 +226,105 @@ def graph_totals(sel) -> dict[str, int]:
     return out
 
 
+TRACE_SEED = 20261209
+_OBS_ATTR = """SELECT ?s ?ed ?page ?m ?v WHERE {{ ?s a rel:PerformanceObservation ; rel:{p} ?v ; rel:sourcePage ?opage ;
+    rel:inEdition/rel:editionKey ?ed ; rel:observedModel/rel:modelNumber ?m
+    OPTIONAL {{ ?c a rel:AttributeCitation ; rel:ofObservation ?s ; rel:citedProperty rel:{p} ; rel:sourcePage ?cpage }}
+    BIND(COALESCE(?cpage, ?opage) AS ?page) }}"""  # the observation's page, or the attribute's own citation
+TRACE_QUERIES = {
+    "malfunction_quantity": """SELECT ?s ?ed ?page ?m ?v WHERE { ?s a rel:MalfunctionCount ; rel:quantity ?v ; rel:sourcePage ?page ;
+        rel:ofObservation ?o . ?o rel:inEdition/rel:editionKey ?ed ; rel:observedModel/rel:modelNumber ?m FILTER(?v >= 10) }""",
+    "survival_percent": """SELECT ?s ?ed ?page ?m ?v WHERE { ?s a rel:SurvivalPoint ; rel:survivalPercent ?v ; rel:sourcePage ?page ;
+        rel:ofObservation ?o . ?o rel:inEdition/rel:editionKey ?ed ; rel:observedModel/rel:modelNumber ?m FILTER(?v < 100) }""",
+    "registered_us_implants": _OBS_ATTR.format(p="registeredUsImplants"),
+}  # fmt: skip
+# exhaustive trace: every printed fact of these kinds (counts >= 10 and survival < 100 % only: '0' or '100.00%' is on
+# almost every page and would prove nothing)
+TRACE_ALL = {
+    **TRACE_QUERIES,
+    **{p: _OBS_ATTR.format(p=p) for p in ("estimatedActiveUsImplants", "worldwideSales", "normalBatteryDepletion",
+                                          "acuteReturnedForAnalysis", "chronicReturnedForAnalysis",
+                                          "estimatedLongevityYears", "percentReturnedUs", "percentReturnedWorldwide")},
+    "clinical_quantity": """SELECT ?s ?ed ?page ?m ?v WHERE { ?s a rel:ClinicalObservationCount ; rel:quantity ?v ; rel:sourcePage ?page ;
+        rel:ofObservation ?o . ?o rel:inEdition/rel:editionKey ?ed ; rel:observedModel/rel:modelNumber ?m FILTER(?v >= 10) }""",
+    "sample_size": """SELECT ?s ?ed ?page ?m ?v WHERE { ?s a rel:SurvivalPoint ; rel:sampleSize ?v ; rel:sourcePage ?page ;
+        rel:ofObservation ?o . ?o rel:inEdition/rel:editionKey ?ed ; rel:observedModel/rel:modelNumber ?m }""",
+}  # fmt: skip
+
+
+def _printed(kind: str, v: str) -> list[str]:
+    """How the report prints a value. Survival: two decimals; percent returned: one or two. Years: '8 Years' or '8.5'. Counts: with or
+    without thousands commas (both occur, e.g. 2026-1 p131 '1085'), or the documented misprint with a period as
+    thousands separator ('18.108', DECISIONS D10)."""
+    if kind == "survival_percent":
+        return [f"{Decimal(v):.2f}%"]
+    if kind in ("percentReturnedUs", "percentReturnedWorldwide"):  # printed '9.30%' or '9.3%'
+        d = Decimal(v)
+        return sorted({f"{d:.2f}%", f"{d:.1f}%", f"{d.normalize():f}%"})
+    if kind == "estimatedLongevityYears":
+        d = Decimal(v)
+        return sorted({f"{d:.1f}", f"{d.normalize():f}"})
+    n = int(v)
+    return sorted({f"{n:,}", str(n), f"{n:,}".replace(",", ".")})
+
+
+def _trace_one(kind: str, key: tuple, models: set, texts: dict, raw_dir: Path) -> dict:
+    s, ed, page, val = key
+    if ed not in texts:
+        texts[ed] = (raw_dir / "text" / f"{ed}.layout.txt").read_text(encoding="utf-8").split("\f")
+    t = texts[ed][page - 1] if page <= len(texts[ed]) else ""
+    forms = _printed(kind, val)
+    has_val = any(re.search(r"(?<![\d,.])" + re.escape(f) + r"(?![\d])", t) for f in forms)
+    return {"kind": kind, "fact": s, "edition": ed, "page": page, "printed": forms, "models": sorted(models),
+            "value_on_page": has_val, "model_on_page": any(m in t for m in models)}  # fmt: skip
+
+
+def _facts(sel, q: str) -> dict[tuple, set]:
+    """one entry per fact (a group fact names several models: any of them may be the printed label)"""
+    by_fact: dict[tuple, set] = defaultdict(set)
+    for r in sel(PFX + q):
+        by_fact[(r["s"], r["ed"], int(r["page"]), r["v"])].add(r["m"])
+    return by_fact
+
+
+def trace_facts(sel, raw_dir: Path, n: int = 100, seed: int = TRACE_SEED) -> dict:
+    """Seeded sample of n graph facts (40 % malfunction quantities >= 10, 30 % survival percentages, 30 % registered
+    implant counts) traced back to the PDF page they cite: the page's text (pdftotext -layout rendering) must
+    show both the model number and the value as printed."""
+    import random
+
+    rng = random.Random(seed)
+    quota = {"malfunction_quantity": n * 4 // 10, "survival_percent": n * 3 // 10}
+    quota["registered_us_implants"] = n - sum(quota.values())
+    texts: dict = {}
+    rows = []
+    for kind, q in TRACE_QUERIES.items():
+        by_fact = _facts(sel, q)
+        for k in rng.sample(sorted(by_fact), min(quota[kind], len(by_fact))):
+            rows.append(_trace_one(kind, k, by_fact[k], texts, raw_dir))
+    bad = [r for r in rows if not (r["value_on_page"] and r["model_on_page"])]
+    return {"ok": not bad and len(rows) == n, "traced": len(rows), "failures": bad, "seed": seed,
+            "by_kind": {k: sum(r["kind"] == k for r in rows) for k in TRACE_QUERIES}}  # fmt: skip
+
+
+def trace_all(sel, raw_dir: Path) -> dict:
+    """Every fact of the TRACE_ALL kinds traced to its cited page (same test as trace_facts)."""
+    texts: dict = {}
+    by_kind, bad = {}, []
+    for kind, q in TRACE_ALL.items():
+        by_fact = _facts(sel, q)
+        rows = [_trace_one(kind, k, by_fact[k], texts, raw_dir) for k in sorted(by_fact)]
+        fails = [r for r in rows if not (r["value_on_page"] and r["model_on_page"])]
+        by_kind[kind] = {"facts": len(rows), "not_on_cited_page": len(fails)}
+        bad += fails
+    return {
+        "ok": not bad,
+        "facts": sum(x["facts"] for x in by_kind.values()),
+        "by_kind": by_kind,
+        "failures": bad,
+    }
+
+
 def nt_sha256(nts: list[Path]) -> str:
     lines = []
     for f in nts:
@@ -370,7 +469,7 @@ def main() -> int:
             pages[(p["edition"], int(p["page"]))] = vocab.normalise_section(p["section"])
     asm = assemble.assemble(merged, pages)
     viol = consistency.run(asm)
-    ev = consistency.evaluate(viol)
+    ev = consistency.evaluate(viol, pages=set(pages))
     for chk, x in ev["hard"].items():
         rep.check(3, f"consistency: {chk}", not x["failing"], violations=x["violations"], excepted_as_source_anomaly=x["excepted"],
                   failing=x["failing"][:10])  # fmt: skip
@@ -380,7 +479,7 @@ def main() -> int:
         not ev["stale_exceptions"],
         stale=ev["stale_exceptions"][:10],
     )
-    un = consistency.unparsable(asm.anomalies)
+    un = consistency.unparsable(asm.anomalies, pages=set(pages))
     rep.check(
         3,
         "unparsable printed values all listed as source anomalies",
@@ -418,6 +517,12 @@ def main() -> int:
     rec = v.reconcile(exp, got)
     rep.check(3, "per-edition totals from parser B (+ committed adjudications) == graph (detail pages, registered, US malfunction totals, survival points)",
               rec["ok"], engine=engine, mismatches=[r_ for r_ in rec["rows"] if not r_["ok"]][:20], metrics=len(rec["rows"]))  # fmt: skip
+    tr = trace_facts(sel, raw)
+    rep.check(3, f"{tr['traced']} seeded graph facts traced to the PDF page they cite (value + model on that page)",
+              tr["ok"], seed=tr["seed"], by_kind=tr["by_kind"], failures=tr["failures"][:20])  # fmt: skip
+    ta = trace_all(sel, raw)
+    rep.check(3, f"every printed fact of {len(TRACE_ALL)} kinds ({ta['facts']}) traced to the page it cites", ta["ok"],
+              by_kind=ta["by_kind"], failures=ta["failures"][:20])  # fmt: skip
     rep.check(
         3,
         "graph hash (sorted N-Triples sha256, for determinism checks)",

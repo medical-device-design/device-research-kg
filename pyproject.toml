@@ -22,6 +22,7 @@ dependencies = [
 dev = ["pytest==8.3.5", "ruff==0.11.2", "openpyxl==3.1.5"]
 review = ["openpyxl==3.1.5"]
 hub = ["fastapi==0.115.12", "uvicorn==0.34.0", "jinja2==3.1.6", "mcp==1.6.0"]
+crm = ["pdfplumber==0.11.11"]  # sources/crm_performance rendering (method A); also needs poppler's pdftotext
 
 [tool.setuptools.packages.find]
 include = ["common*", "sources*", "hub*"]

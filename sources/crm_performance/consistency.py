@@ -44,8 +44,15 @@ RATE_TOL = Decimal("0.0101")
 VALUE_CHECKS = ("unparsable_value",)
 
 
-def unparsable(anomalies: list[dict], exceptions: dict | None = None) -> dict:
-    exc = load_exceptions() if exceptions is None else exceptions
+def _on_pages(exc: dict, pages: set | None) -> dict:
+    """Exceptions whose (edition, page) was read in this run (None = all): only those can be stale."""
+    if pages is None:
+        return exc
+    return {k: r for k, r in exc.items() if (k[1].split("|")[0], int(r["page"])) in pages}
+
+
+def unparsable(anomalies: list[dict], exceptions: dict | None = None, pages: set | None = None) -> dict:
+    exc = _on_pages(load_exceptions() if exceptions is None else exceptions, pages)
     keys = [f"{a['edition']}|{a['page']}|{a['table']}|{a['row']}|{a.get('field', '')}" for a in anomalies
             if a["kind"] == "unparsable"]  # fmt: skip
     listed = {k for (c, k) in exc if c == "unparsable_value"}
@@ -239,9 +246,12 @@ def load_exceptions(path: Path = SOURCE_ANOMALIES) -> dict[tuple[str, str], dict
     return out
 
 
-def evaluate(violations: dict[str, list[dict]], exceptions: dict | None = None) -> dict:
-    """{check: {n, excepted, failing: [...]}, stale_exceptions: [...]} for hard checks; counts for soft."""
-    exc = load_exceptions() if exceptions is None else exceptions
+def evaluate(
+    violations: dict[str, list[dict]], exceptions: dict | None = None, pages: set | None = None
+) -> dict:
+    """{check: {n, excepted, failing: [...]}, stale_exceptions: [...]} for hard checks; counts for soft.
+    ``pages`` = the (edition, page) pairs read in this run; exceptions elsewhere are not judged."""
+    exc = _on_pages(load_exceptions() if exceptions is None else exceptions, pages)
     used = set()
     out: dict = {"hard": {}, "soft": {}}
     for chk in HARD:

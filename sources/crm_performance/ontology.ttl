@@ -1,3 +1,4 @@
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix owl:   <http://www.w3.org/2002/07/owl#> .
 @prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
@@ -31,6 +32,9 @@ rel:SurvivalPoint a owl:Class ; rdfs:label "Survival point" ;
   rdfs:comment "One point of the device survival curve: cumulative survival probability at an interval after implant, with its standard error and effective sample size when printed (detail page) or the probability only (summary table)." .
 rel:LongevityEstimate a owl:Class ; rdfs:label "Battery longevity estimate" ;
   rdfs:comment "Projected battery longevity in years under one pacing condition, from the Battery Longevity table." .
+rel:AttributeCitation a owl:Class ; rdfs:label "Attribute citation" ;
+  rdfs:comment "Where one attribute of a performance observation (e.g. registered US implants of a model without a detail page) is printed, when that page differs from the observation's own rel:sourcePage." .
+rel:citedProperty a owl:ObjectProperty ; rdfs:label "cited property" ; rdfs:domain rel:AttributeCitation ; rdfs:range rdf:Property .
 rel:FailureMode a owl:Class ; rdfs:subClassOf skos:Concept ; rdfs:label "Failure mode (as reported)" ;
   rdfs:comment "A malfunction category exactly as the manufacturer reports it. 'total' is the reported aggregate row, not a mode (rel:isAggregate true)." .
 rel:ClinicalCategory a owl:Class ; rdfs:subClassOf skos:Concept ; rdfs:label "Lead clinical observation category" .
