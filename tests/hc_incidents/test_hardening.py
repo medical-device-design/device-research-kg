@@ -1,7 +1,7 @@
 """Hardening checks for hc_incidents (eval/reports/hc_incidents_hardening.md), on the fixture extract.
 
 Every check here is also shown to FAIL on a deliberately broken input:
-* mutation suite: 41 defect kinds injected into a built fixture output -> validate.py must fail;
+* mutation suite: 44 defect kinds injected into a built fixture output -> validate.py must fail;
 * record trace, category_year recount, determinism, run-directory ordering, update path.
 """
 
@@ -240,6 +240,17 @@ def add_assignment(iid: str, code: str):
     return f
 
 
+def drop_assignment(iid: str, code: str):
+    def f(ex: Path) -> None:
+        p = ex / "INCIDENT_PATIENT_DEVICE_CODE.dsv"
+        lines = p.read_text(encoding="utf-8-sig").splitlines(keepends=True)
+        keep = [ln for ln in lines if ln.strip() != f"{iid}|{code}"]
+        assert len(keep) == len(lines) - 1
+        p.write_text("".join(keep), encoding="utf-8-sig")
+
+    return f
+
+
 INC104 = _i("incident/104")
 FAULT_RAW = "device-fault label, reason and basis in the graph equal"
 FAULT_INTERNAL = "graph-internal consistency"
@@ -441,6 +452,19 @@ MUTATIONS = {
         {"mapping": edit_mapping(lambda rows: [r for r in rows if r["imdrf_code"] != "D14"])},
         ["mapping covers every investigation conclusion code", "committed device-fault mapping"],
     ),
+    # D14 is not_device_caused only with finding C1902 (incident 104 has D14 + C1902, code 24)
+    "d14_c1902_finding_removed_from_raw": (
+        {"extract_after": drop_assignment("104", "24")},
+        [FAULT_RAW, "incidents.csv", "raw counts", "record-level trace"],
+    ),
+    "d14_c1902_finding_removed_from_graph": (
+        {"nt": drop_line(f"{INC104} {_n('investigationFinding')} {_i('code/24')}")},
+        [FAULT_INTERNAL, "raw counts", "record-level trace"],
+    ),
+    "d14_c1902_condition_row_deleted": (
+        {"mapping": edit_mapping(lambda rows: [r for r in rows if r["requires_finding"] != "C1902"])},
+        ["committed device-fault mapping", FAULT_RAW, FAULT_INTERNAL, "incidents.csv", "raw counts"],
+    ),
     "fault_label_concept_changed_in_graph": (
         {"nt": replace(INC101, _n("deviceFaultLabel"), "FaultDeviceCaused", "FaultUnknown")},
         [FAULT_RAW, FAULT_INTERNAL, "raw counts", "record-level trace"],
@@ -571,7 +595,7 @@ FIXTURE_FAULT = {
     "101": ("device_caused", "design", ("17",)),  # D01
     "102": ("device_caused", "design", ("18",)),  # D0101
     "103": ("unknown", "no_conclusion", ()),  # no conclusion code
-    "104": ("not_device_caused", "no_problem_detected", ("21",)),  # D1401 (unknown) + D14 -> D14 wins
+    "104": ("not_device_caused", "no_device_problem_confirmed", ("21",)),  # D1401 + D14 with C1902 finding
 }
 
 
@@ -596,24 +620,31 @@ def test_category_year_counts_incidents_per_fault_label(base):
     assert sum(int(r["fault_device_caused"]) for r in rows) > 0
 
 
-def _synthetic(seed: int, n: int = 400):
-    """Random incidents over every mapped code, plus two non-conclusion codes that must be ignored."""
+def _synthetic(seed: int, n: int = 600):
+    """Random incidents over every mapped code, the finding codes the mapping conditions on (C1902) and its
+    siblings, plus a non-conclusion code that must be ignored."""
     import random
 
     import pandas as pd
 
     m = fault.load_mapping()
     rnd = random.Random(seed)
+    one = m.drop_duplicates(subset=["imdrf_code", "hc_code_id"])
     codes = pd.DataFrame(
         {
-            "id": [r.hc_code_id or f"9{i}" for i, r in enumerate(m.itertuples())] + ["70", "71"],
-            "imdrf": [r.imdrf_code or None for r in m.itertuples()] + [None, "A0401"],
-            "type": [fault.CONCLUSION_TYPE] * len(m) + ["Medical Device Problem"] * 2,
+            "id": [r.hc_code_id or f"9{i}" for i, r in enumerate(one.itertuples())]
+            + ["70", "71", "72", "73"],
+            "imdrf": [r.imdrf_code or None for r in one.itertuples()] + ["A0401", "C1902", "C1901", "C19"],
+            "type": [fault.CONCLUSION_TYPE] * len(one)
+            + ["Medical Device Problem"]
+            + [fault.FINDING_TYPE] * 3,
         }
     )
     pool = codes["id"].tolist()
+    d14 = one.loc[one["imdrf_code"] == "D14", "hc_code_id"].iloc[0]
     ids = [str(1000 + i) for i in range(n)]
     asg = [(i, c) for i in ids for c in rnd.sample(pool, rnd.choice([0, 1, 1, 2, 3, 5]))]
+    asg += [(i, d14) for i in ids[::7]] + [(i, "71") for i in ids[::11]]  # enough D14 and D14+C1902
     asg += asg[:20]  # repeated rows count once
     return ids, codes, pd.DataFrame(asg, columns=["INCIDENT_ID", "PATIENT_DEV_CD"]), m
 
@@ -629,12 +660,19 @@ def test_sql_and_pandas_implementations_agree(seed):
     got_py = {r.incident_id: (r.label, r.reason, r.basis) for r in py.itertuples()}
     imdrf = dict(zip(codes["id"], codes["imdrf"].fillna(""), strict=True))
     conc = set(codes.loc[codes["type"] == fault.CONCLUSION_TYPE, "id"])
+    fnd = set(codes.loc[codes["type"] == fault.FINDING_TYPE, "id"])
     triples = [(i, c, imdrf[c]) for i, c in asg.itertuples(index=False) if c in conc]
-    sql = fault_sql.label(triples, ids, fault_sql.read_mapping())
+    findings = [(i, imdrf[c]) for i, c in asg.itertuples(index=False) if c in fnd]
+    sql = fault_sql.label(triples, ids, fault_sql.read_mapping(), findings)
     assert not sql["unmapped"] and got_py == sql["labels"]
     labels = {v[0] for v in got_py.values()}
     assert labels == set(fault.PRECEDENCE)  # every label reached
     assert any(len(v[2]) > 1 for v in got_py.values())  # several deciding codes reached
+    reasons = {x for v in got_py.values() for x in v[1].split(";")}
+    assert {
+        "no_device_problem_confirmed",
+        "no_problem_confirmed_or_not_reproduced",
+    } <= reasons  # both D14 rows
 
 
 def test_precedence_rule_by_hand():
@@ -642,7 +680,15 @@ def test_precedence_rule_by_hand():
 
     m = fault.load_mapping()
     hcid = {r.imdrf_code: r.hc_code_id for r in m.itertuples() if r.imdrf_code}
-    codes = pd.DataFrame({"id": list(hcid.values()), "imdrf": list(hcid), "type": fault.CONCLUSION_TYPE})
+    finding = {"C1902": "71", "C1901": "72", "C19": "73"}
+    codes = pd.DataFrame(
+        {
+            "id": list(hcid.values()) + list(finding.values()),
+            "imdrf": list(hcid) + list(finding),
+            "type": [fault.CONCLUSION_TYPE] * len(hcid) + [fault.FINDING_TYPE] * len(finding),
+        }
+    )
+    nr = "no_problem_confirmed_or_not_reproduced"
     cases = {
         "1": (["D15", "D11", "D12", "D02"], ("device_caused", "component", ("D02",))),
         "2": (["D15", "D11", "D12"], ("known_inherent_risk", "known_inherent_risk", ("D12",))),
@@ -653,9 +699,22 @@ def test_precedence_rule_by_hand():
         "4": (["D15", "D16"], ("unknown", "cause_not_established;conclusion_pending", ("D15", "D16"))),
         "5": ([], ("unknown", "no_conclusion", ())),
         "6": (["D01", "D0101", "D03"], ("device_caused", "design;manufacturing", ("D01", "D0101", "D03"))),
+        # D14 counts as not_device_caused only with finding C1902 (DECISIONS D25)
+        "7": (["D14"], ("unknown", nr, ("D14",))),
+        "8": (["D14", "C1902"], ("not_device_caused", "no_device_problem_confirmed", ("D14",))),
+        "9": (["D14", "C1901"], ("unknown", nr, ("D14",))),
+        "10": (["D14", "C19"], ("unknown", nr, ("D14",))),
+        "11": (["D14", "D15"], ("unknown", f"cause_not_established;{nr}", ("D14", "D15"))),
+        "12": (["D14", "D16", "C1902"], ("not_device_caused", "no_device_problem_confirmed", ("D14",))),
+        "13": (["D14", "D11", "C1901"], ("not_device_caused", "user", ("D11",))),
+        "14": (["D1105", "D11"], ("device_caused", "end_of_life", ("D1105",))),
+        "15": (["D21"], ("device_caused", "health_disparity", ("D21",))),
+        "16": (["C1902"], ("unknown", "no_conclusion", ())),  # a finding alone is no conclusion
     }
+    code_of = {**hcid, **finding}
     asg = pd.DataFrame(
-        [(i, hcid[c]) for i, (cs, _) in cases.items() for c in cs], columns=["INCIDENT_ID", "PATIENT_DEV_CD"]
+        [(i, code_of[c]) for i, (cs, _) in cases.items() for c in cs],
+        columns=["INCIDENT_ID", "PATIENT_DEV_CD"],
     )
     out = fault.label_incidents(pd.Series(list(cases)), asg, codes, m)
     back = {v: k for k, v in hcid.items()}
@@ -686,6 +745,15 @@ def test_mapping_rejects_unknown_label_duplicate_and_blank_reason(tmp_path):
             lambda rows: [{**r, "reason": ""} if r["imdrf_code"] == "D02" else r for r in rows],
             "needs a reason",
         ),
+        (
+            lambda rows: [r for r in rows if not (r["imdrf_code"] == "D14" and not r["requires_finding"])],
+            "needs an unconditional row",
+        ),
+        (
+            lambda rows: [{**r, "requires_finding": "X1902"} if r["requires_finding"] else r for r in rows],
+            "finding code",
+        ),
+        (lambda rows: rows + [r for r in rows if r["requires_finding"]], "mapped twice"),
     ):
         with pytest.raises(fault.MappingError, match=msg):
             fault.load_mapping(edit_mapping(fn)(tmp_path / "m.csv"))
@@ -695,8 +763,20 @@ def test_mapping_covers_every_conclusion_code_of_the_fixture_and_cites_imdrf():
     from sources.hc_incidents.checks import fault_sql
 
     m = fault_sql.read_mapping()
-    assert len(m) == len({(r["imdrf_code"] or "id:" + r["hc_code_id"]) for r in m})
+    assert len(m) == len({(r["imdrf_code"] or "id:" + r["hc_code_id"], r["requires_finding"]) for r in m})
     assert all(f"IMDRF {r['imdrf_code']} " in r["rationale"] for r in m if r["imdrf_code"])
+    # every code still in NCIt cites its concept and the FDA definition (retired D1401/D1402 and the legacy
+    # term without IMDRF code are not in NCIt)
+    absent = {"D1401", "D1402", ""}
+    assert all(
+        re.fullmatch(r"C[0-9]+", r["nci_concept"]) and r["fda_definition"]
+        for r in m
+        if r["imdrf_code"] not in absent
+    )
+    assert [(r["requires_finding"], r["label"]) for r in m if r["imdrf_code"] == "D14"] == [
+        ("", "unknown"),
+        ("C1902", "not_device_caused"),
+    ]
     assert {r["label"] for r in m} == set(fault.PRECEDENCE)
     assert [r["imdrf_code"] for r in m if r["label"] == "known_inherent_risk"] == ["D12"]
 
@@ -978,3 +1058,6 @@ def test_device_fault_review_sheet_on_fixture(base, tmp_path):
     with open(tmp_path / "hc_device_fault_key.csv", encoding="utf-8", newline="") as fh:
         key = {r["item_id"]: r for r in csv.DictReader(fh)}
     assert key[r104["item_id"]]["labels_among_codes"] == "not_device_caused;unknown"
+    # D14 + C1902 is a targeted stratum (D25), and the finding that decided it is shown to the reviewer
+    assert key[r104["item_id"]]["stratum"] == "D14+C1902"
+    assert r104["finding_codes"] == "C1902 Device Problem Excluded"

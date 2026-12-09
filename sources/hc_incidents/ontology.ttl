@@ -118,13 +118,13 @@ hci:TypeOther a hci:IncidentType ; rdfs:label "Other" .
 
 hci:DeviceFaultLabelScheme a skos:ConceptScheme ; rdfs:label "Device-fault labels (derived, DECISIONS D25)" .
 hci:FaultDeviceCaused a hci:DeviceFaultLabel ; skos:inScheme hci:DeviceFaultLabelScheme ; rdfs:label "Device caused" ; skos:prefLabel "device_caused" ;
-  skos:definition "The investigation conclusion traces the cause to the device: its design, a component, manufacturing, labelling, software, or a cause linked to the device without more detail." .
+  skos:definition "The investigation conclusion traces the cause to the device: its design, a component, manufacturing, labelling, software or AI training, the end of its useful life, inadequate performance in certain groups (health disparity), a falsified device, or a cause linked to the device without more detail." .
 hci:FaultNotDeviceCaused a hci:DeviceFaultLabel ; skos:inScheme hci:DeviceFaultLabelScheme ; rdfs:label "Not device caused" ; skos:prefLabel "not_device_caused" ;
-  skos:definition "The investigation conclusion traces the cause away from the device (user, patient condition, procedure, environment, maintenance, another device ...) or found no device problem." .
+  skos:definition "The investigation conclusion traces the cause away from the device (user, patient condition, procedure, environment, maintenance, another device ...), or confirmed that there was no device problem (D14 together with finding C1902, or retired D1402)." .
 hci:FaultKnownInherentRisk a hci:DeviceFaultLabel ; skos:inScheme hci:DeviceFaultLabelScheme ; rdfs:label "Known inherent risk" ; skos:prefLabel "known_inherent_risk" ;
   skos:definition "The investigation concluded a known inherent risk of the device (IMDRF D12); kept separate from both device_caused and not_device_caused." .
 hci:FaultUnknown a hci:DeviceFaultLabel ; skos:inScheme hci:DeviceFaultLabelScheme ; rdfs:label "Unknown" ; skos:prefLabel "unknown" ;
-  skos:definition "No conclusion code, or the conclusion does not decide the question (cause not established, conclusion pending, no appropriate code, device problem not excluded)." .
+  skos:definition "No conclusion code, or the conclusion does not decide the question (cause not established, conclusion pending, no appropriate code, device problem not excluded, or D14 'No Problem Detected' without the finding C1902 that confirms there was no problem)." .
 
 hci:SeverityDeath a hci:HazardSeverity ; rdfs:label "Death" .
 hci:SeverityInjury a hci:HazardSeverity ; rdfs:label "Injury" .

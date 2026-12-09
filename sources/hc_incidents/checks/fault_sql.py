@@ -6,8 +6,10 @@ read with ``csv``, and the precedence rule is stated again below as a SQL ``CASE
 the two implementations to agree on every incident, so a bug in either shows up as a disagreement.
 
 The rule, restated: conclusion codes (code type "Manufacturer Investigation Conclusion") are mapped by
-their IMDRF code, or by their Health Canada code id when they have none; device_caused beats known_inherent_risk beats not_device_caused beats
-unknown; the basis is every code with the winning label; the reason is their distinct reasons, sorted and
+their IMDRF code, or by their Health Canada code id when they have none; a mapping row with a
+``requires_finding`` C-code is used instead of the code's plain row when the incident also has that finding
+code (code type "Manufacturer Investigation Findings"); device_caused beats known_inherent_risk beats
+not_device_caused beats unknown; the basis is every code with the winning label; the reason is their distinct reasons, sorted and
 joined with ';'; an incident without a conclusion code is unknown / no_conclusion with no basis.
 
     python -m sources.hc_incidents.checks.fault_sql --extract <raw>/extract [--mapping <csv>] [--out x.json]
@@ -33,12 +35,19 @@ from sources.hc_incidents.checks import rawread  # noqa: E402
 DEFAULT_MAPPING = Path(__file__).resolve().parents[1] / "mappings" / "device_fault_label.csv"
 LABELS = ("device_caused", "known_inherent_risk", "not_device_caused", "unknown")
 
-RANKED = """
+SAME_CODE = (
+    "((a.imdrf <> '' AND {m}.imdrf = a.imdrf) OR (a.imdrf = '' AND {m}.imdrf = '' AND {m}.hcid = a.code))"
+)
+FINDING_MET = "EXISTS (SELECT 1 FROM f WHERE f.iid = a.iid AND f.imdrf = {m}.cond)"
+RANKED = f"""
 SELECT a.iid, a.code, m.label, m.reason,
        CASE m.label WHEN 'device_caused' THEN 1 WHEN 'known_inherent_risk' THEN 2
                     WHEN 'not_device_caused' THEN 3 WHEN 'unknown' THEN 4 END AS rk
 FROM (SELECT DISTINCT iid, code, imdrf FROM a) AS a
-JOIN m ON (a.imdrf <> '' AND m.imdrf = a.imdrf) OR (a.imdrf = '' AND m.imdrf = '' AND m.hcid = a.code)
+JOIN m ON {SAME_CODE.format(m="m")}
+      AND ((m.cond <> '' AND {FINDING_MET.format(m="m")})
+           OR (m.cond = '' AND NOT EXISTS (SELECT 1 FROM m AS m2 WHERE {SAME_CODE.format(m="m2")}
+                                           AND m2.cond <> '' AND {FINDING_MET.format(m="m2")})))
 """
 DECIDING = f"""
 WITH r AS ({RANKED}), best AS (SELECT iid, MIN(rk) AS rk FROM r GROUP BY iid)
@@ -51,25 +60,37 @@ def read_mapping(path: Path = DEFAULT_MAPPING) -> list[dict]:
         return [{k: (v or "").strip() for k, v in r.items()} for r in csv.DictReader(fh)]
 
 
-def label(triples: Iterable[tuple[str, str, str]], incidents: Iterable[str], mapping: list[dict]) -> dict:
+def label(
+    triples: Iterable[tuple[str, str, str]],
+    incidents: Iterable[str],
+    mapping: list[dict],
+    findings: Iterable[tuple[str, str]] = (),
+) -> dict:
     """{'labels': {iid: (label, reason, basis tuple)}, 'unmapped': sorted code ids without a mapping row}.
 
-    ``triples``: (incident id, conclusion code id, IMDRF code or '') - only conclusion codes."""
+    ``triples``: (incident id, conclusion code id, IMDRF code or '') - only conclusion codes;
+    ``findings``: (incident id, IMDRF code) of the incident's finding codes (C-codes)."""
     db = sqlite3.connect(":memory:")
-    db.execute("CREATE TABLE m (imdrf TEXT, hcid TEXT, label TEXT, reason TEXT)")
+    db.execute("CREATE TABLE m (imdrf TEXT, hcid TEXT, cond TEXT, label TEXT, reason TEXT)")
     db.execute("CREATE TABLE a (iid TEXT, code TEXT, imdrf TEXT)")
+    db.execute("CREATE TABLE f (iid TEXT, imdrf TEXT)")
     db.execute("CREATE TABLE i (iid TEXT PRIMARY KEY)")
     db.executemany(
-        "INSERT INTO m VALUES (?, ?, ?, ?)",
-        [(r["imdrf_code"], r["hc_code_id"], r["label"], r["reason"]) for r in mapping],
+        "INSERT INTO m VALUES (?, ?, ?, ?, ?)",
+        [
+            (r["imdrf_code"], r["hc_code_id"], r.get("requires_finding", ""), r["label"], r["reason"])
+            for r in mapping
+        ],
     )
     db.executemany("INSERT INTO a VALUES (?, ?, ?)", triples)
+    db.executemany("INSERT INTO f VALUES (?, ?)", findings)
+    db.execute("CREATE INDEX f_ix ON f (iid, imdrf)")
+    db.execute("CREATE INDEX a_ix ON a (iid)")
     db.executemany("INSERT OR IGNORE INTO i VALUES (?)", ((x,) for x in incidents))
     unmapped = [
         c
         for (c,) in db.execute(
-            """SELECT DISTINCT code FROM a WHERE NOT EXISTS (SELECT 1 FROM m WHERE
-               (a.imdrf <> '' AND m.imdrf = a.imdrf) OR (a.imdrf = '' AND m.imdrf = '' AND m.hcid = a.code))"""
+            f"SELECT DISTINCT code FROM a WHERE NOT EXISTS (SELECT 1 FROM m WHERE m.cond = '' AND {SAME_CODE.format(m='m')})"
         )
     ]
     dec: dict[str, list] = {}
@@ -110,13 +131,29 @@ def raw_pairs(extract_dir: Path, only: set[str] | None = None) -> list[tuple[str
     ]
 
 
+def raw_findings(extract_dir: Path, only: set[str] | None = None) -> list[tuple[str, str]]:
+    """(incident id, IMDRF code) for every assigned finding code that has an IMDRF code."""
+    fnd = {
+        cid: c["imdrf"]
+        for cid, c in rawread.code_table(extract_dir).items()
+        if c["type"] == "Manufacturer Investigation Findings" and c["imdrf"]
+    }
+    return [
+        (r["INCIDENT_ID"], fnd[r["PATIENT_DEV_CD"]])
+        for r in rawread.rows(extract_dir, "INCIDENT_PATIENT_DEVICE_CODE")
+        if r["PATIENT_DEV_CD"] in fnd and (only is None or r["INCIDENT_ID"] in only)
+    ]
+
+
 def raw_labels(extract_dir: Path, mapping_path: Path = DEFAULT_MAPPING, only: set[str] | None = None) -> dict:
     """Labels for every incident of the raw extract (or only the given ids)."""
     extract_dir = Path(extract_dir)
     ids = [r["INCIDENT_ID"] for r in rawread.rows(extract_dir, "INCIDENT")]
     if only is not None:
         ids = [i for i in ids if i in only]
-    res = label(raw_pairs(extract_dir, only), ids, read_mapping(mapping_path))
+    res = label(
+        raw_pairs(extract_dir, only), ids, read_mapping(mapping_path), raw_findings(extract_dir, only)
+    )
     res["counts"] = dict(Counter(v[0] for v in res["labels"].values()))
     return res
 

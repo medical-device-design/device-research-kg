@@ -1,23 +1,30 @@
 # Device-fault label review (hc_incidents, DECISIONS D25)
 
 `hc_device_fault.csv` holds 60 incidents for a human check of the derived device-fault label. Each row shows
-every investigation conclusion code recorded for the incident (IMDRF code and Health Canada's English term),
-the label the pipeline derived (`device_caused`, `known_inherent_risk`, `not_device_caused`, `unknown`) and
-its reason. The question: **given the conclusion code(s), is the label right?** (yes / no / unsure).
+every investigation conclusion code recorded for the incident and every investigation finding code (IMDRF
+code and Health Canada's English term), the label the pipeline derived (`device_caused`,
+`known_inherent_risk`, `not_device_caused`, `unknown`) and its reason. The question: **given the conclusion
+code(s) and findings, is the label right?** (yes / no / unsure).
 
 This review judges the mapping and the precedence rule, not the investigation itself: the label is the
 manufacturer's or Health Canada's conclusion, not ground truth.
 
-- Sample: seed 20261209, stratified by label × (one conclusion code / several). The four single-code strata
-  have 7 items each, the four multi-code strata 8 each. Within the multi-code strata, incidents whose codes map
-  to more than one label come first, so reviewers judge the precedence rule. Incidents without any conclusion
-  code are left out (their label, `unknown` / `no_conclusion`, has nothing to judge).
+- Sample: seed 20261209, 60 incidents.
+  - 20 targeted items, 4 per mapping row that is contested or was changed after the check against the
+    FDA/IMDRF definitions (DECISIONS D25): D14 with finding C1902 (`not_device_caused`), D14 without C1902
+    (`unknown`), D1102 use error, D1108 reasonably foreseeable misuse, D13 falsified device. The
+    definitions are in `sources/hc_incidents/mappings/device_fault_label.csv` (`fda_definition`).
+  - 40 stratified items, label × (one conclusion code / several), 5 per stratum, from the incidents not
+    already picked. Within the multi-code strata, incidents whose codes map to more than one label come
+    first, so reviewers judge the precedence rule.
+  - Incidents without any conclusion code are left out (their label, `unknown` / `no_conclusion`, has
+    nothing to judge).
 - Key: `hc_device_fault_key.csv` gives each item's stratum, number of codes, the labels among its codes, the
-  deciding codes and the stratum size in the build (for weighting a precision estimate back to all incidents).
+  deciding codes and the stratum size in the build (for weighting a precision estimate back to all incidents;
+  the targeted strata overlap the label strata, so weight only the 40 stratified items, and report the 20
+  targeted ones per row).
 - Rebuild: `python eval/review/hc_device_fault_sheet.py --extract <raw>/extract --out-dir <hc out/<run>>`.
-- Rows worth a reviewer's attention (judgement calls in the mapping): D1102 use error, D1108 foreseeable misuse,
-  D1104/D1105 shelf life / end of life, D13 falsified device, D21 health disparity. Write in `notes` when you
-  disagree with the mapping row itself rather than with one incident.
+- Write in `notes` when you disagree with the mapping row itself rather than with one incident.
 
 ## Adding it to the team workbooks
 
@@ -29,12 +36,13 @@ Not wired in yet (existing review files are unchanged). In `eval/review/team/tea
         "hc_device_fault",
         "item_id",
         [("incident_id", "Incident ID"), ("receipt_date", "Receipt date"),
-         ("conclusion_codes", "Investigation conclusion code(s)"), ("device_fault_label", "Derived label"),
+         ("conclusion_codes", "Investigation conclusion code(s)"), ("finding_codes", "Investigation finding code(s)"),
+         ("device_fault_label", "Derived label"),
          ("device_fault_reason", "Reason")],
         {"verdict": YNU},
     ),
 # QUESTIONS
-    "Canada device fault": "verdict: given the conclusion code(s), is the derived label right? "
+    "Canada device fault": "verdict: given the conclusion code(s) and findings, is the derived label right? "
     "(device_caused > known_inherent_risk > not_device_caused > unknown when there are several codes)",
 # load_items(): add to the returned dict
         "Canada device fault": read_csv(review / "hc_device_fault.csv"),

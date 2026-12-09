@@ -309,16 +309,24 @@ def graph_fault_labels(store) -> dict[str, tuple[str, str, tuple[str, ...]]]:
     }
 
 
-def graph_conclusion_triples(store) -> tuple[list[tuple[str, str, str]], list[str]]:
-    """(incident id, conclusion code id, IMDRF notation or '') from the graph, and all incident ids: the input
-    for re-deriving the label from the graph alone (graph-internal consistency)."""
+def graph_conclusion_triples(store) -> tuple[list[tuple[str, str, str]], list[str], list[tuple[str, str]]]:
+    """(incident id, conclusion code id, IMDRF notation or '') from the graph, all incident ids, and
+    (incident id, finding notation) for the finding codes: the input for re-deriving the label from the graph
+    alone (graph-internal consistency)."""
     rows = store.select(
         P
         + """SELECT ?s ?c ?n WHERE { ?s a hci:Incident ; hci:investigationConclusion ?c
         OPTIONAL { ?c skos:notation ?n } }"""
     )
     inc = [_tail(r["s"]) for r in store.select(P + "SELECT ?s WHERE { ?s a hci:Incident }")]
-    return [(_tail(r["s"]), _tail(r["c"]), r.get("n") or "") for r in rows], inc
+    fnd = store.select(
+        P + "SELECT ?s ?n WHERE { ?s a hci:Incident ; hci:investigationFinding ?c . ?c skos:notation ?n }"
+    )
+    return (
+        [(_tail(r["s"]), _tail(r["c"]), r.get("n") or "") for r in rows],
+        inc,
+        [(_tail(r["s"]), r["n"]) for r in fnd],
+    )
 
 
 def compare_labels(want: dict, got: dict) -> dict:
@@ -960,8 +968,8 @@ def run_validation(
             cmp_raw["ok"],
             **cmp_raw,
         )
-        triples, ids = graph_conclusion_triples(store)
-        internal = fault_sql.label(triples, ids, fault_sql.read_mapping(fault_mapping))
+        triples, ids, fnd = graph_conclusion_triples(store)
+        internal = fault_sql.label(triples, ids, fault_sql.read_mapping(fault_mapping), fnd)
         cmp_int = compare_labels(internal["labels"], gl)
         rep.check(
             3,

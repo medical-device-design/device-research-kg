@@ -1,5 +1,5 @@
 {
- "_note": "Competency answers of run 20261209T120000Z; validate.py requires them to match exactly on this extract and lists differences for review on a new one. Refresh with checks/snapshot.py.",
+ "_note": "Competency answers of run 20261209T140000Z; validate.py requires them to match exactly on this extract and lists differences for review on a new one. Refresh with checks/snapshot.py.",
  "_extract_sha256": "b727ebf7dac21ef114bb00b8cb433a1dc2634387fa7a8e8c8e0f6a2a260c098b",
  "q01_top_device_problems_for_product_code.rq": {
   "rows": 10,
@@ -173,20 +173,20 @@
   "rows_sha256": "8bc3c381b1d6aeefe7a6df13c1b3d66f09e65bd8f3d61c7d720bb50f996982f8"
  },
  "q21_device_fault_label_distribution.rq": {
-  "rows": 29,
+  "rows": 31,
   "first_row": {
    "incidents": "16200",
    "label": "device_caused",
    "reason": "design"
   },
-  "rows_sha256": "5b0b0a807e3d7e6dcf95c2e341c49d85b8f914453c7dd4db47767b7984f62a66"
+  "rows_sha256": "78be9c93842c2cfd6d51dfd311289dec042649dde06292fb1198eadfc3a35f27"
  },
  "q22_device_fault_labels_for_product_code.rq": {
   "rows": 4,
   "first_row": {
-   "incidents": "20672",
-   "label": "device_caused"
+   "incidents": "20713",
+   "label": "unknown"
   },
-  "rows_sha256": "ac46c63ccffb639faf8ef75d6c62ef1a78137640277c98606a083fa7c886da61"
+  "rows_sha256": "61f6f77978f0515e37da61596468344fbab6a632298edb7a0263c81dff69f399"
  }
 }
