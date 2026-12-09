@@ -160,6 +160,51 @@ def test_trace_accepts_only_the_rows_own_redaction():
     assert T.redacted_matches("Study B", "Study B", rx)
 
 
+def _isolated(monkeypatch):
+    """Import open_payments' validator modules by their plain names (as validate.py does), dropping
+    same-named modules other sources' in-process tests leave in sys.modules (e.g. device_cyber's
+    record_trace)."""
+    monkeypatch.syspath_prepend(str(SRC))
+    for name in (
+        "record_trace",
+        "raw_scan",
+        "privacy_scan",
+        "records",
+        "common_args",
+        "iri",
+        "category_year",
+    ):
+        monkeypatch.delitem(sys.modules, name, raising=False)
+
+
+def test_privacy_scan_surname_check_reads_free_text_only(tmp_path, monkeypatch):
+    """Full build: one false positive came from the fixed 'study-name:<id>|' prefix of a name-keyed
+    study's core:sourceRecordId (a PI surname word 'name'). The prefix is skipped; the text after it,
+    the label and every studyName are still checked."""
+    _isolated(monkeypatch)
+    PS = load_module("privacy_scan")
+    op, core, idp = PS.OP, PS.CORE, PS.ID
+    pay, st = f"<{idp}payment/1>", f"<{idp}study/name/x>"
+
+    def scan(study_name: str) -> dict:
+        nt = tmp_path / "g.nt"
+        nt.write_text(
+            f'{pay} <{core}sourceRecordId> "1" .\n{pay} <{op}forStudy> {st} .\n'
+            f'{st} <{core}sourceRecordId> "study-name:100000000144|{study_name}" .\n'
+            f'{st} <{op}studyName> "{study_name}" .\n'
+        )
+        raw = {
+            "npis": set(),
+            "full_names": set(),
+            "streets": set(),
+            "people_by_record": {"1": [("Ann", "", "Van Name")]},
+        }
+        return PS.scan([nt], raw)["own_row_surnames_in_study_names"]
+
+    assert scan("ABC-001493")["count"] == 0
+    assert scan("Name registry")["count"] == 2  # studyName and the record id's free-text part
+
+
 # ----------------------------------------------------------------- every GUDID device record of a DI
 def test_gudid_query_follows_every_device_record_of_a_di():
     """One DI shared by two FRINK device records: one via ex:belongsToDevice, the other only via the
@@ -222,18 +267,7 @@ def test_gating_expectations_are_computed_from_each_runs_raw_csvs(tmp_path):
 
 # ----------------------------------------------------------------- the gate
 def test_gate_fails_on_required_skip_warn_and_empty_reconcile(monkeypatch):
-    monkeypatch.syspath_prepend(str(SRC))
-    # other sources' in-process tests leave same-named modules (e.g. device_cyber's record_trace) behind
-    for name in (
-        "record_trace",
-        "raw_scan",
-        "privacy_scan",
-        "records",
-        "common_args",
-        "iri",
-        "category_year",
-    ):
-        monkeypatch.delitem(sys.modules, name, raising=False)
+    _isolated(monkeypatch)
     V = load_module("validate")
     rep = V.OpReport("open_payments", "R")
     for step in (1, 2, 3, 4, 6):

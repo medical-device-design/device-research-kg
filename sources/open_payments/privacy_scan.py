@@ -30,6 +30,9 @@ LABEL = "http://www.w3.org/2000/01/rdf-schema#label"
 LINE = re.compile(r'^<([^>]*)>\s+<([^>]*)>\s+(?:<([^>]*)>|"((?:[^"\\]|\\.)*)")')
 TEN = re.compile(r"(?<!\d)\d{10}(?!\d)")
 RECORD_IRI = re.compile(r"/id/(?:payment|device-mention)/(\d+)")
+KEY_PREFIX = re.compile(
+    r"^[a-z]+-name:[^|]*\|"
+)  # 'study-name:<manufacturer id>|' of a name-keyed node's record id
 ESC = re.compile(r"\\(u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8}|.)")
 SIMPLE = {"n": "\n", "t": "\t", "r": "\r", '"': '"', "\\": "\\", "b": "\b", "f": "\f", "'": "'"}
 STUDY_TEXT = {OP + "studyName", LABEL, CORE + "sourceRecordId"}
@@ -118,7 +121,8 @@ def scan(nt_files: list[Path], raw: dict, max_subjects: int = 50) -> dict:
                     or (s.startswith(ID + "device-mention/") and p in MENTION_TEXT)
                     or (s.startswith(ID + "product/") and p in PRODUCT_TEXT)
                 ):
-                    texts[s].append(text)
+                    # the fixed 'study-name:<id>|' prefix is not free text ('name' can be a surname word)
+                    texts[s].append(KEY_PREFIX.sub("", text) if p == CORE + "sourceRecordId" else text)
                 found = memo.get(o_lit)
                 if found is None:
                     found = ()
