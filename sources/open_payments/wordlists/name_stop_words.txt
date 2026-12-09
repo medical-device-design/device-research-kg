@@ -1,0 +1,14 @@
+# D24 (c): words never redacted by the "any listed surname" rule although they are a surname somewhere in the
+# data, because in study names they are places, institutions or ordinary words (one per line, lower case).
+# The company words (first word of each paying manufacturer), the teaching-hospital name / city words and the
+# English list (english_words.txt.gz) are added at build time; this file holds what those miss.
+davis
+rice
+strain
+hammer
+johnson
+joseph
+cooper
+angle
+nam
+sah

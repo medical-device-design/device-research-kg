@@ -19,6 +19,7 @@ import pickle
 import shutil
 import sys
 from collections import Counter, defaultdict
+from collections.abc import Iterable
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
@@ -79,18 +80,23 @@ def stage_year(path: Path, sha: str, stage_dir: Path) -> list[R.Payment]:
     return out
 
 
-def people_index(raw_dir: Path, research: list[dict]) -> tuple[dict[str, set], R.StudySurnames]:
+def people_index(
+    raw_dir: Path, research: list[dict], places: Iterable[str] = ()
+) -> tuple[dict[str, set], R.StudySurnames]:
     """Recipient / PI names of every device row (D24 second pass) and the StudySurnames groups (the
-    surnames listed on the device rows of each NCT and of each exact study text, D24 (b)).
-    In memory only; never cached."""
+    surnames listed on the device rows of each NCT and of each exact study text, D24 (b); every listed
+    surname with its stop-list, D24 (c)). In memory only; never cached."""
     index: dict[str, set] = {}
+    place = set(places)
     groups = R.StudySurnames()
     types = [R.SLOT_TEMPLATES["type"].format(i=i) for i in R.SLOTS]
     mfr_col = "Applicable_Manufacturer_or_Applicable_GPO_Making_Payment_Name"
     for e in research:
         for chunk in pd.read_csv(
             raw_dir / e["file"],
-            usecols=R.NAME_COLUMNS + types + ["ClinicalTrials_Gov_Identifier", "Name_of_Study", mfr_col],
+            usecols=R.NAME_COLUMNS
+            + types
+            + ["ClinicalTrials_Gov_Identifier", "Name_of_Study", mfr_col, "Teaching_Hospital_Name"],
             dtype=str,
             keep_default_na=False,
             chunksize=200_000,
@@ -100,6 +106,8 @@ def people_index(raw_dir: Path, research: list[dict]) -> tuple[dict[str, set], R
             for row in chunk.loc[dev].to_dict("records"):
                 R.index_people(index, R.people_of(row))
                 groups.add_row(row)
+                place.add(row["Teaching_Hospital_Name"])
+    groups.extra_stop = R.place_words(place) | R.english_words() | R.curated_stop_words()
     return index, groups
 
 
@@ -150,7 +158,8 @@ def main() -> int:
         print(f"staged PY{y}: {len(ps):,} device payments", flush=True)
 
     # ---------- 1b. redact names of people listed on OTHER device rows (D24, memory only) ----------
-    index, groups = people_index(a.raw_dir, research)
+    places = [v for h in th_profile.values() for v in (h["name"], h["city"])]
+    index, groups = people_index(a.raw_dir, research, places)
     memo: dict = {}
     redacted_other = 0
     for p in payments:
@@ -171,6 +180,7 @@ def main() -> int:
         if gone:
             removed.setdefault(p.study_name, set()).update(gone)
     company_stop_words = len(groups.stop)
+    any_rows, any_words, name_stop_words = groups.any_rows, groups.any_words, len(groups.name_stop)
     del groups
     twins = R.close_twins(removed, {p.study_name for p in payments if p.study_name})
     twin_rows = 0
@@ -182,9 +192,12 @@ def main() -> int:
     del removed, twins
     print(
         f"study names with surnames -> [PI]: {sum(1 for p in payments if p.surnames_redacted):,} payments "
-        f"({company_stop_words:,} company words never redacted)",
+        f"({company_stop_words:,} company words never redacted; any listed surname: {any_words:,} words in "
+        f"{any_rows:,} payments, {name_stop_words:,} stop words)",
         flush=True,
     )
+
+    salt = I.study_salt(a.source_dir)  # D28: name-keyed study IRIs, secret outside the repo
 
     # ---------- 2. resolve ----------
     lookup_ids = {mm.pdi.lookup_id for p in payments for mm in p.mentions if mm.pdi.lookup_id}
@@ -256,7 +269,7 @@ def main() -> int:
                 w.add(s, T("teachingHospital"), I.teaching_hospital(p.hospital_ccn))
             sk = R.study_key(p)
             if sk:
-                w.add(s, T("forStudy"), I.study(*sk))
+                w.add(s, T("forStudy"), I.study(*sk, salt=salt))
             if p.nct_raw and not p.nct:
                 w.add(s, T("reportedTrialIdentifier"), p.nct_raw)
                 counts["nct_quarantined_rows"] += 1
@@ -337,10 +350,10 @@ def main() -> int:
             counts["teaching_hospitals"] += 1
         # studies (+ exact clinical-trials-kg link, + registered publications as link nodes)
         for (kind, key), st in sorted(studies.items()):
-            s = I.study(kind, key)
+            s = I.study(kind, key, salt=salt)
             name = st["names"].most_common(1)[0][0] if st["names"] else None
             w.add(s, RDF.type, T("Study"))
-            w.add(s, RDFS.label, name or key)
+            w.add(s, RDFS.label, name or (key if kind == "nct" else "Study"))
             for n in sorted(st["names"])[:20]:
                 w.add(s, T("studyName"), n)
             for mid in sorted(st["mfrs"]):
@@ -379,11 +392,10 @@ def main() -> int:
                         counts["publication_links"] += 1
                 elif tr.get("in_ct") is False:
                     counts["studies_nct_not_in_ct"] += 1
-            w.add_all(
-                provenance_triples(
-                    s, ds_all, retrieved[latest_research], key if kind == "nct" else f"study-name:{key}"
-                )
-            )
+            # D28: a name-keyed study's record id is the manufacturer + the salted IRI hash, never the
+            # (unsalted) text key, which could be checked against guessed names
+            rid = key if kind == "nct" else f"study-name:{key.split('|', 1)[0]}|{str(s).rsplit('/', 1)[1]}"
+            w.add_all(provenance_triples(s, ds_all, retrieved[latest_research], rid))
             counts["studies"] += 1
         # products (+ exact UDI identifier links, + product-code link nodes via GUDID)
         for (kind, key), pr in sorted(products.items()):
@@ -507,6 +519,9 @@ def main() -> int:
             "rows_study_first_name_redacted": sum(1 for p in payments if p.first_names_redacted),
             "company_stop_words": company_stop_words,
             "rows_study_surname_redacted_by_twin_rule": twin_rows,
+            "rows_study_any_listed_surname_redacted": any_rows,
+            "words_study_any_listed_surname_redacted": any_words,
+            "any_surname_stop_words": name_stop_words,
             "mentions_name_redacted": sum(1 for p in payments for mm in p.mentions if mm.names_redacted),
             "teaching_hospital_ids": sum(len(x) for x in th_ids.values()),
             "manufacturers": len(mfr_names),

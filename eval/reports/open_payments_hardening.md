@@ -21,7 +21,7 @@ shown to **fail** on deliberately broken input.
 | # | Check | Where it runs | Result on the real build | Shown to fail on |
 |---|---|---|---|---|
 | 1 | Record-level trace: 2,000 seeded raw rows (year × PDI status), every kept field via SPARQL, redaction-aware; personal values looked up as literals | validate step 3; `record_trace.py` vs :3040 | **pass** on `20261209T060621Z`: 2,000 rows, 2,531 mentions, 85,662 field checks, 0 mismatches; 7,665 personal values absent from the whole graph, 12,297 absent from their own record (200-row version on `20261208T222611Z`: 8,942 checks, 0 mismatches) | 24 of the 40 mutations (wrong amount, date, year, name, lost hospital link or hospital id, PI name left in, …); rdflib test names the exact fields |
-| 2 | Validator mutation tests: 40 kinds of injected defect | CI (`test_op_mutations.py`, Jena job) | n/a (fixture) | **40 / 40 killed**, each by the checks it was meant to trip (table below) |
+| 2 | Validator mutation tests: 42 kinds of injected defect | CI (`test_op_mutations.py`, Jena job) | n/a (fixture) | **42 / 42 killed**, each by the checks it was meant to trip (table below) |
 | 3 | Determinism: transform twice → byte-identical files, identical sorted N-Triples | CI (fixture, 2 seeds, no stage cache); `determinism_check.py` on the VM | **pass** on both builds: `20261208T222611Z` 8/8 files byte-identical (18,766,903 lines, re-parse 587 s); **`20261209T060621Z` (audit fixes)** 8/8 byte-identical, sorted N-Triples sha256 `f3657188…29ff0fd` both times (18,768,587 lines, re-parse 699 s) | the digest test proves a one-character change is detected and a pure re-ordering is not mistaken for a change |
 | 4a | Update, nothing new upstream | CI (`run.sh` + fake loader); `update_drill.py nothing_new` on the VM | **pass**: `fetch` exit 3 → run.sh exit 0 "nothing new"; latest, cursor sha, :3040 triples (18,767,189) and Q01 unchanged; no files left in raw/ or out/ | CI asserts each of these |
 | 4b | Update, one program year changed | CI (PY2024 gains a row); `update_drill.py one_year` (PY2025 cursor rolled back) | **pass**: only `research-2025` fetched, 6 datasets reused; validated + loaded (run `20261209T031501Z`, 26 min); :3040 triples and Q01 for all 5 years identical. The same route then built `20261209T060621Z` with the audit fixes | CI: only the changed year fetched, others hard-linked (same inode), new row in graph, loaded |
@@ -161,6 +161,8 @@ output and runs `validate.py`. Killed = exit ≠ 0, `passed: false` and **every*
 | pi_title_initial_left_in_study_name (second check, §9) | own-row name check (`Dr. <initial>. <Last>`); record trace | own-row surname check |
 | pi_surname_left_in_study_name (second check, §9) | own-row surname check (D24 `[PI]`); record trace | |
 | redacted_study_name_has_unredacted_twin (third check, §10) | redacted / unredacted twin check (D24 (b)) | |
+| listed_surname_of_another_row_in_study_name (fourth check, §11) | any-listed-surname check (D24 (c)) | |
+| study_node_merges_two_original_names (fourth check, §11) | study-merge check (D28) | |
 | hospital_id_of_one_year_dropped (audit fix) | entities recounted from the raw CSVs ((CCN, id) set); record trace | |
 | shared_di_second_device_code_lost (audit fix) | ProductCodeLink re-derived from FRINK; category_year.csv == SPARQL on every row | |
 | unknown_device_type_value_upstream (`Drugs` in the raw file) | device-type column values all known | |
@@ -356,6 +358,38 @@ own study name. Both were false positives at 2,000 rows (an address line holding
 context identical to the kept, redacted study name). What it no longer tells us: an address line without a
 digit (e.g. a building name) is not looked up, and a context text equal to the study name is checked only
 through the study-name checks. Unchanged here, as agreed.
+
+## 10. Third independent check (PR #14, round 3), before → after
+
+The third check found surnames that the redaction itself gave away (`… [PI] Body …` next to
+`… <surname> Body …` on rows of one study without an NCT) and one company name redacted. Fixes (D24 (b)):
+the text-group rule, the company stop-list, the first-name rule and the twin rule, with a new required
+check (no redacted study name has a twin that shows a removed word) and mutation
+`redacted_study_name_has_unredacted_twin` (killed; 40 mutations). Rebuild `20261209T203151Z`, clean
+checkout of `546ac7d`, passed validation and is loaded (18,768,562 triples).
+
+| Measure | Before (`20261209T121931Z`) | After (`20261209T203151Z`) |
+|---|---|---|
+| redacted / unredacted study-name pairs (11,194 names checked) | 13 | **0** |
+| surname words removed by `[PI]` that are still visible in some other study name (of 147) | 21 | 11 (rows that do not list that person; §11) |
+| device rows whose study name had an own-row surname → `[PI]` | 1,578 | 1,622 (518 company words never redacted) |
+| rows changed by the first-name rule / the twin rule | — | 5 / 1 |
+| full names → `[investigator]` (cross-row pass) | 364 (14) | 364 (14) |
+| study-name texts with `[PI]` | 220 | 221 |
+| own-row name / own-row surname / whole-graph scan hits | 0 / 0 / 0 | 0 / 0 / 0 |
+
+**Study names that changed:** 54 payments, 19 distinct texts: 47 payments gained a `[PI]` (text-group and twin
+rules), 2 lost one (a company word no longer redacted), 5 lost a first name next to `[PI]`. All 19 were checked
+by eye with names masked.
+
+**Link sets:** `op:ProductCodeLink` 2,940, `op:udiIdentifier` 442,531, `op:PublicationLink` 1,049, all
+unchanged; payment → study: **53 payments** moved to another name-keyed study, 0 NCT-keyed; study nodes
+11,011 → 10,998. That drop is the defect the fourth check found: the study key was the *redacted* name, so
+studies of different PIs that read alike after `[PI]` merged (fixed in §11, D28). Review sheet: 0 of 50 items change.
+
+**Audit re-run** (`run_audit.py --op` on `20261209T203151Z`): identical to §9 (privacy scan 0 / 0 / 0,
+`study_name` 294/297, FRINK product codes 200/200, live AccessGUDID 198/200); the graph was not reloaded
+during the run.
 
 ## Reproduce
 

@@ -98,9 +98,11 @@ def test_rows_sharing_a_study_text_are_redacted_alike():
     text = "CCF Zzpairname Body IR AT"
     listing, other = _person(text, "Zzann", "Zzpairname"), _person(text, "Zzbob", "Zzelse")
     assert _redacted(other, listing) == _redacted(listing, other) == "CCF [PI] Body IR AT"
-    # a different text keeps the word unless its own rows / NCT list that person
+    # a different text: the word written like a name goes too, as a surname listed anywhere (D24 (c)); in
+    # lower case it is an ordinary word and stays
+    assert _redacted(_person("Zzpairname valve trial", "Zzbob", "Zzelse"), listing) == "[PI] valve trial"
     assert (
-        _redacted(_person("Zzpairname valve trial", "Zzbob", "Zzelse"), listing) == "Zzpairname valve trial"
+        _redacted(_person("zzpairname valve trial", "Zzbob", "Zzelse"), listing) == "zzpairname valve trial"
     )
     # rows of one NCT share the study node: all its surnames, whatever the text
     a = _person("Pump trial at Zzsite (Zzpairname)", "Zzbob", "Zzelse", nct="NCT07654321")
@@ -134,6 +136,66 @@ def test_listed_first_name_right_before_pi_tag_goes_with_it():
     assert _redacted(nick) == "Registry Zzron [PI], MD"  # 'Zzron' is nobody's listed first name
     assert R.redact_first_names("CCF [PI] AT", {"ccf"}, {"ccf"}) == ("CCF [PI] AT", 0)  # company word
     assert R.redact_first_names("Mary Ann [PI] site", {"mary", "ann"}) == ("[PI] site", 2)
+    # a hyphen-joined first name goes whole ('Sze-[PI]' was left by the space-only rule)
+    assert R.redact_first_names("Zzsze-Zzming [PI] site", {"zzsze", "zzming"}) == ("[PI] site", 2)
+    assert R.redact_first_names("Anti-[PI] trial", {"zzsze"}) == ("Anti-[PI] trial", 0)
+
+
+def test_any_listed_surname_is_redacted_where_written_like_a_name():
+    """D24 (c), third check: 6 PI surnames stayed in study names of rows that do not list that person.
+    A word equal to ANY listed surname word becomes '[PI]' when written like a name, unless it is a stop
+    word (company, hospital / city, English, hand-kept). Lower case and acronyms in mixed-case text stay."""
+    sur, stop = {"zzkurt", "strain", "zzdavis", "nam", "zzbrien", "zzvaut"}, {"strain", "zzdavis"}
+    red = lambda t: R.redact_any_surnames(t, sur, stop)  # noqa: E731
+    assert red("Zzkurt/Stanford/Pulse study") == ("[PI]/Stanford/Pulse study", 1, {"zzkurt"})
+    assert red("MD ZZVaut liver series")[0] == "MD [PI] liver series"  # odd capitals are still a name
+    assert red("CCF ZZKURT BODY IR AT")[0] == "CCF [PI] BODY IR AT"  # all-capitals text
+    assert red("SAH and NAM outcomes")[0] == "SAH and NAM outcomes"  # an acronym in mixed-case text
+    assert red("zzkurt strain gauge")[0] == "zzkurt strain gauge"  # lower case: an ordinary word
+    assert red("Strain study at Zzdavis")[0] == "Strain study at Zzdavis"  # English / place stop words
+    assert red("O'Zzbrien registry")[0] == "O'[PI] registry"
+    assert red("Registry ([investigator]) Zzkurt")[0] == "Registry ([investigator]) [PI]"
+    # in StudySurnames: every row's surnames, the stop-list on top of company words
+    g = R.StudySurnames(extra_stop={"strain"})
+    g.add_row(_person("Unrelated", "Zzann", "Zzkurt"))
+    g.add_row(_person("Unrelated", "Zzbob", "Strain"))
+    g.add_row(_person("Unrelated", "Zzcy", "Zzpayer", mfr="ZZPAYER MEDICAL INC"))
+    p = R.parse_payment(_person("Zzkurt Strain Zzpayer trial", "Zzdee", "Zzelse"))
+    text, n, _f, gone = g.redact(p.study_name, p.study_text_key, p.nct)
+    assert (text, n, gone) == ("[PI] Strain Zzpayer trial", 1, {"zzkurt"}) and g.any_rows == 1
+    assert {"strain", "zzpayer"} <= g.name_stop and "strain" not in g.stop
+    assert "strain" in R.english_words() and len(R.english_words()) > 60_000
+    assert {"davis", "nam", "sah"} <= R.curated_stop_words()
+    assert R.place_words(["UC Zzdavis Medical Center", "Sacramento"]) >= {"zzdavis", "medical", "sacramento"}
+
+
+def test_study_iri_is_a_salted_hash_of_the_original_study_text(tmp_path, monkeypatch):
+    """D28, third check: the study IRI was built from the REDACTED name, so studies of different PIs that
+    read alike after '[PI]' became one node. Now: manufacturer + original text (case and spacing ignored),
+    hashed with a secret salt kept outside the repo."""
+    I = load_module("iri")  # noqa: E741
+    a, b = (
+        _person("CCF Zzgill Body IR AT", "Zzann", "Zzgill"),
+        _person("CCF Zzkaru Body IR AT", "Zzbob", "Zzkaru"),
+    )
+    pa, pb = R.parse_payment(a), R.parse_payment(b)
+    assert _redacted(a) == _redacted(b) == "CCF [PI] Body IR AT"
+    assert R.study_key(pa) != R.study_key(pb)
+    same = R.parse_payment(_person("ccf  ZZGILL body ir at", "Zzann", "Zzgill"))
+    assert R.study_key(same) == R.study_key(pa)  # case and spacing ignored
+    assert "zzgill" not in R.study_key(pa)[1].casefold()  # the key holds a hash, not the text
+    monkeypatch.delenv(I.SALT_ENV, raising=False)
+    salt = I.study_salt(tmp_path)
+    f = tmp_path / "secrets" / "study_iri.salt"
+    assert f.stat().st_mode & 0o777 == 0o600 and I.study_salt(tmp_path) == salt  # created once, then kept
+    iri = I.study(*R.study_key(pa), salt=salt)
+    assert iri != I.study(*R.study_key(pa), salt=b"another-salt-another-salt-another!")
+    assert iri == I.study(*R.study_key(pa), salt=salt) and "/id/study/name/" in str(iri)
+    with pytest.raises(ValueError):
+        I.study(*R.study_key(pa))  # no salt, no name-keyed IRI
+    monkeypatch.setenv(I.SALT_ENV, "x" * 40)
+    assert I.study_salt(tmp_path) == b"x" * 40
+    assert "/id/study/nct/" in str(I.study("nct", "NCT01234567"))  # NCT-keyed studies need no salt
 
 
 def test_twin_rule_redacts_a_text_that_shows_what_a_tag_removed():

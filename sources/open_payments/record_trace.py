@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import gzip
 import json
 import random
 import re
@@ -361,6 +362,58 @@ def row_stratum(row: dict) -> str | None:
     return next((s for s in STATUS_PRIORITY if s in st), None)
 
 
+# ----------------------------------------------------------------- D24 (c) and D28 restated
+DATA = Path(__file__).resolve().parent / "wordlists"
+LETTER_RUN = re.compile(r"[^\W\d_]+")
+
+
+def original_study_norm(text: str | None) -> str:
+    """D28 restated: a study's original name with case, spacing and punctuation ignored ('' if none)."""
+    t = clean(text)
+    return "" if not t or npi_shaped(t) else " ".join(re.sub(r"[\W_]+", " ", t).casefold().split())
+
+
+def surname_words(last_names) -> frozenset[str]:
+    """Every word (SURNAME_MIN+ letters, no particle) of the given surnames, case-folded."""
+    return frozenset(
+        w for x in last_names for w in LETTER_RUN.findall((x or "").casefold()) if len(w) >= SURNAME_MIN
+    ) - frozenset(PARTICLES)
+
+
+def name_stop_words(company_names, place_names) -> frozenset[str]:
+    """D24 (c) restated: company first words, every word of teaching-hospital names / cities, the English
+    list and the hand-kept list (wordlists/) - the words a listed surname may still be in a study name."""
+    with gzip.open(DATA / "english_words.txt.gz", "rt", encoding="utf-8") as fh:
+        english = {x.strip() for x in fh if x.strip()}
+    kept = {
+        x.strip().casefold()
+        for x in (DATA / "name_stop_words.txt").read_text(encoding="utf-8").splitlines()
+        if x.strip() and not x.lstrip().startswith("#")
+    }
+    places = {
+        w for n in place_names for w in LETTER_RUN.findall((n or "").casefold()) if len(w) >= SURNAME_MIN
+    }
+    return company_words(company_names) | frozenset(english | kept | places)
+
+
+def listed_surnames_in(text: str | None, surnames: frozenset[str], stop: frozenset[str]) -> list[str]:
+    """D24 (c) restated: words of a study name that are a listed surname word written like a name
+    (initial capital; all capitals only in a text that is >= 80% capitals) and not a stop word."""
+    if not text:
+        return []
+    letters = [c for c in text if c.isalpha()]
+    caps_text = bool(letters) and sum(c.isupper() for c in letters) >= 0.8 * len(letters)
+    out = []
+    for m in LETTER_RUN.finditer(text):
+        tok, w = m.group(0), m.group(0).casefold()
+        if text[max(m.start() - 1, 0) : m.start()] == "[" and text[m.end() : m.end() + 1] == "]":
+            continue  # the tag itself
+        if len(w) >= SURNAME_MIN and w in surnames and w not in stop:
+            if caps_text if tok.isupper() else tok[0].isupper():
+                out.append(w)
+    return out
+
+
 # ----------------------------------------------------------------- sampling (plain csv module)
 def study_text_key(text: str | None) -> str:
     t = clean(text)
@@ -373,6 +426,7 @@ def _add_to_groups(groups: dict, row: dict) -> None:
     if not people:
         return
     last = {p[2] for p in people}
+    groups.setdefault("last", set()).update(last)  # D24 (c): every listed surname, any device row
     groups.setdefault("first", set()).update(
         w for p in people for w in norm_words(p[0]).split() if len(w) >= 2
     )
@@ -685,8 +739,7 @@ def run_trace(
     first = frozenset(groups.get("first", ()))
     any_surname = frozenset(
         y
-        for names in groups.get("text", {}).values()
-        for x in names
+        for x in groups.get("last", ())
         for y in [norm_words(x), *norm_words(x).split()]
         if len(y) >= SURNAME_MIN and y not in PARTICLES
     )

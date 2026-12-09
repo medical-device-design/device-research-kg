@@ -56,6 +56,9 @@ def scan(raw_files: dict[str, Path], keep_people: bool = True) -> dict:
     text_last: dict[str, set[str]] = {}  # study text -> surnames listed on its device rows
     nct_last: dict[str, set[str]] = {}
     text_ncts: dict[str, set[str]] = {}
+    last_names: set[str] = set()  # D24 (c): every listed surname (memory only)
+    hospital_names: set[str] = set()
+    original_by_record: dict[str, str] = {}  # D28: Record_ID -> original study name (no NCT), normalised
     bad_amounts = 0
     for year, path in sorted(raw_files.items()):
         rows = mentions = pre = 0
@@ -77,6 +80,7 @@ def scan(raw_files: dict[str, Path], keep_people: bool = True) -> dict:
             c_mfr = _col(h, "Applicable_Manufacturer_or_Applicable_GPO_Making_Payment_ID")
             c_mfr_name = _col(h, T.MFR_NAME)
             c_ccn, c_hid = _col(h, "Teaching_Hospital_CCN"), _col(h, "Teaching_Hospital_ID")
+            c_hname = _col(h, "Teaching_Hospital_Name")
             c_nct, c_rid, c_study = (
                 _col(h, "ClinicalTrials_Gov_Identifier"),
                 _col(h, "Record_ID"),
@@ -110,6 +114,8 @@ def scan(raw_files: dict[str, Path], keep_people: bool = True) -> dict:
                 if c_mfr_name is not None:
                     mfr_names.add(T.clean(r[c_mfr_name]))
                 ccn = r[c_ccn].strip()
+                if c_hname is not None:
+                    hospital_names.add(T.clean(r[c_hname]))
                 if ccn:
                     ccns.add(ccn)
                     if r[c_hid].strip():
@@ -117,6 +123,8 @@ def scan(raw_files: dict[str, Path], keep_people: bool = True) -> dict:
                 nct = T.nct_of(r[c_nct])
                 if nct:
                     ncts.add(nct)
+                elif norm := T.original_study_norm(r[c_study]):
+                    original_by_record[r[c_rid].strip()] = norm
                 names_here = bool(T.clean(r[c_study]))
                 for s in dev_slots:
                     st, di = T.pdi_status(r[pdi_i[s]])
@@ -141,6 +149,7 @@ def scan(raw_files: dict[str, Path], keep_people: bool = True) -> dict:
                         T.clean(r[cols[k]]) if k in cols else "" for k in ("First", "Middle", "Last")
                     )
                     if len(first) >= 2 and len(last) >= 2:
+                        last_names.add(last)
                         people.append((first, mid, last))
                         full_names.add(f"{first} {last}".casefold())
                         full_names.add(f"{last}, {first}".casefold())
@@ -172,6 +181,9 @@ def scan(raw_files: dict[str, Path], keep_people: bool = True) -> dict:
         "full_names": full_names,
         "streets": streets,
         "people_by_record": people_by_record,
+        "surname_words": T.surname_words(last_names) if keep_people else frozenset(),
+        "hospital_names": hospital_names,
+        "study_original_by_record": original_by_record,
         # every device-row study text (normalised) -> surnames listed on rows with that text or its NCT
         "study_text_surnames": {
             k: v.union(*(nct_last.get(n, set()) for n in text_ncts.get(k, ()))) for k, v in text_last.items()

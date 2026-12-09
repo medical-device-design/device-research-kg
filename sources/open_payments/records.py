@@ -15,12 +15,14 @@ hash of its raw study text (``study_text_key``) to find its group.
 
 from __future__ import annotations
 
+import gzip
 import hashlib
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal, InvalidOperation
+from pathlib import Path
 
 from common.ids import is_excel_mangled, normalize_gtin14, normalize_nct, parse_date
 
@@ -247,12 +249,15 @@ def redact_surnames(text: str, pattern: re.Pattern | None) -> tuple[str, int]:
     return (clean_text(out), n) if n else (text, 0)
 
 
-FIRST_BEFORE_TAG = re.compile(r"(?<![\w\]])(\w+)\s+(?=" + re.escape(SURNAME_TAG) + ")")
+FIRST_BEFORE_TAG = re.compile(
+    r"(?<![\w\]])(\w+)(?:\s+|-)(?=" + re.escape(SURNAME_TAG) + ")"
+)  # 'Ron [PI]', 'Sze-[PI]'
 
 
 def redact_first_names(text: str, first_names: set[str], stop: frozenset[str] | set[str] = frozenset()):
     """A word directly before '[PI]' that is a listed first name somewhere in the data (and not a company
-    word) is part of the redacted name: 'Ron [PI], MD' -> '[PI], MD' (D24). Returns (text, words removed)."""
+    word) is part of the redacted name: 'Ron [PI], MD' -> '[PI], MD', and a hyphen-joined one too:
+    'Jean-Pierre [PI]' -> '[PI]' (D24). Returns (text, words removed)."""
     if not text or SURNAME_TAG not in text:
         return text, 0
     n = 0
@@ -292,6 +297,64 @@ def company_stop_words(names: Iterable[str]) -> set[str]:
     return out
 
 
+DATA_DIR = Path(__file__).resolve().parent / "wordlists"
+NAME_TOKEN = re.compile(r"[^\W\d_]+")  # letters only: 'O\'Brien' -> 'O', 'Brien'
+
+
+def english_words() -> frozenset[str]:
+    """D24 (c): lower-case English words (SCOWL via Debian wamerican, wordlists/README.md)."""
+    with gzip.open(DATA_DIR / "english_words.txt.gz", "rt", encoding="utf-8") as fh:
+        return frozenset(w for w in (x.strip() for x in fh) if w)
+
+
+def curated_stop_words() -> frozenset[str]:
+    """D24 (c): hand-kept place / institution / ordinary words (wordlists/name_stop_words.txt)."""
+    lines = (DATA_DIR / "name_stop_words.txt").read_text(encoding="utf-8").splitlines()
+    return frozenset(x.strip().casefold() for x in lines if x.strip() and not x.startswith("#"))
+
+
+def place_words(names: Iterable[str]) -> set[str]:
+    """D24 (c): every word (MIN_SURNAME_WORD+ letters) of teaching-hospital names and cities: 'Davis' of
+    'UC Davis Medical Center', 'Joseph' of 'St. Joseph'."""
+    return {w for n in names for w in NAME_TOKEN.findall((n or "").casefold()) if len(w) >= MIN_SURNAME_WORD}
+
+
+def _upper_text(text: str) -> bool:
+    letters = [c for c in text if c.isalpha()]
+    return bool(letters) and sum(c.isupper() for c in letters) >= 0.8 * len(letters)
+
+
+def redact_any_surnames(text: str, surnames: frozenset[str] | set[str], stop: frozenset[str] | set[str]):
+    """D24 (c): a word that is the surname (or a surname word, MIN_SURNAME_WORD+ letters, no particle) of
+    ANY recipient / PI listed on a device row becomes '[PI]' in a study name when it is written like a name
+    (capitalised; an all-capitals word only in an all-capitals text, elsewhere it is an acronym such as
+    'NAM') and is not a stop word (company, teaching hospital / city, English, hand-kept).
+    Returns (text, words replaced, the replaced words case-folded)."""
+    if not text:
+        return text, 0, set()
+    up = _upper_text(text)
+    gone: set[str] = set()
+
+    def rep(m: re.Match) -> str:
+        tok = m.group(0)
+        w = tok.casefold()
+        shaped = up if tok.isupper() else tok[0].isupper()
+        if shaped and len(w) >= MIN_SURNAME_WORD and w in surnames and w not in stop:
+            gone.add(w)
+            return SURNAME_TAG
+        return tok
+
+    out = NAME_TOKEN.sub(lambda m: m.group(0) if _in_tag(m) else rep(m), text)
+    n = out.count(SURNAME_TAG) - text.count(SURNAME_TAG)
+    return (clean_text(out), n, gone) if n else (text, 0, set())
+
+
+def _in_tag(m: re.Match) -> bool:
+    """The letters of '[PI]' / '[investigator]' themselves are never a name."""
+    s = m.string
+    return m.start() > 0 and s[m.start() - 1] == "[" and m.end() < len(s) and s[m.end()] == "]"
+
+
 class StudySurnames:
     """D24 (b), memory only: the surnames a study name must not keep. One registered study is one node
     (all rows of an NCT) and one study text reads the same on every row that has it, so a study name is
@@ -299,12 +362,16 @@ class StudySurnames:
     (otherwise 'X [PI] site' next to 'X <surname> site' would show whose name was removed). Company words
     are never redacted; a listed first name directly before '[PI]' is removed with it."""
 
-    def __init__(self, company_names: Iterable[str] = ()):
+    def __init__(self, company_names: Iterable[str] = (), extra_stop: Iterable[str] = ()):
         self.company_names = set(company_names)
+        self.extra_stop = {w.casefold() for w in extra_stop}  # D24 (c): place, English, hand-kept words
         self.by_text: dict[str, set[str]] = {}
         self.by_nct: dict[str, set[str]] = {}
         self.first_names: set[str] = set()
+        self.all_surnames: set[str] = set()  # D24 (c): every listed surname word, any device row
+        self.any_rows = self.any_words = 0
         self._stop: frozenset[str] | None = None
+        self._name_stop: frozenset[str] | None = None
         self._memo: dict[frozenset, re.Pattern | None] = {}
 
     def add_row(self, row: dict) -> None:
@@ -317,6 +384,12 @@ class StudySurnames:
             return
         last = {p[2] for p in people}
         self.first_names.update(w for p in people for w in re.findall(r"\w+", p[0].casefold()) if len(w) >= 2)
+        self.all_surnames.update(
+            w
+            for x in last
+            for w in NAME_TOKEN.findall(x.casefold())
+            if len(w) >= MIN_SURNAME_WORD and w not in SURNAME_PARTICLES
+        )
         key = study_text_key(scrub_free_text(row.get("Name_of_Study")))
         if key:
             self.by_text.setdefault(key, set()).update(last)
@@ -330,8 +403,16 @@ class StudySurnames:
             self._stop = frozenset(company_stop_words(self.company_names))
         return self._stop
 
+    @property
+    def name_stop(self) -> frozenset[str]:
+        """Words the any-surname rule keeps (D24 (c)); a row's own surnames ignore all but company words."""
+        if self._name_stop is None:
+            self._name_stop = self.stop | frozenset(self.extra_stop)
+        return self._name_stop
+
     def redact(self, text: str, text_key: str, nct: str | None) -> tuple[str, int, int, set[str]]:
-        """(study name, surnames replaced by '[PI]', first names removed, the removed words case-folded)."""
+        """(study name, surnames replaced by '[PI]' - own text / NCT group, then any listed surname,
+        D24 (b), (c) - first names removed, the removed words case-folded)."""
         if not text:
             return text, 0, 0, set()
         # a text / NCT whose rows list nobody has no group (add_row skips rows without people)
@@ -340,6 +421,11 @@ class StudySurnames:
             self._memo[names] = surname_pattern([("", "", x) for x in names], self.stop) if names else None
         before = text
         text, n = redact_surnames(text, self._memo[names])
+        text, m, _ = redact_any_surnames(text, self.all_surnames, self.name_stop)
+        if m:
+            self.any_rows += 1
+            self.any_words += m
+            n += m
         text, f = redact_first_names(text, self.first_names, self.stop)
         removed = set() if text == before else _wordset(before) - _wordset(text)
         return text, n, f, removed
@@ -545,12 +631,14 @@ def parse_payment(row: dict) -> Payment | None:
 
 
 def study_key(p: Payment) -> tuple[str, str] | None:
-    """('nct', NCT########) when the NCT is valid, else ('name', <manufacturer id>|<UPPER name>);
-    None when there is neither (D12)."""
+    """('nct', NCT########) when the NCT is valid, else ('name', <manufacturer id>|<hash of the ORIGINAL
+    study text>); None when there is neither (D12, D28). Keyed on the text before redaction (case and
+    spacing ignored), so two studies whose names read alike only after '[PI]' stay two nodes; the IRI is
+    a salted hash of this key (iri.study), so it cannot be reversed by guessing names."""
     if p.nct:
         return ("nct", p.nct)
     if p.study_name:
-        return ("name", f"{p.manufacturer_id}|{p.study_name.upper()}")
+        return ("name", f"{p.manufacturer_id}|{p.study_text_key}")
     return None
 
 
