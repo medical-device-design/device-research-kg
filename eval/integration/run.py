@@ -86,6 +86,39 @@ def check_inputs(inputs: dict, signature_file: Path) -> list[Check]:
     return [a, b]
 
 
+def hub_deployed_check(inputs: dict, root: Path) -> Check:
+    from eval.integration.inputs import SOURCES, hub_source_runs, resolve, served_run_id
+
+    hub = inputs["hub"]
+    want = {k: inputs[k].run_id for k in SOURCES if k in inputs}
+    deployed = resolve("hub", root, served_run_id("hub", root))
+    used = hub_source_runs(deployed)
+    stale = {k: {"deployed_hub_read": v, "served": want.get(k)} for k, v in used.items() if want.get(k) != v}
+    c = Check(
+        "D.hub_deployed_current",
+        "The deployed hub (:3040 /hub) was built from the source runs :3040 serves",
+        PASS if not stale else WARN,
+        counts={"deployed_hub": deployed.run_id, "tested_hub": hub.run_id, "tested_hub_origin": hub.origin},
+        evidence=[stale] if stale else [],
+        tells_us="The hub that users see agrees with the source graphs they can query.",
+        does_not_tell_us="Whether the hub code includes every source (C9.hub_includes_sources).",
+    )
+    if stale:
+        c.defects.append(
+            {
+                "source": "hub",
+                "summary": f"deployed hub {deployed.run_id} predates the served source runs; rebuild "
+                "(`python hub/build.py --mode full`)",
+                "evidence": [stale],
+            }
+        )
+        c.notes.append(
+            f"parts A-C and C9 test hub build {hub.run_id} ({hub.origin}) instead, built by "
+            "eval.integration.hubbuild from the hub code of this checkout over exactly the served runs"
+        )
+    return c
+
+
 def scan_all(inputs: dict, scan_dir: Path, lock: str | None, force: bool = False) -> dict[str, float]:
     """ntscan every input (in parallel, under the heavy lock), re-using scans of the same run id."""
     todo = []
@@ -167,6 +200,15 @@ def part_a(inputs, scan_dir, endpoint, root, int_root) -> list[Check]:
         except Exception as e:  # noqa: BLE001
             skipped[k] = f"error: {e}"
     checks = run_part_a(scan_dir, keys, union, parts or None, loader_parsed(int_root))
+    from common.iri import PREFIXES
+    from eval.integration.checks_a import check_prefixes
+    from eval.integration.ntscan import all_namespaces
+
+    checks.append(
+        check_prefixes(
+            {k: v.files for k, v in inputs.items()}, PREFIXES, {k: all_namespaces()[k] for k in keys}
+        )
+    )
     for c in checks:
         if c.id == "A2.parts_match_3040" and skipped:
             c.notes.append(f":3040 serves a different run (or failed) for {skipped}; not compared")
@@ -214,7 +256,7 @@ def part_b(inputs, scan_dir, endpoint, remote) -> tuple[list[Check], list[dict]]
     return [*checks, c], dangling
 
 
-RAW_PARTS = {"op": "open_payments", "hc": "hc_incidents", "cyber": "device_cyber"}
+RAW_PARTS = {"op": "open_payments", "hc": "hc_incidents", "cyber": "device_cyber", "crm": "crm_performance"}
 
 
 def refresh_raw(inputs, work: Path, root: Path, lock: str | None, force: bool = False) -> None:
@@ -255,7 +297,8 @@ def part_h(inputs, endpoint, oracle) -> list[Check]:
     from eval.integration.checks_hub import run_hub_checks
 
     hub_csv = Path(inputs["hub"].out_dir) / "category_year.csv"
-    return run_hub_checks(hub_csv, exports_of(inputs), oracle, client(endpoint).select)
+    sources = [k for k in inputs if k != "hub"]
+    return run_hub_checks(hub_csv, exports_of(inputs), oracle, client(endpoint).select, sources)
 
 
 # ------------------------------------------------------------------------------------------- main
@@ -271,9 +314,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--parts", default="A,B,C,H")
     ap.add_argument(
         "--inputs",
-        choices=["hub", "latest"],
-        default=os.environ.get("INTEGRATION_INPUTS", "hub"),
-        help="hub = the hub run + the source runs it was built from (default); latest = newest of each",
+        choices=["served", "hub", "latest"],
+        default=os.environ.get("INTEGRATION_INPUTS", "served"),
+        help="served = the runs :3040 serves + a hub built from them (default); hub = the deployed hub + the "
+        "source runs it was built from; latest = newest validated run of each",
     )
     ap.add_argument("--questions", default="", help="comma list of question ids (default: all)")
     ap.add_argument(
@@ -319,6 +363,8 @@ def main(argv: list[str] | None = None) -> int:
             f"newer validated source runs exist {newer}: the hub must be rebuilt from them "
             "before this suite can test them together"
         )
+
+    checks.append(hub_deployed_check(inputs, a.root))
 
     remote = Remote(work / "cache", refresh=a.refresh)
     dangling: list[dict] = []

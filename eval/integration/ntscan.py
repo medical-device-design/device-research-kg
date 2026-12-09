@@ -52,16 +52,28 @@ PC_PREFIX = "https://bmedesign.org/medical-device-kg/id/product-code/"
 SAMPLE = 25
 
 
-def own_namespace(key: str) -> str:
-    from common.iri import SOURCES
+# Graph shortnames of every graph the suite tests. common.iri.SOURCES is the shared registry; a source that
+# mints its IRIs with its own KG(...) (crm_performance: sources/crm_performance/iri.py) is listed here too, and
+# A3.prefixes reports where the two disagree.
+GRAPH_SHORTNAMES = {
+    "open_payments": "open-payments-kg",
+    "hc_incidents": "hc-device-incidents-kg",
+    "device_cyber": "device-cyber-kg",
+    "crm_performance": "device-reliability-kg",
+    "hub": "device-hub",
+}
 
-    return SOURCES[key].base
+
+def own_namespace(key: str) -> str:
+    return all_namespaces()[key]
 
 
 def all_namespaces() -> dict[str, str]:
     from common.iri import SOURCES
 
-    return {k: kg.base for k, kg in SOURCES.items()}
+    ns = {k: BMEDESIGN + v + "/" for k, v in GRAPH_SHORTNAMES.items()}
+    ns.update({k: kg.base for k, kg in SOURCES.items()})
+    return ns
 
 
 # ----------------------------------------------------------------------------------------- parsing

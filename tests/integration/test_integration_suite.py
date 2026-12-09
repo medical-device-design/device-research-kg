@@ -375,6 +375,76 @@ def test_hub_vs_export_detects_drift():
     assert c.status == FAIL and c.counts["mismatching_cells_per_column"] == {"ca_deaths": 1}
 
 
+def fault_hub(unknown="1"):
+    return hub_table().assign(
+        ca_fault_device_caused=["1", ""],
+        ca_fault_known_inherent_risk=["0", ""],
+        ca_fault_not_device_caused=["0", ""],
+        ca_fault_unknown=[unknown, ""],
+    )
+
+
+def test_fault_columns_add_up_good_and_broken():
+    assert checks_hub.fault_columns_add_up(fault_hub()).status == PASS
+    c = checks_hub.fault_columns_add_up(fault_hub(unknown="2"))  # 1 + 0 + 0 + 2 != 2 incidents
+    assert c.status == FAIL and c.counts["cells_not_adding_up"] == 1
+    assert checks_hub.fault_columns_add_up(hub_table()).status == FAIL  # columns missing from the hub
+
+
+def test_broken_hub_missing_a_source_fails(tmp_path):
+    meta = {"sources": [{"key": k, "rows_in": 1} for k in ("hc_incidents", "open_payments", "device_cyber")]}
+    (tmp_path / "category_year.json").write_text(json.dumps(meta))
+    c = checks_hub.hub_includes_sources(
+        tmp_path / "category_year.json", ["open_payments", "hc_incidents", "device_cyber", "crm_performance"]
+    )
+    assert (
+        c.status == FAIL and c.defects[0]["source"] == "hub" and "crm_performance" in c.defects[0]["summary"]
+    )
+
+
+def test_broken_export_column_missing_from_hub_fails():
+    export = pd.DataFrame(
+        [{"product_code": "FMF", "year": "2024", "incidents": "2", "deaths": "0", "fault_unknown": "2"}]
+    )
+    c = checks_hub.hub_vs_export(hub_table(), "ca", export)
+    assert c.status == FAIL and c.counts["export_columns_missing_from_hub"] == ["fault_unknown"]
+    assert c.counts["column_totals"]["ca_incidents"] == {"hub": "2", "export": "2", "equal": True}
+
+
+def test_prefixes_consistent_and_clash(tmp_path):
+    a = tmp_path / "a.ttl"
+    a.write_text(
+        "@prefix rel: <https://bmedesign.org/device-reliability-kg/ns/> .\n@prefix core: <https://bmedesign.org/core/ns/> .\n"
+    )
+    b = tmp_path / "b.ttl"
+    b.write_text("@prefix rel: <http://example.org/other#> .\n")
+    reg = {"core": "https://bmedesign.org/core/ns/", "rel": "https://bmedesign.org/device-reliability-kg/ns/"}
+    own = {"crm_performance": "https://bmedesign.org/device-reliability-kg/"}
+    assert checks_a.check_prefixes({"crm_performance": [str(a)]}, reg, own).status == PASS
+    c = checks_a.check_prefixes({"crm_performance": [str(a)], "other": [str(b)]}, reg, own)
+    assert c.status == FAIL and "rel" in c.evidence[0]["clash"]
+    c = checks_a.check_prefixes({"crm_performance": [str(a)]}, {"core": reg["core"]}, own)
+    assert c.status == WARN and c.counts["own_vocabulary_not_in_registry"] == 1  # rel: not in the registry
+
+
+@pytest.mark.parametrize("score", ["confidence", "matchScore"])
+def test_questions_read_link_score_before_and_after_rename(score):
+    """PR #21 renames <ns>confidence -> <ns>matchScore; the shared link pattern must match either."""
+    from rdflib import Graph
+
+    from eval.integration.questions import CY_PROD, PFX
+
+    g = Graph()
+    g.parse(
+        data=f"""@prefix cyber: <https://bmedesign.org/device-cyber-kg/ns/> .
+<urn:l> a cyber:LinkAssertion ; cyber:linkType "product-productcode" ; cyber:linkSubject <urn:p> ;
+  cyber:linkObject <https://bmedesign.org/medical-device-kg/id/product-code/fmf> ; cyber:reviewStatus "unreviewed" ;
+  cyber:{score} 0.5 .""",
+        format="turtle",
+    )
+    assert len(list(g.query(PFX + f"SELECT ?pc WHERE {{ {CY_PROD} }}"))) == 1
+
+
 # ---------------------------------------------------------------------------------- C8 comparison
 @pytest.mark.parametrize(
     ("a", "b"),

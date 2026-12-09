@@ -1,10 +1,14 @@
 """Find the runs the integration suite tests and the files their :3040 loads used.
 
-Default (``--mode hub``): the latest validated hub run and EXACTLY the source runs it was built from (read
-from the hub's ``category_year.json``), so parts A-C and the hub consistency check all see one consistent
-snapshot. ``--mode latest``: the latest validated run of every source and the hub, even if the hub was built
-from older source runs. ``newer_than_snapshot`` lists validated source runs newer than the snapshot (the
-hub needs a rebuild before they are covered).
+Default (``--mode served``): the run of every source that the per-source Fuseki (:3040) serves now
+(``$DRKG_ROOT/fuseki/databases/<key>`` -> ``<key>.<run-id>``). The hub: the served hub if it was built from
+exactly those source runs (its ``category_year.json``); otherwise the integration suite's own build of the
+hub code in this checkout over those runs (``eval.integration.hubbuild``, kept under
+``$DRKG_ROOT/integration/work/hubroot``), so parts A-C and the hub checks see one consistent snapshot. The
+deployed hub being stale is reported (check ``D.hub_deployed_current``), not hidden.
+``--mode hub``: the latest validated hub run and EXACTLY the source runs it was built from.
+``--mode latest``: the latest validated run of every source and the hub, even if the hub was built from
+older source runs. ``newer_than_snapshot`` lists validated source runs newer than the snapshot.
 
 A source run counts only if ``<key>/latest`` points at it, its manifest says validation passed and the
 ``done`` step is ok (that is exactly what ``scripts/run.sh`` requires before it loads :3040). The hub's
@@ -22,9 +26,14 @@ import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-SOURCES = ("open_payments", "hc_incidents", "device_cyber")
+SOURCES = ("open_payments", "hc_incidents", "device_cyber", "crm_performance")
 ALL_KEYS = (*SOURCES, "hub")
 DEFAULT_ROOT = Path(os.environ.get("DRKG_ROOT", "/srv/medical-device-kg/work/device-research-kg"))
+MODES = ("served", "hub", "latest")
+
+
+def private_hub_root(root: Path = DEFAULT_ROOT) -> Path:
+    return Path(os.environ.get("DRKG_INTEGRATION_ROOT", str(root / "integration"))) / "work" / "hubroot"
 
 
 @dataclass
@@ -34,6 +43,7 @@ class RunInput:
     out_dir: str
     run_dir: str
     validated: bool
+    origin: str = "deployed"
     files: list[str] = field(default_factory=list)
     bytes: int = 0
     manifest_triples: int | None = None
@@ -56,9 +66,20 @@ def latest_run_id(key: str, root: Path = DEFAULT_ROOT) -> str:
     return latest.resolve().name
 
 
-def resolve(key: str, root: Path = DEFAULT_ROOT, run_id: str | None = None) -> RunInput:
-    src = root / key
-    run_id = run_id or latest_run_id(key, root)
+def served_run_id(key: str, root: Path = DEFAULT_ROOT) -> str | None:
+    """Run id of the database :3040 serves for ``key`` (``fuseki/databases/<key>`` -> ``<key>.<run>``)."""
+    link = root / "fuseki" / "databases" / key
+    if not link.is_symlink():
+        return None
+    name = Path(os.readlink(link)).name
+    return name.split(".", 1)[1] if name.startswith(key + ".") else None
+
+
+def resolve(
+    key: str, root: Path = DEFAULT_ROOT, run_id: str | None = None, src: Path | None = None
+) -> RunInput:
+    src = src or root / key
+    run_id = run_id or (latest_run_id(key, root) if src == root / key else (src / "latest").resolve().name)
     run_dir = src / "runs" / run_id
     out_dir = src / "out" / run_id
     ri = RunInput(key, run_id, str(out_dir), str(run_dir), validated=False)
@@ -94,7 +115,50 @@ def hub_source_runs(hub: RunInput) -> dict[str, str]:
     return {s["key"]: Path(s["path"]).parent.name for s in meta.get("sources", [])}
 
 
-def resolve_snapshot(root: Path = DEFAULT_ROOT, mode: str = "hub") -> dict[str, RunInput]:
+def built_from(hub: RunInput, want: dict[str, str]) -> bool:
+    """Every source run the hub build read is the one in ``want`` (source -> run id)."""
+    used = hub_source_runs(hub)
+    return bool(used) and all(want.get(k) == v for k, v in used.items())
+
+
+def private_hub(root: Path, want: dict[str, str]) -> RunInput | None:
+    """The newest integration build of the hub over the runs in ``want``, if one exists."""
+    hroot = private_hub_root(root)
+    for out in sorted((hroot / "out").glob("*/category_year.json"), reverse=True):
+        ri = resolve("hub", root, out.parent.name, src=hroot)
+        if built_from(ri, want):
+            ri.origin = "integration build (hub code of this checkout; deployed hub is stale)"
+            return ri
+    return None
+
+
+def resolve_served(root: Path = DEFAULT_ROOT) -> dict[str, RunInput]:
+    out = {}
+    for k in SOURCES:
+        rid = served_run_id(k, root)
+        ri = resolve(k, root, rid)
+        if rid is None:
+            ri.problems.append(f":3040 serves no {k} dataset; using the latest validated run")
+        out[k] = ri
+    want = {k: out[k].run_id for k in SOURCES}
+    hub = resolve("hub", root, served_run_id("hub", root))
+    if not built_from(hub, want):
+        used = hub_source_runs(hub)
+        built = private_hub(root, want)
+        if built is not None:
+            hub = built
+        else:
+            hub.problems.append(
+                f"deployed hub {hub.run_id} was built from {used}, :3040 serves {want}; run "
+                "`python -m eval.integration.hubbuild` to build the hub code over the served runs"
+            )
+    out["hub"] = hub
+    return out
+
+
+def resolve_snapshot(root: Path = DEFAULT_ROOT, mode: str = "served") -> dict[str, RunInput]:
+    if mode == "served":
+        return resolve_served(root)
     if mode == "latest":
         return resolve_all(root)
     hub = resolve("hub", root)
@@ -126,7 +190,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m eval.integration.inputs")
     ap.add_argument("--root", type=Path, default=DEFAULT_ROOT)
     ap.add_argument("--files", action="store_true", help="print only the file list (one per line)")
-    ap.add_argument("--mode", choices=["hub", "latest"], default=os.environ.get("INTEGRATION_INPUTS", "hub"))
+    ap.add_argument("--mode", choices=MODES, default=os.environ.get("INTEGRATION_INPUTS", "served"))
     a = ap.parse_args(argv)
     runs = resolve_snapshot(a.root, a.mode)
     if a.files:

@@ -24,6 +24,7 @@ CYBER_FIRST_YEAR = 2016
 CYBER_MIN_CONF = Decimal("0.25")
 EX = "https://bmedesign.org/medical-device-kg/ns/"
 PC = "https://bmedesign.org/medical-device-kg/id/product-code/"
+MDKG_UDI = "https://bmedesign.org/medical-device-kg/id/udi/"
 
 
 def looks_like_npi(v: str) -> bool:
@@ -198,20 +199,61 @@ class Oracle:
         pairs = d.dropna(subset=["code"])[["INCIDENT_ID", "code"]].drop_duplicates()
         return pairs.merge(self.hc_inc[["INCIDENT_ID", "year", "sev", "recall"]], on="INCIDENT_ID")
 
+    FAULT_RANK = {"device_caused": 3, "known_inherent_risk": 2, "not_device_caused": 1, "unknown": 0}
+
+    @cached_property
+    def hc_fault(self) -> pd.Series:
+        """INCIDENT_ID -> device-fault label, recomputed from the raw conclusion codes: the run's mapping file
+        (hc_incidents D25, a curated decision read as data) keyed on the assigned code's IMDRF code (legacy codes:
+        the Health Canada id), a row with ``requires_finding`` applies only when the incident also has that
+        finding code (else ``unknown``), precedence device_caused > known_inherent_risk > not_device_caused >
+        unknown, no conclusion code -> unknown."""
+        mp = pd.read_parquet(self.raw / "hc_fault_mapping.parquet")
+        t = self.hc_code_table()[["PATIENT_DEV_CD", "imdrf"]]
+        a = self.hc_assign.merge(t, on="PATIENT_DEV_CD", how="left")
+        a["imdrf"] = a["imdrf"].fillna("")
+        by_imdrf = mp[mp["imdrf_code"] != ""].set_index("imdrf_code")
+        by_id = mp[mp["imdrf_code"] == ""].set_index("hc_code_id")
+        rows = []
+        for inc, code_id, imdrf in a[["INCIDENT_ID", "PATIENT_DEV_CD", "imdrf"]].itertuples(index=False):
+            if imdrf and imdrf in by_imdrf.index:
+                r = by_imdrf.loc[imdrf]
+            elif not imdrf and code_id in by_id.index:
+                r = by_id.loc[code_id]
+            else:
+                continue
+            rows.append((inc, r["label"], r["requires_finding"]))
+        conc = pd.DataFrame(rows, columns=["INCIDENT_ID", "label", "req"])
+        findings = a[a["imdrf"] != ""].groupby("INCIDENT_ID")["imdrf"].agg(set)
+        conc["label"] = [
+            lab if not req or req in findings.get(inc, set()) else "unknown"
+            for inc, lab, req in conc.itertuples(index=False)
+        ]
+        conc["rank"] = conc["label"].map(self.FAULT_RANK)
+        best = conc.sort_values("rank").groupby("INCIDENT_ID")["label"].last()
+        allinc = self.hc_inc["INCIDENT_ID"]
+        return best.reindex(allinc.unique()).fillna("unknown")
+
     def hc_code_year(self) -> pd.DataFrame:
-        p = self.hc_inc_code
+        p = self.hc_inc_code.copy()
+        p["fault"] = p["INCIDENT_ID"].map(self.hc_fault)
+        for lab in self.FAULT_RANK:
+            p[f"fault_{lab}"] = (p["fault"] == lab).astype(int)
         agg = p.groupby(["code", "year"]).agg(
             incidents=("INCIDENT_ID", "nunique"),
             deaths=("sev", lambda s: int((s == "DEATH").sum())),
             injuries=("sev", lambda s: int((s == "INJURY").sum())),
             potential_death_injury=("sev", lambda s: int((s == "POTENTIAL FOR DEATH/INJURY").sum())),
             recall_linked=("recall", "sum"),
+            **{f"fault_{lab}": (f"fault_{lab}", "sum") for lab in self.FAULT_RANK},
         )
         last = int(self.hc_inc["year"].max())
         codes = sorted(p["code"].unique())
         grid = pd.MultiIndex.from_product([codes, range(FIRST_HC_YEAR, last + 1)], names=["code", "year"])
         out = agg.reindex(grid, fill_value=0).reset_index().rename(columns={"code": "product_code"})
-        for c in ("incidents", "deaths", "injuries", "potential_death_injury", "recall_linked"):
+        for c in ("incidents", "deaths", "injuries", "potential_death_injury", "recall_linked") + tuple(
+            f"fault_{lab}" for lab in self.FAULT_RANK
+        ):
             out[c] = out[c].astype(int)
         return out
 
@@ -334,6 +376,40 @@ class Oracle:
                     }
                 )
         return pd.DataFrame(rows)
+
+    # ------------------------------------------------------------------------------ crm_performance
+    @cached_property
+    def crm_links(self) -> pd.DataFrame:
+        """Abbott model -> GUDID device record (record_key) as the source linked them (``links.csv``)."""
+        return pd.read_parquet(self.raw / "crm_links.parquet")
+
+    CRM_UDI_Q = (
+        "PREFIX ex: <"
+        + EX
+        + ">\nSELECT ?d ?pc ?id ?lab WHERE { VALUES ?d { %s } OPTIONAL { ?d ex:hasProductCode ?pc } "
+        "OPTIONAL { ?u ex:belongsToDevice ?d ; ex:identifierId ?id } OPTIONAL { ?d ex:hasLabeler ?lab } }"
+    )
+
+    @cached_property
+    def crm_frink(self) -> pd.DataFrame:
+        """Linked GUDID device record -> product code / DI / labeler, looked up again on FRINK."""
+        recs = sorted(self.crm_links["record_key"].unique())
+        vals = [f"<{MDKG_UDI}{r}>" for r in recs]
+        rows = self.remote.values_query("frink", self.CRM_UDI_Q, vals, "crm_udi", batch=150)
+        df = pd.DataFrame(rows, columns=["d", "pc", "id", "lab"]).drop_duplicates()
+        df["record_key"] = df["d"].str[len(MDKG_UDI) :]
+        df["code"] = df["pc"].map(lambda v: code_of(v) if isinstance(v, str) and v else None)
+        return df
+
+    @cached_property
+    def crm_model_codes(self) -> pd.DataFrame:
+        """Distinct (model, code): the model's linked GUDID device records list that product code on FRINK."""
+        f = self.crm_frink.dropna(subset=["code"])[["record_key", "code"]].drop_duplicates()
+        return (
+            self.crm_links[["model", "record_key"]]
+            .merge(f, on="record_key")[["model", "code"]]
+            .drop_duplicates()
+        )
 
     # ------------------------------------------------------------------------------ FRINK direct
     def frink_recalls(self, codes: list[str]) -> pd.DataFrame:

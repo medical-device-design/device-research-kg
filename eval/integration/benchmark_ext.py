@@ -120,6 +120,30 @@ BENCH = [
         "x": "X28",
         "gap": "hub_code_years lacks op_amount_usd; op_payments_for_code lacks FDA / Canadian counts",
     },
+    {
+        "id": "C13",
+        "question": "Which FDA product codes do Abbott pacemaker / ICD / lead models fall under, and how many Canadian "
+        "incidents under each were judged device-caused?",
+        "template": None,
+        "x": "X30",
+        "gap": "the hub has no crm_performance source or template; no template filters Canadian incidents by "
+        "device-fault label",
+    },
+    {
+        "id": "C14",
+        "question": "Which Abbott CRM device categories have a CISA cybersecurity advisory?",
+        "template": None,
+        "x": "X32",
+        "gap": "no crm_performance template; cyber_advisories_for_code is per code",
+    },
+    {
+        "id": "C15",
+        "question": "How many Canadian incidents per year were device-caused, known inherent risk, not device-caused "
+        "or unknown?",
+        "template": None,
+        "x": "X34",
+        "gap": "hub_code_years shows ca_fault_* per code only; no all-codes yearly template",
+    },
 ]
 
 

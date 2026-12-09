@@ -311,6 +311,20 @@ def build_cyber(raw_dir: Path, run_dir: Path, out: Path) -> dict:
 
 
 # ----------------------------------------------------------------------------------------------- CLI
+# ------------------------------------------------------------------------------------- crm_performance
+def build_crm(out_dir: Path, out: Path) -> dict:
+    """crm_performance: the source's model -> GUDID device record links (``links.csv``: link decisions, read as
+    data like hc_incidents' accepted links) and its ``category_year.csv``. The report PDFs are not re-extracted
+    here (the source runs two independent extractors itself); product codes are looked up again on FRINK from
+    the linked device records (``oracle.crm_model_codes``)."""
+    out.mkdir(parents=True, exist_ok=True)
+    links = pd.read_csv(out_dir / "links.csv", dtype=str, keep_default_na=False)
+    links.to_parquet(out / "crm_links.parquet", index=False)
+    cy = pd.read_csv(out_dir / "category_year.csv", dtype=str, keep_default_na=False)
+    cy.to_parquet(out / "crm_category_year.parquet", index=False)
+    return {"links": len(links), "models_linked": links["model"].nunique(), "category_year_rows": len(cy)}
+
+
 def build_all(
     work: Path, root: Path = DEFAULT_ROOT, only: str | None = None, runs: dict | None = None
 ) -> dict:
@@ -334,10 +348,18 @@ def build_all(
             with zipfile.ZipFile(raw / "extract.zip") as z:
                 z.extractall(extract)
         res["hc"] = build_hc(extract, Path(r.out_dir) / "pref_code_links.csv", out)
+        mapping = Path(r.out_dir) / "device_fault_label_mapping.csv"
+        if mapping.exists():  # the curated D25 mapping the run used (a decision, read as data)
+            pd.read_csv(mapping, dtype=str, keep_default_na=False).to_parquet(
+                out / "hc_fault_mapping.parquet"
+            )
+            res["hc"]["fault_mapping_rows"] = sum(1 for _ in mapping.open()) - 1
     if only in (None, "cyber"):
         r = runs["device_cyber"]
         raw = Path(r.out_dir.replace("/out/", "/raw/"))
         res["cyber"] = build_cyber(raw, Path(r.run_dir), out)
+    if only in (None, "crm") and "crm_performance" in runs:
+        res["crm"] = build_crm(Path(runs["crm_performance"].out_dir), out)
     prev = (
         json.loads((out / "rawindex.json").read_text()) if only and (out / "rawindex.json").exists() else {}
     )
@@ -351,7 +373,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m eval.integration.rawindex")
     ap.add_argument("--work", required=True, type=Path)
     ap.add_argument("--root", type=Path, default=DEFAULT_ROOT)
-    ap.add_argument("--only", choices=["op", "opprof", "hc", "cyber"])
+    ap.add_argument("--only", choices=["op", "opprof", "hc", "cyber", "crm"])
     a = ap.parse_args(argv)
     print(json.dumps(build_all(a.work, a.root, a.only), indent=1, default=str))
     return 0

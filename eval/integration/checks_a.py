@@ -10,6 +10,7 @@ from __future__ import annotations
 import heapq
 import json
 import os
+import re
 import subprocess
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator
@@ -684,3 +685,79 @@ def run_part_a(
 
 
 __all__ = ["run_part_a", "PASS", "FAIL", "WARN", "RDFS_LABEL"]
+
+
+# ------------------------------------------------------------------------------------- prefixes (A3)
+PREFIX_DECL = re.compile(r"^\s*@prefix\s+([A-Za-z][\w.-]*)?:\s*<([^>]+)>\s*\.", re.MULTILINE)
+SPARQL_PREFIX = re.compile(r"^\s*PREFIX\s+([A-Za-z][\w.-]*)?:\s*<([^>]+)>", re.MULTILINE | re.IGNORECASE)
+
+
+def declared_prefixes(files_by_source: dict[str, list[str]]) -> dict[str, dict[str, set[str]]]:
+    """source -> prefix -> namespaces, from the Turtle files each source ships (ontology.ttl, void.ttl, ...)."""
+    out: dict[str, dict[str, set[str]]] = {}
+    for key, files in files_by_source.items():
+        decl: dict[str, set[str]] = defaultdict(set)
+        for f in files:
+            if not str(f).endswith(".ttl"):
+                continue
+            for pfx, ns in PREFIX_DECL.findall(Path(f).read_text(encoding="utf-8", errors="replace")):
+                decl[pfx].add(ns)
+        out[key] = decl
+    return out
+
+
+def check_prefixes(
+    files_by_source: dict[str, list[str]], registry: dict[str, str], own_ns: dict[str, str]
+) -> Check:
+    """One prefix -> one namespace across all graphs and the shared registry (common.iri.PREFIXES), one
+    prefix per namespace, and every graph's own vocabulary registered."""
+    decl = declared_prefixes(files_by_source)
+    by_prefix: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+    by_ns: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+    for key, d in decl.items():
+        for pfx, nss in d.items():
+            for ns in nss:
+                by_prefix[pfx][ns].add(key)
+                by_ns[ns][pfx].add(key)
+    for pfx, ns in registry.items():
+        by_prefix[pfx][ns].add("common.iri.PREFIXES")
+        by_ns[ns][pfx].add("common.iri.PREFIXES")
+    clash = {p: {ns: sorted(w) for ns, w in v.items()} for p, v in by_prefix.items() if p and len(v) > 1}
+    multi = {
+        ns: {p: sorted(w) for p, w in v.items()} for ns, v in by_ns.items() if len([p for p in v if p]) > 1
+    }
+    unregistered = {
+        k: ns + "ns/" for k, ns in own_ns.items() if k in decl and ns + "ns/" not in set(registry.values())
+    }
+    defects = []
+    for p, v in clash.items():
+        defects.append(
+            {"source": "common", "summary": f"prefix {p}: bound to several namespaces", "evidence": [v]}
+        )
+    for k, ns in unregistered.items():
+        defects.append(
+            {
+                "source": k,
+                "summary": f"vocabulary {ns} has no prefix in common.iri.PREFIXES (shared registry)",
+                "evidence": [{p: sorted(n) for p, n in decl[k].items() if ns in n}],
+            }
+        )
+    return Check(
+        "A3.prefixes",
+        "Prefixes are consistent across all graphs and the shared registry",
+        status_of(bool(clash), bool(multi or unregistered)),
+        counts={
+            "prefixes_declared": {k: len(v) for k, v in decl.items()},
+            "prefix_bound_to_several_namespaces": len(clash),
+            "namespace_with_several_prefixes": len(multi),
+            "own_vocabulary_not_in_registry": len(unregistered),
+        },
+        evidence=[{"clash": clash}] if clash else [],
+        defects=defects,
+        notes=[f"namespace with several prefixes (allowed, but confusing in queries): {multi}"]
+        if multi
+        else [],
+        tells_us="A prefixed name (rel:, hci:, cyber:, op:, hub:, core:, ex:) means the same IRI in every graph, "
+        "in the hub's query templates and in combined queries.",
+        does_not_tell_us="That queries use the prefixes correctly; prefixes are not part of the RDF data itself.",
+    )

@@ -10,6 +10,7 @@ none); ``cov_<src>`` False => every measure is blank (absent = not covered).
 
 from __future__ import annotations
 
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 import pandas as pd
@@ -25,6 +26,10 @@ RECOUNT = {
         "ca_injuries": "injuries",
         "ca_potential_death_injury": "potential_death_injury",
         "ca_recall_linked": "recall_linked",
+        "ca_fault_device_caused": "fault_device_caused",
+        "ca_fault_known_inherent_risk": "fault_known_inherent_risk",
+        "ca_fault_not_device_caused": "fault_not_device_caused",
+        "ca_fault_unknown": "fault_unknown",
     },
     "op": {
         "op_payments": "payments",
@@ -218,18 +223,127 @@ def hub_vs_export(hub: pd.DataFrame, prefix: str, export: pd.DataFrame) -> Check
     per_col, ex = _mismatches(a, b, cols)
     missing = sorted(set(ek.index) - hub_cov)
     extra = sorted(hub_cov - set(ek.index))
+    totals = {}
+    for h, e in cols:
+        th = _total(hk.loc[sorted(set(ek.index) & set(hk.index)), h]) if len(ek) else Decimal(0)
+        te = _total(ek[e])
+        if th is not None and te is not None:
+            totals[h] = {"hub": str(th), "export": str(te), "equal": th == te}
+    no_hub_col = sorted(
+        col
+        for col in export.columns
+        if col not in ("product_code", "year", "coverage") and f"{prefix}_{col}" not in hub.columns
+    )
     c.counts = {
         "export_rows": len(ek),
         "compared": len(a),
         "columns": len(cols),
+        "column_totals": totals,
+        "export_columns_missing_from_hub": no_hub_col,
         "mismatching_cells_per_column": per_col,
         "export_rows_not_covered_in_hub": len(missing),
         "hub_covered_rows_not_in_export": len(extra),
     }
     c.evidence = {"examples": ex, "not_covered": missing[:15], "extra": extra[:15]}
-    c.status = FAIL if (per_col or missing or extra) else PASS
-    c.tells_us = f"The hub copies {src}'s own export cell for cell (all {len(cols)} shared columns)."
+    bad_totals = {h: t for h, t in totals.items() if not t["equal"]}
+    c.status = FAIL if (per_col or missing or extra or bad_totals or no_hub_col) else PASS
+    if no_hub_col:
+        c.defects.append(
+            {"source": "hub", "summary": f"{src} export columns not in the hub table", "evidence": no_hub_col}
+        )
+    c.tells_us = (
+        f"The hub copies {src}'s own export cell for cell (all {len(cols)} shared columns), every export "
+        "column is in the hub, and each column's total over the export's rows is the same in both."
+    )
     c.does_not_tell_us = "That the export is right - see C9.hub_vs_raw."
+    return c
+
+
+def _total(values) -> Decimal | None:
+    """Sum of a column (blank = 0); None for a non-numeric (text / boolean) column."""
+    tot = Decimal(0)
+    for v in values:
+        v = norm(v)
+        if v in ("", "True", "False"):
+            continue
+        try:
+            tot += Decimal(v)
+        except InvalidOperation:
+            return None
+    return tot
+
+
+def hub_includes_sources(hub_json: Path, sources: list[str]) -> Check:
+    """Every tested source feeds the hub table (the hub build records each export it read)."""
+    import json
+
+    meta = json.loads(Path(hub_json).read_text())
+    read = {s["key"]: s for s in meta.get("sources", [])}
+    missing = [k for k in sources if k not in read]
+    c = Check(
+        id="C9.hub_includes_sources",
+        title="Every source's category_year.csv is in the hub build",
+        status=FAIL if missing else PASS,
+        counts={k: {"read": k in read, "rows_in": read.get(k, {}).get("rows_in")} for k in sources},
+        tells_us="The hub's product code x year table covers every graph the suite tests.",
+        does_not_tell_us="That the copied values are right (C9.hub_vs_export / C9.hub_vs_raw).",
+    )
+    for k in missing:
+        c.defects.append(
+            {
+                "source": "hub",
+                "summary": f"the hub build does not read {k}/out/<run>/category_year.csv "
+                "(hub/config.py SOURCE_PREFIX has no entry for it)",
+                "evidence": [f"hub build read only {sorted(read)}"],
+            }
+        )
+    return c
+
+
+FAULT_COLS = (
+    "ca_fault_device_caused",
+    "ca_fault_known_inherent_risk",
+    "ca_fault_not_device_caused",
+    "ca_fault_unknown",
+)
+
+
+def fault_columns_add_up(hub: pd.DataFrame) -> Check:
+    """hc_incidents D25: every incident has exactly one device-fault label, so the four ca_fault_* columns add up
+    to ca_incidents in every covered code x year cell."""
+    have = [c for c in FAULT_COLS if c in hub.columns]
+    c = Check(
+        id="C9.fault_columns_add_up",
+        title="hub ca_fault_* columns sum to ca_incidents in every covered cell",
+        status=PASS,
+        tells_us="The device-fault label reached the hub complete: one label per incident, no incident lost or "
+        "counted twice under a code x year.",
+        does_not_tell_us="That the labels are right (C9.hub_vs_raw.hc_incidents recounts them from the raw "
+        "conclusion codes; the mapping itself is under human review).",
+    )
+    if len(have) < len(FAULT_COLS):
+        c.status = FAIL
+        c.counts = {"fault_columns_in_hub": have}
+        c.defects.append({"source": "hub", "summary": "hub table lacks ca_fault_* columns", "evidence": have})
+        return c
+    cov = hub[hub["cov_ca"] == "True"]
+    tot = sum(cov[col].map(lambda v: int(Decimal(norm(v) or 0))) for col in FAULT_COLS)
+    inc = cov["ca_incidents"].map(lambda v: int(Decimal(norm(v) or 0)))
+    bad = cov[tot != inc]
+    c.counts = {
+        "covered_cells": len(cov),
+        "cells_not_adding_up": len(bad),
+        "incidents_total": int(inc.sum()),
+        "fault_totals": {
+            col: int(cov[col].map(lambda v: int(Decimal(norm(v) or 0))).sum()) for col in FAULT_COLS
+        },
+    }
+    if len(bad):
+        c.status = FAIL
+        c.evidence = {"examples": (bad["product_code"] + "|" + bad["year"]).head(15).tolist()}
+        c.defects.append(
+            {"source": "hc_incidents / hub", "summary": "fault columns do not add up", "evidence": c.evidence}
+        )
     return c
 
 
@@ -288,9 +402,16 @@ def hub_rdf_vs_csv(hub: pd.DataFrame, run) -> Check:
     return c
 
 
-def run_hub_checks(hub_csv: Path, exports: dict[str, Path], oracle, run=None) -> list[Check]:
+def run_hub_checks(
+    hub_csv: Path, exports: dict[str, Path], oracle, run=None, sources: list[str] | None = None
+) -> list[Check]:
     hub = read_csv(hub_csv)
     out = [coverage_semantics(hub)]
+    hub_json = Path(hub_csv).with_suffix(".json")
+    if sources and hub_json.exists():
+        out.append(hub_includes_sources(hub_json, sources))
+    if "cov_ca" in hub.columns:
+        out.append(fault_columns_add_up(hub))
     recounts = {"ca": oracle.hc_code_year, "op": oracle.op_code_year, "cyber": oracle.cyber_code_year}
     for prefix, fn in recounts.items():
         try:

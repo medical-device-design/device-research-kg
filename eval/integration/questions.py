@@ -23,6 +23,7 @@ PFX = """PREFIX op: <https://bmedesign.org/open-payments-kg/ns/>
 PREFIX hci: <https://bmedesign.org/hc-device-incidents-kg/ns/>
 PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
 PREFIX hub: <https://bmedesign.org/device-hub/ns/>
+PREFIX rel: <https://bmedesign.org/device-reliability-kg/ns/>
 PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
 PREFIX ct: <https://bmedesign.org/clinical-trials-kg/ns/>
 PREFIX pmx: <http://medicaldevice.com/ontology/pubmed/>
@@ -41,7 +42,7 @@ HC_INC = """?hl a hci:ProductCodeLink ; hci:linkStatus hci:LinkAccepted ; hci:fr
 OP_PAY = """?ol a op:ProductCodeLink ; op:linkSubject ?prod ; op:linkObject ?pc .
   ?m op:ofProduct ?prod ; op:inPayment ?pay ."""
 CY_PROD = """?cl a cyber:LinkAssertion ; cyber:linkType "product-productcode" ; cyber:linkSubject ?cprod ; cyber:linkObject ?pc ;
-      cyber:confidence ?conf ; cyber:reviewStatus ?st . FILTER(?conf >= 0.25 && ?st != "rejected")"""
+      cyber:reviewStatus ?st ; (cyber:matchScore|cyber:confidence) ?conf . FILTER(?conf >= 0.25 && ?st != "rejected")"""
 CY_ADV = (
     CY_PROD
     + """
@@ -62,6 +63,13 @@ CRIT = (
   FILTER(STRSTARTS(?ver, "3") && ?bs >= 9.0)"""
 )
 KEV = CY_CVE + " ?v cyber:knownExploited true ; cyber:cveId ?cve ."
+
+
+# Link scores are read as (<ns>matchScore|<ns>confidence), so the suite runs before and after the conformance
+# rename (PR #21: <ns>confidence -> <ns>matchScore in device_cyber and crm_performance).
+# crm_performance: Abbott model -> FDA product code (the source's model-productcode link nodes).
+CRM = """?cml a rel:LinkAssertion ; rel:linkType "model-productcode" ; rel:linkSubject ?model ; rel:linkObject ?pc .
+  ?model rel:modelNumber ?mnum ."""
 
 
 def code_lit(c: str) -> str:
@@ -1042,6 +1050,193 @@ q(
 }} ORDER BY ?nct""",
     expected=_x29,
     compare="set",
+)
+
+
+# ============================================================================ crm_performance (Abbott CRM)
+def crm_codes(o) -> pd.Series:
+    """product code -> number of Abbott models whose linked GUDID device records list it on FRINK."""
+    return o.crm_model_codes.groupby("code")["model"].nunique()
+
+
+# X30 ---------------------------------------------------------------------------------------------
+def _x30(o):
+    models = crm_codes(o)
+    h = hc_pairs(o, set(models.index)).copy()
+    h["fault"] = h["INCIDENT_ID"].map(o.hc_fault)
+    inc = h.groupby("code")["INCIDENT_ID"].nunique()
+    dc = h[h["fault"] == "device_caused"].groupby("code")["INCIDENT_ID"].nunique()
+    return [
+        {
+            "code": c,
+            "abbott_models": int(models[c]),
+            "ca_incidents": int(inc[c]),
+            "ca_device_caused": int(dc.get(c, 0)),
+        }
+        for c in sorted(set(models.index) & set(inc.index))
+    ]
+
+
+q(
+    id="X30",
+    persona="engineer",
+    sources=["crm_performance", "hc_incidents"],
+    question="For the FDA product codes of Abbott CRM models (model -> GUDID DI -> product code), how many Abbott "
+    "models fall under each code, and how many Canadian incidents (all years) were reported under the matching "
+    "Canadian device code - in total and with device-fault label device_caused?",
+    sparql=PFX
+    + f"""SELECT ?code ?abbott_models ?ca_incidents ?ca_device_caused WHERE {{
+  {{ SELECT ?pc (COUNT(DISTINCT ?model) AS ?abbott_models) WHERE {{ {CRM} }} GROUP BY ?pc }}
+  {{ SELECT ?pc (COUNT(DISTINCT ?inc) AS ?ca_incidents) (COUNT(DISTINCT ?dinc) AS ?ca_device_caused) WHERE {{
+      {{ SELECT DISTINCT ?pc WHERE {{ ?l2 a rel:LinkAssertion ; rel:linkType "model-productcode" ; rel:linkObject ?pc }} }}
+      {HC_INC}
+      OPTIONAL {{ ?inc hci:deviceFaultLabel hci:FaultDeviceCaused . BIND(?inc AS ?dinc) }} }} GROUP BY ?pc }}
+  {code_bind()} }} ORDER BY ?code""",
+    expected=_x30,
+    note="Independent side: the model -> GUDID device record links (links.csv, read as data), product codes looked "
+    "up again on FRINK, Health Canada's accepted code links, and the device-fault label recomputed from the raw "
+    "investigation-conclusion codes with the run's D25 mapping and precedence.",
+)
+
+
+# X31 ---------------------------------------------------------------------------------------------
+def _x31(o):
+    m = o.crm_model_codes.merge(o.op_pay_code[["record_id", "code"]], on="code")
+    g = m.groupby(["model", "code"])["record_id"].nunique().reset_index()
+    return [
+        {"model_number": r.model, "code": r.code, "op_payments": int(r.record_id)}
+        for r in g.sort_values(["model", "code"]).itertuples()
+    ]
+
+
+q(
+    id="X31",
+    persona="researcher",
+    sources=["crm_performance", "open_payments"],
+    question="Which Abbott CRM models have a product code that also appears in Open Payments device research "
+    "payments, and how many distinct payments (PY2021-2025) reached that code?",
+    sparql=PFX
+    + f"""SELECT ?model_number ?code (COUNT(DISTINCT ?pay) AS ?op_payments) WHERE {{
+  {CRM} {OP_PAY} {code_bind()} BIND(?mnum AS ?model_number)
+}} GROUP BY ?model_number ?code ORDER BY ?model_number ?code""",
+    expected=_x31,
+)
+
+
+# X32 ---------------------------------------------------------------------------------------------
+def _x32(o):
+    models = crm_codes(o)
+    hits = cyber_code_hits(o)
+    return [
+        {"code": c, "abbott_models": int(models[c]), "cyber_advisories": len({h["adv"] for h in hits[c]})}
+        for c in sorted(models.index)
+        if hits.get(c)
+    ]
+
+
+q(
+    id="X32",
+    persona="engineer",
+    sources=["crm_performance", "device_cyber"],
+    question="Which Abbott CRM product codes have a CISA medical cybersecurity advisory affecting a linked product "
+    "(candidate links, score >= 0.25, not rejected), and how many Abbott models and advisories are there per code?",
+    sparql=PFX
+    + f"""SELECT ?code (COUNT(DISTINCT ?model) AS ?abbott_models) (COUNT(DISTINCT ?adv) AS ?cyber_advisories) WHERE {{
+  {CRM} {CY_ADV} {code_bind()}
+}} GROUP BY ?code ORDER BY ?code""",
+    expected=_x32,
+)
+
+
+# X34 ---------------------------------------------------------------------------------------------
+FAULTS = ("device_caused", "known_inherent_risk", "not_device_caused", "unknown")
+
+
+def _x34(o):
+    cy = o.hc_code_year()
+    g = cy.groupby("year")[["incidents", *[f"fault_{f}" for f in FAULTS]]].sum()
+    return [
+        {"year": int(y), "incidents": int(r["incidents"]), **{f: int(r[f"fault_{f}"]) for f in FAULTS}}
+        for y, r in g.iterrows()
+    ]
+
+
+q(
+    id="X34",
+    persona="student",
+    sources=["hub", "hc_incidents"],
+    question="Per receipt year, summed over the hub's product code x year cells: Canadian incidents and the four "
+    "device-fault label columns (device_caused, known_inherent_risk, not_device_caused, unknown).",
+    sparql=PFX
+    + """SELECT ?year (SUM(?i) AS ?incidents) (SUM(?a) AS ?device_caused) (SUM(?b) AS ?known_inherent_risk)
+  (SUM(?c) AS ?not_device_caused) (SUM(?d) AS ?unknown) WHERE {
+  ?n a hub:ProductCodeYear ; hub:caIncidents ?i ; hub:caFaultDeviceCaused ?a ; hub:caFaultKnownInherentRisk ?b ;
+     hub:caFaultNotDeviceCaused ?c ; hub:caFaultUnknown ?d .
+  BIND(xsd:integer(REPLACE(STR(?n), "^.*/", "")) AS ?year)
+} GROUP BY ?year ORDER BY ?year""",
+    expected=_x34,
+    note="Sums over code x year cells count an incident once per linked code, on both sides. The four label "
+    "columns must also add up to incidents in every cell (C9.fault_columns_add_up).",
+)
+
+
+# X35 ---------------------------------------------------------------------------------------------
+MDR_YEAR = 2023
+
+
+def _x35(o):
+    models = crm_codes(o)
+    codes = sorted(models.index)
+    mdr = o.frink_mdr(codes)
+    rep = mdr[mdr["year"] == MDR_YEAR].groupby("code")["reports"].sum()
+    hcn = hc_pairs(o, set(codes), [MDR_YEAR]).groupby("code")["INCIDENT_ID"].nunique()
+    return [
+        {
+            "code": c,
+            "abbott_models": int(models[c]),
+            "fda_mdr_reports": int(rep.get(c, 0)),
+            "ca_incidents": int(hcn.get(c, 0)),
+        }
+        for c in codes
+    ]
+
+
+def _x35_graph(run):
+    """Two-step federation: Abbott codes from the combined store, then ONE SERVICE call to FRINK (UNION, so Jena
+    sends it once) for the FDA MAUDE report counts of those codes."""
+    codes = run(PFX + f"SELECT DISTINCT ?code WHERE {{ {CRM} {code_bind()} }}")
+    lits = " ".join(f'"{r["code"]}"' for r in codes)
+    iris = " ".join(code_lit(r["code"]) for r in codes)
+    rows = run(
+        PFX
+        + f"""SELECT ?code (SUM(?m) AS ?abbott_models) (SUM(?r) AS ?fda_mdr_reports) (SUM(?c) AS ?ca_incidents) WHERE {{
+  {{ SELECT ?code (COUNT(DISTINCT ?model) AS ?m) (0 AS ?r) (0 AS ?c) WHERE {{ {CRM} {code_bind()} }} GROUP BY ?code }}
+  UNION
+  {{ SERVICE {FRINK} {{ SELECT ?code (SUM(?rc) AS ?r) WHERE {{ VALUES ?code {{ {lits} }}
+      ?s a ex:MDRStatistic ; ex:relatedTPLC ?t ; ex:year ?y ; ex:reportCount ?rc . ?t ex:productCode ?code .
+      FILTER(STR(?y) = "{MDR_YEAR}") }} GROUP BY ?code }} BIND(0 AS ?m) BIND(0 AS ?c) }}
+  UNION
+  {{ SELECT ?code (COUNT(DISTINCT ?inc) AS ?c) (0 AS ?m) (0 AS ?r) WHERE {{ VALUES ?pc {{ {iris} }}
+      {HC_INC} ?inc hci:receiptYear "{MDR_YEAR}"^^xsd:gYear . {code_bind()} }} GROUP BY ?code }}
+}} GROUP BY ?code ORDER BY ?code"""
+    )
+    return [
+        {k: r[k] for k in ("code", "abbott_models", "fda_mdr_reports", "ca_incidents")}
+        for r in rows
+        if r["code"] in {c["code"] for c in codes}
+    ]
+
+
+q(
+    id="X35",
+    persona="researcher",
+    sources=["crm_performance", "frink", "hc_incidents"],
+    federated=["frink"],
+    question=f"For each FDA product code of Abbott CRM models: Abbott models, FDA MAUDE reports in {MDR_YEAR} (FRINK "
+    f"MDR statistics) and Canadian incidents received in {MDR_YEAR}.",
+    sparql=lambda run: _x35_graph(run),
+    expected=_x35,
+    note="Two-step federation through the combined endpoint (local codes, then one SERVICE call with VALUES).",
 )
 
 

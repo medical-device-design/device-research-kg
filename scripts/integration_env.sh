@@ -5,7 +5,7 @@
 : "${DRKG_INTEGRATION_ROOT:=$DRKG_ROOT/integration}"
 : "${DRKG_INTEGRATION_PORT:=3041}"
 : "${DRKG_HEAVY_LOCK:=$DRKG_ROOT/heavy.lock}"
-: "${INTEGRATION_INPUTS:=hub}"   # hub = hub run + the source runs it was built from; latest = newest of each
+: "${INTEGRATION_INPUTS:=served}" # served = what :3040 serves (+ hub built from it); hub; latest
 DRKG_FUSEKI_ROOT="$DRKG_INTEGRATION_ROOT/fuseki"
 DRKG_FUSEKI_PORT="$DRKG_INTEGRATION_PORT"
 INTEGRATION_DATASET="integration_all"

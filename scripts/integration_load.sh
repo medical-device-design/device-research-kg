@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Usage: scripts/integration_load.sh [--force] [start|stop|status]
-# Load the tested snapshot - by default the latest VALIDATED hub run plus exactly the open_payments /
-# hc_incidents / device_cyber runs it was built from (INTEGRATION_INPUTS=latest: newest of each) - with the
-# exact files each per-source :3040 load used, into ONE separate TDB2 dataset `integration_all`, served read-only by its own
+# Load the tested snapshot - by default the source runs :3040 serves (open_payments, hc_incidents,
+# device_cyber, crm_performance) plus a hub built from exactly those runs (the deployed hub, or the suite's own
+# build when the deployed one is stale; see eval/integration/inputs.py) - with the exact files each per-source
+# :3040 load used, into ONE separate TDB2 dataset `integration_all`, served read-only by its own
 # Fuseki on localhost:$DRKG_INTEGRATION_PORT (3041). The :3040 datasets are not touched.
 # Skips the load when the database already holds exactly these run ids (use --force to rebuild).
 # The bulk load runs under `flock $DRKG_HEAVY_LOCK` (shared with other sessions' heavy jobs).

@@ -29,7 +29,13 @@ PUBMED_URL = "https://pubmed.ncbi.nlm.nih.gov/"
 SAMPLE = 25
 OWN_NAMESPACES = tuple(
     f"https://bmedesign.org/{n}/"
-    for n in ("open-payments-kg", "hc-device-incidents-kg", "device-cyber-kg", "device-hub")
+    for n in (
+        "open-payments-kg",
+        "hc-device-incidents-kg",
+        "device-cyber-kg",
+        "device-reliability-kg",
+        "device-hub",
+    )
 )
 
 
