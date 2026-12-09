@@ -312,6 +312,34 @@ def _parse_table(rows_words: list[W], cols: list[Column], table: str) -> tuple[l
         row, dagger = clean_label(label)
         vals = rows[i]
         fam_ws = vals.pop("family", [])
+        if table.startswith("surv") and len(fam_ws) == 1 and re.fullmatch(r"\d{1,3}\.\d{2}%", fam_ws[0].t):
+            # a percentage in the FAMILY column of a survival table is the 1-year value; the column headed
+            # "1 YEAR" then holds 2 years, and so on (2024-1 p156 EXCLUDING, 2025-1 p165; DECISIONS D19)
+            vals = {f"y{int(k[1:]) + 1}": v for k, v in vals.items() if re.fullmatch(r"y\d+", k)} | {
+                k: v for k, v in vals.items() if not re.fullmatch(r"y\d+", k)
+            }
+            vals = {"y1": fam_ws} | vals
+            cells.append(
+                {
+                    "table": table,
+                    "row": row,
+                    "dagger": dagger,
+                    "field": "layout.y1_in_family_column",
+                    "raw": "yes",
+                }
+            )
+            fam_ws = []
+            for name, ws in vals.items():
+                cells.append(
+                    {
+                        "table": table,
+                        "row": row,
+                        "dagger": dagger,
+                        "field": name,
+                        "raw": ws[0].t.replace(" ", ""),
+                    }
+                )
+            continue
         if fam_col is not None:
             ftxt = " ".join(text_of(ln) for ln in lines_of(fam_ws, tol=3.0))
             dagger = dagger or "†" in ftxt

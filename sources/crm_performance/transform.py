@@ -562,14 +562,13 @@ def build(raw_dir: Path, out_dir: Path, run_id: str, workers: int = 3, extracted
             stats["clinical_counts"] += 1
 
         sv_nodes: dict[tuple, dict] = defaultdict(dict)
-        for (ed, g, pop, basis, interval, metric), f in A.survival.items():
-            sv_nodes[(ed, g, pop, basis, interval)][metric] = f
+        for (ed, g, pop, basis, source, interval, metric), f in A.survival.items():
+            sv_nodes[(ed, g, pop, basis, source, interval)][metric] = f
         for key in sorted(sv_nodes):
-            ed, g, pop, basis, interval = key
+            ed, g, pop, basis, source, interval = key
             d = sv_nodes[key]
             pf = d.get("survival_probability")
             anyf = pf or next(iter(d.values()))
-            source = "detail_page" if anyf.table == "detail" else "summary_table"
             s = I.survival(ed, g, pop, source, basis, interval)
             add(s, RDF.type, T("SurvivalPoint"))
             add(s, T("ofObservation"), I.observation(ed, g, pop))
@@ -582,7 +581,7 @@ def build(raw_dir: Path, out_dir: Path, run_id: str, workers: int = 3, extracted
                 add(s, T("standardErrorPercent"), Decimal(d["standard_error"].value))
             if "sample_size" in d:
                 add(s, T("sampleSize"), int(d["sample_size"].value))
-            fact_common(s, ed, anyf, f"survival/{ed}/{g}/{pop}/{basis}/{interval}")
+            fact_common(s, ed, anyf, f"survival/{ed}/{g}/{pop}/{source}/{basis}/{interval}")
             stats["survival_points"] += 1
 
         for (ed, g, pop, pacing), f in sorted(A.longevity.items()):
@@ -880,20 +879,41 @@ def ml_features(A, ed_info, last_of_year, model_type, pc_of) -> list[dict]:
             if ("registered_us_implants",) in o.attrs
             else -1,
         )
-        curve = {iv: f for (e2, g2, p2, b2, iv, met), f in A.survival.items()
-                 if e2 == ed and g2 == sp.group and p2 == sp.population and b2 == basis and met == "survival_probability"}  # fmt: skip
+
+        def one_curve(b, sp=sp, ed=ed):
+            """one printed curve, never a mix of the detail page and the summary table: the printing with more
+            yearly points (a tie goes to the detail page)"""
+            by_src: dict[str, dict] = defaultdict(dict)
+            for (e2, g2, p2, b2, src, iv, met), f in A.survival.items():
+                if (
+                    e2 == ed
+                    and g2 == sp.group
+                    and p2 == sp.population
+                    and b2 == b
+                    and met == "survival_probability"
+                ):
+                    by_src[src][iv] = f
+            if not by_src:
+                return "", {}
+            ranked = sorted(
+                (sum(i.startswith("y") for i in ivs), name == "detail_page", name)
+                for name, ivs in by_src.items()
+            )
+            return ranked[-1][2], by_src[ranked[-1][2]]
+
+        src, curve = one_curve(basis)
         if not curve:
             for alt in (
                 "overall",
                 "including_normal_battery_depletion",
                 "excluding_normal_battery_depletion",
             ):
-                curve = {iv: f for (e2, g2, p2, b2, iv, met), f in A.survival.items()
-                         if e2 == ed and g2 == sp.group and p2 == sp.population and b2 == alt and met == "survival_probability"}  # fmt: skip
+                src, curve = one_curve(alt)
                 if curve:
                     basis = alt
                     break
         r["survival_basis"] = basis if curve else ""
+        r["survival_source"] = src
         r["survival_population"] = sp.population if curve else ""
         for n in range(1, 13):
             f = curve.get(f"y{n}")

@@ -15,7 +15,13 @@ i.e. it was looked at and is how the source prints it. Soft checks are measured 
   hard  advisory_consistent         advisory and non-advisory observations of a model share its approval month
                                     and models; their registered implants are each <= the model's total when
                                     printed
-  soft  detail_vs_summary           a fact printed on the detail page and in a summary table differs
+  hard  detail_vs_summary           a number printed twice (detail page and summary table, or two summary tables)
+                                    with different values: every such pair must be listed with its reason
+  hard  survival_table_reprinted    a survival summary table that repeats another table of its page cell for cell
+                                    (2025-2 p145): never loaded as the curve its heading names
+  hard  model_in_one_group          within one edition, a model number belongs to one reporting group only
+                                    (else its implants and malfunctions are counted twice)
+  soft  family_name_differs         the family name printed on the detail page and in a summary table differs
   soft  registered_non_decreasing   registered US implants never fall from one edition to the next (they are
                                     cumulative since approval)
   soft  min_registered_500          the report's own inclusion rule: >= 500 registered US implants
@@ -35,8 +41,9 @@ from sources.crm_performance.assemble import PCT, Assembly
 HERE = Path(__file__).resolve().parent
 SOURCE_ANOMALIES = HERE / "source_anomalies.csv"
 HARD = ("active_le_registered", "count_le_denominator", "rate_matches_count", "survival_in_range",
-        "survival_non_increasing", "categories_sum_to_total", "subcategories_le_parent", "advisory_consistent")  # fmt: skip
-SOFT = ("detail_vs_summary", "registered_non_decreasing", "min_registered_500", "survival_sample_ge_200",
+        "survival_non_increasing", "categories_sum_to_total", "subcategories_le_parent", "advisory_consistent",
+        "detail_vs_summary", "survival_table_reprinted", "model_in_one_group")  # fmt: skip
+SOFT = ("family_name_differs", "registered_non_decreasing", "min_registered_500", "survival_sample_ge_200",
         "pct_returned_with_vs_without")  # fmt: skip
 RATE_TOL = Decimal("0.0101")
 # printed values that cannot be read as numbers (malformed digit groups such as '13,,690'): kept out of the
@@ -149,21 +156,13 @@ def run(asm: Assembly) -> dict[str, list[dict]]:
                                                      "page": modes[parent][1], "detail": f"subs {subs} > {modes[parent][0]}"})  # fmt: skip
     # ---- survival
     curves: dict[tuple, list[tuple[int, Decimal, int, str]]] = defaultdict(list)
-    for (ed, g, pop, basis, interval, metric), f in asm.survival.items():
+    for (ed, g, pop, basis, src, interval, metric), f in asm.survival.items():
         if metric == "survival_probability":
             if not (0 <= f.value <= 100):
                 v["survival_in_range"].append(
                     {"key": f"{ed}|{g}|{pop}|{basis}|{interval}", "page": f.page, "detail": str(f.value)}
                 )
-            curves[(ed, g, pop, basis, f.table == "detail")].append(
-                (_months(interval), f.value, f.page, interval)
-            )
-            for page, table, raw in f.also:  # the other printing is a curve of its own
-                m = PCT.match(raw.replace(" ", ""))
-                if m:
-                    curves[(ed, g, pop, basis, table == "detail")].append(
-                        (_months(interval), Decimal(m.group(2)), page, interval)
-                    )
+            curves[(ed, g, pop, basis, src)].append((_months(interval), f.value, f.page, interval))
         elif metric == "standard_error" and f.value < 0:
             v["survival_in_range"].append(
                 {"key": f"{ed}|{g}|{pop}|{basis}|{interval}|se", "page": f.page, "detail": str(f.value)}
@@ -176,7 +175,7 @@ def run(asm: Assembly) -> dict[str, list[dict]]:
         pts = sorted(set(pts))
         for (_m1, s1, _p1, i1), (_m2, s2, p2, i2) in zip(pts, pts[1:], strict=False):
             if s2 > s1:
-                v["survival_non_increasing"].append({"key": "|".join(map(str, ckey[:4])) + f"|{i1}->{i2}", "page": p2,
+                v["survival_non_increasing"].append({"key": "|".join(map(str, ckey)) + f"|{i1}->{i2}", "page": p2,
                                                      "detail": f"{s1} -> {s2}"})  # fmt: skip
     # ---- advisory populations
     by_model: dict[tuple, dict[str, object]] = defaultdict(dict)
@@ -201,12 +200,23 @@ def run(asm: Assembly) -> dict[str, list[dict]]:
                     v["advisory_consistent"].append(
                         {"key": f"{ed}|{g}|{p}", "page": f.page, "detail": f"{f.value} > all {tot.value}"}
                     )
-    # ---- soft: printed twice with different values
+    # ---- printed twice with different values (hard; family names: soft)
     for c in asm.conflicts:
-        if c["key"] == "family":
-            continue
-        v["detail_vs_summary"].append({"key": c["key"], "page": c["page"],
-                                       "detail": f"{c['value']} ({c['table']}) vs {c['other_value']} (p{c['other_page']} {c['other_table']})"})  # fmt: skip
+        chk = "family_name_differs" if c["key"].split("|")[3:4] == ["family"] else "detail_vs_summary"
+        v[chk].append({"key": c["key"], "page": c["page"],
+                       "detail": f"{c['value']} (p{c['page']} {c['table']}) vs {c['other_value']} (p{c['other_page']} {c['other_table']})"})  # fmt: skip
+    v["survival_table_reprinted"] += asm.reprints
+    # ---- one group per model and edition
+    groups_of: dict[tuple, set] = defaultdict(set)
+    pages_of: dict[tuple, set] = defaultdict(set)
+    for (ed, g, _pop), o in obs.items():
+        for m in o.models:
+            groups_of[(ed, m)].add(g)
+            pages_of[(ed, m)] |= o.pages
+    for (ed, m), gs in sorted(groups_of.items()):
+        if len(gs) > 1:
+            v["model_in_one_group"].append({"key": f"{ed}|{m}", "page": min(pages_of[(ed, m)]),
+                                            "detail": f"{m} is in {len(gs)} groups: {sorted(gs)}"})  # fmt: skip
     # ---- soft: cumulative registered implants across editions
     series: dict[tuple, list[tuple[str, int, int]]] = defaultdict(list)
     for (ed, g, pop), o in obs.items():

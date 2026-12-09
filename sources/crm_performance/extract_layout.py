@@ -235,10 +235,17 @@ def _parse_summary_row(block: dict, table: str, fields: list[str]) -> tuple[str,
     )
     if own_text_after_num:
         return f"row {row}: text after numbers in {toks}"
-    if has_family and not text and nums:
-        # every row has a FAMILY cell; when it holds no text, the left-most value is what the FAMILY column
-        # prints (some editions print a stray percentage there, e.g. 2025-1 p165). It is reported as the
-        # family cell so that the year columns are not shifted; the transform drops non-text family values.
+    y1_in_family = False
+    if has_family and not text and nums and table.startswith("surv") and PCT.match(nums[0]):
+        # some survival tables (2024-1 p156 EXCLUDING, 2025-1 p165) print the 1-year value in the FAMILY column
+        # and the 2-year value under "1 YEAR", ..., with one value more than there are year headers. Checked
+        # against the neighbouring editions (2025-1 5620: 99.97 / 99.94 / 99.92 = y1 / y2 / y3 in 2024-2 and
+        # 2025-2): the FAMILY-column value is y1 and every header column holds the next interval (DECISIONS D19).
+        rest = ["y1"] + [f"y{int(y[1:]) + 1}" for y in rest]
+        y1_in_family = True
+    elif has_family and not text and nums:
+        # a FAMILY cell without text in another table: the left-most value is reported as the family cell (the
+        # transform records non-text family values as an anomaly)
         text = [nums.pop(0)]
     if table.startswith("surv"):
         if any(not PCT.match(t) for t in nums) or len(nums) > len(rest):
@@ -248,7 +255,9 @@ def _parse_summary_row(block: dict, table: str, fields: list[str]) -> tuple[str,
         if len(nums) != len(rest):
             return f"row {row}: expected {len(rest)} numbers, got {len(nums)}: {nums}"
         vals = dict(zip(rest, nums, strict=True))
-    if has_family:
+    if y1_in_family:
+        out["layout.y1_in_family_column"] = "yes"
+    elif has_family:
         fam = " ".join(text)
         dagger = dagger or "†" in fam
         out["family"] = " ".join(fam.replace("†", "").replace("*", "").split())

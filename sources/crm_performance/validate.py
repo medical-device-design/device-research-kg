@@ -41,6 +41,7 @@ from sources.crm_performance import (  # noqa: E402
     corrections,
     cq,
     models,
+    trace,
     vocab,
 )
 from sources.crm_performance.common_args import EXIT_FAILED, EXIT_OK, parse_args  # noqa: E402
@@ -227,14 +228,19 @@ def graph_totals(sel) -> dict[str, int]:
 
 
 TRACE_SEED = 20261209
-_OBS_ATTR = """SELECT ?s ?ed ?page ?m ?v WHERE {{ ?s a rel:PerformanceObservation ; rel:{p} ?v ; rel:sourcePage ?opage ;
-    rel:inEdition/rel:editionKey ?ed ; rel:observedModel/rel:modelNumber ?m
-    OPTIONAL {{ ?c a rel:AttributeCitation ; rel:ofObservation ?s ; rel:citedProperty rel:{p} ; rel:sourcePage ?cpage }}
-    BIND(COALESCE(?cpage, ?opage) AS ?page) }}"""  # the observation's page, or the attribute's own citation
+_OBS_ATTR = """SELECT ?s ?ed ?page ?m ?v ?table ("{p}" AS ?prop) WHERE {{ ?s a rel:PerformanceObservation ; rel:{p} ?v ;
+    rel:sourcePage ?opage ; rel:hasDetailPage ?hd ; rel:inEdition/rel:editionKey ?ed ; rel:observedModel/rel:modelNumber ?m
+    OPTIONAL {{ ?c a rel:AttributeCitation ; rel:ofObservation ?s ; rel:citedProperty rel:{p} ; rel:sourcePage ?cpage ;
+                rel:sourceTable ?ctable }}
+    BIND(COALESCE(?cpage, ?opage) AS ?page) BIND(COALESCE(?ctable, IF(?hd, "detail", "summary")) AS ?table) }}"""
+# the observation's page (its detail page when it has one), or the attribute's own citation
 TRACE_QUERIES = {
-    "malfunction_quantity": """SELECT ?s ?ed ?page ?m ?v WHERE { ?s a rel:MalfunctionCount ; rel:quantity ?v ; rel:sourcePage ?page ;
-        rel:ofObservation ?o . ?o rel:inEdition/rel:editionKey ?ed ; rel:observedModel/rel:modelNumber ?m FILTER(?v >= 10) }""",
-    "survival_percent": """SELECT ?s ?ed ?page ?m ?v WHERE { ?s a rel:SurvivalPoint ; rel:survivalPercent ?v ; rel:sourcePage ?page ;
+    "malfunction_quantity": """SELECT ?s ?ed ?page ?m ?v ?table ?therapy ?mode ?rate WHERE { ?s a rel:MalfunctionCount ;
+        rel:quantity ?v ; rel:sourcePage ?page ; rel:sourceTable ?table ; rel:therapyImpact ?therapy ;
+        rel:failureMode/skos:notation ?mode ; rel:ofObservation ?o . OPTIONAL { ?s rel:rateAsPrinted ?rate }
+        ?o rel:inEdition/rel:editionKey ?ed ; rel:observedModel/rel:modelNumber ?m FILTER(?v >= 10) }""",
+    "survival_percent": """SELECT ?s ?ed ?page ?m ?v ?table ?basis ?months WHERE { ?s a rel:SurvivalPoint ; rel:survivalPercent ?v ;
+        rel:sourcePage ?page ; rel:sourceTable ?table ; rel:survivalBasis ?basis ; rel:monthsAfterImplant ?months ;
         rel:ofObservation ?o . ?o rel:inEdition/rel:editionKey ?ed ; rel:observedModel/rel:modelNumber ?m FILTER(?v < 100) }""",
     "registered_us_implants": _OBS_ATTR.format(p="registeredUsImplants"),
 }  # fmt: skip
@@ -245,9 +251,12 @@ TRACE_ALL = {
     **{p: _OBS_ATTR.format(p=p) for p in ("estimatedActiveUsImplants", "worldwideSales", "normalBatteryDepletion",
                                           "acuteReturnedForAnalysis", "chronicReturnedForAnalysis",
                                           "estimatedLongevityYears", "percentReturnedUs", "percentReturnedWorldwide")},
-    "clinical_quantity": """SELECT ?s ?ed ?page ?m ?v WHERE { ?s a rel:ClinicalObservationCount ; rel:quantity ?v ; rel:sourcePage ?page ;
-        rel:ofObservation ?o . ?o rel:inEdition/rel:editionKey ?ed ; rel:observedModel/rel:modelNumber ?m FILTER(?v >= 10) }""",
-    "sample_size": """SELECT ?s ?ed ?page ?m ?v WHERE { ?s a rel:SurvivalPoint ; rel:sampleSize ?v ; rel:sourcePage ?page ;
+    "clinical_quantity": """SELECT ?s ?ed ?page ?m ?v ?table ?phase ?mode ?rate WHERE { ?s a rel:ClinicalObservationCount ;
+        rel:quantity ?v ; rel:sourcePage ?page ; rel:sourceTable ?table ; rel:phase ?phase ;
+        rel:clinicalCategory/skos:notation ?mode ; rel:ofObservation ?o . OPTIONAL { ?s rel:rateAsPrinted ?rate }
+        ?o rel:inEdition/rel:editionKey ?ed ; rel:observedModel/rel:modelNumber ?m FILTER(?v >= 10) }""",
+    "sample_size": """SELECT ?s ?ed ?page ?m ?v ?table ?basis ?months WHERE { ?s a rel:SurvivalPoint ; rel:sampleSize ?v ;
+        rel:sourcePage ?page ; rel:sourceTable ?table ; rel:survivalBasis ?basis ; rel:monthsAfterImplant ?months ;
         rel:ofObservation ?o . ?o rel:inEdition/rel:editionKey ?ed ; rel:observedModel/rel:modelNumber ?m }""",
 }  # fmt: skip
 
@@ -268,22 +277,45 @@ def _printed(kind: str, v: str) -> list[str]:
     return sorted({f"{n:,}", str(n), f"{n:,}".replace(",", ".")})
 
 
-def _trace_one(kind: str, key: tuple, models: set, texts: dict, raw_dir: Path) -> dict:
+def _trace_one(kind: str, key: tuple, fact: dict, texts: dict, raw_dir: Path) -> dict:
     s, ed, page, val = key
     if ed not in texts:
         texts[ed] = (raw_dir / "text" / f"{ed}.layout.txt").read_text(encoding="utf-8").split("\f")
     t = texts[ed][page - 1] if page <= len(texts[ed]) else ""
     forms = _printed(kind, val)
+    models = fact["models"]
+    # a row whose label was corrected (label_corrections.csv) is printed under the other label
+    printed_as = _CORRECTED.get((ed, page, fact.get("table")), {}).get("+".join(sorted(models)))
+    if printed_as:
+        models = set(printed_as)
     has_val = any(re.search(r"(?<![\d,.])" + re.escape(f) + r"(?![\d])", t) for f in forms)
-    return {"kind": kind, "fact": s, "edition": ed, "page": page, "printed": forms, "models": sorted(models),
-            "value_on_page": has_val, "model_on_page": any(m in t for m in models)}  # fmt: skip
+    pos_ok, where = trace.check({**fact, "kind": kind, "models": models}, t, forms)
+    return {"kind": kind, "fact": s, "edition": ed, "page": page, "table": fact.get("table"), "printed": forms,
+            "models": sorted(models), "value_on_page": has_val, "model_on_page": any(m in t for m in models),
+            "position_ok": pos_ok, "checked": where}  # fmt: skip
 
 
-def _facts(sel, q: str) -> dict[tuple, set]:
-    """one entry per fact (a group fact names several models: any of them may be the printed label)"""
-    by_fact: dict[tuple, set] = defaultdict(set)
+_CORRECTED = {}
+for _r in corrections.load():
+    _CORRECTED.setdefault((_r["edition"], int(_r["page"]), _r["table"]), {})[
+        models.group_key(_r["corrected_label"])
+    ] = models.expand(_r["printed_label"])
+
+
+def _ok(r: dict) -> bool:
+    return r["value_on_page"] and r["model_on_page"] and r["position_ok"]
+
+
+def _facts(sel, q: str) -> dict[tuple, dict]:
+    """one entry per fact (a group fact names several models: any of them may be the printed label), with the
+    fields that say where it is printed (table, basis, interval, therapy, category, printed rate)"""
+    by_fact: dict[tuple, dict] = {}
     for r in sel(PFX + q):
-        by_fact[(r["s"], r["ed"], int(r["page"]), r["v"])].add(r["m"])
+        f = by_fact.setdefault((r["s"], r["ed"], int(r["page"]), r["v"]), {"models": set()})
+        f["models"].add(r["m"])
+        for k in ("table", "basis", "months", "therapy", "mode", "phase", "rate", "prop"):
+            if r.get(k) is not None:
+                f[k] = r[k]
     return by_fact
 
 
@@ -302,7 +334,7 @@ def trace_facts(sel, raw_dir: Path, n: int = 100, seed: int = TRACE_SEED) -> dic
         by_fact = _facts(sel, q)
         for k in rng.sample(sorted(by_fact), min(quota[kind], len(by_fact))):
             rows.append(_trace_one(kind, k, by_fact[k], texts, raw_dir))
-    bad = [r for r in rows if not (r["value_on_page"] and r["model_on_page"])]
+    bad = [r for r in rows if not _ok(r)]
     return {"ok": not bad and len(rows) == n, "traced": len(rows), "failures": bad, "seed": seed,
             "by_kind": {k: sum(r["kind"] == k for r in rows) for k in TRACE_QUERIES}}  # fmt: skip
 
@@ -314,7 +346,7 @@ def trace_all(sel, raw_dir: Path) -> dict:
     for kind, q in TRACE_ALL.items():
         by_fact = _facts(sel, q)
         rows = [_trace_one(kind, k, by_fact[k], texts, raw_dir) for k in sorted(by_fact)]
-        fails = [r for r in rows if not (r["value_on_page"] and r["model_on_page"])]
+        fails = [r for r in rows if not _ok(r)]
         by_kind[kind] = {"facts": len(rows), "not_on_cited_page": len(fails)}
         bad += fails
     return {
@@ -563,7 +595,10 @@ def main() -> int:
     pr = review_precision()
     if pr is None:
         rep.check(5, "review sheet: 60 cells vs PDF page + 40 model->GUDID links (eval/review/crm_performance)", None,
-                  reason="no verdicts yet")  # fmt: skip
+                  reason="PENDING human review: no verdicts in the sheet yet")  # fmt: skip
+        # not passed and not skipped: it waits for people (does not block the load, which needs steps 1-4)
+        rep.data["steps"]["human_spot_check"]["checks"][-1]["status"] = "pending"
+        rep.set_step(5, "pending", note="human review pending (eval/review/crm_performance.csv)")
     else:
         for k, x in pr.items():
             rep.check(5, f"review: {k} (Wilson 95%)", True, required=False, **x)
@@ -604,6 +639,8 @@ def main() -> int:
             "anything causal: survival and malfunction rates are descriptive and not risk-adjusted",
         ],
     )
+    sts = [c["status"] for st in rep.data["steps"].values() for c in st["checks"]]
+    rep.data["summary"] = {k: sts.count(k) for k in ("pass", "fail", "warn", "skip", "pending")}
     rep.save(work)
     m = Manifest(work)
     m.set_tests(
@@ -611,6 +648,11 @@ def main() -> int:
     )
     m.save()
     shutil.rmtree(work / "tdb", ignore_errors=True)
+    n = rep.data["summary"]
+    print(
+        f"[crm_performance validate] {n['pass']} passed, {n['pending']} pending review, {n['fail']} failed, "
+        f"{n['warn']} warnings, {n['skip']} skipped"
+    )
     print("[crm_performance validate] passed=" + str(rep.passed) + " "
           + " ".join(f"{k}={s_['status']}" for k, s_ in rep.data["steps"].items()))  # fmt: skip
     return EXIT_OK if rep.passed else EXIT_FAILED

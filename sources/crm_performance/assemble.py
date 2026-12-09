@@ -134,7 +134,9 @@ class Assembly:
     clinical: dict[tuple, Fact] = field(
         default_factory=dict
     )  # (ed, group, pop, phase, category, 'qty'|'rate')
-    survival: dict[tuple, Fact] = field(default_factory=dict)  # (ed, group, pop, basis, interval, metric)
+    # (ed, group, pop, basis, source, interval, metric); source = detail_page | summary_table: the two printings of a
+    # curve are kept apart (never merged into one curve), and compared in survival_conflicts()
+    survival: dict[tuple, Fact] = field(default_factory=dict)
     longevity: dict[tuple, Fact] = field(default_factory=dict)  # (ed, group, pop, pacing)
     denoms: dict[tuple, int] = field(
         default_factory=dict
@@ -143,6 +145,9 @@ class Assembly:
         default_factory=list
     )  # source oddities seen while assembling (not failures)
     conflicts: list[dict] = field(default_factory=list)  # same fact printed twice with different values
+    reprints: list[dict] = field(
+        default_factory=list
+    )  # summary tables that repeat another table (not loaded)
 
 
 SURV_BASIS = {"surv": "overall", "surv_incl": "including_normal_battery_depletion",
@@ -159,7 +164,9 @@ def _marker(c: dict) -> str | None:
     return None if pop == "all" else pop
 
 
-def _put(store: dict, key: tuple, fact: Fact, conflicts: list, detail_first: bool = True) -> None:
+def _put(
+    store: dict, key: tuple, fact: Fact, conflicts: list, detail_first: bool = True, ctx: tuple = ()
+) -> None:
     old = store.get(key)
     if old is None:
         store[key] = fact
@@ -175,7 +182,7 @@ def _put(store: dict, key: tuple, fact: Fact, conflicts: list, detail_first: boo
         old.also.append((fact.page, fact.table, fact.raw))
         keep, other = old, fact
     if not same:
-        conflicts.append({"key": "|".join(map(str, key)), "value": keep.raw, "page": keep.page, "table": keep.table,
+        conflicts.append({"key": "|".join(map(str, ctx + key)) + f"|vs|{other.table}", "value": keep.raw, "page": keep.page, "table": keep.table,
                           "other_value": other.raw, "other_page": other.page, "other_table": other.table})  # fmt: skip
 
 
@@ -185,6 +192,10 @@ def assemble(cells: list[dict], page_sections: dict[tuple[str, int], str]) -> As
     for c in cells:
         if _marker(c) == "advisory":
             adv_groups.add((c["edition"], models.group_key(c["row"])))
+    reprinted = reprinted_tables(cells)
+    for (ed, page, table), other in sorted(reprinted.items()):
+        A.reprints.append({"key": f"{ed}|{page}|{table}", "page": page,
+                           "detail": f"{table} on {ed} p{page} repeats {other} cell for cell; not loaded"})  # fmt: skip
     for c in sorted(cells, key=lambda c: (c["edition"], int(c["page"]), c["table"], c["row"], c["field"])):
         ed, page, table, fld = c["edition"], int(c["page"]), c["table"], c["field"]
         raw = str(c["value"])
@@ -205,6 +216,10 @@ def assemble(cells: list[dict], page_sections: dict[tuple[str, int], str]) -> As
             ob.sections.append(sec)
         F = lambda v, raw=raw, page=page, table=table, c=c: Fact(v, raw, page, table, c.get("agreement", ""))  # noqa: E731
         parts = fld.split(".")
+        if fld == "layout.y1_in_family_column":
+            A.anomalies.append({"edition": ed, "page": page, "table": table, "row": label,
+                                "kind": "survival_y1_in_family_column", "value": raw})  # fmt: skip
+            continue
         try:
             # ---- observation attributes
             if fld in OBS_ATTRS or fld == "pct_returned":
@@ -213,7 +228,7 @@ def assemble(cells: list[dict], page_sections: dict[tuple[str, int], str]) -> As
                         A.anomalies.append({"edition": ed, "page": page, "table": table, "row": label,
                                             "kind": "family_cell_holds_number", "value": raw})  # fmt: skip
                         continue
-                    _put(ob.attrs, ("family",), F(raw.replace("™", "™").strip()), A.conflicts)
+                    _put(ob.attrs, ("family",), F(raw.replace("™", "™").strip()), A.conflicts, ctx=okey)
                     continue
                 if fld == "pct_returned":
                     # kept per table: some editions print 0.00% in every row of the "with compromised therapy"
@@ -226,14 +241,20 @@ def assemble(cells: list[dict], page_sections: dict[tuple[str, int], str]) -> As
                         if table.endswith("_without")
                         else "all"
                     )
-                    _put(ob.attrs, (f"pct_returned_{scope}_{therapy}",), F(to_pct(raw)[0]), A.conflicts)
+                    _put(
+                        ob.attrs,
+                        (f"pct_returned_{scope}_{therapy}",),
+                        F(to_pct(raw)[0]),
+                        A.conflicts,
+                        ctx=okey,
+                    )
                     continue
                 if fld == "registered_us_implants" and ("_ww" in table):
                     # 2017-2: a Worldwide table headed REGISTERED US IMPLANTS prints worldwide sales
                     A.anomalies.append({"edition": ed, "page": page, "table": table, "row": label,
                                         "kind": "worldwide_table_header_says_registered_us", "value": raw})  # fmt: skip
                     A.denoms[(ed, group, pop, page, table)] = to_int(raw)
-                    _put(ob.attrs, ("worldwide_sales",), F(to_int(raw)), A.conflicts)
+                    _put(ob.attrs, ("worldwide_sales",), F(to_int(raw)), A.conflicts, ctx=okey)
                     continue
                 if fld in ("registered_us_implants", "estimated_active_us_implants", "worldwide_sales",
                            "normal_battery_depletion"):  # fmt: skip
@@ -243,35 +264,35 @@ def assemble(cells: list[dict], page_sections: dict[tuple[str, int], str]) -> As
                                             "kind": misprint, "value": f"{fld}={raw}"})  # fmt: skip
                     if fld in ("registered_us_implants", "worldwide_sales"):
                         A.denoms[(ed, group, pop, page, table)] = v
-                    _put(ob.attrs, (fld,), F(v), A.conflicts)
+                    _put(ob.attrs, (fld,), F(v), A.conflicts, ctx=okey)
                 elif fld == "us_regulatory_approval":
                     ym = to_year_month(raw)
                     per = approval_per_member(raw)
                     if ym is None and per:
                         # "(1336T) August 1999; (1342T, 1346T) January 1998": one month per member model
                         for m, v in per.items():
-                            _put(ob.attrs, ("us_regulatory_approval", m), F(v), A.conflicts)
+                            _put(ob.attrs, ("us_regulatory_approval", m), F(v), A.conflicts, ctx=okey)
                         continue
                     if ym is None:
                         A.anomalies.append({"edition": ed, "page": page, "table": table, "row": label,
                                             "kind": "approval_not_a_month", "value": raw})  # fmt: skip
                         continue
-                    _put(ob.attrs, (fld,), F(ym), A.conflicts)
+                    _put(ob.attrs, (fld,), F(ym), A.conflicts, ctx=okey)
                 elif fld in ("estimated_longevity", "max_delivered_energy"):
                     v = to_decimal_prefix(raw)
                     if v is not None:
-                        _put(ob.attrs, (fld,), F(v), A.conflicts)
+                        _put(ob.attrs, (fld,), F(v), A.conflicts, ctx=okey)
                 elif fld == "number_of_us_advisories":
                     v = to_advisories(raw)
                     if v is None:
                         A.anomalies.append({"edition": ed, "page": page, "table": table, "row": label,
                                             "kind": "advisories_not_a_number", "value": raw})  # fmt: skip
                         continue
-                    _put(ob.attrs, (fld,), F(v), A.conflicts)
+                    _put(ob.attrs, (fld,), F(v), A.conflicts, ctx=okey)
                 elif fld == "steroid":
-                    _put(ob.attrs, (fld,), F(raw.strip().lower() == "yes"), A.conflicts)
+                    _put(ob.attrs, (fld,), F(raw.strip().lower() == "yes"), A.conflicts, ctx=okey)
                 else:
-                    _put(ob.attrs, (fld,), F(" ".join(raw.split())), A.conflicts)
+                    _put(ob.attrs, (fld,), F(" ".join(raw.split())), A.conflicts, ctx=okey)
                 continue
             # ---- returned for analysis (lead observations)
             if fld.endswith("total_returned_for_analysis"):
@@ -280,7 +301,7 @@ def assemble(cells: list[dict], page_sections: dict[tuple[str, int], str]) -> As
                     if parts[0] in ("acute", "chronic")
                     else ("acute" if table == "lead_acute" else "chronic")
                 )
-                _put(ob.attrs, (f"{phase}_returned",), F(to_int(raw)), A.conflicts)
+                _put(ob.attrs, (f"{phase}_returned",), F(to_int(raw)), A.conflicts, ctx=okey)
                 continue
             # ---- detail page tables
             if table == "detail":
@@ -303,7 +324,7 @@ def assemble(cells: list[dict], page_sections: dict[tuple[str, int], str]) -> As
                     v = to_int(raw) if metric == "sample_size" else to_pct(raw)[0]
                     _put(
                         A.survival,
-                        (ed, group, pop, SURV_BASIS[parts[0]], parts[1], metric),
+                        (ed, group, pop, SURV_BASIS[parts[0]], "detail_page", parts[1], metric),
                         F(v),
                         A.conflicts,
                     )
@@ -327,7 +348,9 @@ def assemble(cells: list[dict], page_sections: dict[tuple[str, int], str]) -> As
                     A.conflicts,
                 )
             elif table in SURV_BASIS:
-                _put(A.survival, (ed, group, pop, SURV_BASIS[table], fld, "survival_probability"),
+                if (ed, page, table) in reprinted:
+                    continue  # recorded once per table below
+                _put(A.survival, (ed, group, pop, SURV_BASIS[table], "summary_table", fld, "survival_probability"),
                      F(to_pct(raw)[0]), A.conflicts)  # fmt: skip
             elif table == "longevity":
                 v = to_decimal_prefix(raw)
@@ -342,7 +365,41 @@ def assemble(cells: list[dict], page_sections: dict[tuple[str, int], str]) -> As
         except ValueError as e:
             A.anomalies.append({"edition": ed, "page": page, "table": table, "row": label, "kind": "unparsable",
                                 "field": fld, "value": f"{fld}={raw!r}: {e}"})  # fmt: skip
+    A.conflicts += survival_conflicts(A.survival)
     return A
+
+
+def survival_conflicts(survival: dict) -> list[dict]:
+    """A survival estimate printed on the detail page and in the summary table with different values (both kept)."""
+    out = []
+    for (ed, g, pop, basis, src, iv, met), f in sorted(survival.items()):
+        if src != "detail_page":
+            continue
+        o = survival.get((ed, g, pop, basis, "summary_table", iv, met))
+        if o is not None and str(o.value) != str(f.value):
+            out.append({"key": f"{ed}|{g}|{pop}|{basis}|{iv}|{met}|vs|{o.table}", "value": f.raw, "page": f.page,
+                        "table": f.table, "other_value": o.raw, "other_page": o.page, "other_table": o.table})  # fmt: skip
+    return out
+
+
+def reprinted_tables(cells: list[dict]) -> dict[tuple, str]:
+    """{(edition, page, table): other table} for a survival summary table that repeats another table of the same page
+    cell for cell (every row label and value), e.g. 2025-2 p145, where the EXCLUDING NORMAL BATTERY DEPLETION
+    table reprints the INCLUDING table. Such a table is not loaded as the curve its heading names."""
+    tabs: dict[tuple, dict] = {}
+    for c in cells:
+        if c["table"] in ("surv_incl", "surv_excl") and re.fullmatch(r"y\d+", c["field"]):
+            tabs.setdefault((c["edition"], int(c["page"]), c["table"]), {})[(c["row"], c["field"])] = str(
+                c["value"]
+            )
+    out = {}
+    for (ed, page, table), cells_ in tabs.items():
+        if table != "surv_excl":
+            continue
+        inc = tabs.get((ed, page, "surv_incl"))
+        if inc and len(cells_) >= 10 and inc == cells_:
+            out[(ed, page, table)] = "surv_incl"
+    return out
 
 
 def _qv(q: str, raw: str):
