@@ -19,6 +19,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import cq  # noqa: E402
 import csaf as C  # noqa: E402
+import cvss  # noqa: E402
 import cwe as W  # noqa: E402
 import frink as F  # noqa: E402
 import linking as L  # noqa: E402
@@ -58,7 +59,84 @@ GUARDS = {
     "link_subject_not_ours": PFX
     + "SELECT (COUNT(DISTINCT ?l) AS ?n) WHERE { ?l cyber:linkSubject ?s FILTER NOT EXISTS { ?s a ?t } }",
     "sameas_used": "SELECT (COUNT(*) AS ?n) WHERE { ?s <http://www.w3.org/2002/07/owl#sameAs> ?o }",
+    "remediation_target_in_other_advisory": PFX
+    + """SELECT (COUNT(DISTINCT ?r) AS ?n) WHERE { ?r cyber:appliesTo ?ap ; cyber:inAdvisory ?a .
+      FILTER NOT EXISTS { ?ap cyber:inAdvisory ?a } }""",
+    "affected_product_in_other_advisory": PFX
+    + """SELECT (COUNT(*) AS ?n) WHERE { ?v cyber:affects ?ap . ?ap cyber:inAdvisory ?a .
+      FILTER NOT EXISTS { ?a cyber:hasVulnerability ?v } }""",
+    "score_in_advisory_not_listing_cve": PFX
+    + """SELECT (COUNT(DISTINCT ?s) AS ?n) WHERE { ?v cyber:hasScore ?s . ?s cyber:inAdvisory ?a .
+      FILTER NOT EXISTS { ?a cyber:hasVulnerability ?v } }""",
 }
+
+# local name of an entity IRI must equal its identifier literal (catches IRI/ID drift and hand edits)
+ID_PATHS = {
+    "advisory": ("cyber:Advisory", "cyber:advisoryId", lambda x: x.upper()),
+    "vulnerability": ("cyber:Vulnerability", "cyber:cveId", lambda x: x.upper()),
+    "weakness": ("cyber:Weakness", "cyber:cweId", lambda x: x.upper()),
+}
+
+
+def graph_integrity(sel) -> list[tuple[int, str, bool, dict]]:
+    """Checks on the built graph itself (not the raw files): identifier uniqueness, IRI = identifier,
+    CVSS score = score computed from the vector, severity = band of the score, Vulnerability max score =
+    max of its scores. Each returns (ladder step, name, ok, details)."""
+    out = []
+    for kind, (cls, prop, norm) in ID_PATHS.items():
+        rows = sel(PFX + f"SELECT ?s ?id WHERE {{ ?s a {cls} ; {prop} ?id }}")
+        dup = sorted(i for i, n in Counter(r["id"] for r in rows).items() if n > 1)
+        out.append(
+            (
+                2,
+                f"{kind} identifiers unique across nodes",
+                not dup,
+                {"checked": len(rows), "duplicates": dup[:20]},
+            )
+        )
+        bad = sorted(r["s"] for r in rows if norm(r["s"].rsplit("/", 1)[-1]) != norm(r["id"]))
+        out.append(
+            (
+                2,
+                f"{kind} IRI local name = identifier",
+                not bad,
+                {"checked": len(rows), "mismatched": bad[:20]},
+            )
+        )
+    rows = sel(
+        PFX
+        + """SELECT ?s ?b ?vec ?ver ?sev WHERE { ?s a cyber:CvssScore ; cyber:baseScore ?b .
+        OPTIONAL { ?s cyber:vector ?vec } OPTIONAL { ?s cyber:cvssVersion ?ver } OPTIONAL { ?s cyber:baseSeverity ?sev } }"""
+    )
+    wrong, sev_wrong = [], []
+    for r in rows:
+        try:
+            ver, _ = cvss.parse(r["vec"] or "")
+            calc = cvss.base_score(r["vec"])
+            if calc != Decimal(r["b"]) or ver != r["ver"]:
+                wrong.append(
+                    {"score": r["s"], "published": r["b"], "computed": str(calc), "vector": r["vec"]}
+                )
+        except ValueError as e:
+            wrong.append({"score": r["s"], "error": str(e)})
+            continue
+        if r["sev"] and r["sev"] != cvss.severity(Decimal(r["b"])):
+            sev_wrong.append({"score": r["s"], "base": r["b"], "severity": r["sev"]})
+    out.append((2, "CVSS base score = score computed from its vector (CVSS 3.x spec)", not wrong,
+                {"checked": len(rows), "mismatched": wrong[:20]}))  # fmt: skip
+    out.append((2, "CVSS severity label = band of base score", not sev_wrong,
+                {"checked": len(rows), "mismatched": sev_wrong[:20]}))  # fmt: skip
+    rows = sel(
+        PFX
+        + """SELECT ?v ?m ?sev (MAX(?b) AS ?mx) WHERE { ?v a cyber:Vulnerability ; cyber:hasScore ?s .
+        ?s cyber:baseScore ?b . OPTIONAL { ?v cyber:maxCvssV3 ?m } OPTIONAL { ?v cyber:severity ?sev } }
+        GROUP BY ?v ?m ?sev"""
+    )
+    bad = [r for r in rows if r["m"] is None or Decimal(r["m"]) != Decimal(r["mx"])
+           or (r["sev"] or "") != cvss.severity(Decimal(r["mx"]))]  # fmt: skip
+    out.append((2, "vulnerability maxCvssV3 / severity = max over its CVSS scores", not bad,
+                {"checked": len(rows), "mismatched": bad[:20]}))  # fmt: skip
+    return out
 
 
 def raw_metrics(raw: Path) -> dict:
@@ -111,9 +189,14 @@ def raw_metrics(raw: Path) -> dict:
         for d in wk.get("description", [])
         if d["value"].startswith("CWE-") and d["value"][4:].isdigit()
     }
-    keep, missing = W.closure(cat, set(C.all_cwes(advs)) | nvd_cwe)
+    csaf_cwe = set(C.all_cwes(advs))
+    keep, missing = W.closure(cat, csaf_cwe | nvd_cwe)
     m["weaknesses"] = len(keep) + len(missing)
     m["cwes_missing_from_catalog"] = len(missing)
+    m["cwes_csaf_missing_from_catalog"] = len(missing & csaf_cwe)
+    m["cwes_nvd_only_missing_from_catalog"] = len(missing - csaf_cwe)
+    m["cwes_nvd_named_categories"] = sorted(c for c in nvd_cwe if c in cat and cat[c].kind == "Category")
+    m["cwes_csaf_named_categories"] = sorted(c for c in csaf_cwe if c in cat and cat[c].kind == "Category")
     return m
 
 
@@ -268,6 +351,9 @@ def main() -> int:
         **x,
     )
 
+    for step, name, ok, details in graph_integrity(sel):
+        rep.check(step, name, ok, **details)
+
     # 3 reconciliation
     rm = raw_metrics(raw)
     gm = graph_metrics(g, rm)
@@ -345,10 +431,18 @@ def main() -> int:
     )
     rep.check(
         4,
-        "CWEs resolved in MITRE catalog",
-        rm["cwes_missing_from_catalog"] == 0,
+        "CWEs named by CISA resolved in MITRE catalog",
+        rm["cwes_csaf_missing_from_catalog"] == 0,
+        missing=rm["cwes_csaf_missing_from_catalog"],
+        categories_named=rm["cwes_csaf_named_categories"],
+    )
+    rep.check(
+        4,
+        "CWEs named by NVD resolved in MITRE catalog",
+        rm["cwes_nvd_only_missing_from_catalog"] == 0,
         required=False,
-        missing=rm["cwes_missing_from_catalog"],
+        missing=rm["cwes_nvd_only_missing_from_catalog"],
+        categories_named=rm["cwes_nvd_named_categories"],
     )
     vend = sel(
         PFX

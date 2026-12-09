@@ -210,6 +210,7 @@ def build(raw: Path, out_dir: Path, run_dir: Path, reviews: dict[str, str] | Non
             add(s, T("cweId"), cid)
             add(s, T("abstraction"), c.abstraction)
             add(s, T("cweStatus"), c.status)
+            add(s, T("cweKind"), c.kind)
             add(s, T("description"), scrub(c.description, counts))
             add(s, T("usedInAdvisory"), cid in used_cwe)
             for ph, text in c.mitigations:

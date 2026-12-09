@@ -50,6 +50,14 @@ def _adv(aid, title, date, vendor, products, vulns, revisions=None):
     }
 
 
+# real CVSS 3.1 vectors for the fixture scores (validate recomputes the score from the vector)
+VECTORS = {
+    9.8: "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+    9.1: "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N",
+    5.3: "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+}
+
+
 def _vuln(cve, cwe, cwe_name, score, pids, rems):
     return {
         "cve": cve,
@@ -60,8 +68,8 @@ def _vuln(cve, cwe, cwe_name, score, pids, rems):
             {
                 "cvss_v3": {
                     "baseScore": score,
-                    "baseSeverity": "HIGH" if score >= 7 else "MEDIUM",
-                    "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+                    "baseSeverity": "CRITICAL" if score >= 9 else "HIGH" if score >= 7 else "MEDIUM",
+                    "vectorString": VECTORS[score],
                     "version": "3.1",
                 },
                 "products": pids,

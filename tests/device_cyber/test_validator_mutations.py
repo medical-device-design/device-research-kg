@@ -1,0 +1,188 @@
+"""Mutation tests for device_cyber/validate.py: build the tiny fixture graph once, then inject one defect
+at a time into a copy of its N-Triples and require validate.py to FAIL with the named check.
+A validator that passes everything would pass the contract test; these tests show each check bites."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from fixture_raw import write_raw
+
+ROOT = Path(__file__).resolve().parents[2]
+SRC = ROOT / "sources" / "device_cyber"
+NS = "https://bmedesign.org/device-cyber-kg/"
+RUN = "20261208T000000Z"
+
+
+def _env(raw: Path, expected: Path) -> dict:
+    return {**os.environ, "PYTHONPATH": str(ROOT), "DC_OFFLINE_DIR": str(raw), "DC_OFFLINE": "1",
+            "DC_QUERIES_EXPECTED": str(expected), "DC_REVIEW_FILE": str(raw / "none.csv"),
+            "DC_SAMPLE_REVIEW_FILE": str(raw / "none.csv")}  # fmt: skip
+
+
+def _run(script: str, src: Path, env: dict) -> subprocess.CompletedProcess:
+    args = [sys.executable, str(SRC / script), "--run-dir", str(src / "runs" / RUN), "--mode", "full"]
+    return subprocess.run(args, capture_output=True, text=True, env=env, cwd=ROOT)
+
+
+@pytest.fixture(scope="module")
+def built(tmp_path_factory):
+    base = tmp_path_factory.mktemp("mut")
+    raw = write_raw(base / "raw")
+    expected = base / "expected.json"
+    names = [p.stem for p in (SRC / "queries").glob("q*.rq")]
+    expected.write_text(json.dumps({n: ({"endpoint_only": True} if n.startswith("q04") else {"min_rows": 0})
+                                    for n in names}))  # fmt: skip
+    env = _env(raw, expected)
+    src = base / "device_cyber"
+    for script in ("fetch.py", "eda/run_eda.py", "transform.py"):
+        r = _run(script, src, env)
+        assert r.returncode == 0, script + r.stdout + r.stderr
+    return src, env
+
+
+def _validate(built, tmp_path, mutate) -> dict:
+    src0, env = built
+    src = tmp_path / "device_cyber"
+    shutil.copytree(src0, src)
+    (nt,) = sorted((src / "out" / RUN).glob("*.nt"))
+    lines = nt.read_text().splitlines()
+    new = mutate(list(lines))
+    assert new != lines, "mutation did not change the graph"
+    nt.write_text("\n".join(new) + "\n")
+    r = _run("validate.py", src, env)
+    val = json.loads((src / "runs" / RUN / "validation.json").read_text())
+    val["_exit"] = r.returncode
+    return val
+
+
+def _checks(val: dict) -> dict[str, dict]:
+    return {c["name"]: c for step in val["steps"].values() for c in step["checks"]}
+
+
+# --- mutation helpers -------------------------------------------------------------------------
+def _p(local: str) -> str:
+    return f"<{NS}ns/{local}>"
+
+
+def subject_of(lines, pred, obj_frag) -> str:
+    return next(ln.split(" ", 1)[0] for ln in lines if f" {_p(pred)} " in ln and obj_frag in ln)
+
+
+def replace(lines, must_contain: list[str], old: str, new: str):
+    for i, ln in enumerate(lines):
+        if all(m in ln for m in must_contain) and old in ln:
+            lines[i] = ln.replace(old, new, 1)
+            return lines
+    raise AssertionError(f"no line with {must_contain} / {old}")
+
+
+def drop(lines, subject: str, pred: str):
+    return [ln for ln in lines if not (ln.startswith(subject + " ") and f" {pred} " in ln)]
+
+
+def pc_link(lines) -> str:
+    return subject_of(lines, "linkType", '"product-productcode"')
+
+
+SCORE = f"<{NS}id/score/icsma_24_001_01/cve_2024_0001/3_1/0>"
+REM = f"<{NS}id/remediation/icsma_24_001_01/cve_2024_0002/0>"
+
+
+def dup_advisory(lines):
+    a = f"<{NS}id/advisory/ICSMA-24-001-01>"
+    b = f"<{NS}id/advisory/ICSMA-24-001-01-copy>"
+    return lines + [ln.replace(a, b, 1) for ln in lines if ln.startswith(a + " ")]
+
+
+def drop_remediation(lines):
+    r = f"<{NS}id/remediation/icsma_24_001_01/cve_2024_0001/1>"
+    return [ln for ln in lines if r not in ln]
+
+
+def cross_advisory_target(lines):
+    other = f"<{NS}id/affected-product/icsma_25_010_01/csafpid_0001>"
+    return [
+        (
+            ln.rsplit(" ", 2)[0] + f" {other} ."
+            if ln.startswith(REM + " ") and f" {_p('appliesTo')} " in ln
+            else ln
+        )
+        for ln in lines
+    ]
+
+
+def remove_provenance(lines):
+    prod = subject_of(lines, "productName", '"Acme Infusion Pump 9000"')
+    return [ln for ln in lines if not (ln.startswith(prod + " ") and "sourceDataset>" in ln)]
+
+
+def add_sameas(lines):
+    vendor = subject_of(lines, "nameAsPublished", '"Acme Medical"')
+    return lines + [f"{vendor} <http://www.w3.org/2002/07/owl#sameAs> <https://example.org/acme> ."]
+
+
+# (id, mutation, [(check name, guard name or None)])
+MUTATIONS = [
+    ("malformed_cve_id", lambda L: replace(L, ["/cveId>"], '"CVE-2024-0001"', '"CVE-24-1"'),
+     [("shacl", None), ("vulnerability IRI local name = identifier", None)]),
+    ("malformed_cwe_id", lambda L: replace(L, ["/cweId>"], '"CWE-798"', '"CWE798"'),
+     [("shacl", None), ("weakness IRI local name = identifier", None)]),
+    ("cvss_score_above_10", lambda L: replace(L, [SCORE, "/baseScore>"], '"9.8"', '"11.2"'),
+     [("shacl", None), ("CVSS base score = score computed from its vector (CVSS 3.x spec)", None)]),
+    ("cvss_score_inconsistent_with_vector", lambda L: replace(L, [SCORE, "/baseScore>"], '"9.8"', '"7.5"'),
+     [("CVSS base score = score computed from its vector (CVSS 3.x spec)", None),
+      ("vulnerability maxCvssV3 / severity = max over its CVSS scores", None)]),
+    ("cvss_severity_label_wrong", lambda L: replace(L, [SCORE, "/baseSeverity>"], '"CRITICAL"', '"LOW"'),
+     [("CVSS severity label = band of base score", None)]),
+    ("remediation_without_target", lambda L: drop(L, REM, _p("appliesTo")), [("shacl", None)]),
+    ("remediation_target_in_other_advisory", cross_advisory_target,
+     [("guard queries (must all be 0)", "remediation_target_in_other_advisory")]),
+    ("link_missing_method", lambda L: drop(L, pc_link(L), _p("method")), [("shacl", None)]),
+    ("link_missing_confidence", lambda L: drop(L, pc_link(L), _p("confidence")), [("shacl", None)]),
+    ("link_missing_review_status", lambda L: drop(L, pc_link(L), _p("reviewStatus")), [("shacl", None)]),
+    ("link_confidence_above_1", lambda L: replace(L, [pc_link(L), "/confidence>"], '"0.9"', '"1.5"'),
+     [("shacl", None)]),
+    ("dangling_fda_product_code", lambda L: replace(L, ["/linkObject>"], "product-code/frn>", "product-code/zzz>"),
+     [("linked product codes exist in FRINK product-code snapshot", None)]),
+    ("missing_provenance", remove_provenance, [("shacl", None)]),
+    ("email_in_literal", lambda L: replace(L, ["/details>"], '"', '"Write to psirt@acme-medical.example. '),
+     [("guard queries (must all be 0)", "email_literals")]),
+    ("owl_sameas", add_sameas, [("guard queries (must all be 0)", "sameas_used")]),
+    ("duplicate_advisory_iri", dup_advisory,
+     [("advisory identifiers unique across nodes", None), ("advisory IRI local name = identifier", None)]),
+    ("dropped_remediation", drop_remediation,
+     [("raw vs SPARQL: advisories, CVEs, remediations, products, scores, CWEs, KEV, NVD", None)]),
+]  # fmt: skip
+
+
+def test_baseline_fixture_passes(built, tmp_path):
+    val = _validate(built, tmp_path, lambda L: L + [L[0]])  # duplicate triple = same graph
+    assert val["passed"] is True and val["_exit"] == 0, json.dumps(
+        {n: c for n, c in _checks(val).items() if c["status"] == "fail"}, indent=1
+    )[:3000]
+
+
+@pytest.mark.parametrize("name,mutate,expect", MUTATIONS, ids=[m[0] for m in MUTATIONS])
+def test_validator_rejects(built, tmp_path, name, mutate, expect):
+    val = _validate(built, tmp_path, mutate)
+    assert val["passed"] is False and val["_exit"] != 0, name
+    checks = _checks(val)
+    for check, guard in expect:
+        assert check in checks, f"{name}: no check named {check!r}"
+        c = checks[check]
+        assert c["status"] == "fail", f"{name}: {check!r} did not fail: {json.dumps(c)[:800]}"
+        if guard:
+            assert c["results"][guard] > 0, f"{name}: guard {guard} = {c['results'][guard]}"
+
+
+def test_at_least_ten_defect_kinds():
+    assert len(MUTATIONS) >= 10 and len({m[0] for m in MUTATIONS}) == len(MUTATIONS)
+    assert all(re.fullmatch(r"[a-z0-9_]+", m[0]) for m in MUTATIONS)

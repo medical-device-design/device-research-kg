@@ -92,6 +92,14 @@ COMPANY_PREFIXES: dict[str, list[str]] = {
     "SOOIL Developments Co, Ltd.": ["sooil development"],
     "Natus Medical": ["natus"],
 }
+# Vendors whose CSAF entries are software components, operating systems, network stacks, EHRs or
+# open-source DICOM toolkits embedded in / connected to devices. They are not device labelers, so any GUDID
+# name match would be a collision: no labeler, product-code or UDI link is ever made for them (D19).
+NO_DEVICE_VENDORS = frozenset({
+    "OFFIS", "Orthanc", "pydicom", "Open Health Imaging Foundation (OHIF)", "Open Integration Engine",
+    "OpenClinic GA", "Wind River", "Green Hills Software", "ENEA", "IP Infusion", "InterSystems Corporation",
+    "NextGen Healthcare",
+})  # fmt: skip
 _LEGAL = re.compile(
     r"\b(inc|incorporated|llc|l l c|ltd|limited|corp|corporation|co|company|gmbh|ag|sa|s a|plc|bv|b v|"
     r"oy|yhtyma|kg|lp|pte|the|and)\b"
@@ -156,6 +164,8 @@ def match_vendors(vendors: list[str], companies: list[dict]) -> list[Candidate]:
     out = []
     for raw in sorted(set(vendors)):
         for can in canonical_vendors(raw):
+            if can in NO_DEVICE_VENDORS:
+                continue
             by_lab: dict[str, list] = defaultdict(list)
             for row in companies:
                 if company_matches(can, row["company"]):
@@ -227,6 +237,8 @@ def match_products(
             short_labels[code] = lt
     out: list[Candidate] = []
     for vendor, prod in sorted(set(products)):
+        if vendor in NO_DEVICE_VENDORS:
+            continue
         vt = tokens(vendor) | {t for p in company_prefixes(vendor) for t in p.split()}
         pt = tokens(prod, vt)
         pn = norm(prod)
@@ -318,6 +330,8 @@ def device_candidates(products, vendor_companies, devices: list[dict]) -> list[C
         by_pair[(d["company"], d["brand"])].append(d)
     out = []
     for vendor, prod in sorted(set(products)):
+        if vendor in NO_DEVICE_VENDORS:
+            continue
         vt = tokens(vendor) | {t for p in company_prefixes(vendor) for t in p.split()}
         pt = tokens(prod, vt)
         for (comp, brand), rows in sorted(by_pair.items()):
