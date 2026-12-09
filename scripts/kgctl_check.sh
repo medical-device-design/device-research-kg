@@ -37,7 +37,7 @@ done
 [[ "$LEVEL" == L1 || "$LEVEL" == L2 ]] || usage
 [[ "$MODE" == auto || "$MODE" == full || "$MODE" == sample ]] || usage
 [[ "$SEED" =~ ^[0-9]+$ && "$TARGET" =~ ^[0-9]+$ ]] || usage
-if [[ "$TARGET_KEY" == all ]]; then KEYS=(open_payments hc_incidents device_cyber hub)
+if [[ "$TARGET_KEY" == all ]]; then KEYS=(open_payments hc_incidents device_cyber crm_performance hub)
 else KEYS=("$TARGET_KEY"); fi
 [[ -z "$RUN_ID" || ${#KEYS[@]} -eq 1 ]] || { echo "--run-id needs a single source key" >&2; exit 2; }
 

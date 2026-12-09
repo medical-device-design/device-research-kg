@@ -1,4 +1,4 @@
-# PROVISIONAL registry entries for our four graphs, used ONLY in a temporary copy of the master control
+# PROVISIONAL registry entries for our five graphs, used ONLY in a temporary copy of the master control
 # (bmedesign-kg) so that `kgctl check <shortname> --path ...` can run. kgctl refuses graphs that are not
 # in registry/kgs.yaml. Nothing here is in the master repo: the namespaces await the PI's ruling
 # (bmedesign-kg issue #1). scripts/kgctl_check.sh appends the `graphs:` items below to the copy's
@@ -8,7 +8,7 @@
 # - owner roche + developer roche: REG-DEVELOPERS requires the owner to be a listed developer.
 # - developer prabhjot: the only team member already defined under `people:` in the master registry.
 #   Other team members are not added (adding people is the PI's call).
-# - current_release v0.0.1: none of our void.ttl files carries a version yet (see docs/CONFORMANCE.md).
+# - current_release v0.0.1: the release common/void.py writes as owl:versionInfo (void.RELEASE).
 # - profiles [organization] where the ontology declares a subclass of core:Organization (op, hci, cyber).
 # - hosts: build on hofstra-vm only. No full_load / publish host: nothing is uploaded (hc_incidents never).
 # - device-hub keeps the shortname our IRIs use. It does NOT end in -kg, so REG-SCHEMA reports it:
@@ -63,6 +63,23 @@ graphs:
     status: in-development
     update: {schedule: on-demand, last_refresh: 2026-12-08}
     licence: CC0-1.0
+    hosts: {build: hofstra-vm}
+
+  - shortname: device-reliability-kg
+    title: Abbott CRM product performance report facts (PROVISIONAL, device-research-kg)
+    owner: roche
+    developers:
+      - {person: roche, since: 2026-12}
+      - {person: prabhjot, since: 2026-12, modules: [device-research-kg coordinator]}
+    namespace: https://bmedesign.org/device-reliability-kg/
+    repo: medical-device-design/device-research-kg
+    vm_path: /srv/medical-device-kg/work/device-research-kg/crm_performance
+    profiles: []
+    core_version: 0.4.0
+    current_release: v0.0.1
+    status: in-development
+    update: {schedule: on-demand, last_refresh: 2026-12-09}
+    licence: facts from an All Rights Reserved report (CC0 pending PI decision)
     hosts: {build: hofstra-vm}
 
   - shortname: device-hub

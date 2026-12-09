@@ -112,6 +112,26 @@
    "fix": "None in the data. PI decides whether hc_incidents is registered at all (it is never uploaded); if it is, an L2-METADATA exemption is needed. Never run kgctl conform for upload on it: conform writes a CC0 void.ttl."
   },
   {
+   "id": "crm-licence-not-cc0",
+   "graph": "crm_performance",
+   "check_id": "L2-METADATA",
+   "match": "not CC0|licence",
+   "class": "b",
+   "owner": "PI decision (licence of facts extracted from an All Rights Reserved report)",
+   "cause": "crm_performance publishes facts (numbers, model numbers, dates) extracted from the Abbott CRM Product Performance Report, (c) Abbott, All Rights Reserved. Its void.ttl does not claim CC0 for them; the family L2 rule requires the CC0 IRI.",
+   "fix": "None in the data. The PI decides whether these facts may be released under CC0 (then void.ttl states CC0 with the Abbott rights note) or the graph gets an L2-METADATA exemption."
+  },
+  {
+   "id": "hub-licence-not-cc0",
+   "graph": "hub",
+   "check_id": "L2-METADATA",
+   "match": "not CC0|licence",
+   "class": "b",
+   "owner": "PI decision (hub columns derived from non-CC0 sources)",
+   "cause": "The hub table includes counts derived from Health Canada incident data (columns ca_*), which is not CC0; the hub's void.ttl says so instead of claiming CC0.",
+   "fix": "None in the data. Follows the hc_incidents licence decision: drop the ca_* columns from the published hub, or the PI grants an exemption / accepts the derived counts as CC0."
+  },
+  {
    "id": "registry-hub-shortname",
    "graph": "*",
    "check_id": "REG-SCHEMA",

@@ -46,8 +46,12 @@ def make_run(root: Path, key: str, run_id: str, passed=True, nt=NT, steps=None, 
 
 def test_shortnames_match_common_iri():
     from common import iri
+    from sources.crm_performance.iri import RELIABILITY
 
-    assert kc.SHORTNAMES == {k: v.shortname for k, v in iri.SOURCES.items()}
+    assert kc.SHORTNAMES == {
+        **{k: v.shortname for k, v in iri.SOURCES.items()},
+        "crm_performance": RELIABILITY.shortname,
+    }
 
 
 def test_discover_prefers_latest_symlink(tmp_path):

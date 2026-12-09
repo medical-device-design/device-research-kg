@@ -30,11 +30,13 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-# Source key -> provisional shortname. Mirrors common.iri.SOURCES (a test keeps them in step).
+# Source key -> provisional shortname. Mirrors common.iri.SOURCES plus crm_performance, which mints its own
+# KG in sources/crm_performance/iri.py (a test keeps them in step).
 SHORTNAMES = {
     "open_payments": "open-payments-kg",
     "hc_incidents": "hc-device-incidents-kg",
     "device_cyber": "device-cyber-kg",
+    "crm_performance": "device-reliability-kg",
     "hub": "device-hub",
 }
 KEYS = list(SHORTNAMES)
