@@ -1,0 +1,27 @@
+{
+"search_results": {
+"number_results": "1",
+"result": [
+{
+"ID": [
+{
+"deviceId": "05414734504539",
+"type": "Primary"
+}
+],
+"brandName": "Dadem Cidobo\u2122",
+"companyName": "ST. JUDE MEDICAL, INC.",
+"deviceIdentifier": "aa370a99-dceb-42d1-92d3-1340217ccdab",
+"gmdnTerms": [
+{
+"gmdnCode": "47270",
+"gmdnCodeStatus": "Active",
+"implantable": "true",
+"termName": "Cardiac resynchronization therapy implantable defibrillator"
+}
+],
+"modelNumber": "CD4716-40"
+}
+]
+}
+}

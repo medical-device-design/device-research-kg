@@ -1,0 +1,10 @@
+{
+  "edition": "2026-1",
+  "pages_layout": 212,
+  "pages_words": 212,
+  "pdf_sha256": "0272a2b7d05db803f6f66b8b50a3724b9eedb0fd808e8b83d2ba193558ad42dc",
+  "versions": {
+    "pdfplumber": "0.11.11",
+    "pdftotext": "pdftotext version 26.12.0"
+  }
+}

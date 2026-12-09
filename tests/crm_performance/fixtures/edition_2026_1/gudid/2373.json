@@ -1,0 +1,215 @@
+{
+"search_results": {
+"number_results": "68",
+"result": [
+{
+"ID": [
+{
+"deviceId": "00847399017413",
+"type": "Primary"
+}
+],
+"brandName": "MicroAire\u00ae ",
+"companyName": "Microaire Surgical Instruments LLC",
+"deviceIdentifier": "1fc378aa-9417-412e-bbdb-ac985c137069",
+"gmdnTerms": [
+{
+"gmdnCode": "36894",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Liposuction system"
+}
+],
+"modelNumber": "2373"
+},
+{
+"ID": [
+{
+"deviceId": "05714464003051",
+"type": "Primary"
+}
+],
+"brandName": "Philips",
+"companyName": "Sbo Hearing A/S",
+"deviceIdentifier": "b1e134b8-f679-4f42-bccd-4b76de9da481",
+"gmdnTerms": [
+{
+"gmdnCode": "57884",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Hearing aid wireless-fitting computer-aided set"
+}
+],
+"modelNumber": "205981"
+},
+{
+"ID": [
+{
+"deviceId": "90884527021396",
+"type": "Package"
+},
+{
+"deviceId": "10884527021390",
+"type": "Primary"
+},
+{
+"deviceId": "10884521536975",
+"type": "Unit of Use"
+}
+],
+"brandName": "Uni-Patch",
+"companyName": "Cardinal Health, Inc.",
+"deviceIdentifier": "63f49fa3-ef9e-4168-852e-8a8bd4291545",
+"gmdnTerms": [
+{
+"gmdnCode": "35995",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Transcutaneous electrical stimulation electrode, single-use"
+}
+],
+"modelNumber": "ET88045"
+},
+{
+"ID": [
+{
+"deviceId": "00817136022239",
+"type": "Primary"
+}
+],
+"brandName": "2373 CONNECTORS",
+"companyName": "HANS RUDOLPH, INC.",
+"deviceIdentifier": "ddff523e-7e8a-49b4-9e74-d06318ee71fd",
+"gmdnTerms": [
+{
+"gmdnCode": "42601",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Straight/elbow breathing circuit connector, reusable"
+}
+],
+"modelNumber": "2373"
+},
+{
+"ID": [
+{
+"deviceId": "00817136025384",
+"type": "Primary"
+}
+],
+"brandName": "2373 CONNECTORS",
+"companyName": "HANS RUDOLPH, INC.",
+"deviceIdentifier": "dbdc17d8-f6db-432a-b163-24ad4fa04ccb",
+"gmdnTerms": [
+{
+"gmdnCode": "42601",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Straight/elbow breathing circuit connector, reusable"
+}
+],
+"modelNumber": "2373"
+},
+{
+"ID": [
+{
+"deviceId": "00817136024219",
+"type": "Primary"
+}
+],
+"brandName": "2373 CONNECTORS",
+"companyName": "HANS RUDOLPH, INC.",
+"deviceIdentifier": "e5ecfd8d-405b-45d6-9744-903e46d22504",
+"gmdnTerms": [
+{
+"gmdnCode": "42601",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Straight/elbow breathing circuit connector, reusable"
+}
+],
+"modelNumber": "2373"
+},
+{
+"ID": [
+{
+"deviceId": "00817136023007",
+"type": "Primary"
+}
+],
+"brandName": "2373 CONNECTORS",
+"companyName": "HANS RUDOLPH, INC.",
+"deviceIdentifier": "d160c409-23cf-4993-b557-aa43e5515de3",
+"gmdnTerms": [
+{
+"gmdnCode": "42601",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Straight/elbow breathing circuit connector, reusable"
+}
+],
+"modelNumber": "2373"
+},
+{
+"ID": [
+{
+"deviceId": "00817136022260",
+"type": "Primary"
+}
+],
+"brandName": "2373 CONNECTORS",
+"companyName": "HANS RUDOLPH, INC.",
+"deviceIdentifier": "0444140c-7e32-4aba-a739-3f2787b58813",
+"gmdnTerms": [
+{
+"gmdnCode": "42601",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Straight/elbow breathing circuit connector, reusable"
+}
+],
+"modelNumber": "2373"
+},
+{
+"ID": [
+{
+"deviceId": "00817136022987",
+"type": "Primary"
+}
+],
+"brandName": "2373 CONNECTORS",
+"companyName": "HANS RUDOLPH, INC.",
+"deviceIdentifier": "c3bd883a-1b65-4a38-9c11-b428f083488d",
+"gmdnTerms": [
+{
+"gmdnCode": "42601",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Straight/elbow breathing circuit connector, reusable"
+}
+],
+"modelNumber": "2373"
+},
+{
+"ID": [
+{
+"deviceId": "00817136022970",
+"type": "Primary"
+}
+],
+"brandName": "2373 CONNECTORS",
+"companyName": "HANS RUDOLPH, INC.",
+"deviceIdentifier": "6611922d-09e4-4eae-ad2f-6ae74accb9af",
+"gmdnTerms": [
+{
+"gmdnCode": "42601",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Straight/elbow breathing circuit connector, reusable"
+}
+],
+"modelNumber": "2373"
+}
+]
+}
+}

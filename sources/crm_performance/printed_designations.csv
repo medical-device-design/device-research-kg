@@ -1,0 +1,3 @@
+model,designation,edition,page,reason
+5157,5157M/S,2023-2,182,"The summary tables print 5157 (in group 5156/5157/5056, family 'Verity ADx XL SR/SR(M/S)/SC'), but the model's detail page is headed 'MODEL 5157M/S' and the contents list 'Verity ADx XL SR M/S (5157M/S)' in every edition 2017-2 to 2023-2 (e.g. 2017-2 p249, 2023-2 p182). The GUDID record's model number is that printed designation."
+5357,5357M/S,2023-2,163,"The summary tables print 5357 (in group 5356/5357/5256, family 'Verity ADx XL DR/DR(M/S)/DC'), but the model's detail page is headed 'MODEL 5357M/S' and the contents list 'Verity ADx XL DR M/S (5357M/S)' in every edition 2017-2 to 2023-2 (e.g. 2017-2 p220, 2023-2 p163). The GUDID record's model number is that printed designation."

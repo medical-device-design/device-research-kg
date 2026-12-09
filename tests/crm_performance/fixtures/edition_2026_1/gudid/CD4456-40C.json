@@ -1,0 +1,27 @@
+{
+"search_results": {
+"number_results": "1",
+"result": [
+{
+"ID": [
+{
+"deviceId": "05414734508346",
+"type": "Primary"
+}
+],
+"brandName": "QUADRA ASSURA MP\u2122",
+"companyName": "ST. JUDE MEDICAL, INC.",
+"deviceIdentifier": "775b0ebf-b53d-419a-875f-35bfbae41c88",
+"gmdnTerms": [
+{
+"gmdnCode": "47270",
+"gmdnCodeStatus": "Active",
+"implantable": "true",
+"termName": "Cardiac resynchronization therapy implantable defibrillator"
+}
+],
+"modelNumber": "CD4456-40C"
+}
+]
+}
+}

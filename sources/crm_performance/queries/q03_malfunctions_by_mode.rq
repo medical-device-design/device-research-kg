@@ -1,0 +1,5 @@
+# How many US malfunctions of each category, with and without compromised therapy, does the latest edition report for ICD model CD1411-36C?
+PREFIX rel: <https://bmedesign.org/device-reliability-kg/ns/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX core: <https://bmedesign.org/core/ns/>
+SELECT ?therapy ?mode ?qty WHERE { ?m rel:modelNumber "CD1411-36C" . ?o rel:observedModel ?m ; rel:inEdition/rel:editionKey "{{latest}}" . ?c rel:ofObservation ?o ; rel:sourceTable "detail" ; rel:scope "us" ; rel:therapyImpact ?therapy ; rel:failureMode/skos:notation ?mode ; rel:quantity ?qty }

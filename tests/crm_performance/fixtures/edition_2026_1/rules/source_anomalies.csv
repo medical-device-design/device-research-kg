@@ -1,0 +1,2 @@
+check,key,page,observed,reason
+unparsable_value,2026-1|20|detail|CD4458-40Q|estimated_active_us_implants,20,"8,8802","SYNTHETIC fixture: Estimated Active US Implants printed '8,8802' (a malformed digit group, like one the real report prints on this page layout); value left out of the graph."

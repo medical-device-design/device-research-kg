@@ -1,0 +1,239 @@
+{
+"search_results": {
+"number_results": "12",
+"result": [
+{
+"ID": [
+{
+"deviceId": "00841013105029",
+"type": "Primary"
+}
+],
+"brandName": "American Eagle Instruments",
+"companyName": "AMERICAN EAGLE INSTRUMENTS, INC.",
+"deviceIdentifier": "1f2d34a4-24d5-4cb9-93d2-98b43f152f3b",
+"gmdnTerms": [
+{
+"gmdnCode": "35811",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Dental excavator, reusable"
+}
+],
+"modelNumber": "AEEXC70-71"
+},
+{
+"ID": [
+{
+"deviceId": "10889950123635",
+"type": "Primary"
+}
+],
+"brandName": "HU-FRIEDY",
+"companyName": "HU-FRIEDY MFG. CO., LLC",
+"deviceIdentifier": "b7f17daf-6701-4518-84a0-1270e06debb8",
+"gmdnTerms": [
+{
+"gmdnCode": "35811",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Dental excavator, reusable"
+}
+],
+"modelNumber": "3G6013"
+},
+{
+"ID": [
+{
+"deviceId": "00841013117589",
+"type": "Primary"
+}
+],
+"brandName": "Swede Dental",
+"companyName": "AMERICAN EAGLE INSTRUMENTS, INC.",
+"deviceIdentifier": "cb1119ed-bd2f-493a-af61-4cd24d63cff6",
+"gmdnTerms": [
+{
+"gmdnCode": "35811",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Dental excavator, reusable"
+}
+],
+"modelNumber": "SIEXC70-71Z"
+},
+{
+"ID": [
+{
+"deviceId": "00802526479052",
+"type": "Primary"
+}
+],
+"brandName": "ACUITY Break-Away\u2122",
+"companyName": "BOSTON SCIENTIFIC CORPORATION",
+"deviceIdentifier": "5fb94b57-bf2f-4424-b8cc-5f8e7b4fb5d6",
+"gmdnTerms": [
+{
+"gmdnCode": "17846",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Vascular guide-catheter, single-use"
+}
+],
+"modelNumber": "2320"
+},
+{
+"ID": [
+{
+"deviceId": "20884521015668",
+"type": "Package"
+},
+{
+"deviceId": "00884521015664",
+"type": "Primary"
+},
+{
+"deviceId": "10884521015661",
+"type": "Package"
+}
+],
+"brandName": "T.E.D.",
+"companyName": "Cardinal Health, Inc.",
+"deviceIdentifier": "d70d94cc-92d8-4747-a028-d79e734c6e4c",
+"gmdnTerms": [
+{
+"gmdnCode": "30878",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Compression/pressure sock/stocking, single-use"
+}
+],
+"modelNumber": "2320"
+},
+{
+"ID": [
+{
+"deviceId": "20850079047178",
+"type": "Package"
+},
+{
+"deviceId": "10850079047171",
+"type": "Primary"
+},
+{
+"deviceId": "10854916006727",
+"type": "Previous"
+}
+],
+"brandName": "Camino",
+"companyName": "CAMINO LABS, INC.",
+"deviceIdentifier": "29061586-1042-4d57-88db-dc4b687861cc",
+"gmdnTerms": [
+{
+"gmdnCode": "34893",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Cardiopulmonary bypass/extracorporeal membrane oxygenation cannula, return"
+}
+],
+"modelNumber": "2320"
+},
+{
+"ID": [
+{
+"deviceId": "10854916006345",
+"type": "Previous"
+},
+{
+"deviceId": "20854916006731",
+"type": "Package"
+},
+{
+"deviceId": "10854916006727",
+"type": "Primary"
+}
+],
+"brandName": "MC3",
+"companyName": "MICHIGAN CRITICAL CARE CONSULTANTS, INC.",
+"deviceIdentifier": "064a8c3f-d3c6-4e98-bd84-8ef28475d070",
+"gmdnTerms": [
+{
+"gmdnCode": "34893",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Cardiopulmonary bypass/extracorporeal membrane oxygenation cannula, return"
+}
+],
+"modelNumber": "2320"
+},
+{
+"ID": [
+{
+"deviceId": "10854916006345",
+"type": "Primary"
+},
+{
+"deviceId": "20854916006359",
+"type": "Package"
+}
+],
+"brandName": "Michigan Critical Care Consultants, Inc.",
+"companyName": "MICHIGAN CRITICAL CARE CONSULTANTS, INC.",
+"deviceIdentifier": "e82ab9ff-893e-4ba4-bd9b-825811ab5414",
+"gmdnTerms": [
+{
+"gmdnCode": "34893",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Cardiopulmonary bypass/extracorporeal membrane oxygenation cannula, return"
+}
+],
+"modelNumber": "2320"
+},
+{
+"ID": [
+{
+"deviceId": "05010058170711",
+"type": "Package"
+},
+{
+"deviceId": "05010058070714",
+"type": "Primary"
+}
+],
+"brandName": "Instrapac",
+"companyName": "ROBINSON HEALTHCARE LIMITED",
+"deviceIdentifier": "70dfb777-0d44-41d1-9d11-5ec7c9494fb3",
+"gmdnTerms": [
+{
+"gmdnCode": "16835",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Soft-tissue biopsy procedure kit, non-medicated"
+}
+],
+"modelNumber": "2320"
+},
+{
+"ID": [
+{
+"deviceId": "00615233081292",
+"type": "Primary"
+}
+],
+"brandName": "Tissue-Tek\u00ae Paraform\u00ae",
+"companyName": "SAKURA FINETEK U.S.A., INC.",
+"deviceIdentifier": "d213d214-1efb-443a-84d3-fce1f04d71fc",
+"gmdnTerms": [
+{
+"gmdnCode": "62970",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Histology tissue cassette IVD, laboratory processing, single-use"
+}
+],
+"modelNumber": "2320"
+}
+]
+}
+}
