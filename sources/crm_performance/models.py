@@ -21,13 +21,18 @@ POP_RE = re.compile(r"\s*\((NON-)?(?:BATTERY\s+)?ADVISORY POPULATION\)\s*$", re.
 def split_population(label: str, dagger: bool | str = False) -> tuple[str, str]:
     """("CD3357-40C (ADVISORY POPULATION)", False) -> ("CD3357-40C", "advisory").
 
-    population: "advisory" (detail page of the advisory population, or a summary row marked †),
-    "non_advisory" (detail page of the rest), "all" (an ordinary row)."""
+    population: "advisory" (detail page of the advisory population, or a summary row marked †; extractor
+    dagger value True or 'battery'), "non_advisory" (detail page of the rest; dagger 'non-battery'), "all" (an
+    ordinary row). A plain summary row of a model that also has a † row is the non-advisory population (checked
+    on 2025-2 CD3365-40Q: plain row 16,839 = the non-battery detail page); assemble.py applies that rule."""
     m = POP_RE.search(label)
     if m:
         return label[: m.start()].strip(), "non_advisory" if m.group(1) else "advisory"
-    if str(dagger) in ("True", "true", "1") or dagger is True:
+    d = str(dagger)
+    if d in ("True", "true", "1", "battery"):
         return label.strip(), "advisory"
+    if d == "non-battery":
+        return label.strip(), "non_advisory"
     return label.strip(), "all"
 
 

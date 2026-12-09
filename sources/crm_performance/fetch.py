@@ -201,6 +201,8 @@ def main() -> int:
             records, changed = fetch_pdfs(a, m, before)
         else:
             records = json.loads((a.raw_dir / "editions.json").read_text())["editions"]
+            for r in records:  # the scope is code, not data: never trust a stored flag
+                r["in_scope"] = scope.in_scope(r["year"], r["number"])
             changed = True
         write_json_atomic(
             a.raw_dir / "editions.json",

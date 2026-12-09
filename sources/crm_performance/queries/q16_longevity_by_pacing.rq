@@ -1,0 +1,5 @@
+# What longevity does the latest edition estimate for CD3231-40Q at each pacing condition?
+PREFIX rel: <https://bmedesign.org/device-reliability-kg/ns/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX core: <https://bmedesign.org/core/ns/>
+SELECT ?pacing ?years WHERE { ?m rel:modelNumber "CD3231-40Q" . ?o rel:observedModel ?m ; rel:inEdition/rel:editionKey "2026-1" . ?l a rel:LongevityEstimate ; rel:ofObservation ?o ; rel:pacingCondition ?pacing ; rel:longevityYears ?years }

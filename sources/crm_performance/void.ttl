@@ -1,0 +1,19 @@
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix void:    <http://rdfs.org/ns/void#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+# Dataset description for device-reliability-kg (provisional shortname), source key crm_performance.
+# Per-edition subsets (dataset/ppr-<YYYY-N>, one per report edition, with the PDF URL and sha256), the link
+# subset (dataset/gudid-links) and the vocabulary subset are written by transform.py into the N-Triples, as
+# void:subset of the dataset below. Every record carries core:sourceDataset / retrievedAt / sourceRecordId /
+# sourceUrl (PDF URL + #page=N) and rel:sourcePage / rel:printedPage.
+
+<https://bmedesign.org/device-reliability-kg/id/dataset/crm-performance> a void:Dataset ;
+  rdfs:label "Abbott CRM Product Performance Reports: extracted facts (device-reliability-kg)" ;
+  dcterms:description "Facts extracted from the Abbott Cardiac Rhythm Management Product Performance Reports (editions 2017 Second Edition onward): per model and edition the registered and estimated active US implants, malfunction counts and rates by category (with/without compromised therapy, US and worldwide), lead acute/chronic observations, survival estimates with standard error and sample size, and longevity estimates; plus candidate links from models to GUDID device records and FDA product codes in the FRINK medical-device-kg." ;
+  dcterms:publisher "Abbott (report); extraction by the device-research-kg project" ;
+  dcterms:source <https://www.cardiovascular.abbott/us/en/hcp/products/performance-report.html> ;
+  dcterms:rights "The Product Performance Report is (c) Abbott, All Rights Reserved. This dataset reproduces facts only (numbers, model numbers, dates, category names), each cited to edition and page; no report text, figures or PDFs are reproduced or redistributed. Readers should consult the original report for context, definitions and the manufacturer's own interpretation." ;
+  dcterms:conformsTo "Manufacturer self-reported data: malfunctions are confirmed by returned-product analysis (devices not returned are not counted), registered implants are US only, survival is estimated by the manufacturer, and models under 500 registered US implants are not reported. Not an independent failure rate." ;
+  void:uriSpace "https://bmedesign.org/device-reliability-kg/id/" ;
+  void:vocabulary <https://bmedesign.org/device-reliability-kg/ns/> .

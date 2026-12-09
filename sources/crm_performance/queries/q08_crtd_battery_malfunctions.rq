@@ -1,0 +1,5 @@
+# How many US malfunctions in the harmonised battery class (battery + possible early battery depletion) do the CRT-D detail pages of the latest edition report?
+PREFIX rel: <https://bmedesign.org/device-reliability-kg/ns/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX core: <https://bmedesign.org/core/ns/>
+SELECT (SUM(?q) AS ?total) WHERE { SELECT DISTINCT ?c ?q WHERE { ?c a rel:MalfunctionCount ; rel:sourceTable "detail" ; rel:scope "us" ; rel:quantity ?q ; rel:failureMode/skos:broadMatch/skos:notation "battery" ; rel:ofObservation ?o . ?o rel:inEdition/rel:editionKey "2026-1" ; rel:observedModel/rel:deviceType/skos:notation "crt-d" } }

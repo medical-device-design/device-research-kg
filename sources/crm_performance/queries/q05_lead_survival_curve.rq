@@ -1,0 +1,5 @@
+# What is the survival curve (with standard error and effective sample size) of the 7122Q lead on its detail page in the latest edition?
+PREFIX rel: <https://bmedesign.org/device-reliability-kg/ns/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX core: <https://bmedesign.org/core/ns/>
+SELECT ?months ?survival ?se ?n WHERE { ?m rel:modelNumber "7122Q" . ?o rel:observedModel ?m ; rel:inEdition/rel:editionKey "2026-1" ; rel:population "all" . ?p rel:ofObservation ?o ; rel:estimateSource "detail_page" ; rel:survivalBasis "overall" ; rel:monthsAfterImplant ?months ; rel:survivalPercent ?survival . OPTIONAL { ?p rel:standardErrorPercent ?se } OPTIONAL { ?p rel:sampleSize ?n } }

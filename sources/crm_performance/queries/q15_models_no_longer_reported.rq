@@ -1,0 +1,5 @@
+# Which models are no longer reported in the latest edition, and when were they last reported?
+PREFIX rel: <https://bmedesign.org/device-reliability-kg/ns/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX core: <https://bmedesign.org/core/ns/>
+SELECT ?model ?last WHERE { ?m a rel:DeviceModel ; rel:modelNumber ?model ; rel:lastEdition/rel:editionKey ?last FILTER(?last != "2026-1") }

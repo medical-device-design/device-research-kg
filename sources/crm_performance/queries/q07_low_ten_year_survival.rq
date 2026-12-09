@@ -1,0 +1,5 @@
+# Which models have a 10-year survival (excluding normal battery depletion) below 95% on their detail page in the latest edition?
+PREFIX rel: <https://bmedesign.org/device-reliability-kg/ns/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX core: <https://bmedesign.org/core/ns/>
+SELECT DISTINCT ?model ?survival WHERE { ?p rel:estimateSource "detail_page" ; rel:survivalBasis "excluding_normal_battery_depletion" ; rel:intervalLabel "10 years" ; rel:survivalPercent ?survival ; rel:ofObservation ?o . FILTER(?survival < 95) ?o rel:inEdition/rel:editionKey "2026-1" ; rel:observedModel/rel:modelNumber ?model }

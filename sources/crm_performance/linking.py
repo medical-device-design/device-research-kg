@@ -16,7 +16,8 @@ not a candidate, e.g. catalog "1207-36" of DIVERSATEK):
 
   exact-model    versionModelNumber == model                         confidence 0.95
   exact-catalog  catalogNumber == model (no exact-model record)      confidence 0.90
-  lead-length    versionModelNumber == model + "-" + 2-3 digits      confidence 0.85
+  lead-length    versionModelNumber or catalogNumber == model + "-" + 2-3 digits (lead length in cm),
+                 Abbott/St. Jude records only                          confidence 0.85
                  (Abbott lists each lead length as its own record: "LPA1200M-52")
 
 AccessGUDID's search is a loose full-text OR match, so it is used only as a cross-check: a model "found" there
@@ -104,13 +105,15 @@ def frink_matches(sc, model_list: list[str]) -> list[dict]:
           ?device a ex:UDIDeviceRecord . OPTIONAL {{ ?device ex:companyName ?company }} }}"""
         )
         rows += sc.select(q)
-    # lead lengths: only Abbott records need scanning (a few thousand)
+    # lead lengths: "<model>-<cm>" in versionModelNumber (LPA1200M-52) or, for leads whose model field holds a
+    # family code (Tendril "STS"), in catalogNumber (2088TC-58). Only Abbott records are scanned.
     for i in range(0, len(model_list), BATCH):
         vals = " ".join(_lit(m + "-") for m in model_list[i : i + BATCH])
         q = (
             PFX
             + f"""SELECT ?prefix ?device ?mn ?company WHERE {{ VALUES ?prefix {{ {vals} }}
-          ?device a ex:UDIDeviceRecord ; ex:companyName ?company ; ex:versionModelNumber ?mn .
+          ?device a ex:UDIDeviceRecord ; ex:companyName ?company .
+          {{ ?device ex:versionModelNumber ?mn }} UNION {{ ?device ex:catalogNumber ?mn }}
           FILTER(STRSTARTS(?mn, ?prefix))
           FILTER(CONTAINS(UCASE(?company), "JUDE") || STRSTARTS(UCASE(?company), "ABBOTT")
                  || STRSTARTS(UCASE(?company), "PACESETTER")) }}"""
@@ -124,6 +127,7 @@ def frink_matches(sc, model_list: list[str]) -> list[dict]:
                         "device": r["device"],
                         "how": "lead-length",
                         "company": r.get("company", ""),
+                        "matched": r["mn"],
                     }
                 )
     return rows
@@ -283,7 +287,9 @@ def resolve(
         if best is None:
             reason = {
                 "found": "in AccessGUDID (Abbott, same model) but no matching record in the FRINK GUDID snapshot",
-                "absent": "no Abbott record with this model number in AccessGUDID or FRINK (pre-UDI or discontinued)",
+                "absent": "no Abbott record with this model number in FRINK (exact, catalog or lead-length match) and the "
+                "AccessGUDID search for it lists no Abbott record (likely pre-UDI or discontinued; the search does "
+                "not match length-suffixed catalog numbers, so for leads this is weaker evidence)",
                 "inconclusive": "not in FRINK; AccessGUDID search inconclusive (generic number, other companies first)",
                 "not_queried": "not in FRINK; AccessGUDID not queried",
             }[cc["status"]]
@@ -297,9 +303,11 @@ def resolve(
             seen.add(c["device"])
             d = devices[c["device"]]
             key = d["record_key"]
-            evidence = (f"FRINK {c['device']} {('versionModelNumber' if best != 'exact-catalog' else 'catalogNumber')}="
-                        f"{d.get('model_number') if best != 'exact-catalog' else d.get('catalog_number')!r}, "
-                        f"companyName={d.get('company')!r}")  # fmt: skip
+            evidence = (f"FRINK {c['device']}: versionModelNumber={d.get('model_number')!r}, "
+                        f"catalogNumber={d.get('catalog_number')!r}, companyName={d.get('company')!r}; "
+                        + {"exact-model": f"versionModelNumber equals {m!r}",
+                           "exact-catalog": f"catalogNumber equals {m!r}",
+                           "lead-length": f"{c.get('matched') or '?'!r} is {m!r} plus a lead length in cm"}[best])  # fmt: skip
             if cc["status"] == "found":
                 evidence += "; AccessGUDID search lists " + (
                     "this record" if key in cc["record_keys"] else "other records"

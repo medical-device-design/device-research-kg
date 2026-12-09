@@ -1,0 +1,128 @@
+@prefix sh:    <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:  <http://www.w3.org/2004/02/skos/core#> .
+@prefix core:  <https://bmedesign.org/core/ns/> .
+@prefix rel:   <https://bmedesign.org/device-reliability-kg/ns/> .
+@prefix rs:    <https://bmedesign.org/device-reliability-kg/shapes/> .
+
+# Every record: exactly one record id and retrieval time, >= 1 source dataset (spec §4). Counts are
+# xsd:integer, rates / percentages / years xsd:decimal (never float).
+rs:RecordShape a sh:NodeShape ;
+  sh:targetClass rel:ReportEdition , rel:DeviceModel , rel:PerformanceObservation , rel:MalfunctionCount ,
+                 rel:ClinicalObservationCount , rel:SurvivalPoint , rel:LongevityEstimate , rel:FailureMode ,
+                 rel:ClinicalCategory , rel:HarmonisedClass , rel:DeviceType , rel:LinkAssertion ;
+  sh:property [ sh:path core:sourceRecordId ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+  sh:property [ sh:path core:retrievedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+  sh:property [ sh:path core:sourceDataset ; sh:minCount 1 ; sh:nodeKind sh:IRI ] ;
+  sh:property [ sh:path core:sourceUrl ; sh:maxCount 1 ; sh:datatype xsd:anyURI ] .
+
+# Facts printed in a report: page cited.
+rs:PrintedFactShape a sh:NodeShape ;
+  sh:targetClass rel:PerformanceObservation , rel:MalfunctionCount , rel:ClinicalObservationCount ,
+                 rel:SurvivalPoint , rel:LongevityEstimate ;
+  sh:property [ sh:path core:sourceUrl ; sh:minCount 1 ; sh:pattern "#page=\\d+$" ] ;
+  sh:property [ sh:path rel:sourcePage ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
+  sh:property [ sh:path rel:printedPage ; sh:maxCount 1 ; sh:datatype xsd:integer ] .
+
+rs:EditionShape a sh:NodeShape ;
+  sh:targetClass rel:ReportEdition ;
+  sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+  sh:property [ sh:path rel:editionKey ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^\\d{4}-[12]$" ] ;
+  sh:property [ sh:path rel:editionYear ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:gYear ] ;
+  sh:property [ sh:path rel:editionNumber ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:in ( 1 2 ) ] ;
+  sh:property [ sh:path rel:isLastEditionOfYear ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ;
+  sh:property [ sh:path rel:pdfSha256 ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[0-9a-f]{64}$" ] ;
+  sh:property [ sh:path rel:pageCount ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] .
+
+rs:ModelShape a sh:NodeShape ;
+  sh:targetClass rel:DeviceModel ;
+  sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+  sh:property [ sh:path rel:modelNumber ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+  sh:property [ sh:path rel:manufacturerName ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path rel:familyName ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "[A-Za-z]" ] ;
+  sh:property [ sh:path rel:deviceType ; sh:maxCount 1 ; sh:class rel:DeviceType ] ;
+  sh:property [ sh:path rel:usApprovalMonth ; sh:maxCount 1 ; sh:datatype xsd:gYearMonth ] ;
+  sh:property [ sh:path rel:steroidEluting ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ;
+  sh:property [ sh:path rel:maxDeliveredEnergyJoules ; sh:maxCount 1 ; sh:datatype xsd:decimal ] ;
+  sh:property [ sh:path rel:firstEdition ; sh:minCount 1 ; sh:maxCount 1 ; sh:class rel:ReportEdition ] ;
+  sh:property [ sh:path rel:lastEdition ; sh:minCount 1 ; sh:maxCount 1 ; sh:class rel:ReportEdition ] .
+
+rs:ObservationShape a sh:NodeShape ;
+  sh:targetClass rel:PerformanceObservation ;
+  sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path rel:inEdition ; sh:minCount 1 ; sh:maxCount 1 ; sh:class rel:ReportEdition ] ;
+  sh:property [ sh:path rel:observedModel ; sh:minCount 1 ; sh:class rel:DeviceModel ] ;
+  sh:property [ sh:path rel:population ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "all" "advisory" "non_advisory" ) ] ;
+  sh:property [ sh:path rel:hasDetailPage ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ;
+  sh:property [ sh:path rel:registeredUsImplants ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+  sh:property [ sh:path rel:estimatedActiveUsImplants ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+  sh:property [ sh:path rel:worldwideSales ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+  sh:property [ sh:path rel:normalBatteryDepletion ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+  sh:property [ sh:path rel:numberOfUsAdvisories ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+  sh:property [ sh:path rel:acuteReturnedForAnalysis ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+  sh:property [ sh:path rel:chronicReturnedForAnalysis ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+  sh:property [ sh:path rel:estimatedLongevityYears ; sh:maxCount 1 ; sh:datatype xsd:decimal ] ;
+  sh:property [ sh:path rel:percentReturnedUs ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxInclusive 100 ] ;
+  sh:property [ sh:path rel:percentReturnedWorldwide ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxInclusive 100 ] .
+
+# A printed count: quantity xsd:integer when printed; "not_reported" = blank in the source (never a 0).
+rs:MalfunctionCountShape a sh:NodeShape ;
+  sh:targetClass rel:MalfunctionCount ;
+  sh:property [ sh:path rel:ofObservation ; sh:minCount 1 ; sh:maxCount 1 ; sh:class rel:PerformanceObservation ] ;
+  sh:property [ sh:path rel:scope ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "us" "worldwide" ) ] ;
+  sh:property [ sh:path rel:therapyImpact ; sh:minCount 1 ; sh:maxCount 1 ;
+                sh:in ( "with_compromised_therapy" "without_compromised_therapy" "not_split" ) ] ;
+  sh:property [ sh:path rel:failureMode ; sh:minCount 1 ; sh:maxCount 1 ; sh:class rel:FailureMode ] ;
+  sh:property [ sh:path rel:quantity ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+  sh:property [ sh:path rel:ratePercent ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxInclusive 100 ] ;
+  sh:property [ sh:path rel:rateBelowPercent ; sh:maxCount 1 ; sh:datatype xsd:decimal ] ;
+  sh:property [ sh:path rel:reportStatus ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "reported" "quantity_not_reported" "not_reported" ) ] ;
+  sh:xone ( [ sh:property [ sh:path rel:reportStatus ; sh:hasValue "reported" ] ; sh:property [ sh:path rel:quantity ; sh:minCount 1 ] ]
+            [ sh:property [ sh:path rel:reportStatus ; sh:in ( "quantity_not_reported" "not_reported" ) ] ; sh:property [ sh:path rel:quantity ; sh:maxCount 0 ] ] ) .
+
+rs:ClinicalShape a sh:NodeShape ;
+  sh:targetClass rel:ClinicalObservationCount ;
+  sh:property [ sh:path rel:ofObservation ; sh:minCount 1 ; sh:maxCount 1 ; sh:class rel:PerformanceObservation ] ;
+  sh:property [ sh:path rel:phase ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "acute" "chronic" ) ] ;
+  sh:property [ sh:path rel:clinicalCategory ; sh:minCount 1 ; sh:maxCount 1 ; sh:class rel:ClinicalCategory ] ;
+  sh:property [ sh:path rel:quantity ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+  sh:property [ sh:path rel:ratePercent ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxInclusive 100 ] .
+
+rs:SurvivalShape a sh:NodeShape ;
+  sh:targetClass rel:SurvivalPoint ;
+  sh:property [ sh:path rel:ofObservation ; sh:minCount 1 ; sh:maxCount 1 ; sh:class rel:PerformanceObservation ] ;
+  sh:property [ sh:path rel:survivalBasis ; sh:minCount 1 ; sh:maxCount 1 ;
+                sh:in ( "overall" "including_normal_battery_depletion" "excluding_normal_battery_depletion" ) ] ;
+  sh:property [ sh:path rel:estimateSource ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "detail_page" "summary_table" ) ] ;
+  sh:property [ sh:path rel:monthsAfterImplant ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
+  sh:property [ sh:path rel:survivalPercent ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxInclusive 100 ] ;
+  sh:property [ sh:path rel:standardErrorPercent ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ] ;
+  sh:property [ sh:path rel:sampleSize ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] .
+
+rs:LongevityShape a sh:NodeShape ;
+  sh:targetClass rel:LongevityEstimate ;
+  sh:property [ sh:path rel:ofObservation ; sh:minCount 1 ; sh:maxCount 1 ; sh:class rel:PerformanceObservation ] ;
+  sh:property [ sh:path rel:longevityYears ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ] .
+
+rs:ConceptShape a sh:NodeShape ;
+  sh:targetClass rel:FailureMode , rel:ClinicalCategory , rel:HarmonisedClass , rel:DeviceType ;
+  sh:property [ sh:path skos:prefLabel ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path skos:inScheme ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+rs:FailureModeShape a sh:NodeShape ;
+  sh:targetClass rel:FailureMode ;
+  sh:property [ sh:path skos:broadMatch ; sh:minCount 1 ; sh:maxCount 1 ; sh:class rel:HarmonisedClass ] ;
+  sh:property [ sh:path rel:countsAsDeviceMalfunction ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .
+
+# Links are candidate assertions with method / confidence / evidence (never owl:sameAs).
+rs:LinkShape a sh:NodeShape ;
+  sh:targetClass rel:LinkAssertion ;
+  sh:property [ sh:path rel:linkType ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "model-udidevice" "model-productcode" ) ] ;
+  sh:property [ sh:path rel:linkSubject ; sh:minCount 1 ; sh:maxCount 1 ; sh:class rel:DeviceModel ] ;
+  sh:property [ sh:path rel:linkObject ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+                sh:pattern "^https://bmedesign\\.org/medical-device-kg/id/(udi/[0-9a-f-]{36}|product-code/[a-z]{3})$" ] ;
+  sh:property [ sh:path rel:method ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "exact-model" "exact-catalog" "lead-length" "via-gudid" ) ] ;
+  sh:property [ sh:path rel:confidence ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxInclusive 1 ] ;
+  sh:property [ sh:path rel:evidence ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 10 ] ;
+  sh:property [ sh:path rel:reviewStatus ; sh:minCount 1 ; sh:maxCount 1 ] .

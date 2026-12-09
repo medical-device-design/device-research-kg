@@ -1,0 +1,3 @@
+# FDA MDR (MAUDE) malfunction reports in 2024 for the product codes our ICD / CRT-D models link to (FRINK)
+PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
+SELECT ?code ?malfunctions WHERE { VALUES ?code { {{codes}} } ?t a ex:TPLCRecord ; ex:productCode ?code ; ex:hasMDRStatistic ?s . ?s ex:year ?y ; ex:malfunctionReportCount ?malfunctions FILTER(STR(?y) = "2024") }

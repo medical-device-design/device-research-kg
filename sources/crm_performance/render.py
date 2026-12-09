@@ -36,7 +36,8 @@ def _render_one(pdf: str, words_out: str, layout_out: str) -> dict:
     extract_plumber.save_words(doc, words_out)
     text = extract_layout.render(pdf)
     Path(layout_out).write_text(text, encoding="utf-8")
-    return {"pages_words": len(doc["pages"]), "pages_layout": text.count("\f") + 1}
+    # pdftotext ends every page with a form feed, the last one included
+    return {"pages_words": len(doc["pages"]), "pages_layout": len(text.rstrip("\f").split("\f"))}
 
 
 def _link(src: Path, dst: Path) -> None:
