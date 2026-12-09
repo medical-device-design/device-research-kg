@@ -104,7 +104,7 @@ Env: `CRM_RENDER_WORKERS` (3), `CRM_EXTRACT_WORKERS` (3), `CRM_STAGES` (fetch st
   and defibrillation lead records; 5056 (single-chamber pacemaker) carries KRG, the pacing leads 1882TC and
   1948 carry NVY. A product-code row of `category_year.csv` is therefore not one
   device type; group by the report's `device_type` (in `ml_features.csv`) when the type matters.
-* GUDID links: 166 links for 121 of 187 models; older leads and generators (probably discontinued before GUDID listing; not verified one by one) have no
+* GUDID links: 168 links for 123 of 186 models (2 by the printed designation 5157M/S, 5357M/S, D23); older leads and generators (probably discontinued before GUDID listing; not verified one by one) have no
   GUDID record. Links are exact-identifier matches, still `reviewStatus "unreviewed"` until the review sheet is
   scored.
 
