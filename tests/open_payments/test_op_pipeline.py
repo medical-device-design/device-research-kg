@@ -74,7 +74,16 @@ def test_only_device_rows_and_reconciliation(built):
 def test_no_personal_data_anywhere(built):
     _, _, out, _ = built
     text = "".join(f.read_text() for f in out.iterdir() if f.is_file())
-    for bad in (FAKE_NPI, FAKE_PI_NPI, FAKE_LAST, "Zzfakefirst", "1 Fake St", "@example.org", "fake.person"):
+    for bad in (
+        FAKE_NPI,
+        FAKE_PI_NPI,
+        FAKE_LAST,
+        "Zzfakefirst",
+        "Zzpifirst",
+        "1 Fake St",
+        "@example.org",
+        "fake.person",
+    ):
         assert bad not in text, bad
 
 
@@ -105,7 +114,7 @@ def test_product_code_and_publication_link_nodes(built):
     _, _, _, g = built
     links = list(g.subjects(RDF.type, OP.ProductCodeLink))
     codes = sorted(str(g.value(x, OP.productCode)) for x in links)
-    assert codes == ["DXY", "LLN", "LWP"]
+    assert codes == ["DXY", "LLN", "LWP", "MQB"]  # MQB: second GUDID device record sharing the HIBCC DI
     for link in links:
         assert g.value(link, OP.method) == Literal("gudid-di-exact")
         assert Decimal(str(g.value(link, OP.confidence))) == 1

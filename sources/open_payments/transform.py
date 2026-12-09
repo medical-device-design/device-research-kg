@@ -1,6 +1,7 @@
 """Open Payments research payments (device rows) -> N-Triples in --out-dir.
 
-1. Stage: stream every research CSV (only KEEP_COLUMNS are read, so personal data never enters memory)
+1. Stage: stream every research CSV. Only KEEP_COLUMNS are kept; NAME_COLUMNS (recipient / PI names) are
+   read only to redact those names from the same row's study and product names, then dropped (D24)
    and keep payments that name a device / medical supply (D2). Parsed years are cached per file sha256
    under <source-dir>/stage/ so re-runs and updates do not re-parse unchanged years.
 2. Resolve exact identifiers: PDI -> GUDID UDI identifier (FRINK), NCT -> clinical-trials-kg (:3032).
@@ -41,7 +42,7 @@ HERE = Path(__file__).parent
 T = I.term
 API = "https://openpaymentsdata.cms.gov/api/1/datastore/query/{cms_id}/0"
 FRINK_URL = "https://apps.okn.us/medical-device-kg/sparql"
-STAGE_VERSION = "4"  # bump when records.py parsing rules change
+STAGE_VERSION = "5"  # bump when records.py parsing rules change
 PUB_CONFIDENCE = {"RESULT": Decimal("1.0"), "DERIVED": Decimal("0.8"), "BACKGROUND": Decimal("0.5")}
 FORBIDDEN = {str(T(n)) for n in ("recipientName", "npi", "principalInvestigator", "recipientAddress")}
 
@@ -59,7 +60,12 @@ def stage_year(path: Path, sha: str, stage_dir: Path) -> list[R.Payment]:
             return pickle.load(fh)
     out: list[R.Payment] = []
     for chunk in pd.read_csv(
-        path, usecols=R.KEEP_COLUMNS, dtype=str, keep_default_na=False, chunksize=100_000, encoding="utf-8"
+        path,
+        usecols=R.KEEP_COLUMNS + R.NAME_COLUMNS,
+        dtype=str,
+        keep_default_na=False,
+        chunksize=100_000,
+        encoding="utf-8",
     ):
         for row in chunk.to_dict("records"):
             p = R.parse_payment(row)
@@ -71,6 +77,25 @@ def stage_year(path: Path, sha: str, stage_dir: Path) -> list[R.Payment]:
         pickle.dump(out, fh, protocol=pickle.HIGHEST_PROTOCOL)
     tmp.replace(cache)
     return out
+
+
+def people_index(raw_dir: Path, research: list[dict]) -> dict[str, set]:
+    """Recipient / PI names of every device row, in memory only (D24 second pass); never cached."""
+    index: dict[str, set] = {}
+    types = [R.SLOT_TEMPLATES["type"].format(i=i) for i in R.SLOTS]
+    for e in research:
+        for chunk in pd.read_csv(
+            raw_dir / e["file"],
+            usecols=R.NAME_COLUMNS + types,
+            dtype=str,
+            keep_default_na=False,
+            chunksize=200_000,
+            encoding="utf-8",
+        ):
+            dev = chunk[types].apply(lambda c: c.str.strip().str.lower().isin(R.DEVICE_TYPES)).any(axis=1)
+            for row in chunk.loc[dev, R.NAME_COLUMNS].to_dict("records"):
+                R.index_people(index, R.people_of(row))
+    return index
 
 
 def read_profiles(raw_dir: Path, info: list[dict]) -> tuple[dict, dict]:
@@ -119,6 +144,20 @@ def main() -> int:
         payments.extend(ps)
         print(f"staged PY{y}: {len(ps):,} device payments", flush=True)
 
+    # ---------- 1b. redact names of people listed on OTHER device rows (D24, memory only) ----------
+    index = people_index(a.raw_dir, research)
+    memo: dict = {}
+    redacted_other = 0
+    for p in payments:
+        p.study_name, n = R.redact_known_people(p.study_name, index, memo)
+        p.names_redacted += n
+        redacted_other += bool(n)
+        for mm in p.mentions:
+            mm.name, n = R.redact_known_people(mm.name, index, memo)
+            mm.names_redacted += n
+    del index, memo
+    print(f"names of people listed on other rows redacted in {redacted_other:,} payments", flush=True)
+
     # ---------- 2. resolve ----------
     lookup_ids = {mm.pdi.lookup_id for p in payments for mm in p.mentions if mm.pdi.lookup_id}
     gudid = resolve.resolve_gudid(lookup_ids, a.source_dir / "cache" / "gudid_resolution.json")
@@ -129,7 +168,7 @@ def main() -> int:
     mfr_names: dict[str, Counter] = defaultdict(Counter)
     mfr_meta: dict[str, tuple] = {}
     th_names: dict[str, Counter] = defaultdict(Counter)
-    th_ids: dict[str, str] = {}
+    th_ids: dict[str, set[str]] = defaultdict(set)  # CMS issues a new hospital id every program year
     studies: dict[tuple, dict] = {}
     products: dict[tuple, dict] = {}
     for p in payments:
@@ -137,7 +176,8 @@ def main() -> int:
         mfr_meta.setdefault(p.manufacturer_id, (p.manufacturer_state, p.manufacturer_country))
         if p.hospital_ccn:
             th_names[p.hospital_ccn][p.hospital_name] += 1
-            th_ids.setdefault(p.hospital_ccn, p.hospital_cms_id)
+            if p.hospital_cms_id:
+                th_ids[p.hospital_ccn].add(p.hospital_cms_id)
         sk = R.study_key(p)
         if sk:
             st = studies.setdefault(sk, {"names": Counter(), "mfrs": Counter()})
@@ -260,7 +300,8 @@ def main() -> int:
             w.add(s, RDF.type, T("TeachingHospital"))
             w.add(s, RDFS.label, prof.get("name") or names.most_common(1)[0][0] or f"Teaching hospital {ccn}")
             w.add(s, T("ccn"), ccn)
-            w.add(s, T("cmsTeachingHospitalId"), th_ids.get(ccn) or None)
+            for hid in sorted(th_ids.get(ccn, ()), key=lambda x: (len(x), x)):
+                w.add(s, T("cmsTeachingHospitalId"), hid)
             w.add(s, T("city"), prof.get("city") or None)
             w.add(s, T("state"), prof.get("state") or None)
             key = "teaching-hospital-profile" if prof else latest_research
@@ -355,7 +396,7 @@ def main() -> int:
                         ln,
                         T("evidence"),
                         f"Reported PDI {key} equals GUDID identifierId of {udis[0]}; "
-                        f"its device record lists product code {code} "
+                        f"{len(devs)} GUDID device record(s) with this identifier list product code {code} "
                         f"({len(by_pc)} product code(s) for this DI)",
                     )
                     w.add_all(
@@ -430,7 +471,12 @@ def main() -> int:
             "distinct_lookup_ids_resolved": sum(1 for i in lookup_ids if gudid.get(i, {}).get("hits")),
             "distinct_ncts": len(ncts),
             "distinct_ncts_in_ct": sum(1 for n in ncts if (trials.get(n) or {}).get("in_ct")),
+            "distinct_ncts_unchecked": sum(1 for n in ncts if (trials.get(n) or {}).get("in_ct") is None),
             "preclinical_rows": sum(1 for p in payments if p.preclinical),
+            "rows_study_name_redacted": sum(1 for p in payments if p.names_redacted),
+            "rows_redacted_by_other_rows_names": redacted_other,
+            "mentions_name_redacted": sum(1 for p in payments for mm in p.mentions if mm.names_redacted),
+            "teaching_hospital_ids": sum(len(x) for x in th_ids.values()),
             "manufacturers": len(mfr_names),
             "teaching_hospitals": len(th_names),
             "studies": len(studies),

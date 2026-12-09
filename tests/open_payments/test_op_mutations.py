@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
-from op_fixtures import FAKE_PI_NPI, ROOT, SRC, build_world
+from op_fixtures import FAKE_PI_NPI, ROOT, SRC, STUDY_REDACTED, STUDY_WITH_PI, build_world
 
 from common.validate import jena_tool
 
@@ -132,11 +132,61 @@ def chain(*edits: Edit) -> Edit:
     return run
 
 
+def sub_csv_field(col: str) -> Edit:
+    """Add 1 to one numeric column of the first non-zero category_year.csv row."""
+
+    def run(out: Path) -> None:
+        import csv as _csv
+
+        f = out / "category_year.csv"
+        rows = list(_csv.DictReader(open(f, encoding="utf-8")))
+        r = next(r for r in rows if int(r["payments"]) > 0)
+        r[col] = str(int(r[col]) + 1)
+        with open(f, "w", encoding="utf-8", newline="") as fh:
+            w = _csv.DictWriter(fh, fieldnames=list(rows[0]))
+            w.writeheader()
+            w.writerows(rows)
+
+    return run
+
+
 def drop_csv_line(n: int) -> Edit:
     def run(out: Path) -> None:
         f = out / "category_year.csv"
         lines = f.read_text(encoding="utf-8").splitlines(keepends=True)
         f.write_text("".join(lines[:n] + lines[n + 1 :]), encoding="utf-8")
+
+    return run
+
+
+def drop_link_with_code(code: str) -> Edit:
+    """Remove every triple of the ProductCodeLink node(s) carrying this product code."""
+
+    def run(out: Path) -> None:
+        subs = {
+            ln.split(" ", 1)[0]
+            for f in out.glob("*.nt")
+            for ln in f.read_text(encoding="utf-8").splitlines()
+            if f'/productCode> "{code}"' in ln
+        }
+        assert subs, code
+        edit_nt(out, lambda lines: [ln for ln in lines if ln.split(" ", 1)[0] not in subs])
+
+    return run
+
+
+def raw_csv_sub(old: str, new: str) -> Edit:
+    """Edit the RAW CSV of the run (validation re-reads raw files independently of the transform)."""
+
+    def run(out: Path) -> None:
+        raw = out.parents[1] / "raw" / out.name
+        hit = False
+        for f in raw.glob("*RSRCH*.csv"):
+            t = f.read_text(encoding="utf-8")
+            if old in t:
+                f.write_text(t.replace(old, new), encoding="utf-8")
+                hit = True
+        assert hit, old
 
     return run
 
@@ -158,7 +208,7 @@ MDKG = "https://bmedesign.org/medical-device-kg/id/"
 MUTATIONS: dict[str, tuple[Edit, list[str]]] = {
     "wrong_amount": (
         sub(P1, "amountUSD", f'"1500"{DEC}', f'"1500.01"{DEC}'),
-        ["independent raw recount == SPARQL", "record-level trace"],
+        ["independent raw recount", "record-level trace"],
     ),
     "broken_di_check_digit": (
         sub(None, "normalizedDI", '"00643169845749"', '"00643169845748"'),
@@ -177,7 +227,7 @@ MUTATIONS: dict[str, tuple[Edit, list[str]]] = {
     ),
     "npi_literal": (
         sub("device-mention/1000000101/1", "productName", '"Scanner Q"', f'"{FAKE_PI_NPI}"'),
-        ["no individual NPI from the raw file", "record-level trace"],
+        ["whole-graph personal-data scan", "record-level trace"],
     ),
     "email_literal": (
         sub("device-mention/1000000101/1", "productName", '"Scanner Q"', '"pi.contact@example.org"'),
@@ -185,19 +235,19 @@ MUTATIONS: dict[str, tuple[Edit, list[str]]] = {
     ),
     "two_rows_one_payment_iri": (
         rename_subject(P2, P1),
-        ["independent raw recount == SPARQL", "guard:payment_multi_valued", "record-level trace"],
+        ["independent raw recount", "guard:payment_multi_valued", "record-level trace"],
     ),
     "duplicate_payment_same_record_id": (
         copy_subject(P102, "payment/1000000999"),
-        ["guard:payments_sharing_record_id", "independent raw recount == SPARQL"],
+        ["guard:payments_sharing_record_id", "independent raw recount"],
     ),
     "wrong_program_year": (
         sub(P1, "programYear", '"2023"', '"2024"'),
-        ["independent raw recount == SPARQL", "record-level trace"],
+        ["independent raw recount", "record-level trace"],
     ),
     "orphan_mention": (
         drop(P2, "mentionsDevice", f"<{ID}device-mention/1000000002/2>"),
-        ["guard:mention_without_payment", "independent raw recount == SPARQL", "record-level trace"],
+        ["guard:mention_without_payment", "independent raw recount", "record-level trace"],
     ),
     "float_instead_of_decimal": (
         sub(P1, "amountUSD", f'"1500"{DEC}', f'"1500.0"^^<{XSD}double>'),
@@ -216,7 +266,7 @@ MUTATIONS: dict[str, tuple[Edit, list[str]]] = {
             sub(None, "productCode", '"DXY"', '"DXZ"'),
             sub(None, "linkObject", "/product-code/dxy>", "/product-code/dxz>"),
         ),
-        ["every ProductCodeLink re-derived from FRINK", "category_year.csv per-code totals"],
+        ["every ProductCodeLink re-derived from FRINK", "category_year.csv == SPARQL on every row"],
     ),
     "personal_predicate": (
         add(f'<{ID}{P1}> <{NS}principalInvestigator> "Zzfakelastname" .'),
@@ -230,7 +280,7 @@ MUTATIONS: dict[str, tuple[Edit, list[str]]] = {
     ),
     "payment_deleted": (
         chain(drop(P102), drop("device-mention/1000000102/1")),
-        ["independent raw recount == SPARQL", "record-level trace"],
+        ["independent raw recount", "record-level trace"],
     ),
     "second_label": (
         add(f'<{ID}manufacturer/100000000001> <http://www.w3.org/2000/01/rdf-schema#label> "ACME again" .'),
@@ -276,6 +326,35 @@ MUTATIONS: dict[str, tuple[Edit, list[str]]] = {
             "guard:mention_slot_or_count_mismatch",
             "record-level trace",
         ],
+    ),
+    # --- independent-audit follow-ups (D24, all hospital ids, every GUDID device record, raw-type policy)
+    "pi_name_left_in_study_name": (
+        sub(None, "studyName", f'"{STUDY_REDACTED}"', f'"{STUDY_WITH_PI}"'),
+        [
+            "whole-graph personal-data scan",
+            "no study / product / mention text names its own payment's recipient or PIs",
+            "record-level trace",
+        ],
+    ),
+    "pi_name_in_product_name": (
+        sub("device-mention/1000000101/1", "productName", '"Scanner Q"', '"Scanner Q (Dr. Zzfakelastname)"'),
+        ["no study / product / mention text names its own payment's recipient or PIs", "record-level trace"],
+    ),
+    "hospital_id_of_one_year_dropped": (
+        drop("teaching-hospital/330101", "cmsTeachingHospitalId", '"98"'),
+        ["entities recounted from the raw CSVs", "record-level trace"],
+    ),
+    "shared_di_second_device_code_lost": (
+        drop_link_with_code("MQB"),
+        ["every ProductCodeLink re-derived from FRINK", "category_year.csv == SPARQL on every row"],
+    ),
+    "unknown_device_type_value_upstream": (
+        raw_csv_sub(",Drug,", ",Drugs,"),
+        ["device-type column values are all known"],
+    ),
+    "category_year_wrong_study_count": (
+        sub_csv_field("studies"),
+        ["category_year.csv == SPARQL on every row"],
     ),
     "dollars_split_onto_mention": (
         add(f'<{ID}device-mention/1000000002/1> <{NS}amountUSD> "125.25"{DEC} .'),

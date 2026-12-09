@@ -1,5 +1,5 @@
 {
-  "_comment": "Expected results for ladder step 6. Exact values come from the independent EDA pass (eda/eda_scan.py over the raw CSVs), not from the converter. min_rows = minimum rows a correct graph must return.",
+  "_comment": "Expected results for ladder step 6 (gating). first_row_equals values are computed from the raw CMS CSVs by expected_from_raw.py (stdlib csv, no graph) and must equal expected_from_raw.json (tested). min_rows = minimum rows a correct graph must return.",
   "q01_payments_by_year": {"min_rows": 5, "first_row_equals": {"year": "2021", "payments": "96525", "total_usd": "453564963.57"}},
   "q02_usd_by_product_code_year": {"min_rows": 100},
   "q03_top_product_codes": {"min_rows": 25},

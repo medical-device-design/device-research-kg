@@ -5,6 +5,10 @@ Personal data never enters this module: ``KEEP_COLUMNS`` is the only list of col
 (``usecols``), and it contains no ``Covered_Recipient_*`` name/NPI/profile/address/specialty/licence
 column, no ``Principal_Investigator_*`` column, no ``Recipient_*`` address column,
 no ``Noncovered_Recipient_Entity_Name`` (D4) and no ``Context_of_Research`` (D5).
+
+The one exception is ``NAME_COLUMNS`` (covered recipient and PI first/middle/last names): they are read
+only so that ``redact_people`` can remove those names from the same row's free-text study and product
+names (D24). They are used inside ``parse_payment`` and never stored, pickled or written.
 """
 
 from __future__ import annotations
@@ -50,6 +54,11 @@ SLOT_TEMPLATES = {
     "pdi": "Associated_Device_or_Medical_Supply_PDI_{i}",
 }
 KEEP_COLUMNS = BASE_COLUMNS + [t.format(i=i) for i in SLOTS for t in SLOT_TEMPLATES.values()]
+# Read ONLY to redact these people's names out of the same row's free text (D24); never kept.
+PEOPLE_PREFIXES = ("Covered_Recipient_",) + tuple(f"Principal_Investigator_{i}_" for i in SLOTS)
+NAME_COLUMNS = [f"{p}{part}_Name" for p in PEOPLE_PREFIXES for part in ("First", "Middle", "Last")]
+REDACTED = "[investigator]"
+TITLES = r"(?:dr|doctor|prof|professor)\.?"
 
 # Column-name prefixes that must never be read (checked by tests and by validate.py).
 FORBIDDEN_PREFIXES = (
@@ -149,6 +158,69 @@ def scrub_free_text(value: str | None) -> str:
     return "" if looks_like_npi(v) else v
 
 
+def _words(name: str) -> str:
+    """Regex for a name, words separated by any whitespace (``Mary  Ann`` == ``Mary Ann``)."""
+    return r"\s+".join(re.escape(w) for w in name.split())
+
+
+def people_of(row: dict) -> list[tuple[str, str, str]]:
+    """(first, middle, last) of the covered recipient and PIs 1-5 of this row (memory only)."""
+    out = []
+    for p in PEOPLE_PREFIXES:
+        first, middle, last = (clean_text(row.get(f"{p}{x}_Name")) for x in ("First", "Middle", "Last"))
+        if len(first) >= 2 and len(last) >= 2:
+            out.append((first, middle, last))
+    return out
+
+
+def people_pattern(people: list[tuple[str, str, str]]) -> re.Pattern | None:
+    """Full-name forms of these people: 'First [Middle|M.] Last', 'Last, First [Middle|M.]', and a
+    title + surname ('Dr. Last', 'Dr First Last'). Case-insensitive, whole words only."""
+    alts = set()
+    for first, middle, last in people:
+        f, la = _words(first), _words(last)
+        mid = (
+            r"(?:\s+(?:" + _words(middle) + "|" + re.escape(middle[0]) + r"\.?))?"
+            if middle
+            else r"(?:\s+\w\.?)?"
+        )
+        alts.add(f + mid + r"\s+" + la)
+        alts.add(la + r"\s*,?\s+" + f + mid)
+        alts.add(TITLES + r"\s+(?:" + f + mid + r"\s+)?" + la)
+    if not alts:
+        return None
+    body = "|".join(sorted(alts, key=len, reverse=True))
+    return re.compile(r"(?<!\w)(?:" + body + r")(?!\w)", re.I)
+
+
+def redact_people(text: str, pattern: re.Pattern | None) -> tuple[str, int]:
+    """Replace every full-name form of the row's people in ``text`` by '[investigator]' (D24)."""
+    if not text or pattern is None:
+        return text, 0
+    out, n = pattern.subn(REDACTED, text)
+    return (clean_text(out), n) if n else (text, 0)
+
+
+def index_people(index: dict[str, set], people: list[tuple[str, str, str]]) -> None:
+    """Add people to a {first word of the surname, case-folded: {(first, middle, last)}} index."""
+    for person in people:
+        index.setdefault(person[2].split()[0].casefold(), set()).add(person)
+
+
+def redact_known_people(text: str, index: dict[str, set], memo: dict | None = None) -> tuple[str, int]:
+    """Second pass (D24): redact the full names of ANY recipient / PI listed on a device row, not only
+    the row's own (a study name can name a PI who is listed on another row of the same study)."""
+    if not text:
+        return text, 0
+    if memo is not None and text in memo:
+        return memo[text]
+    cands = sorted({p for w in set(re.findall(r"\w+", text.casefold())) for p in index.get(w, ())})
+    out = redact_people(text, people_pattern(cands)) if cands else (text, 0)
+    if memo is not None:
+        memo[text] = out
+    return out
+
+
 def norm_category(value: str | None) -> str | None:
     """Therapeutic area / product category: 1,632 raw spellings differ mostly by case and spacing
     (EDA §7). Keep the text, uppercase + collapse spaces; no taxonomy mapping (D10)."""
@@ -169,6 +241,7 @@ class Mention:
     covered: bool | None
     pdi_raw: str
     pdi: PdiResult
+    names_redacted: int = 0
 
 
 @dataclass
@@ -195,9 +268,10 @@ class Payment:
     nct_raw: str
     nct: str | None
     mentions: list[Mention] = field(default_factory=list)
+    names_redacted: int = 0  # people's names removed from the study name (D24); the names are not kept
 
 
-def device_mentions(row: dict) -> list[Mention]:
+def device_mentions(row: dict, people: re.Pattern | None = None) -> list[Mention]:
     out = []
     for i in SLOTS:
         t = clean_text(row.get(SLOT_TEMPLATES["type"].format(i=i)))
@@ -205,15 +279,17 @@ def device_mentions(row: dict) -> list[Mention]:
             continue
         raw = (row.get(SLOT_TEMPLATES["pdi"].format(i=i)) or "").strip()
         cov = clean_text(row.get(SLOT_TEMPLATES["covered"].format(i=i))).lower()
+        name, n = redact_people(scrub_free_text(row.get(SLOT_TEMPLATES["name"].format(i=i))), people)
         out.append(
             Mention(
                 slot=i,
                 product_type=t.title() if t.lower() == "device" else "Medical Supply",
-                name=scrub_free_text(row.get(SLOT_TEMPLATES["name"].format(i=i))),
+                name=name,
                 category=norm_category(row.get(SLOT_TEMPLATES["category"].format(i=i))),
                 covered=True if cov == "covered" else False if cov == "non-covered" else None,
                 pdi_raw=raw,
                 pdi=classify_pdi(raw),
+                names_redacted=n,
             )
         )
     return out
@@ -221,11 +297,14 @@ def device_mentions(row: dict) -> list[Mention]:
 
 def parse_payment(row: dict) -> Payment | None:
     """Return a Payment for a row naming at least one device / medical supply, else None (D2)."""
-    mentions = device_mentions(row)
-    if not mentions:
+    types = [clean_text(row.get(SLOT_TEMPLATES["type"].format(i=i))).lower() for i in SLOTS]
+    if not DEVICE_TYPES.intersection(types):
         return None
+    people = people_pattern(people_of(row))  # names stay inside this call (D24)
+    mentions = device_mentions(row, people)
     g = lambda c: clean_text(row.get(c))  # noqa: E731
     nct_raw = g("ClinicalTrials_Gov_Identifier")
+    study_name, redacted = redact_people(scrub_free_text(row.get("Name_of_Study")), people)
     return Payment(
         record_id=g("Record_ID"),
         program_year=int(g("Program_Year")),
@@ -245,10 +324,11 @@ def parse_payment(row: dict) -> Payment | None:
         hospital_ccn=g("Teaching_Hospital_CCN"),
         hospital_cms_id=g("Teaching_Hospital_ID"),
         hospital_name=g("Teaching_Hospital_Name"),
-        study_name=scrub_free_text(row.get("Name_of_Study")),
+        study_name=study_name,
         nct_raw=nct_raw,
         nct=normalize_nct(nct_raw),
         mentions=mentions,
+        names_redacted=redacted,
     )
 
 

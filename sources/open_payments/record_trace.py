@@ -50,6 +50,8 @@ STATUS_PRIORITY = [  # a row's stratum = its "most interesting" mention
     "gtin14",
 ]
 NAME_CAP = 20  # transform keeps at most 20 name variants per study / product (D11)
+REDACTED = "[investigator]"  # D24: a row's own recipient / PI names are replaced by this in free text
+TITLE = r"(?:dr|doctor|prof|professor)"
 PEOPLE = [("Covered_Recipient", "")] + [(f"Principal_Investigator_{i}", "_") for i in SLOTS]
 # strong identifiers: must not occur as a literal ANYWHERE in the graph
 PERSONAL_GLOBAL = (
@@ -135,6 +137,47 @@ def nct_of(v: str) -> str | None:
     return n if re.fullmatch(r"NCT\d{8}", n) else None
 
 
+def norm_words(s: str) -> str:
+    """Case-folded words only ('Smith, John A.' -> 'smith john a')."""
+    return " ".join(re.sub(r"[^\w]+", " ", s or "").casefold().split())
+
+
+def row_people(row: dict) -> list[tuple[str, str, str]]:
+    out = []
+    for pre, _ in PEOPLE:
+        first, mid, last = (clean(row.get(f"{pre}_{k}_Name")) for k in ("First", "Middle", "Last"))
+        if len(first) >= 2 and len(last) >= 2:
+            out.append((first, mid, last))
+    return out
+
+
+def person_regex(people: list[tuple[str, str, str]]) -> re.Pattern | None:
+    """Over norm_words() text: 'first [one word] last', 'last first [one word]', 'title [first] last'."""
+    alts = []
+    for first, _mid, last in people:
+        f, la = re.escape(norm_words(first)), re.escape(norm_words(last))
+        alts += [rf"{f}(?: \w+)? {la}", rf"{la} {f}(?: \w+)?", rf"{TITLE} (?:{f}(?: \w+)? )?{la}"]
+    return re.compile(r"(?<!\w)(?:" + "|".join(alts) + r")(?!\w)") if alts else None
+
+
+def names_person(text: str | None, rx: re.Pattern | None) -> bool:
+    return bool(text and rx and rx.search(norm_words(text)))
+
+
+def redacted_matches(graph: str | None, raw: str | None, rx: re.Pattern | None) -> bool:
+    """The graph's free text equals the raw text with this row's people (and only them) replaced by
+    '[investigator]', and no full name of them is left."""
+    if graph is None or raw is None:
+        return graph == raw
+    if names_person(graph, rx):
+        return False
+    if REDACTED not in graph:
+        return graph == raw
+    pat = "(.+?)".join(re.escape(x) for x in graph.split(REDACTED))
+    m = re.fullmatch(pat, raw)
+    return bool(m and rx and all(rx.fullmatch(norm_words(g)) for g in m.groups()))
+
+
 def expected(row: dict) -> dict:
     """Everything the graph must say about one raw row (only device rows reach here)."""
     rid = row["Record_ID"].strip()
@@ -183,6 +226,8 @@ def expected(row: dict) -> dict:
         "recipient_category": clean(row.get("Covered_Recipient_Type")) or None,
         "manufacturer": clean(row.get("Applicable_Manufacturer_or_Applicable_GPO_Making_Payment_ID")),
         "ccn": clean(row.get("Teaching_Hospital_CCN")) or None,
+        "hospital_id": clean(row.get("Teaching_Hospital_ID")) or None,
+        "people": person_regex(row_people(row)),  # memory only
         "nct": nct_of(nct_raw),
         "nct_raw": nct_raw or None,
         "study": study or None,
@@ -367,6 +412,9 @@ def compare(samples: list[dict], graph: dict, linked: dict, ck: Checker) -> None
             [one(linked.get(h), "ccn") for h in th],
             [e["ccn"]] if e["ccn"] else [],
         )
+        if e["ccn"] and e["hospital_id"] and len(th) == 1:
+            ids = {x["value"] for x in vals(linked.get(th[0]), "cmsTeachingHospitalId")}
+            ck.eq(rid, "teachingHospital keeps this row's CMS hospital id", e["hospital_id"] in ids, True)
         st = [x["value"] for x in vals(p, "forStudy")]
         if e["nct"]:
             ck.eq(rid, "forStudy -> nctId", [one(linked.get(s), "nctId") for s in st], [e["nct"]])
@@ -376,8 +424,11 @@ def compare(samples: list[dict], graph: dict, linked: dict, ck: Checker) -> None
             ck.eq(rid, "no forStudy without NCT or study name", st, [])
         if e["study"] and len(st) == 1:
             names = {x["value"] for x in vals(linked.get(st[0]), "studyName")}
-            ok = e["study"] in names or len(names) >= NAME_CAP
-            ck.eq(rid, "study name kept on the study node", ok, True)
+            ok = any(redacted_matches(n, e["study"], e["people"]) for n in names) or len(names) >= NAME_CAP
+            ck.eq(rid, "study name kept on the study node (own people redacted)", ok, True)
+        for n in vals(linked.get(st[0]) if len(st) == 1 else None, "studyName"):
+            if names_person(n["value"], e["people"]):
+                ck.eq(rid, "no own recipient / PI name in the study's names", False, True)
         want_rti = e["nct_raw"] if (e["nct_raw"] and not e["nct"]) else None
         ck.eq(
             rid,
@@ -398,7 +449,12 @@ def compare(samples: list[dict], graph: dict, linked: dict, ck: Checker) -> None
             n = graph.get(m["iri"], {})
             ck.eq(rid, "mention.inPayment", [x["value"] for x in vals(n, "inPayment")], [e["iri"]])
             ck.eq(rid, "mention.productType", one(n, "productType"), m["type"])
-            ck.eq(rid, "mention.productName", one(n, "productName"), m["name"])
+            ck.eq(
+                rid,
+                "mention.productName (own people redacted)",
+                redacted_matches(one(n, "productName"), m["name"], e["people"]),
+                True,
+            )
             ck.eq(rid, "mention.productCategory", one(n, "productCategory"), m["category"])
             ck.eq(rid, "mention.coveredProduct", as_bool(one(n, "coveredProduct", "boolean")), m["covered"])
             ck.eq(rid, "mention.reportedPDI (verbatim)", one(n, "reportedPDI"), m["pdi_raw"])
@@ -418,9 +474,12 @@ def compare(samples: list[dict], graph: dict, linked: dict, ck: Checker) -> None
                     [m["di"]],
                 )
             elif m["product"] == "name":
+                rn = {
+                    x["value"]
+                    for x in vals(linked.get(prods[0]) if len(prods) == 1 else None, "reportedName")
+                }
                 ok = len(prods) == 1 and (
-                    m["name"] in {x["value"] for x in vals(linked.get(prods[0]), "reportedName")}
-                    or len(vals(linked.get(prods[0]), "reportedName")) >= NAME_CAP
+                    any(redacted_matches(x, m["name"], e["people"]) for x in rn) or len(rn) >= NAME_CAP
                 )
                 ck.eq(rid, "mention.ofProduct (name-keyed) carries the name", ok, True)
             else:

@@ -19,6 +19,10 @@ SRC = ROOT / "sources" / "open_payments"
 FAKE_NPI = "1999999991"
 FAKE_PI_NPI = "1888888881"
 FAKE_LAST = "Zzfakelastname"
+FAKE_PI_FIRST = "Zzpifirst"
+# D24: a study name that names its own PI ('Last, First'); the graph must say '[investigator]' instead
+STUDY_WITH_PI = f"Study B (PI: {FAKE_LAST}, {FAKE_PI_FIRST})"
+STUDY_REDACTED = "Study B (PI: [investigator])"
 
 
 def load_module(name: str):
@@ -41,6 +45,7 @@ def header() -> list[str]:
         "Covered_Recipient_Profile_ID",
         "Covered_Recipient_NPI",
         "Covered_Recipient_First_Name",
+        "Covered_Recipient_Middle_Name",
         "Covered_Recipient_Last_Name",
         "Recipient_Primary_Business_Street_Address_Line1",
         "Recipient_City",
@@ -49,6 +54,7 @@ def header() -> list[str]:
         cols += [
             f"Principal_Investigator_{i}_NPI",
             f"Principal_Investigator_{i}_First_Name",
+            f"Principal_Investigator_{i}_Middle_Name",
             f"Principal_Investigator_{i}_Last_Name",
         ]
     cols += [
@@ -96,6 +102,7 @@ def row(
     study: str = "Study A",
     ccn: str = "",
     preclinical: str = "No",
+    hospital_id: str = "99",
 ) -> dict:
     r = dict.fromkeys(header(), "")
     r.update(
@@ -106,13 +113,14 @@ def row(
             else "Non-covered Recipient Entity",
             "Noncovered_Recipient_Entity_Name": f"{FAKE_LAST} MD PA",
             "Teaching_Hospital_CCN": ccn,
-            "Teaching_Hospital_ID": "99" if ccn else "",
+            "Teaching_Hospital_ID": hospital_id if ccn else "",
             "Teaching_Hospital_Name": "Test University Hospital" if ccn else "",
             "Covered_Recipient_NPI": FAKE_NPI,
             "Covered_Recipient_First_Name": "Zzfakefirst",
             "Covered_Recipient_Last_Name": FAKE_LAST,
             "Recipient_Primary_Business_Street_Address_Line1": "1 Fake St",
             "Principal_Investigator_1_NPI": FAKE_PI_NPI,
+            "Principal_Investigator_1_First_Name": FAKE_PI_FIRST,
             "Principal_Investigator_1_Last_Name": FAKE_LAST,
             "Submitting_Applicable_Manufacturer_or_Applicable_GPO_Name": "Acme Devices Inc",
             "Applicable_Manufacturer_or_Applicable_GPO_Making_Payment_ID": "100000000001",
@@ -178,9 +186,17 @@ def rows_2024() -> list[dict]:
             2024,
             "2000.00",
             [("Device", "Scanner Q", HIBCC), ("Device", "Pump R", GTIN12)],
-            study="Study B",
+            study=STUDY_WITH_PI,
         ),
-        row("1000000102", 2024, "5.00", [("Device", "Bad Digit", "00643169845748")]),
+        # same hospital, a new CMS hospital id for the new program year (all ids are kept)
+        row(
+            "1000000102",
+            2024,
+            "5.00",
+            [("Device", "Bad Digit", "00643169845748")],
+            ccn="330101",
+            hospital_id="98",
+        ),
     ]
 
 
@@ -263,7 +279,13 @@ def build_world(tmp_path: Path) -> dict[str, str]:
                     "agency": "HIBCC",
                     "device": f"{mdkg}udi/dev-2",
                     "product_code": f"{mdkg}product-code/lln",
-                }
+                },
+                {  # a second GUDID device record sharing this DI (ex:hasIdentifier), another code
+                    "udi": f"{mdkg}udi-identifier/hibcc/{HIBCC.lower()}",
+                    "agency": "HIBCC",
+                    "device": f"{mdkg}udi/dev-3",
+                    "product_code": f"{mdkg}product-code/mqb",
+                },
             ],
         },
     }
@@ -281,6 +303,18 @@ def build_world(tmp_path: Path) -> dict[str, str]:
         }
     }
     (tmp_path / "ct.json").write_text(json.dumps(ct))
+    # competency expectations for the fixture world (the real ones come from expected_from_raw.py)
+    exp = json.loads((SRC / "queries" / "expected.json").read_text())
+    for e in exp.values():
+        if isinstance(e, dict):
+            e["min_rows"] = 0
+            e.pop("first_row_equals", None)
+    exp["q01_payments_by_year"]["first_row_equals"] = {
+        "year": "2023",
+        "payments": "3",
+        "total_usd": "1760.50",
+    }
+    (tmp_path / "expected.json").write_text(json.dumps(exp))
     return {
         "OP_METASTORE": str(tmp_path / "metastore.json"),
         "OP_GUDID_FIXTURE": str(tmp_path / "gudid.json"),
@@ -289,4 +323,8 @@ def build_world(tmp_path: Path) -> dict[str, str]:
         "OP_FRINK_FIXTURE": str(tmp_path / "frink.json"),
         "DRKG_JVM_ARGS": "-Xmx512m",
         "OP_MIN_RESOLUTION": "0.5",  # fixture: 2 of 3 usable PDIs are in the GUDID fixture
+        "OP_MIN_MENTION_RESOLUTION": "0.5",
+        "OP_MIN_PAYMENTS_WITH_CODE": "0.3",
+        "OP_MIN_NCT_IN_CT": "0.5",
+        "OP_EXPECTED": str(tmp_path / "expected.json"),
     }
