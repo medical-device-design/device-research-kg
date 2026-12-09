@@ -1,0 +1,133 @@
+{
+ "document": {
+  "title": "Example  Pump (Update A)",
+  "tracking": {
+   "id": "ICSMA-99-001-01",
+   "initial_release_date": "2024-12-17T07:00:00.000000Z",
+   "current_release_date": "2025-01-28T07:00:00.000000Z",
+   "version": "2",
+   "revision_history": [
+    {
+     "number": "1"
+    },
+    {
+     "number": "2"
+    }
+   ]
+  }
+ },
+ "product_tree": {
+  "branches": [
+   {
+    "category": "vendor",
+    "name": "Example Medical",
+    "branches": [
+     {
+      "category": "product_name",
+      "name": "Pump 3000",
+      "branches": [
+       {
+        "category": "product_version",
+        "name": "1.0",
+        "product": {
+         "product_id": "CSAFPID-0001",
+         "name": "x"
+        }
+       },
+       {
+        "category": "product_version_range",
+        "name": "vers:all/*",
+        "product": {
+         "product_id": "CSAFPID-0002",
+         "name": "y"
+        }
+       }
+      ]
+     },
+     {
+      "category": "product_name",
+      "name": "Pump 3000+",
+      "branches": [
+       {
+        "category": "product_version",
+        "name": "2.0",
+        "product": {
+         "product_id": "CSAFPID-0003",
+         "name": "z"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "vulnerabilities": [
+  {
+   "cve": "CVE-2099-0001",
+   "cwe": {
+    "id": "CWE-1392",
+    "name": "Use of Default Credentials"
+   },
+   "scores": [
+    {
+     "cvss_v3": {
+      "version": "3.1",
+      "baseScore": 8.0,
+      "vectorString": "CVSS:3.1/AV:A/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H"
+     },
+     "products": [
+      "CSAFPID-0001"
+     ]
+    }
+   ],
+   "product_status": {
+    "known_affected": [
+     "CSAFPID-0001",
+     "CSAFPID-0002"
+    ]
+   },
+   "remediations": [
+    {
+     "category": "vendor_fix",
+     "details": "Update."
+    },
+    {
+     "category": "mitigation",
+     "details": "Isolate."
+    }
+   ]
+  },
+  {
+   "cve": "CVE-2099-0002",
+   "cwe": {
+    "id": "CWE-798",
+    "name": "Use of Hard-coded Credentials"
+   },
+   "scores": [
+    {
+     "cvss_v3": {
+      "version": "3.0",
+      "baseScore": 9.8,
+      "vectorString": "CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+     },
+     "products": [
+      "CSAFPID-0003"
+     ]
+    }
+   ],
+   "product_status": {
+    "known_affected": [
+     "CSAFPID-0003",
+     "CSAFPID-0001"
+    ]
+   },
+   "remediations": [
+    {
+     "category": "mitigation",
+     "details": "Restrict."
+    }
+   ]
+  }
+ ]
+}
