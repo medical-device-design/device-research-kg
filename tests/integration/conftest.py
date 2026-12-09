@@ -204,7 +204,10 @@ def fake_remote():
 
 @pytest.fixture
 def G():
-    """The helpers above, for tests (``conftest`` itself is not importable by name: tests/conftest.py exists)."""
-    import sys
+    """The helpers above, for tests (``conftest`` is not importable by name: tests/conftest.py shares it)."""
+    import types
 
-    return sys.modules[__name__]
+    return types.SimpleNamespace(**{k: v for k, v in _HELPERS.items() if not k.startswith("__")})
+
+
+_HELPERS = globals()
