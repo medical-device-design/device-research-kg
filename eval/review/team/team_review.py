@@ -1,9 +1,9 @@
-"""Team review workbooks: one Excel file per reviewer covering all three sources (ladder step 5).
+"""Team review workbooks: one Excel file per reviewer covering every source's review sample (ladder step 5).
 
-  make     split the three blind review sheets into one workbook per reviewer, with every item
+  make     split the blind review sheets into one workbook per reviewer, with every item
            reviewed once and a seeded ~20% of items reviewed by a second person (for Cohen's kappa)
   collect  read the filled workbooks back, write each source's scorer input in that scorer's own
-           format, run the three scorers and write eval/reports/team_review.md
+           format, run the scorers and write eval/reports/team_review.md
 
   python eval/review/team/team_review.py make
   python eval/review/team/team_review.py collect [--returned eval/review/team/returned]
@@ -13,6 +13,7 @@ Reviewers see one vocabulary everywhere (yes / no / unsure, plus "not found" for
   hc_incidents  yes / no / unsure / not found   (one CSV per reviewer, scorer pools them)
   device_cyber  yes -> correct, no -> wrong      (first reviewer -> verdict, second -> verdict_2)
   open_payments yes -> Y, no -> N, unsure -> U   (first reviewer; second reviewer used for agreement)
+  crm_performance / hc_device_fault  yes / no / unsure  (one CSV per reviewer; double reviews -> consensus)
 Sheets never show the system's answer: the keys stay in eval/review/*_key.* and are not read by `make`.
 """
 
@@ -79,6 +80,31 @@ TABS = {
          ("_fda_link", "FDA definition"), ("_gudid_search", "Search AccessGUDID")],
         {"verdict": YNU},
     ),
+    "Abbott numbers": (
+        "crm_performance",
+        "item_id",
+        [("edition", "Report edition"), ("pdf_page", "PDF page (viewer page, not footer)"),
+         ("pdf_url", "Open the report"), ("table", "Table"), ("model_row", "Model / row"),
+         ("population", "Population"), ("quantity", "Quantity"), ("shown_value", "Value to check")],
+        {"verdict": YNU},
+    ),
+    "Abbott device links": (
+        "crm_performance",
+        "item_id",
+        [("model", "Abbott model"), ("device_type", "Device type"), ("gudid_di", "FDA device ID (DI)"),
+         ("gudid_company", "Company in FDA record"), ("gudid_model_or_catalog", "Model/catalogue in FDA record"),
+         ("accessgudid_url", "AccessGUDID")],
+        {"verdict": YNU},
+    ),
+    "Canada device fault": (
+        "hc_device_fault",
+        "item_id",
+        [("incident_id", "Incident ID"), ("receipt_date", "Receipt date"),
+         ("conclusion_codes", "Investigation conclusion code(s)"),
+         ("finding_codes", "Investigation finding code(s)"), ("device_fault_label", "Derived label"),
+         ("device_fault_reason", "Reason")],
+        {"verdict": YNU},
+    ),
 }  # fmt: skip
 QUESTIONS = {
     "Canada links": "verdict: are the Canadian device group and the FDA product code the same kind of device?",
@@ -88,6 +114,12 @@ QUESTIONS = {
     "matches the device name and product code (n/a if no DI). trial_ok: the trial is the named study (n/a if no "
     "trial ID).",
     "Cybersecurity": "verdict: is the advisory's product this kind of FDA device (the linked FDA code)?",
+    "Abbott numbers": "verdict: on that PDF page, is 'Value to check' exactly what is printed for this row and "
+    "quantity? (some values are deliberately wrong)",
+    "Abbott device links": "verdict: is the AccessGUDID record this Abbott / St. Jude model (same model or "
+    "catalogue number; leads may add a length suffix)?",
+    "Canada device fault": "verdict: given the conclusion code(s) and findings, is the derived label right? "
+    "(with several codes: device_caused > known_inherent_risk > not_device_caused > unknown)",
 }
 INSTRUCTIONS = (
     (HERE / "INSTRUCTIONS.md").read_text(encoding="utf-8") if (HERE / "INSTRUCTIONS.md").exists() else ""
@@ -119,11 +151,15 @@ def load_items(review: Path) -> dict[str, list[dict]]:
         r["_cisa_link"] = CISA + adv.lower() if adv else ""
         r["_fda_link"] = FDA_PC + r["candidate_product_code"]
         r["_gudid_search"] = GUDID_SEARCH + "+".join((r.get("product") or "").split()[:4])
+    crm = read_csv(review / "crm_performance.csv")
     return {
         "Canada links": [r for r in hc if r["check_type"] == "product_code_link"],
         "Canada incidents": [r for r in hc if r["check_type"] == "incident"],
         "Open Payments": read_csv(review / "open_payments.csv"),
         "Cybersecurity": cy,
+        "Abbott numbers": [r for r in crm if r["check_type"] == "cell"],
+        "Abbott device links": [r for r in crm if r["check_type"] == "gudid_link"],
+        "Canada device fault": read_csv(review / "hc_device_fault.csv"),
     }
 
 
@@ -270,6 +306,51 @@ def kappa(pairs: list[tuple[str, str]]) -> dict:
     return {"n": n, "agreement": round(po, 4), "kappa": round((po - pe) / (1 - pe), 4) if pe < 1 else 1.0}
 
 
+TARGETED_FAULT = ("D14+C1902", "D14 without C1902", "D1102", "D1108", "D13")
+
+
+def score_fault(sheets: list[Path], key_path: Path) -> dict:
+    """Device-fault label review: consensus per item (double-reviewed items that disagree are excluded and
+    listed), share judged right with a Wilson 95% interval for the 40 stratified items, a stratum-size
+    weighted estimate for all incidents, and the 20 targeted items reported per mapping row."""
+    sys.path.insert(0, str(ROOT))
+    from common.validate import precision_summary
+
+    key = {r["item_id"]: r for r in read_csv(key_path)}
+    votes: dict[str, list[str]] = defaultdict(list)
+    for p in sheets:
+        for r in read_csv(p):
+            if r.get("verdict"):
+                votes[r["item_id"]].append(norm(r["verdict"]))
+    final, disagree = {}, []
+    for i, vs in votes.items():
+        decided = [v for v in vs if v != "unsure"]
+        if len(set(decided)) > 1:
+            disagree.append(i)
+        elif decided:
+            final[i] = decided[0]
+    targeted = {i for i in key if key[i]["stratum"].startswith(TARGETED_FAULT)}
+    strat = [i for i in final if i not in targeted]
+    out = {"stratified": precision_summary(sum(final[i] == "yes" for i in strat), len(strat))}
+    num = den = 0.0
+    by_stratum = {}
+    for s in sorted({key[i]["stratum"] for i in key}):
+        ids = [i for i in final if key[i]["stratum"] == s]
+        by_stratum[s] = precision_summary(sum(final[i] == "yes" for i in ids), len(ids))
+        if s not in {key[i]["stratum"] for i in targeted} and ids:
+            w = float(key[ids[0]]["stratum_size"] or 0)
+            num += w * by_stratum[s]["precision"]
+            den += w
+    out["weighted_all_incidents"] = round(num / den, 4) if den else None
+    out["by_stratum"] = by_stratum
+    out["review_status"] = {
+        "items": len(key), "decided": len(final), "disagreements": sorted(disagree),
+        "double_reviewed": sum(len(v) > 1 for v in votes.values()),
+        "judged_wrong": sorted(i for i, v in final.items() if v == "no"),
+    }  # fmt: skip
+    return out
+
+
 def cmd_collect(review: Path, returned: Path, reports: Path, run_scorers: bool = True) -> dict:
     plan = (
         read_csv(returned.parent / "assignments.csv")
@@ -300,7 +381,7 @@ def cmd_collect(review: Path, returned: Path, reports: Path, run_scorers: bool =
     for name, got in answers.items():
         rows = []
         for (tab, item), rec in got.items():
-            if tab.startswith("Canada") and rec["verdict"]:
+            if tab in ("Canada links", "Canada incidents") and rec["verdict"]:
                 rows.append(
                     hc_rows[item] | {"verdict": rec["verdict"], "reviewer": name, "notes": rec["notes"]}
                 )
@@ -345,11 +426,31 @@ def cmd_collect(review: Path, returned: Path, reports: Path, run_scorers: bool =
     write_csv(review / "open_payments.csv", op, op_fields)
     op_agree = {c: kappa(p) for c, p in pairs.items()}
 
+    # crm_performance and hc_device_fault: one CSV per reviewer in the source's own sheet format
+    def per_reviewer(source: str, tabs: tuple[str, ...]) -> list[Path]:
+        rows_by_id = {r["item_id"]: r for r in read_csv(review / f"{source}.csv")}
+        fields = list(next(iter(rows_by_id.values())).keys())
+        out = []
+        for name, got in answers.items():
+            rows = [rows_by_id[item] | {"verdict": rec["verdict"], "reviewer": name, "notes": rec["notes"]}
+                    for (tab, item), rec in got.items() if tab in tabs and rec["verdict"]]  # fmt: skip
+            if rows:
+                p = reports / "team_review" / f"{source}_{name}.csv"
+                write_csv(p, rows, fields)
+                out.append(p)
+        return out
+
+    crm_sheets = per_reviewer("crm_performance", ("Abbott numbers", "Abbott device links"))
+    fault_sheets = per_reviewer("hc_device_fault", ("Canada device fault",))
+
     result = {
         "reviewers": sorted(answers),
         "unfilled_assigned_rows": dict(missing),
         "invalid_values": problems,
         "open_payments_agreement": op_agree,
+        "hc_device_fault": score_fault(fault_sheets, review / "hc_device_fault_key.csv")
+        if fault_sheets
+        else None,
     }
     if run_scorers:
         py = sys.executable
@@ -359,10 +460,13 @@ def cmd_collect(review: Path, returned: Path, reports: Path, run_scorers: bool =
             + ["--out", str(reports / "hc_incidents_review.json")],
             "device_cyber": [py, str(REVIEW / "device_cyber_review.py"), "score", "--sample"],
             "open_payments": [py, str(REVIEW / "score_open_payments.py"), str(review / "open_payments.csv")],
+            "crm_performance": [py, str(REVIEW / "crm_performance_review.py"), "score"]
+            + sum((["--sheet", str(p)] for p in crm_sheets), [])
+            + ["--out", str(reports / "crm_performance_review.json")],
         }
         result["scorers"] = {}
         for k, cmd in runs.items():
-            if k == "hc_incidents" and not hc_sheets:
+            if (k == "hc_incidents" and not hc_sheets) or (k == "crm_performance" and not crm_sheets):
                 continue
             p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
             result["scorers"][k] = {
@@ -393,6 +497,15 @@ def write_report(p: Path, res: dict) -> None:
     lines += ["", "## Open Payments agreement (first vs second reviewer)", ""]
     for c, k in res["open_payments_agreement"].items():
         lines.append(f"- {c}: n={k['n']}, agreement={k['agreement']}, kappa={k['kappa']}")
+    if res.get("hc_device_fault"):
+        lines += [
+            "",
+            "## hc device-fault label",
+            "",
+            "```",
+            json.dumps(res["hc_device_fault"], indent=1),
+            "```",
+        ]
     for k, s in res.get("scorers", {}).items():
         lines += [
             "",
