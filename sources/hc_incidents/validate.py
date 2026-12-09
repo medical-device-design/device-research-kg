@@ -7,11 +7,14 @@ competency queries run as SPARQL on exactly what will be loaded into :3040. Writ
 
 from __future__ import annotations
 
+import csv
+import hashlib
 import json
 import os
 import re
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 import pandas as pd
@@ -21,16 +24,9 @@ from common_args import EXIT_FAILED, EXIT_OK, parse_args  # noqa: E402
 
 from common import validate as v  # noqa: E402
 from common.ids import is_product_code  # noqa: E402
-from common.manifest import Manifest, read_json, write_json_atomic  # noqa: E402
-from sources.hc_incidents.extract import (  # noqa: E402
-    CODE_TYPES,
-    INCIDENT_TYPES,
-    ROLES,
-    SEVERITIES,
-    parse_code_table,
-    read_all,
-    resolved_ids,
-)
+from common.manifest import Manifest, write_json_atomic  # noqa: E402
+from sources.hc_incidents.checks import rawread  # noqa: E402
+from sources.hc_incidents.extract import CODE_TYPES, INCIDENT_TYPES, ROLES, SEVERITIES  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 QUERIES = HERE / "queries"
@@ -170,6 +166,17 @@ GUARDS = {
     "pref_code_notation_malformed": P
     + """SELECT (COUNT(*) AS ?n) WHERE { ?c a hci:PreferredNameCode ; skos:notation ?x
         FILTER(!REGEX(STR(?x), "^[0-9]{2}[A-Z]{3}$")) }""",
+    # D3: no awareness/incident date before 1900 or after the extract's last receipt date (the audit found
+    # 22 such dates kept without the documented flag; they are now dropped and counted by the transform)
+    "date_outside_extract_window": P
+    + """SELECT (COUNT(*) AS ?n) WHERE { { SELECT (MAX(?r) AS ?last) WHERE { ?x hci:receiptDate ?r } }
+        ?s ?p ?d FILTER(?p IN (hci:awarenessDate, hci:incidentDate))
+        FILTER(?d > ?last || ?d < "1900-01-01"^^xsd:date) }""",
+    "receipt_date_after_extract_folder_date": P
+    + """SELECT (COUNT(*) AS ?n) WHERE { ?ds hci:extractFolderDate ?f . ?s hci:receiptDate ?r
+        FILTER(?r > ?f) }""",
+    "trade_name_empty": P
+    + """SELECT (COUNT(*) AS ?n) WHERE { ?s hci:tradeName ?t FILTER(STRLEN(STR(?t)) = 0) }""",
 }
 
 
@@ -191,6 +198,16 @@ def graph_counts(store) -> dict:
         "injuries": c("SELECT (COUNT(*) AS ?n) WHERE { ?s hci:hazardSeverity hci:SeverityInjury }"),
         "links_accepted": c("SELECT (COUNT(*) AS ?n) WHERE { ?s hci:linkStatus hci:LinkAccepted }"),
         "links_rejected": c("SELECT (COUNT(*) AS ?n) WHERE { ?s hci:linkStatus hci:LinkRejected }"),
+        "trade_name_values": c(
+            "SELECT (COUNT(*) AS ?n) WHERE { ?s a hci:IncidentDevice ; hci:tradeName ?t }"
+        ),
+        "incident_devices_with_several_trade_names": c(
+            """SELECT (COUNT(*) AS ?n) WHERE { { SELECT ?s WHERE { ?s a hci:IncidentDevice ; hci:tradeName ?t }
+            GROUP BY ?s HAVING (COUNT(?t) > 1) } }"""
+        ),
+        "receipt_dates": c("SELECT (COUNT(*) AS ?n) WHERE { ?s a hci:Incident ; hci:receiptDate ?d }"),
+        "awareness_dates": c("SELECT (COUNT(*) AS ?n) WHERE { ?s a hci:Incident ; hci:awarenessDate ?d }"),
+        "incident_dates": c("SELECT (COUNT(*) AS ?n) WHERE { ?s a hci:Incident ; hci:incidentDate ?d }"),
     }
     rows = store.select(
         P
@@ -231,53 +248,59 @@ def read_query(name: str) -> str:
     return (QUERIES / name).read_text(encoding="utf-8")
 
 
+SEVERITY_LABEL = {
+    "DEATH": "Death",
+    "INJURY": "Injury",
+    "POTENTIAL FOR DEATH/INJURY": "Potential for death/injury",
+    "MINIMAL/NO ADVERSE HEALTH CONSEQUENCES": "Minimal/no adverse health consequences",
+    "UNASSIGNED": "Unassigned",
+    "": "not recorded",
+}
+
+
 def raw_expectations(raw_extract: Path, out_dir: Path) -> dict[str, list[tuple]]:
-    """Independent pandas answers (from the raw .dsv files / category_year.csv) for selected queries."""
-    D = read_all(raw_extract)
-    codes = parse_code_table(D["PATIENT_DEVICE_CODE_TABLE"])
-    rid = resolved_ids(codes)
-    links = pd.read_csv(out_dir / "pref_code_links.csv", dtype=str, keep_default_na=False)
-    acc = links[links["linked"] == "True"]
-    frn_prefs = set(acc.loc[acc["fda_code"] == "FRN", "pref_code"])
-    dev = D["INCIDENT_DEVICE"]
-    frn_inc = set(dev.loc[dev["PREF_NAME_CODE"].isin(frn_prefs), "INCIDENT_ID"])
-    asg = D["INCIDENT_PATIENT_DEVICE_CODE"]
-    a = asg[asg["INCIDENT_ID"].isin(frn_inc)].copy()
-    a["rid"] = a["PATIENT_DEV_CD"].map(lambda c: list(rid.get(c, ())))
-    a = a.explode("rid")
-    info = codes.set_index("id")
-    a = a.dropna(subset=["rid"])
-    a = a[a["rid"].map(info["type"]) == "Medical Device Problem"]
-    a = a[~a["rid"].map(info["placeholder"]).astype(bool)]
-    a["notation"] = a["rid"].map(info["imdrf"])
-    a = a.dropna(subset=["notation"])
-    q01 = a.groupby("notation")["INCIDENT_ID"].nunique().reset_index(name="n")
-    q01 = q01.sort_values(["n", "notation"], ascending=[False, True]).head(10)
-    cy = pd.read_csv(out_dir / "category_year.csv", dtype={"product_code": str})
-    frn = cy[(cy["product_code"] == "FRN") & (cy["incidents"] > 0)]
-    sev = D["INCIDENT"]["HAZARD_SEVERITY_CODE_E"].str.strip()
-    labels = {
-        "DEATH": "Death",
-        "INJURY": "Injury",
-        "POTENTIAL FOR DEATH/INJURY": "Potential for death/injury",
-        "MINIMAL/NO ADVERSE HEALTH CONSEQUENCES": "Minimal/no adverse health consequences",
-        "UNASSIGNED": "Unassigned",
-        "": "not recorded",
+    """Independent answers for selected competency queries, from the raw .dsv files with the csv-module
+    reader (``checks.rawread``) and the matcher's link table; nothing from extract.py, transform.py or
+    category_year.csv (independent audit, validation weakness 19)."""
+    from sources.hc_incidents.checks import recount as rc
+
+    with open(out_dir / "pref_code_links.csv", encoding="utf-8", newline="") as fh:
+        links = list(csv.DictReader(fh))
+    accepted = {r["pref_code"]: r["fda_code"] for r in links if r["linked"] == "True"}
+    frn_prefs = {p for p, c in accepted.items() if c == "FRN"}
+    frn_inc = {
+        r["INCIDENT_ID"]
+        for r in rawread.rows(raw_extract, "INCIDENT_DEVICE")
+        if r["PREF_NAME_CODE"] in frn_prefs
     }
-    deaths_by_code = cy.groupby("product_code")["deaths"].sum()
-    deaths_by_code = deaths_by_code[deaths_by_code > 0].reset_index()
-    deaths_by_code = deaths_by_code.sort_values(["deaths", "product_code"], ascending=[False, True]).head(15)
-    rules = links[links["fda_code"] != ""].groupby(["linked", "rule"]).size()
+    table = rawread.code_table(raw_extract)
+    by_notation: dict[str, set] = {}
+    for r in rawread.rows(raw_extract, "INCIDENT_PATIENT_DEVICE_CODE"):
+        if r["INCIDENT_ID"] not in frn_inc:
+            continue
+        for f in table.get(r["PATIENT_DEV_CD"], {}).get("final", ()):
+            c = table[f]
+            if c["type"] == "Medical Device Problem" and c["imdrf"] and c["imdrf"] not in rc.NON_INFORMATIVE:
+                by_notation.setdefault(c["imdrf"], set()).add(r["INCIDENT_ID"])
+    q01 = sorted(((k, len(v)) for k, v in by_notation.items()), key=lambda x: (-x[1], x[0]))[:10]
+    exp = rc.expected_counts(raw_extract, accepted)
+    q03 = sorted(
+        (str(y), v["incidents"], v["deaths"], v["injuries"])
+        for (c, y), v in exp["cells"].items()
+        if c == "FRN" and v["incidents"] > 0
+    )
+    deaths: Counter = Counter()
+    for (c, _), cell in exp["cells"].items():
+        deaths[c] += cell["deaths"]
+    q05 = sorted(((c, n) for c, n in deaths.items() if n > 0), key=lambda x: (-x[1], x[0]))[:15]
+    sev = Counter(SEVERITY_LABEL[r["HAZARD_SEVERITY_CODE_E"]] for r in rawread.rows(raw_extract, "INCIDENT"))
+    rules = Counter((r["linked"], r["rule"]) for r in links if r["fda_code"])
     return {
-        "q01_top_device_problems_for_product_code.rq": [(r.notation, int(r.n)) for r in q01.itertuples()],
-        "q03_deaths_injuries_per_year_for_product_code.rq": [
-            (str(r.year), int(r.incidents), int(r.deaths), int(r.injuries)) for r in frn.itertuples()
-        ],
-        "q05_top_product_codes_by_deaths.rq": [
-            (r.product_code, int(r.deaths)) for r in deaths_by_code.itertuples()
-        ],
-        "q07_severity_distribution.rq": sorted(((labels[k], int(n)) for k, n in sev.value_counts().items())),
-        "q14_link_quality_summary.rq": sorted((r, int(n)) for (_, r), n in rules.items()),
+        "q01_top_device_problems_for_product_code.rq": q01,
+        "q03_deaths_injuries_per_year_for_product_code.rq": q03,
+        "q05_top_product_codes_by_deaths.rq": q05,
+        "q07_severity_distribution.rq": sorted(sev.items()),
+        "q14_link_quality_summary.rq": sorted((r, n) for (_, r), n in rules.items()),
     }
 
 
@@ -296,9 +319,49 @@ def graph_answer(name: str, rows: list[dict]) -> list[tuple]:
     raise KeyError(name)
 
 
+def extract_digest(extract: Path) -> str:
+    """SHA-256 over the extract's .dsv files (name + bytes, sorted): which extract a snapshot belongs to."""
+    h = hashlib.sha256()
+    for f in sorted(Path(extract).glob("*.dsv")):
+        h.update(f.name.encode() + b"\0")
+        with open(f, "rb") as fh:
+            for chunk in iter(lambda: fh.read(1 << 20), b""):
+                h.update(chunk)
+    return h.hexdigest()
+
+
+def rows_digest(rows: list[dict]) -> str:
+    """Order-sensitive digest of a whole query result (queries are ORDER BY'd)."""
+    return hashlib.sha256(json.dumps(rows, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def compare_snapshot(snapshot: dict, results: dict, digest: str) -> dict:
+    """Every query answer against the committed snapshot (row count, first row, digest of all rows).
+
+    Same extract as the snapshot -> any difference fails (the graph changed for the same input). A new
+    extract -> the differences are listed for review and the snapshot must be refreshed (checks/snapshot.py)."""
+    same = snapshot.get("_extract_sha256") == digest
+    diffs = {}
+    for name, res in results.items():
+        if res.get("status") == "skip":
+            continue
+        snap = snapshot.get(name)
+        if not snap:
+            diffs[name] = "no snapshot"
+            continue
+        d = {
+            k: (snap.get(k), res.get(k))
+            for k in ("rows", "first_row", "rows_sha256")
+            if snap.get(k) != res.get(k)
+        }
+        if d:
+            diffs[name] = {
+                k: v if k != "first_row" else {"snapshot": v[0], "now": v[1]} for k, v in d.items()
+            }
+    return {"same_extract": same, "differences": diffs, "queries": len(results)}
+
+
 def run_competency(store, raw_extract: Path, out_dir: Path, run_dir: Path) -> dict:
-    expected_file = QUERIES / "expected.json"
-    snapshot = json.loads(expected_file.read_text()) if expected_file.exists() else {}
     raw = raw_expectations(raw_extract, out_dir)
     results = {}
     for qf in sorted(QUERIES.glob("q*.rq")):
@@ -309,17 +372,19 @@ def run_competency(store, raw_extract: Path, out_dir: Path, run_dir: Path) -> di
         t0 = time.monotonic()
         rows = store.select(qf.read_text(encoding="utf-8"))
         secs = round(time.monotonic() - t0, 2)
-        res = {"rows": len(rows), "seconds": secs, "first_rows": rows[:5]}
+        res = {
+            "rows": len(rows),
+            "seconds": secs,
+            "first_row": rows[0] if rows else None,
+            "first_rows": rows[:5],
+            "rows_sha256": rows_digest(rows),
+        }
         if name in raw:
             got = graph_answer(name, rows)
             res["raw_check"] = got == raw[name]
             if not res["raw_check"]:
                 res["raw_expected"] = raw[name][:10]
                 res["graph_got"] = got[:10]
-        snap = snapshot.get(name)
-        if snap:
-            res["snapshot_rows_match"] = snap.get("rows") == len(rows)
-            res["snapshot_first_row_match"] = snap.get("first_row") == (rows[0] if rows else None)
         res["status"] = "pass" if rows and res.get("raw_check", True) else "fail"
         results[name] = res
     write_json_atomic(run_dir / "competency_results.json", results)
@@ -390,19 +455,74 @@ def link_sets(store) -> dict[str, set[tuple[str, str]]]:
     return out
 
 
+def several_trade_names(store) -> dict[tuple[str, str], list[str]]:
+    """{(incident id, device id): sorted trade names} for incident devices with more than one trade name."""
+    rows = store.select(
+        P
+        + """SELECT ?s ?t WHERE { { SELECT ?s WHERE { ?s a hci:IncidentDevice ; hci:tradeName ?x }
+        GROUP BY ?s HAVING (COUNT(?x) > 1) } ?s hci:tradeName ?t }"""
+    )
+    out: dict[tuple[str, str], list[str]] = {}
+    for r in rows:
+        iid, did = r["s"].rstrip("/").rsplit("/", 2)[-2:]
+        out.setdefault((iid, did), []).append(r["t"])
+    return {k: sorted(v) for k, v in out.items()}
+
+
+def link_coverage(store) -> dict:
+    """Share of incident devices whose preferred-name code has an accepted product-code link (SPARQL)."""
+    total = store.count(P + "SELECT (COUNT(*) AS ?n) WHERE { ?d a hci:IncidentDevice }")
+    linked = store.count(
+        P
+        + """SELECT (COUNT(DISTINCT ?d) AS ?n) WHERE { ?d a hci:IncidentDevice ; hci:prefNameCode ?p .
+        ?l hci:linkStatus hci:LinkAccepted ; hci:fromPrefCode ?p }"""
+    )
+    return {"incident_devices": total, "linked": linked, "rate": round(linked / total, 4) if total else 0.0}
+
+
+def date_metrics(store) -> dict:
+    """Informational (not a gate, independent audit weakness 29): dates that follow the receipt date. An
+    incident date after receipt is suspicious; an awareness date after receipt can be legitimate (Health
+    Canada informs the manufacturer)."""
+    out = {}
+    for prop in ("incidentDate", "awarenessDate"):
+        out[f"{prop}_after_receiptDate"] = store.count(
+            P + f"SELECT (COUNT(*) AS ?n) WHERE {{ ?i hci:{prop} ?d ; hci:receiptDate ?r FILTER(?d > ?r) }}"
+        )
+    return out
+
+
+# Checks that may be skipped only when the caller says so, by name; the allowed skips are recorded in
+# validation.json. A skip that is not allowed fails (independent audit, validation weakness 1: the shared
+# ValidationReport counts a skip as success).
+SKIPPABLE = ("riot", "frink_now", "competency")
+
+
+def allowed_skips(profile: str) -> frozenset[str]:
+    env = {x.strip() for x in os.environ.get("HC_ALLOW_SKIP", "").split(",") if x.strip()}
+    unknown = env - set(SKIPPABLE)
+    if unknown:
+        raise SystemExit(f"HC_ALLOW_SKIP: unknown check(s) {sorted(unknown)}; choose from {SKIPPABLE}")
+    if profile == "fixture":
+        env |= {"frink_now", "competency"}
+    return frozenset(env)
+
+
 def main() -> int:
     a = parse_args(__doc__)
     # HC_VALIDATE_PROFILE=fixture lets the update-path test (checks/update_path.py) push the 4-incident
-    # fixture through run.sh: lower link-rate threshold, no competency queries. Recorded in validation.json.
+    # fixture through run.sh: lower link-rate floor, competency and FRINK-now may be skipped. Recorded.
     fixture = os.environ.get("HC_VALIDATE_PROFILE") == "fixture"
+    profile = "fixture" if fixture else "production"
     rep = run_validation(
         a.run_dir,
         a.out_dir,
         a.raw_dir,
         a.run_id,
-        min_link_rate=0.5 if fixture else 0.70,
+        min_link_rate=0.5 if fixture else MIN_LINK_RATE,
         competency=not fixture,
-        profile="fixture" if fixture else "production",
+        profile=profile,
+        allow_skip=allowed_skips(profile),
     )
     m = Manifest(a.run_dir)
     m.set_tests(
@@ -415,6 +535,11 @@ def main() -> int:
     return EXIT_OK if rep.passed else EXIT_FAILED
 
 
+# Floor for the share of incident devices linked by an accepted link, near the observed 0.7347 (audit
+# weakness 18: the old 0.70 left room for losing 1 in 20 links unnoticed).
+MIN_LINK_RATE = 0.73
+
+
 def run_validation(
     run_dir: Path,
     out_dir: Path,
@@ -423,27 +548,31 @@ def run_validation(
     store_factory=None,
     riot: bool = True,
     trace_n: int = 200,
-    min_link_rate: float = 0.70,
+    min_link_rate: float = MIN_LINK_RATE,
     competency: bool = True,
     profile: str = "production",
+    allow_skip: frozenset[str] | set[str] = frozenset(),
 ) -> v.ValidationReport:
     """The whole ladder for one build. ``store_factory(files)`` overrides the temporary TDB2 store
     (tests pass an rdflib store); ``riot=False`` skips the riot step (tests without Jena);
-    ``min_link_rate`` and ``competency`` exist so the 4-incident fixture can be validated."""
+    ``min_link_rate`` and ``competency`` exist so the 4-incident fixture can be validated. A check in
+    ``SKIPPABLE`` that is skipped fails unless it is named in ``allow_skip``."""
     from sources.hc_incidents import iri as hiri
+    from sources.hc_incidents.checks import rawcounts as rcn_
     from sources.hc_incidents.checks import recount as rc
     from sources.hc_incidents.checks import trace as tr
 
     run_dir, out_dir, raw_dir = Path(run_dir), Path(out_dir), Path(raw_dir)
     rep = v.ValidationReport("hc_incidents", run_id)
     rep.data["profile"] = profile
+    rep.data["allowed_skips"] = sorted(allow_skip)
     nts = sorted(out_dir.glob("*.nt"))
-    stats = read_json(out_dir / "transform_stats.json") or {}
-    raw = stats.get("raw", {})
-    for p_ in ASSIGN_PROPS:
-        raw.setdefault(f"assign::{p_}", 0)
     extract = raw_dir / "extract"
     timings = {}
+
+    def gate(key: str, ok: bool | None) -> bool | None:
+        """A skipped SKIPPABLE check becomes a failure unless the caller allowed it."""
+        return ok if ok is not None or key in allow_skip else False
 
     # 0 EDA
     eda_md = HERE / "eda" / "EDA.md"
@@ -461,7 +590,7 @@ def run_validation(
     else:
         r = {"ok": None, "files": 0, "errors": ["riot skipped by caller"]}
     timings["riot"] = round(time.monotonic() - t0, 1)
-    rep.check(1, "riot --validate", r["ok"], files=r["files"], errors=r["errors"][:3])
+    rep.check(1, "riot --validate", gate("riot", r["ok"]), files=r["files"], errors=r["errors"][:3])
     t0 = time.monotonic()
     sample = shacl_sample(nts, run_dir / "shacl_sample.nt")
     s = v.shacl_validate([sample], HERE / "shapes.ttl", HERE / "ontology.ttl")
@@ -484,53 +613,53 @@ def run_validation(
         triples=voc["triples"],
     )
 
-    # 2 identifiers
-    D = read_all(extract)
-    pref = D["PREF_NAME_CODE_TABLE"]["PREF_NAME_CODE"]
+    # 2 identifiers, read with the csv-module reader (checks/rawread.py), not the pipeline's parser
+    t0 = time.monotonic()
+    pref = [r_["PREF_NAME_CODE"] for r_ in rawread.rows(extract, "PREF_NAME_CODE_TABLE")]
     ids = v.id_validity(pref, lambda x: bool(re.fullmatch(r"\d{2}[A-Z]{3}", x)))
     rep.check(2, "preferred-name codes match NNXXX", ids["valid_rate"] == 1.0, **ids)
     links = pd.read_csv(out_dir / "pref_code_links.csv", dtype=str, keep_default_na=False)
     pcs = v.id_validity(links.loc[links["fda_code"] != "", "fda_code"], is_product_code)
     rep.check(2, "FDA product codes on link nodes match ^[A-Z]{3}$", pcs["valid_rate"] == 1.0, **pcs)
-    codes = parse_code_table(D["PATIENT_DEVICE_CODE_TABLE"])
-    imd = v.id_validity(codes["imdrf"].dropna(), lambda x: bool(re.fullmatch(r"[A-G]\d{2}(\d{2})*", x)))
-    rep.check(2, "IMDRF codes match ^[A-G]NN(NN)*$", imd["valid_rate"] == 1.0, **imd)
-    inc = D["INCIDENT"]
-    rd = v.id_validity(
-        inc["RECEIPT_DT"], lambda x: bool(pd.to_datetime(x, format="%Y-%m-%d", errors="coerce") is not pd.NaT)
-    )
-    rep.check(2, "receipt dates parse", rd["valid_rate"] == 1.0, **rd)
-    for col in ("INC_AWARE_DT", "INCIDENT_DT"):
-        dd = v.id_validity(
-            inc[col], lambda x: bool(pd.to_datetime(x, format="%Y-%m-%d", errors="coerce") is not pd.NaT)
-        )
-        rep.check(2, f"{col} parse (invalid ones dropped, D3)", dd["invalid"] <= 10, required=False, **dd)
-    future = int((inc["INC_AWARE_DT"] > "2026-12-31").sum() + (inc["INCIDENT_DT"] > "2026-12-31").sum())
+    code_rows = list(rawread.rows(extract, "PATIENT_DEVICE_CODE_TABLE"))
+    lead = [m_.group(1) for r_ in code_rows if (m_ := re.match(r"^([A-Z][0-9A-Z]*) - ", r_["DESC_E"]))]
+    imd = v.id_validity(lead, lambda x: bool(re.fullmatch(r"[A-G]\d{2}(\d{2})*", x)))
     rep.check(
-        2, "awareness/incident dates in the future (kept, flagged)", future == 0, required=False, count=future
+        2, "IMDRF codes (any 'CODE - term' description) match ^[A-G]NN(NN)*$", imd["valid_rate"] == 1.0, **imd
     )
-    iid = v.id_validity(inc["INCIDENT_ID"], str.isdigit)
+    receipt, iids, dropped = [], [], Counter()
+    for r_ in rawread.rows(extract, "INCIDENT"):
+        receipt.append(r_["RECEIPT_DT"])
+        iids.append(r_["INCIDENT_ID"])
+    rd = v.id_validity(receipt, lambda x: rawread.iso_date(x) is not None)
+    rep.check(2, "receipt dates are valid calendar dates from 1900 on", rd["valid_rate"] == 1.0, **rd)
+    iid = v.id_validity(iids, str.isdigit)
     rep.check(2, "incident ids numeric", iid["valid_rate"] == 1.0, **iid)
-    dups = inc["INCIDENT_ID"].str.strip()
-    dups = sorted(dups[dups.duplicated()].unique())
+    seen_ids: Counter = Counter(iids)
+    dups = sorted(k for k, n in seen_ids.items() if n > 1)
     rep.check(2, "incident ids unique in INCIDENT.dsv", not dups, duplicates=len(dups), examples=dups[:10])
-    known = set(inc["INCIDENT_ID"].str.strip())
-    refs = {
-        f: sorted(set(D[f]["INCIDENT_ID"].str.strip()) - known)
-        for f in ("INCIDENT_DEVICE", "INCIDENT_COMPANY", "INCIDENT_PATIENT_DEVICE_CODE")
-    }
-    unknown_codes = sorted(
-        set(D["INCIDENT_PATIENT_DEVICE_CODE"]["PATIENT_DEV_CD"].str.strip()) - set(codes["id"])
-    )
-    unknown_pref = sorted(set(D["INCIDENT_DEVICE"]["PREF_NAME_CODE"].str.strip()) - set(pref.str.strip()))
+    known = set(seen_ids)
+    code_ids = {r_["PATIENT_DEV_CD"] for r_ in code_rows}
+    pref_set = set(pref)
+    refs = {}
+    for f in ("INCIDENT_DEVICE", "INCIDENT_COMPANY", "INCIDENT_PATIENT_DEVICE_CODE"):
+        refs[f] = set()
+        for r_ in rawread.rows(extract, f):
+            if r_["INCIDENT_ID"] not in known:
+                refs[f].add(r_["INCIDENT_ID"])
+            if f == "INCIDENT_PATIENT_DEVICE_CODE" and r_["PATIENT_DEV_CD"] not in code_ids:
+                dropped["unknown_code"] += 1
+            if f == "INCIDENT_DEVICE" and r_["PREF_NAME_CODE"] not in pref_set:
+                dropped["unknown_pref"] += 1
     rep.check(
         2,
         "every incident id, code id and preferred-name code referenced exists in its table",
-        not any(refs.values()) and not unknown_codes and not unknown_pref,
-        unknown_incident_ids={f: x[:5] for f, x in refs.items() if x},
-        unknown_code_ids=unknown_codes[:10],
-        unknown_pref_codes=unknown_pref[:10],
+        not any(refs.values()) and not dropped,
+        unknown_incident_ids={f: sorted(x)[:5] for f, x in refs.items() if x},
+        unknown_code_rows=dropped["unknown_code"],
+        unknown_pref_rows=dropped["unknown_pref"],
     )
+    timings["identifiers"] = round(time.monotonic() - t0, 1)
 
     # build temporary TDB2 (or the caller's store) for the SPARQL steps
     t0 = time.monotonic()
@@ -538,32 +667,53 @@ def run_validation(
     store = store_factory(files) if store_factory else make_store(run_dir, files)
     timings["store_load"] = round(time.monotonic() - t0, 1)
     try:
-        # 3 reconciliation
+        # 3 reconciliation: raw side recounted now with the csv-module reader (checks/rawcounts.py)
         t0 = time.monotonic()
+        rawc = rcn_.raw_counts(extract, out_dir / "pref_code_links.csv")
+        raw = rawc["counts"]
         g = graph_counts(store)
         timings["reconciliation_queries"] = round(time.monotonic() - t0, 1)
         rec = v.reconcile(flatten(raw), flatten(g))
         bad = [r_ for r_ in rec["rows"] if not r_["ok"]]
+        keys_ok = (
+            set(raw) == set(g) == set(rcn_.KEYS) | {"incidents_by_year", "deaths_by_year", "injuries_by_year"}
+        )
         rep.check(
             3,
-            "raw counts == SPARQL counts (incidents, devices, companies, codes, assignments by type, "
-            "deaths/injuries total and by year, links)",
-            rec["ok"],
+            "raw counts == SPARQL counts (raw side recounted from the .dsv files with the csv module): "
+            "incidents, devices, companies, codes, assignments by type, trade names, dates kept, "
+            "deaths/injuries total and by year, links",
+            rec["ok"] and keys_ok and raw["incidents"] > 0 and bool(raw["incidents_by_year"]),
             metrics=len(rec["rows"]),
+            key_set_complete=keys_ok,
             mismatches=bad[:20],
+            dates_dropped=rawc["dates_dropped"],
+            latest_receipt_date=rawc["latest_receipt_date"],
             headline={
                 k: raw.get(k)
                 for k in (
                     "incidents",
                     "incident_device_pairs",
-                    "devices",
-                    "companies",
+                    "trade_name_values",
                     "assignments_total",
                     "deaths",
                     "injuries",
                     "links_accepted",
                 )
             },
+        )
+        st = several_trade_names(store)
+        want = rawc["several_trade_names"]
+        rep.check(
+            3,
+            "incident devices with several trade names: every (incident, device) pair and its distinct trade "
+            "names equal the raw rows",
+            st == want,
+            pairs_raw=len(want),
+            pairs_graph=len(st),
+            only_in_raw=[f"{k[0]}|{k[1]}" for k in sorted(set(want) - set(st))][:5],
+            only_in_graph=[f"{k[0]}|{k[1]}" for k in sorted(set(st) - set(want))][:5],
+            names_differ=[f"{k[0]}|{k[1]}" for k in sorted(set(st) & set(want)) if st[k] != want[k]][:5],
         )
 
         # 3b record-level trace: raw rows -> graph, field by field (hardening report)
@@ -582,13 +732,13 @@ def run_validation(
             examples=dict(list(trc["examples"].items())[:3]),
         )
 
-        # 3c category_year.csv recount (independent raw reader + accepted links)
+        # 3c category_year.csv recount (independent raw reader + accepted links), every column
         t0 = time.monotonic()
         rcn = rc.recount(extract, out_dir / "pref_code_links.csv", out_dir / "category_year.csv")
         timings["category_year_recount"] = round(time.monotonic() - t0, 1)
         rep.check(
             3,
-            "category_year.csv: incidents/deaths/injuries per (code, year) recounted from raw equal exactly; "
+            "category_year.csv: every column of every (code, year) row recounted from raw equals exactly; "
             "zero-vs-absent and partial_year/regime_break rules hold",
             rcn["ok"],
             **{
@@ -608,7 +758,7 @@ def run_validation(
         rep.check(
             3,
             "accepted / rejected link sets in the graph equal pref_code_links.csv",
-            ls["accepted"] == csv_acc and ls["rejected"] == csv_rej,
+            ls["accepted"] == csv_acc and ls["rejected"] == csv_rej and bool(csv_acc),
             accepted=len(ls["accepted"]),
             rejected=len(ls["rejected"]),
             only_in_graph=sorted(ls["accepted"] - csv_acc)[:5] + sorted(ls["rejected"] - csv_rej)[:5],
@@ -616,34 +766,28 @@ def run_validation(
         )
 
         # 4 connections + guards
-        dr = links.assign(rows=0)
-        usage = D["INCIDENT_DEVICE"]["PREF_NAME_CODE"].value_counts()
-        dr["rows"] = dr["pref_code"].map(usage).fillna(0).astype(int)
-        linked_rows = int(dr.loc[dr["linked"] == "True", "rows"].sum())
-        rate = linked_rows / int(dr["rows"].sum())
+        cov = link_coverage(store)
         rep.check(
             4,
-            "device rows linked to an FDA product code (accepted links)",
-            rate >= min_link_rate,
-            rate=round(rate, 4),
-            linked_rows=linked_rows,
-            total_rows=int(dr["rows"].sum()),
-            pref_codes_linked=int((dr["linked"] == "True").sum()),
-            pref_codes=len(dr),
+            f"incident devices linked to an FDA product code by an accepted link (SPARQL; floor {min_link_rate})",
+            cov["rate"] >= min_link_rate,
+            **cov,
+            floor=min_link_rate,
+            pref_codes_linked=int((links["linked"] == "True").sum()),
+            pref_codes=len(links),
         )
         rep.check(
             4,
             "collisions rejected, not linked",
-            int(((dr["match_class"] == "collision") & (dr["linked"] == "True")).sum()) == 0,
-            collision_codes=int((dr["match_class"] == "collision").sum()),
-            collision_device_rows=int(dr.loc[dr["match_class"] == "collision", "rows"].sum()),
+            int(((links["match_class"] == "collision") & (links["linked"] == "True")).sum()) == 0,
+            collision_codes=int((links["match_class"] == "collision").sum()),
         )
         targets = sorted({pc for _, pc in ls["accepted"]})
         snap = snapshot_codes(raw_dir / "frink" / "product_codes.tsv")
         rep.check(
             4,
             "accepted FDA product-code targets in the graph exist in the FRINK snapshot used for matching",
-            bool(snap) and set(targets) <= snap,
+            bool(snap) and bool(targets) and set(targets) <= snap,
             targets=len(targets),
             snapshot_codes=len(snap),
             missing=sorted(set(targets) - snap)[:20],
@@ -655,13 +799,14 @@ def run_validation(
         rep.check(
             4,
             "accepted FDA product-code targets in the graph exist on FRINK now",
-            fr.get("rate") == 1.0 if fr.get("rate") is not None else None,
+            gate("frink_now", fr.get("rate") == 1.0 if fr.get("rate") is not None else None),
             **fr,
         )
         t0 = time.monotonic()
         guards = v.run_guard_queries(GUARDS, store.count)
         timings["guards"] = round(time.monotonic() - t0, 1)
         rep.check(4, "guard queries return 0", guards["ok"], **guards)
+        rep.data["metrics"] = date_metrics(store)
 
         # 5 human review
         sheet = REPO / "eval" / "review" / "hc_incidents.csv"
@@ -675,7 +820,9 @@ def run_validation(
 
         # 6 competency queries
         if not competency:
-            rep.check(6, "competency queries", None, note="skipped by caller (fixture graph)")
+            rep.check(
+                6, "competency queries", gate("competency", None), note="skipped by caller (fixture graph)"
+            )
             return _finish(rep, run_dir, timings)
         t0 = time.monotonic()
         cq = run_competency(store, extract, out_dir, run_dir)
@@ -683,13 +830,28 @@ def run_validation(
         ran = {k: r_ for k, r_ in cq.items() if r_["status"] != "skip"}
         rep.check(
             6,
-            "competency queries return rows; raw-checked ones equal pandas answers",
-            all(r_["status"] == "pass" for r_ in ran.values()),
+            "competency queries return rows; raw-checked ones equal answers computed from the raw files",
+            all(r_["status"] == "pass" for r_ in ran.values()) and len(ran) > 0,
             queries=len(cq),
             ran=len(ran),
             raw_checked=sum(1 for r_ in ran.values() if "raw_check" in r_),
             failed=[k for k, r_ in ran.items() if r_["status"] != "pass"],
             seconds={k: r_["seconds"] for k, r_ in ran.items()},
+        )
+        expected_file = QUERIES / "expected.json"
+        snapshot = json.loads(expected_file.read_text()) if expected_file.exists() else {}
+        digest = extract_digest(extract)
+        cmp_ = compare_snapshot(snapshot, cq, digest)
+        rep.check(
+            6,
+            "every competency answer equals the committed snapshot (row count, first row, digest of all rows); "
+            "required when the extract is the snapshot's, listed for review when it is new",
+            not cmp_["differences"],
+            required=cmp_["same_extract"],
+            extract_sha256=digest,
+            snapshot_extract_sha256=snapshot.get("_extract_sha256"),
+            same_extract=cmp_["same_extract"],
+            differences=dict(list(cmp_["differences"].items())[:10]),
         )
     finally:
         store.drop()
@@ -702,17 +864,25 @@ def _finish(rep: v.ValidationReport, run_dir: Path, timings: dict) -> v.Validati
         tells_us=[
             "The graph is syntactically valid N-Triples, conforms to the SHACL shapes on a structured sample, "
             "and uses only declared vocabulary.",
-            "Every incident, device row, company role, code assignment (by type), death and injury in the raw "
-            "extract is present exactly once in the graph (SPARQL counts equal raw counts, also per year).",
+            "Every incident, device row, company role, code assignment (by type), trade name, kept date, death "
+            "and injury in the raw extract is present exactly once in the graph: SPARQL counts equal counts "
+            "taken at validation time from the raw .dsv files with the csv module (not the transform's "
+            "statistics), also per year; every repeated (incident, device) pair keeps all its trade names.",
             "No accepted product-code link comes from a collision, a Health Canada own-letter (Q-Z) code or a "
             "confidence below 0.6; every accepted FDA target exists on FRINK; no dangling or orphan nodes.",
-            "Selected competency answers computed by SPARQL equal answers computed independently with pandas "
-            "from the raw files.",
+            "Five competency answers computed by SPARQL equal answers computed from the raw files with the "
+            "csv-module reader; every competency answer equals the committed snapshot when the extract is "
+            "the snapshot's (on a new extract the differences are listed for review).",
+            "No awareness or incident date lies before 1900 or after the extract's last receipt date (D3: such "
+            "dates are dropped and counted); no receipt date lies after the extract's folder date.",
+            "No check that matters was silently skipped: riot, the FRINK-now check and the competency queries "
+            "fail when skipped unless the skip is named in HC_ALLOW_SKIP (recorded as allowed_skips).",
             "For 200 seeded, stratified incidents every kept field (dates, type flags, severity, region, devices, "
             "companies and roles, every code with its retired -> replacement resolution) equals what an "
             "independent csv-module reader derives from the raw rows, and no dropped (French) value is present.",
-            "category_year.csv equals an independent recount (incidents, deaths, injuries per code and year), "
-            "with zeros only inside coverage and the partial_year / regime_break flags as documented.",
+            "category_year.csv equals an independent recount in every column (counts, code-derived columns, "
+            "top level-1 problems) of every row, with zeros only inside coverage and the partial_year / "
+            "regime_break flags as documented.",
             "Controlled values (type, severity, role, code type, link status) are all from the declared lists; no "
             "owl:sameAs; incidents carry exactly one receipt date, year and type; dates are valid calendar dates.",
         ],
@@ -725,6 +895,10 @@ def _finish(rep: v.ValidationReport, run_dir: Path, timings: dict) -> v.Validati
             "Whether rejected candidates (possible renames, unverifiable codes) are wrong — they lower recall only.",
             "The record trace covers 200 incidents (0.06%); a defect confined to rare records outside the sample is "
             "caught only if it also moves an aggregate count or a guard.",
+            "SHACL runs on a sample (every incident whose id is a multiple of 997, plus every small node kind); "
+            "the key cardinalities are also full-graph guard queries.",
+            "Whether a date that is merely unusual (an incident date after its receipt date, see metrics) is "
+            "a typo; those dates are kept and counted, not judged.",
         ],
     )
     rep.save(run_dir)

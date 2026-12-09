@@ -1,7 +1,7 @@
 """Hardening checks for hc_incidents (eval/reports/hc_incidents_hardening.md), on the fixture extract.
 
 Every check here is also shown to FAIL on a deliberately broken input:
-* mutation suite: 22 defect kinds injected into a built fixture output -> validate.py must fail;
+* mutation suite: 30 defect kinds injected into a built fixture output -> validate.py must fail;
 * record trace, category_year recount, determinism, run-directory ordering, update path.
 """
 
@@ -70,8 +70,19 @@ def _validate(tmp: Path, base: Path, nt=None, extract=None, table=None, extract_
     run.mkdir(parents=True)
     os.environ["HC_FRINK_OFFLINE"] = "1"
     return hv.run_validation(
-        run, out, raw, RUN_ID, store_factory=RdflibStore, riot=False, min_link_rate=0.5, competency=False
+        run,
+        out,
+        raw,
+        RUN_ID,
+        store_factory=RdflibStore,
+        riot=False,
+        min_link_rate=0.5,
+        competency=False,
+        allow_skip=ALLOW,
     )
+
+
+ALLOW = frozenset({"riot", "frink_now", "competency"})  # no Jena, no network, no competency on 4 incidents
 
 
 def failures(rep) -> set[str]:
@@ -160,6 +171,18 @@ def set_cell(code, year, col, val):
 
 
 INC101, INC102, INC103 = _i("incident/101"), _i("incident/102"), _i("incident/103")
+ID102 = _i("incident-device/102/9001")
+
+
+def drop_line(text: str):
+    def f(lines):
+        keep = [ln for ln in lines if text not in ln]
+        assert len(keep) == len(lines) - 1, text
+        return keep
+
+    return f
+
+
 DATE = "<http://www.w3.org/2001/XMLSchema#date>"
 MUTATIONS = {
     # kind: (mutation kwargs, failures that must appear)
@@ -267,6 +290,31 @@ MUTATIONS = {
         {"table": edit_table(lambda rows: [r for r in rows if r["product_code"] != "MAF"])},
         ["category_year.csv"],
     ),
+    # --- independent audit follow-up (dates after the extract, trade names, every category_year column) ---
+    "awareness_date_after_extract": (
+        {"nt": replace(INC102, _n("awarenessDate"), '"2021-06-01"', '"2030-06-01"')},
+        ["guard:date_outside_extract_window", "record-level trace"],
+    ),
+    "future_incident_date_kept": (
+        {"nt": add(f'{INC101} {_n("incidentDate")} "2030-11-20"^^{DATE}')},
+        ["guard:date_outside_extract_window", "raw counts", "record-level trace"],
+    ),
+    "alternate_trade_name_dropped": (
+        {"nt": drop_line('"ACME INFUSION PUMP II"')},
+        ["several trade names", "raw counts", "record-level trace"],
+    ),
+    "alternate_trade_name_altered": (
+        {"nt": replace(ID102, _n("tradeName"), '"ACME INFUSION PUMP II"', '"ACME PUMP 2"')},
+        ["several trade names", "record-level trace"],
+    ),
+    "category_year_conclusion_changed": (
+        {"table": edit_table(set_cell("FRN", 2020, "conclusion_design", "7"))},
+        ["category_year.csv"],
+    ),
+    "category_year_top_problem_changed": (
+        {"table": edit_table(set_cell("FRN", 2021, "top_problem_l1_1", "A99 Invented (1)"))},
+        ["category_year.csv"],
+    ),
     "category_year_flag_wrong": (
         {"table": edit_table(set_cell("FRN", 2021, "partial_year", "True"))},
         ["category_year.csv"],
@@ -281,6 +329,84 @@ def test_unmutated_fixture_build_passes(base, tmp_path):
         0
     ]
     assert trc["status"] == "pass" and trc["sampled"] == 4 and trc["fields_compared"] > 100
+
+
+def test_unallowed_skips_fail(base, tmp_path):
+    """A skipped riot / FRINK-now / competency check fails unless the caller names it (audit weakness 1)."""
+    rep = _validate(tmp_path / "a", base)
+    assert rep.passed and rep.data["allowed_skips"] == sorted(ALLOW)
+    raw, out, run = tmp_path / "a" / "raw", tmp_path / "a" / "out", tmp_path / "b"
+    run.mkdir()
+    rep = hv.run_validation(
+        run, out, raw, RUN_ID, store_factory=RdflibStore, riot=False, min_link_rate=0.5, competency=False
+    )
+    got = failures(rep)
+    assert not rep.passed
+    assert {"riot --validate", "competency queries"} <= got
+    assert any(g.startswith("accepted FDA product-code targets in the graph exist on FRINK now") for g in got)
+
+
+def test_allowed_skips_env(monkeypatch):
+    monkeypatch.setenv("HC_ALLOW_SKIP", "riot")
+    assert hv.allowed_skips("production") == {"riot"}
+    assert hv.allowed_skips("fixture") == {"riot", "frink_now", "competency"}
+    monkeypatch.setenv("HC_ALLOW_SKIP", "guards")
+    with pytest.raises(SystemExit):
+        hv.allowed_skips("production")
+
+
+def test_competency_snapshot_gates_same_extract_only():
+    res = {"q.rq": {"status": "pass", "rows": 2, "first_row": {"a": "1"}, "rows_sha256": "x"}}
+    snap = {"_extract_sha256": "E", "q.rq": {"rows": 2, "first_row": {"a": "1"}, "rows_sha256": "x"}}
+    assert hv.compare_snapshot(snap, res, "E") == {"same_extract": True, "differences": {}, "queries": 1}
+    snap["q.rq"]["rows_sha256"] = "y"
+    c = hv.compare_snapshot(snap, res, "E")
+    assert c["same_extract"] and "q.rq" in c["differences"]
+    assert not hv.compare_snapshot(snap, res, "NEW")["same_extract"]
+    assert "no snapshot" in hv.compare_snapshot({}, res, "E")["differences"].values()
+
+
+def test_transform_keeps_every_trade_name_and_drops_dates_after_extract(base):
+    nt = "".join(f.read_text(encoding="utf-8") for f in sorted((base / "out").glob("*.nt")))
+    names = [ln for ln in nt.splitlines() if ln.startswith(ID102 + " " + _n("tradeName"))]
+    assert sorted(names) == sorted(
+        f'{ID102} {_n("tradeName")} "{x}" .' for x in ("ACME INFUSION PUMP", "ACME INFUSION PUMP II")
+    )
+    assert "2030-11-20" not in nt
+    stats = json.loads((base / "out" / "transform_stats.json").read_text())["stats"]
+    assert stats["INCIDENT_DT_after_extract_dropped"] == 1 and stats["incident_device_extra_trade_names"] == 1
+
+
+def test_transform_refuses_repeated_device_rows_that_differ_beyond_trade_name(tmp_path):
+    ex = tmp_path / "raw" / "extract"
+    shutil.copytree(FIX / "extract", ex)
+    p = ex / "INCIDENT_DEVICE.dsv"
+    s = p.read_text(encoding="utf-8-sig")
+    s = s.replace(
+        '102|9001|"ACME INFUSION PUMP II"|"80FRN"|"2"', '102|9001|"ACME INFUSION PUMP II"|"80FRN"|"3"'
+    )
+    p.write_text(s, encoding="utf-8-sig")
+    with pytest.raises(Exception, match="differs outside TRADE_NAME"):
+        transform.build(
+            ex, FIX / "frink" / "product_codes.tsv", tmp_path / "out", RUN_ID, "2026-12-08T21:24:45Z"
+        )
+
+
+def test_rawcounts_independent_of_pipeline(base):
+    from sources.hc_incidents.checks import rawcounts
+
+    rc_ = rawcounts.raw_counts(base / "raw" / "extract", base / "out" / "pref_code_links.csv")
+    c = rc_["counts"]
+    assert c["incident_device_pairs"] == 6 and c["trade_name_values"] == 6
+    assert rc_["several_trade_names"] == {("102", "9001"): ["ACME INFUSION PUMP", "ACME INFUSION PUMP II"]}
+    assert rc_["dates_dropped"] == {
+        "INC_AWARE_DT_invalid": 1,
+        "INCIDENT_DT_invalid": 1,
+        "INCIDENT_DT_after_extract": 1,
+    }
+    assert rc_["latest_receipt_date"] == "2022-01-10"
+    src = Path(rawcounts.__file__).read_text()
+    assert "extract import" not in src and "transform" not in src.split('"""', 2)[2]
 
 
 @pytest.mark.parametrize("kind", sorted(MUTATIONS))

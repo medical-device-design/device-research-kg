@@ -162,12 +162,14 @@ def test_category_year_zero_vs_missing(built):
 
 # ---------------- validation queries on the fixture graph ----------------
 def test_reconciliation_and_guards(built):
-    _, s, g = built
+    out, _, g = built
     store = RdflibStore(g)
-    raw = dict(s["raw"])
-    for p in hv.ASSIGN_PROPS:
-        raw.setdefault(f"assign::{p}", 0)
-    rec = v.reconcile(hv.flatten(raw), hv.flatten(hv.graph_counts(store)))
+    from sources.hc_incidents.checks import rawcounts
+
+    raw = rawcounts.raw_counts(FIX / "extract", out / "pref_code_links.csv")["counts"]
+    graph = hv.graph_counts(store)
+    assert set(raw) == set(graph)
+    rec = v.reconcile(hv.flatten(raw), hv.flatten(graph))
     assert rec["ok"], [r for r in rec["rows"] if not r["ok"]]
     guards = v.run_guard_queries(hv.GUARDS, store.count)
     assert guards["ok"], guards["results"]

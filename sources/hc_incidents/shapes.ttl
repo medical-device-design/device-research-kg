@@ -42,7 +42,8 @@ hcs:IncidentDeviceShape a sh:NodeShape ;
   sh:property [ sh:path hci:device ; sh:minCount 1 ; sh:maxCount 1 ; sh:class hci:Device ] ;
   sh:property [ sh:path hci:prefNameCode ; sh:minCount 1 ; sh:maxCount 1 ; sh:class hci:PreferredNameCode ] ;
   sh:property [ sh:path hci:riskClass ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxInclusive 4 ] ;
-  sh:property [ sh:path hci:tradeName ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+  # several values: repeated (incident, device) rows that differ only in TRADE_NAME keep every name (D8)
+  sh:property [ sh:path hci:tradeName ; sh:datatype xsd:string ] .
 
 hcs:IncidentCompanyRoleShape a sh:NodeShape ;
   sh:targetClass hci:IncidentCompanyRole ;

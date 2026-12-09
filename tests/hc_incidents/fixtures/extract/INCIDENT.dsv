@@ -1,5 +1,5 @@
 ﻿"INCIDENT_ID"|"INCIDENT_TYPE_E"|"INCIDENT_TYPE_F"|"RECEIPT_DT"|"SOURCE_OF_RECALL_E"|"SOURCE_OF_RECALL_F"|"HAZARD_SEVERITY_CODE_E"|"HAZARD_SEVERITY_CODE_F"|"INC_AWARE_DT"|"MANDATORY_RPT"|"INCIDENT_DT"
-101|"Batch Entries (compiled foreign mandatory reports)"|"Entrées de lot"|"2020-03-02"|"United States of America"|"Etats-Unis"|"DEATH"|"MORT"|"2020-02-20"|10|""
+101|"Batch Entries (compiled foreign mandatory reports)"|"Entrées de lot"|"2020-03-02"|"United States of America"|"Etats-Unis"|"DEATH"|"MORT"|"2020-02-20"|10|"2030-11-20"
 102|"Mandatory problem report linked to a recall"|"Déclaration"|"2021-06-15"|"Canada"|"Canada"|"INJURY"|"BLESSURE"|"2021-06-01"|30|"2021-05-30"
 103|"Voluntary problem report"|"Déclaration volontaire"|"2021-07-01"|"Canada"|"Canada"|""|""|"2019-02-30"|""|""
 104|"Mandatory problem report"|"Déclaration d'incident obligatoire"|"2022-01-10"|"Canada"|"Canada"|"POTENTIAL FOR DEATH/INJURY"|"POTENTIEL"|"2022-01-02"|30|"0222-01-14"

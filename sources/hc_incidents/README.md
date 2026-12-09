@@ -56,7 +56,13 @@ Results and limits: `eval/reports/hc_incidents_hardening.md`. Each check reads t
 | `category_year.csv` exact recount, zero-vs-absent, flags | `validate.py` step 3; CLI | `python -m sources.hc_incidents.checks.recount --extract <raw>/extract --out-dir <out>` |
 | Determinism: two transforms with different `PYTHONHASHSEED` give the same sorted N-Triples hash | CI (fixture); CLI at full scale | `flock $DRKG_ROOT/heavy.lock python -m sources.hc_incidents.checks.determinism --extract <raw>/extract --fda <raw>/frink/product_codes.tsv --work <dir>` |
 | Update path through `run.sh` (unchanged, same bytes, changed, corrupted, truncated) | CI (fixture); `vm-corrupted` at full scale | `python -m sources.hc_incidents.checks.update_path vm-corrupted --extract ... --fda ... --cursor ... --work <dir>` |
-| Validator mutation suite (24 defect kinds) | CI | `pytest tests/hc_incidents/test_hardening.py` |
+| Validator mutation suite (30 defect kinds) | CI | `pytest tests/hc_incidents/test_hardening.py` |
+| Raw side of the reconciliation, recounted at validation time | `validate.py` step 3 | `checks/rawcounts.py` (library) |
+| Competency snapshot: every answer must equal `queries/expected.json` on the snapshot's extract | `validate.py` step 6 | refresh after review: `python -m sources.hc_incidents.checks.snapshot --run-dir <runs/ID> --extract <raw/ID>/extract` |
+
+A skipped riot, FRINK-now or competency check **fails** validation unless it is named in
+`HC_ALLOW_SKIP` (for example `HC_ALLOW_SKIP=frink_now` when FRINK is down); allowed skips are recorded in
+`validation.json`.
 
 `checks/runs.py` picks the latest run by run id or the `latest` link, so hand-made folders such as
 `runs/devtest` (now moved to `hc_incidents/dev/`) are never taken for the newest run.

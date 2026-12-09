@@ -31,7 +31,7 @@ from common_args import EXIT_OK, parse_args  # noqa: E402
 from common.iri import CORE  # noqa: E402
 from common.manifest import Manifest, read_json, write_json_atomic  # noqa: E402
 from common.provenance import provenance_triples  # noqa: E402
-from common.rdfio import NTriplesWriter, gyear  # noqa: E402
+from common.rdfio import GuardError, NTriplesWriter, gyear  # noqa: E402
 from sources.hc_incidents import iri, matching  # noqa: E402
 from sources.hc_incidents.extract import (  # noqa: E402
     CODE_TYPES,
@@ -75,6 +75,13 @@ def _date(s: str) -> date | None:
     except ValueError:
         return None
     return d if d.year >= MIN_PLAUSIBLE_YEAR else None
+
+
+def extract_date(inc: pd.DataFrame) -> date:
+    """The extract's own date for D3: its last valid receipt date. An awareness or incident date after it
+    cannot have been known when the extract was made, so it is dropped and counted like other impossible
+    dates (the 2026-07-31 extract has 22 such values, 2026-09-04 .. 2030-11-20)."""
+    return max(d for d in (_date(x) for x in inc["RECEIPT_DT"]) if d is not None)
 
 
 def _dec(x: float) -> Decimal:
@@ -263,6 +270,7 @@ def build(
 
         # ---- incidents -------------------------------------------------------------------
         inc_iri = {i: iri.incident(i) for i in inc["INCIDENT_ID"].str.strip()}
+        latest = extract_date(inc)
         for r in inc.itertuples(index=False):
             iid = r.INCIDENT_ID.strip()
             s = inc_iri[iid]
@@ -293,6 +301,9 @@ def build(
                 d = _date(raw)
                 if raw and d is None:
                     stats[f"{col}_invalid_dropped"] += 1
+                elif d is not None and d > latest:
+                    stats[f"{col}_after_extract_dropped"] += 1
+                    d = None
                 w.add(s, t(prop), d)
             if sev:
                 w.add(s, t("hazardSeverity"), t(SEVERITIES[sev]))
@@ -314,21 +325,39 @@ def build(
             stats[f"assign::{CODE_TYPES[ty][0]}"] += 1
 
         # ---- incident devices (D8, D9) ---------------------------------------------------
+        # Repeated (incident, device) rows (59 pairs in the 2026-07-31 extract) differ only in TRADE_NAME:
+        # one IncidentDevice node keeps every distinct trade name (D8). Any other difference is an error.
+        names: dict[tuple[str, str], list[str]] = {}
+        rest: dict[tuple[str, str], tuple] = {}
+        for r in dev.itertuples(index=False):
+            k = (r.INCIDENT_ID.strip(), r.DEVICE_ID.strip())
+            other = (r.PREF_NAME_CODE.strip(), r.RISK_CLASSIFICATION.strip(), r.USAGE_CODE_TERM_E.strip())
+            tn = r.TRADE_NAME.strip()
+            if k in rest:
+                stats["incident_device_duplicate_rows"] += 1
+                if rest[k] != other:
+                    raise GuardError(f"repeated incident-device row {k} differs outside TRADE_NAME: {other}")
+                if tn and tn not in names[k]:
+                    names[k].append(tn)
+                    stats["incident_device_extra_trade_names"] += 1
+                continue
+            rest[k] = other
+            names[k] = [tn] if tn else []
         seen: set[tuple[str, str]] = set()
         for r in dev.itertuples(index=False):
             iid, did = r.INCIDENT_ID.strip(), r.DEVICE_ID.strip()
             if (iid, did) in seen:
-                stats["incident_device_duplicate_rows"] += 1
                 continue
             seen.add((iid, did))
             s = iri.incident_device(iid, did)
-            tn = r.TRADE_NAME.strip()
+            tns = names[(iid, did)]
             pc = r.PREF_NAME_CODE.strip()
             w.add(s, RDF.type, t("IncidentDevice"))
-            w.add(s, RDFS.label, f"{tn or 'device ' + did} in incident {iid}")
+            w.add(s, RDFS.label, f"{tns[0] if tns else 'device ' + did} in incident {iid}")
             w.add(s, t("incident"), inc_iri[iid])
             w.add(s, t("device"), device_iri[did])
-            w.add(s, t("tradeName"), tn or None)
+            for tn in tns:
+                w.add(s, t("tradeName"), tn)
             w.add(s, t("prefNameCode"), pref_iri[pc])
             rc = r.RISK_CLASSIFICATION.strip()
             if rc:

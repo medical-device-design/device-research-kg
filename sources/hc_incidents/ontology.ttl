@@ -59,7 +59,7 @@ hci:unspecifiedCode a owl:ObjectProperty ; rdfs:label "code without code type" ;
 # ---------------- device / company properties ----------------
 hci:incident a owl:ObjectProperty ; rdfs:label "incident" ; rdfs:range hci:Incident .
 hci:device a owl:ObjectProperty ; rdfs:label "device" ; rdfs:domain hci:IncidentDevice ; rdfs:range hci:Device .
-hci:tradeName a owl:DatatypeProperty ; rdfs:label "trade name" ; rdfs:range xsd:string .
+hci:tradeName a owl:DatatypeProperty ; rdfs:label "trade name" ; rdfs:comment "Trade name as reported. An incident device can have several when Health Canada repeats the (incident, device) row with a different trade name (D8)." ; rdfs:range xsd:string .
 hci:prefNameCode a owl:ObjectProperty ; rdfs:label "preferred-name code" ; rdfs:range hci:PreferredNameCode .
 hci:riskClass a owl:DatatypeProperty ; rdfs:label "Canadian risk class (1-4)" ; rdfs:range xsd:integer .
 hci:riskClassRecorded a owl:DatatypeProperty ; rdfs:label "risk class as recorded" ; rdfs:comment "Raw value incl. 0 (not a Canadian class)." ; rdfs:range xsd:integer .

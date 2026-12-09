@@ -100,7 +100,7 @@ _IMDRF = re.compile(r"^([A-G][0-9]{2}(?:[0-9]{2})*) - ")
 
 
 def parse_code(desc: str) -> dict:
-    """Split one DESC_E value: IMDRF code (or None), retired flag, listed replacement ids."""
+    """Split one DESC_E value: IMDRF code (or None), retired flag, listed replacement ids, term."""
     d = desc.strip()
     retired, repl = False, []
     low = d.lower()
@@ -116,7 +116,10 @@ def parse_code(desc: str) -> dict:
             if ids and all(x.isdigit() for x in ids):
                 retired, repl = True, ids
     m = _IMDRF.match(d)
-    return {"imdrf": m.group(1) if m else None, "retired": retired, "replacements": repl}
+    body = d[:k].strip() if retired else d  # the description without its "(Retired ...)" suffix
+    mt = _IMDRF.match(body)
+    term = body[mt.end() :].strip() if mt else body
+    return {"imdrf": m.group(1) if m else None, "retired": retired, "replacements": repl, "term": term}
 
 
 def code_table(extract_dir: str | Path) -> dict[str, dict]:

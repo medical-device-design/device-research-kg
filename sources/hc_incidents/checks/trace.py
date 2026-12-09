@@ -120,6 +120,7 @@ def h(name: str) -> str:
 def scan(extract_dir: Path, codes: dict[str, dict]) -> dict:
     """Pass 1: per-incident features for stratification and the coverage quotas."""
     f: dict = {"stratum": {}, "group": defaultdict(set), "incident_rows": Counter()}
+    dated: list[tuple[str, object]] = []
     for r in rawread.rows(extract_dir, "INCIDENT"):
         iid = r["INCIDENT_ID"]
         f["incident_rows"][iid] += 1
@@ -129,8 +130,15 @@ def scan(extract_dir: Path, codes: dict[str, dict]) -> dict:
         for col in ("INC_AWARE_DT", "INCIDENT_DT"):
             if r[col] and rawread.iso_date(r[col]) is None:
                 f["group"]["invalid_date_dropped"].add(iid)
+            elif r[col]:
+                dated.append((iid, rawread.iso_date(r[col])))
         if r["INCIDENT_DT"]:
             f["group"]["has_incident_date"].add(iid)
+    # D3: the extract's date is its last valid receipt date; later awareness/incident dates are dropped
+    f["latest_receipt"] = max(
+        d for d in (rawread.iso_date(r["RECEIPT_DT"]) for r in rawread.rows(extract_dir, "INCIDENT")) if d
+    )
+    f["group"]["date_after_extract_dropped"] = {i for i, d in dated if d > f["latest_receipt"]}
     devs: dict[str, set] = defaultdict(set)
     pairs: Counter = Counter()
     for r in rawread.rows(extract_dir, "INCIDENT_DEVICE"):
@@ -182,7 +190,8 @@ QUOTAS = {  # coverage minimums drawn first (seeded), then strata are filled rou
     "blank_severity": 5,
     "invalid_date_dropped": 5,
     "risk_class_0": 5,
-    "duplicate_device_row": 5,
+    "duplicate_device_row": 8,
+    "date_after_extract_dropped": 5,
     "hc_own_letter_pref_code": 5,
     "has_incident_date": 5,
 }
@@ -296,7 +305,7 @@ def expected(iid: str, raw: dict, codes: dict[str, dict]) -> dict:
         e.add((h("receiptYear"), lit(f"{rd.year:04d}", GYEAR)))
     for col, prop in (("INC_AWARE_DT", "awarenessDate"), ("INCIDENT_DT", "incidentDate")):
         d = rawread.iso_date(r[col])
-        if d:
+        if d and d <= raw["latest_receipt"]:
             e.add((h(prop), lit(d.isoformat(), DATE)))
     if r["HAZARD_SEVERITY_CODE_E"]:
         e.add((h("hazardSeverity"), iri(h(SEVERITY[r["HAZARD_SEVERITY_CODE_E"]]))))
@@ -319,8 +328,11 @@ def expected(iid: str, raw: dict, codes: dict[str, dict]) -> dict:
         nodes[cnode] = {"kind": "code", "closed": None, "only": ce, "record_id": cid}
 
     first: dict[str, dict] = {}
+    names: dict[str, list[str]] = defaultdict(list)
     for d in raw["device"].get(iid, []):
-        first.setdefault(d["DEVICE_ID"], d)  # repeated (incident, device) rows collapse to the first (D8)
+        first.setdefault(d["DEVICE_ID"], d)  # repeated (incident, device) rows: one node (D8) ...
+        if d["TRADE_NAME"] and d["TRADE_NAME"] not in names[d["DEVICE_ID"]]:
+            names[d["DEVICE_ID"]].append(d["TRADE_NAME"])  # ... that keeps every distinct trade name
     for did, d in first.items():
         s = str(HC.mint("incident-device", iid, did))
         de = {
@@ -329,8 +341,8 @@ def expected(iid: str, raw: dict, codes: dict[str, dict]) -> dict:
             (h("device"), iri(HC.mint("device", did))),
             (h("prefNameCode"), iri(HC.mint("pref-code", d["PREF_NAME_CODE"]))),
         }
-        if d["TRADE_NAME"]:
-            de.add((h("tradeName"), lit(d["TRADE_NAME"])))
+        for tn in names[did]:
+            de.add((h("tradeName"), lit(tn)))
         if d["RISK_CLASSIFICATION"]:
             de.add((h("riskClassRecorded"), lit(int(d["RISK_CLASSIFICATION"]), INT)))
             if d["RISK_CLASSIFICATION"] in ("1", "2", "3", "4"):
@@ -477,6 +489,7 @@ def run_trace(extract_dir: Path, store, n: int = 200, seed: int = SEED, dataset:
     feats = scan(extract_dir, codes)
     ids = sample(feats, n, seed)
     raw = collect(extract_dir, ids)
+    raw["latest_receipt"] = feats["latest_receipt"]
     exps = {i: expected(i, raw, codes) for i in ids}
     extra = sorted({s for e in exps.values() for s, nd in e["nodes"].items() if nd["closed"] is None})
     got = fetch(store, ids, extra)

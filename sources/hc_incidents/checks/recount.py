@@ -1,8 +1,12 @@
 """Independent recount of ``category_year.csv`` from the raw extract plus the accepted links.
 
 Re-derives, with the standard-library reader in ``checks.rawread`` (no pandas, nothing from
-transform.py), for every (FDA product code, receipt year): incidents (distinct), deaths, injuries,
-potential death/injury and recall-linked incidents, and requires an **exact** match with the CSV.
+transform.py), every column of every (FDA product code, receipt year) row and requires an **exact** match
+with the CSV: incidents (distinct), deaths, injuries, potential death/injury, recall-linked incidents, the
+code-derived columns (incidents with a device-problem code, with an investigation conclusion, per
+conclusion mechanism D01/D02/D03/D11/D12) and the three "top level-1 device problem" strings. Codes are
+resolved through retired -> replacement chains (all replacements) and the non-informative IMDRF terms of
+D15 are left out, as restated below.
 
 Also checks the table's shape rules (DECISIONS D18):
 
@@ -34,6 +38,21 @@ from sources.hc_incidents.checks import rawread  # noqa: E402
 FIRST_YEAR = 1998  # D18: coverage starts with the first receipts in the extract
 REGIME_BREAK_MONTH = "2025-05"  # EDA §3: monthly receipts fall about threefold from May 2025
 COUNTED = ("incidents", "deaths", "injuries", "potential_death_injury", "recall_linked")
+# D15: IMDRF codes meaning "no information / no term", left out of the code-derived columns
+NON_INFORMATIVE = {"A26", "A27", "E2401", "E2402", "F24", "C20", "C21", "D15", "D16"}
+MECHANISM = {
+    "D01": "design",
+    "D02": "component",
+    "D03": "manufacturing",
+    "D11": "user",
+    "D12": "known_inherent_risk",
+}
+DERIVED = (
+    "incidents_with_device_problem_code",
+    "incidents_with_investigation_conclusion",
+    *(f"conclusion_{m}" for m in MECHANISM.values()),
+)
+TOPS = ("top_problem_l1_1", "top_problem_l1_2", "top_problem_l1_3")
 
 
 def accepted_links(links_csv: Path) -> dict[str, str]:
@@ -56,7 +75,20 @@ def expected_counts(extract_dir: Path, accepted: dict[str, str]) -> dict:
         code = accepted.get(r["PREF_NAME_CODE"])
         if code:
             pairs.add((r["INCIDENT_ID"], code))
+    # level-1 IMDRF groups per linked incident, through retired -> replacement resolution
+    table = rawread.code_table(extract_dir)
+    term = {c["imdrf"]: c["term"] for c in table.values() if c["imdrf"]}  # last row wins, as in the table
+    linked = {iid for iid, _ in pairs}
+    l1: dict[str, set] = defaultdict(set)
+    for r in rawread.rows(extract_dir, "INCIDENT_PATIENT_DEVICE_CODE"):
+        if r["INCIDENT_ID"] not in linked:
+            continue
+        for f in table.get(r["PATIENT_DEV_CD"], {}).get("final", ()):
+            imd = table[f]["imdrf"]
+            if imd and imd not in NON_INFORMATIVE:
+                l1[r["INCIDENT_ID"]].add(imd[:3])
     cells: dict[tuple[str, int], Counter] = defaultdict(Counter)
+    problems: dict[tuple[str, int], Counter] = defaultdict(Counter)
     for iid, code in pairs:
         y, sev, recall = inc[iid]
         c = cells[(code, y)]
@@ -65,8 +97,21 @@ def expected_counts(extract_dir: Path, accepted: dict[str, str]) -> dict:
         c["injuries"] += sev == "INJURY"
         c["potential_death_injury"] += sev == "POTENTIAL FOR DEATH/INJURY"
         c["recall_linked"] += recall
+        groups = l1.get(iid, set())
+        c["incidents_with_device_problem_code"] += any(g.startswith("A") for g in groups)
+        c["incidents_with_investigation_conclusion"] += any(g.startswith("D") for g in groups)
+        for g, name in MECHANISM.items():
+            c[f"conclusion_{name}"] += g in groups
+        for g in groups:
+            if g.startswith("A"):
+                problems[(code, y)][g] += 1
+    tops = {
+        k: [f"{g} {term.get(g, '?')} ({n})" for g, n in sorted(v.items(), key=lambda x: (-x[1], x[0]))[:3]]
+        for k, v in problems.items()
+    }
     return {
         "cells": cells,
+        "tops": tops,
         "pairs": len(pairs),
         "last_year": max(years),
         "first_raw_year": min(years),
@@ -95,9 +140,15 @@ def recount(extract_dir: Path, links_csv: Path, cy_csv: Path) -> dict:
         have = got.get(k)
         if have is None:
             continue
-        for col in COUNTED:
+        for col in COUNTED + DERIVED:
             if int(have[col]) != int(want[col]):
                 count_bad.append({"cell": k, "column": col, "csv": int(have[col]), "raw": int(want[col])})
+        top = exp["tops"].get(k, [])
+        for n, col in enumerate(TOPS):
+            if have[col] != (top[n] if n < len(top) else ""):
+                count_bad.append(
+                    {"cell": k, "column": col, "csv": have[col], "raw": top[n] if n < len(top) else ""}
+                )
     flag_bad = []
     for (c, y), r in got.items():
         partial = r["partial_year"] == "True"
@@ -109,6 +160,7 @@ def recount(extract_dir: Path, links_csv: Path, cy_csv: Path) -> dict:
     outside = sum(v["incidents"] for (c, y), v in exp["cells"].items() if y < FIRST_YEAR or y > last)
     checks = {
         "counts_exact": not count_bad,
+        "columns_complete": set(COUNTED + DERIVED + TOPS) <= set(table[0]) if table else False,
         "codes_present_iff_linked_incidents": codes_exp == codes_got,
         "every_year_present_once_for_present_codes": set(got) == grid and dup == 0,
         "no_linked_incident_outside_year_grid": outside == 0 and exp["first_raw_year"] >= FIRST_YEAR,
