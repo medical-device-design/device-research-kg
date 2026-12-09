@@ -330,9 +330,21 @@ def extract_digest(extract: Path) -> str:
     return h.hexdigest()
 
 
+# Run-specific values (the build's run id in dataset IRIs and labels, the retrieval timestamp) change with
+# every build of the same extract; q20 (incident card) shows them. They are masked before comparing.
+_RUN_ID = re.compile(r"\b\d{8}t\d{6}z\b", re.I)
+_STAMP = re.compile(r"\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z\b")
+
+
+def normalise(rows: list[dict]) -> list[dict]:
+    return [{k: _STAMP.sub("<retrieved>", _RUN_ID.sub("<run>", str(x))) for k, x in r.items()} for r in rows]
+
+
 def rows_digest(rows: list[dict]) -> str:
-    """Order-sensitive digest of a whole query result (queries are ORDER BY'd)."""
-    return hashlib.sha256(json.dumps(rows, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    """Order-sensitive digest of a whole query result (queries are ORDER BY'd), run-specific values masked."""
+    return hashlib.sha256(
+        json.dumps(normalise(rows), sort_keys=True, ensure_ascii=False).encode()
+    ).hexdigest()
 
 
 def compare_snapshot(snapshot: dict, results: dict, digest: str) -> dict:
@@ -375,7 +387,7 @@ def run_competency(store, raw_extract: Path, out_dir: Path, run_dir: Path) -> di
         res = {
             "rows": len(rows),
             "seconds": secs,
-            "first_row": rows[0] if rows else None,
+            "first_row": normalise(rows[:1])[0] if rows else None,
             "first_rows": rows[:5],
             "rows_sha256": rows_digest(rows),
         }

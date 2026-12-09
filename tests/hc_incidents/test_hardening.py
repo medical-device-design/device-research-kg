@@ -366,6 +366,22 @@ def test_competency_snapshot_gates_same_extract_only():
     assert "no snapshot" in hv.compare_snapshot({}, res, "E")["differences"].values()
 
 
+def test_snapshot_digest_ignores_run_specific_values_only():
+    a = [
+        {"what": "sourceDataset", "value": "https://x/id/dataset/20261209t011432z"},
+        {"what": "retrievedAt", "value": "2026-12-09T01:14:32Z"},
+        {"what": "receiptDate", "value": "2020-03-02"},
+    ]
+    b = [
+        {"what": "sourceDataset", "value": "https://x/id/dataset/20261209t043047z"},
+        {"what": "retrievedAt", "value": "2026-12-09T04:30:47Z"},
+        {"what": "receiptDate", "value": "2020-03-02"},
+    ]
+    assert hv.rows_digest(a) == hv.rows_digest(b)
+    b[2]["value"] = "2020-03-03"
+    assert hv.rows_digest(a) != hv.rows_digest(b)
+
+
 def test_transform_keeps_every_trade_name_and_drops_dates_after_extract(base):
     nt = "".join(f.read_text(encoding="utf-8") for f in sorted((base / "out").glob("*.nt")))
     names = [ln for ln in nt.splitlines() if ln.startswith(ID102 + " " + _n("tradeName"))]
