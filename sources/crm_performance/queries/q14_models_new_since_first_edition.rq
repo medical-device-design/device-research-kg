@@ -1,0 +1,5 @@
+# Which models first appear after the 2017 second edition, and in which edition?
+PREFIX rel: <https://bmedesign.org/device-reliability-kg/ns/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX core: <https://bmedesign.org/core/ns/>
+SELECT ?model ?first WHERE { ?m a rel:DeviceModel ; rel:modelNumber ?model ; rel:firstEdition/rel:editionKey ?first FILTER(?first != "2017-2") }

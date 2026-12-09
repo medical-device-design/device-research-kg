@@ -1,0 +1,27 @@
+{
+"search_results": {
+"number_results": "1",
+"result": [
+{
+"ID": [
+{
+"deviceId": "05414734505628",
+"type": "Primary"
+}
+],
+"brandName": "Dadem Religa\u2122",
+"companyName": "ST. JUDE MEDICAL, INC.",
+"deviceIdentifier": "69c45273-b350-4502-bdde-b148a0e92ee5",
+"gmdnTerms": [
+{
+"gmdnCode": "47270",
+"gmdnCodeStatus": "Active",
+"implantable": "true",
+"termName": "Cardiac resynchronization therapy implantable defibrillator"
+}
+],
+"modelNumber": "CD4782-40"
+}
+]
+}
+}

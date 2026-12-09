@@ -1,0 +1,21 @@
+{
+ "editions": [
+  {
+   "bytes": 0,
+   "etag": "",
+   "in_scope": true,
+   "key": "2026-1",
+   "label": "First Edition 2026",
+   "last_modified": "Tue, 29 Sep 2026 14:52:08 GMT",
+   "number": 1,
+   "path": "pdf/abbott-ppr-2026-1.pdf",
+   "retrieved_at": "2026-12-09T04:53:46Z",
+   "sha256": "0272a2b7d05db803f6f66b8b50a3724b9eedb0fd808e8b83d2ba193558ad42dc",
+   "status": "new",
+   "url": "https://example.invalid/synthetic-crm-fixture-2026-1.pdf",
+   "year": 2026
+  }
+ ],
+ "fetched_at": "2026-12-09T05:36:50Z",
+ "index_url": "https://example.invalid/synthetic-crm-fixture-index.html"
+}

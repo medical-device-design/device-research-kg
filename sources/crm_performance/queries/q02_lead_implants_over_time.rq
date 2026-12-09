@@ -1,0 +1,5 @@
+# How did registered and estimated active US implants of the Durata 7122Q lead change across editions?
+PREFIX rel: <https://bmedesign.org/device-reliability-kg/ns/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX core: <https://bmedesign.org/core/ns/>
+SELECT ?key ?registered ?active WHERE { ?m rel:modelNumber "7122Q" . ?o rel:observedModel ?m ; rel:population "all" ; rel:inEdition/rel:editionKey ?key ; rel:registeredUsImplants ?registered ; rel:estimatedActiveUsImplants ?active }

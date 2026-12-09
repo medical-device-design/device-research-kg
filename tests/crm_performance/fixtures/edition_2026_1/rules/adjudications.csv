@@ -1,0 +1,3 @@
+edition,page,table,row,dagger,field,decision,value,reason
+2026-1,135,detail,*,*,*,use_a,,"SYNTHETIC fixture: PM7053 detail p135 prints a stray column (65 / 3 / 69) left of QTY in the W/O COMPROMISED THERAPY block (the layout of a real report page). Method A reads QTY 68, RATE 0.24%; 68 / 28,263 registered = 0.24% and 72 / 28,263 = 0.25% (Total), so A is right and B's sequence is shifted."
+2026-1,135,_errors,A,*,*,accept,,"SYNTHETIC fixture: PM7053 detail p135 prints a stray column (65 / 3 / 69) left of QTY in the W/O COMPROMISED THERAPY block (the layout of a real report page). Method A reads QTY 68, RATE 0.24%; 68 / 28,263 registered = 0.24% and 72 / 28,263 = 0.25% (Total), so A is right and B's sequence is shifted."
