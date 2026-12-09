@@ -106,6 +106,10 @@ def test_rows_sharing_a_study_text_are_redacted_alike():
     a = _person("Pump trial at Zzsite (Zzpairname)", "Zzbob", "Zzelse", nct="NCT07654321")
     b = _person("Other text", "Zzann", "Zzpairname", nct="NCT07654321")
     assert _redacted(a, b) == "Pump trial at Zzsite ([PI])"
+    # a study text whose rows list nobody has no text group (the first real rebuild crashed here)
+    assert _redacted(_person("Zzsolo registry Zzpairname", "", "")) == "Zzsolo registry Zzpairname"
+    solo = _person("Zzsolo text Zzpairname", "", "", nct="NCT07654322")
+    assert _redacted(solo, _person("x", "Zzann", "Zzpairname", nct="NCT07654322")) == "Zzsolo text [PI]"
 
 
 def test_company_words_are_never_redacted_as_surnames():

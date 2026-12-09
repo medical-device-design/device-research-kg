@@ -334,7 +334,8 @@ class StudySurnames:
         """(study name, surnames replaced by '[PI]', first names removed, the removed words case-folded)."""
         if not text:
             return text, 0, 0, set()
-        names = frozenset(self.by_text.get(text_key, ()) | (self.by_nct.get(nct, set()) if nct else set()))
+        # a text / NCT whose rows list nobody has no group (add_row skips rows without people)
+        names = frozenset(self.by_text.get(text_key, set()) | (self.by_nct.get(nct, set()) if nct else set()))
         if names not in self._memo:
             self._memo[names] = surname_pattern([("", "", x) for x in names], self.stop) if names else None
         before = text
