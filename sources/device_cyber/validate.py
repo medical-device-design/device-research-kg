@@ -23,6 +23,7 @@ import cvss  # noqa: E402
 import cwe as W  # noqa: E402
 import frink as F  # noqa: E402
 import linking as L  # noqa: E402
+import record_trace as RT  # noqa: E402
 import transform as TR  # noqa: E402
 from common_args import EXIT_FAILED, EXIT_OK, parse_args  # noqa: E402
 
@@ -367,6 +368,17 @@ def main() -> int:
         rows=rec["rows"],
     )
     write_json_atomic(a.run_dir / "raw_metrics.json", rm)
+    tr = RT.run_trace(raw, sel, "all", nvd_sample=100)
+    write_json_atomic(a.run_dir / "record_trace.json", tr)
+    rep.check(3, "record-level trace: every advisory field by field vs raw CSAF (independent reader)",
+              tr["advisories_with_differences"] == 0, traced=tr["traced"],
+              differences=tr["advisory_differences"], raw_data_notes=tr["raw_data_notes_total"])  # fmt: skip
+    rep.check(3, "record-level trace: NVD fields of seeded CVEs vs cached NVD JSON",
+              tr["nvd_differences_total"] == 0, cves=tr["nvd_cves_traced"], seed=tr["seed"],
+              differences=tr["nvd_differences"])  # fmt: skip
+    rep.check(3, "record-level trace: CWE parents vs MITRE XML (ChildOf, view 1000)",
+              not tr["cwe_parent_differences"], weaknesses=tr["cwe_nodes_traced"],
+              differences=tr["cwe_parent_differences"])  # fmt: skip
 
     # 4 connections + guards
     snap_codes = {r_["code"] for r_ in F.read_tsv(raw / "frink" / "product_codes.tsv")}

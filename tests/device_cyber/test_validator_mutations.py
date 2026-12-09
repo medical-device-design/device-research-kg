@@ -92,6 +92,9 @@ def pc_link(lines) -> str:
     return subject_of(lines, "linkType", '"product-productcode"')
 
 
+TRACE_ADV = "record-level trace: every advisory field by field vs raw CSAF (independent reader)"
+TRACE_NVD = "record-level trace: NVD fields of seeded CVEs vs cached NVD JSON"
+TRACE_CWE = "record-level trace: CWE parents vs MITRE XML (ChildOf, view 1000)"
 SCORE = f"<{NS}id/score/icsma_24_001_01/cve_2024_0001/3_1/0>"
 REM = f"<{NS}id/remediation/icsma_24_001_01/cve_2024_0002/0>"
 
@@ -158,6 +161,23 @@ MUTATIONS = [
     ("owl_sameas", add_sameas, [("guard queries (must all be 0)", "sameas_used")]),
     ("duplicate_advisory_iri", dup_advisory,
      [("advisory identifiers unique across nodes", None), ("advisory IRI local name = identifier", None)]),
+    # defects that keep the graph well-formed and the counts equal: only the record-level trace sees them
+    ("product_version_changed", lambda L: replace(L, ["/versionSpec>"], '"<=2.1"', '"<=3.1"'),
+     [(TRACE_ADV, None)]),
+    ("revision_date_changed", lambda L: replace(L, ["/revisionDate>"], '"2024-03-01"', '"2024-03-02"'),
+     [(TRACE_ADV, None)]),
+    ("remediation_moved_to_other_product",
+     lambda L: replace(L, [REM, "/appliesTo>"], "csafpid_0002>", "csafpid_0001>"), [(TRACE_ADV, None)]),
+    ("remediation_text_changed", lambda L: replace(L, ["/details>"], "Update to version 2.2.", "Update to version 2.3."),
+     [(TRACE_ADV, None)]),
+    ("known_affected_dropped",
+     lambda L: [ln for ln in L if not (" <" + NS + "ns/affects> " in ln and "CVE-2024-0002>" in ln.split(" ")[0])],
+     [(TRACE_ADV, None)]),
+    ("nvd_last_modified_changed", lambda L: replace(L, ["/nvdLastModified>"], '"2024-02-01T10:00:00Z"',
+                                                    '"2024-02-02T10:00:00Z"'), [(TRACE_NVD, None)]),
+    ("cwe_parent_link_dropped",
+     lambda L: [ln for ln in L if not (ln.startswith(f"<{NS}id/weakness/CWE-798> ") and "core#broader>" in ln)],
+     [(TRACE_CWE, None)]),
     ("dropped_remediation", drop_remediation,
      [("raw vs SPARQL: advisories, CVEs, remediations, products, scores, CWEs, KEV, NVD", None)]),
 ]  # fmt: skip
