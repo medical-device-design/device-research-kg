@@ -128,7 +128,7 @@ rs:LinkShape a sh:NodeShape ;
   sh:property [ sh:path rel:linkSubject ; sh:minCount 1 ; sh:maxCount 1 ; sh:class rel:DeviceModel ] ;
   sh:property [ sh:path rel:linkObject ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
                 sh:pattern "^https://bmedesign\\.org/medical-device-kg/id/(udi/[0-9a-f-]{36}|product-code/[a-z]{3})$" ] ;
-  sh:property [ sh:path rel:method ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "exact-model" "exact-catalog" "lead-length" "via-gudid" ) ] ;
+  sh:property [ sh:path rel:method ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "exact-model" "exact-catalog" "printed-designation" "lead-length" "via-gudid" ) ] ;
   sh:property [ sh:path rel:confidence ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxInclusive 1 ] ;
   sh:property [ sh:path rel:evidence ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 10 ] ;
   sh:property [ sh:path rel:reviewStatus ; sh:minCount 1 ; sh:maxCount 1 ] .

@@ -16,9 +16,18 @@ not a candidate, e.g. catalog "1207-36" of DIVERSATEK):
 
   exact-model    versionModelNumber == model                         confidence 0.95
   exact-catalog  catalogNumber == model (no exact-model record)      confidence 0.90
+  printed-designation
+                 versionModelNumber or catalogNumber == the model's full designation as the report itself
+                 prints it (printed_designations.csv, each row citing its pages): the summary tables print
+                 5157 / 5357, the detail page headings and contents print 5157M/S / 5357M/S
+                 (no exact-model or exact-catalog record)                confidence 0.90
   lead-length    versionModelNumber or catalogNumber == model + "-" + 2-3 digits (lead length in cm),
                  Abbott/St. Jude records only                          confidence 0.85
                  (Abbott lists each lead length as its own record: "LPA1200M-52")
+
+There is no general suffix rule ("model + letters"): the report itself prints 7120 and 7120Q, or 1688T and
+1688TC, as different models, so a suffixed record is linked only when the report prints that designation for
+the model.
 
 AccessGUDID's search is a loose full-text OR match, so it is used only as a cross-check: a model "found" there
 has a first-page result with the same model number (or model-NN) from an Abbott company; the result's
@@ -38,7 +47,18 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-METHODS = {"exact-model": 0.95, "exact-catalog": 0.90, "lead-length": 0.85}
+METHODS = {"exact-model": 0.95, "exact-catalog": 0.90, "printed-designation": 0.90, "lead-length": 0.85}
+PRINTED_DESIGNATIONS = Path(__file__).resolve().parent / "printed_designations.csv"
+
+
+def printed_designations(path: Path = PRINTED_DESIGNATIONS) -> dict[str, dict]:
+    """{model: row} from printed_designations.csv (model, designation, edition, page, reason)"""
+    if not path.exists():
+        return {}
+    with open(path, encoding="utf-8", newline="") as fh:
+        return {r["model"]: r for r in csv.DictReader(fh)}
+
+
 GUDID_SEARCH = "https://accessgudid.nlm.nih.gov/devices/search.json?query={q}"
 GUDID_DEVICE_PAGE = "https://accessgudid.nlm.nih.gov/devices/{di}"
 UDI_RECORD_PREFIX = "https://bmedesign.org/medical-device-kg/id/udi/"
@@ -202,6 +222,12 @@ def gudid_crosscheck(model: str, data: dict | None) -> dict:
     return {"status": "inconclusive", "record_keys": [], "n_results": n}
 
 
+def _designation_evidence(m: str) -> str:
+    r = printed_designations().get(m, {})
+    return (f"model or catalog number equals {r.get('designation')!r}, the designation the report prints for {m!r} "
+            f"(detail page heading, e.g. {r.get('edition')} p{r.get('page')})")  # fmt: skip
+
+
 # --- fetch stage ---------------------------------------------------------------------------------
 def fetch_lookups(raw_dir: Path, prev_raw: Path | None, log) -> dict:
     from common.http import make_session
@@ -214,6 +240,11 @@ def fetch_lookups(raw_dir: Path, prev_raw: Path | None, log) -> dict:
     sc = SparqlClient(endpoint("frink"), timeout=300)
     t = time.time()
     matches = frink_matches(sc, model_list)
+    # the full designations the report prints for some models (5157 -> 5157M/S): exact matches only
+    desig = {r["designation"]: m for m, r in printed_designations().items() if m in by_model}
+    for r in frink_matches(sc, sorted(desig)):
+        if r["model"] in desig and r["how"] in ("exact-model", "exact-catalog"):
+            matches.append({**r, "model": desig[r["model"]], "how": "printed-designation"})
     devices = sorted({r["device"] for r in matches})
     details = frink_device_details(sc, devices)
     log(
@@ -279,7 +310,7 @@ def resolve(
         cands = by_model.get(m, [])
         cc = gudid_crosscheck(m, gudid.get(m))
         best = None
-        for method in ("exact-model", "exact-catalog", "lead-length"):
+        for method in ("exact-model", "exact-catalog", "printed-designation", "lead-length"):
             sel = [c for c in cands if c["how"] == method]
             if sel:
                 best = method
@@ -307,6 +338,7 @@ def resolve(
                         f"catalogNumber={d.get('catalog_number')!r}, companyName={d.get('company')!r}; "
                         + {"exact-model": f"versionModelNumber equals {m!r}",
                            "exact-catalog": f"catalogNumber equals {m!r}",
+                           "printed-designation": _designation_evidence(m),
                            "lead-length": f"{c.get('matched') or '?'!r} is {m!r} plus a lead length in cm"}[best])  # fmt: skip
             if cc["status"] == "found":
                 evidence += "; AccessGUDID search lists " + (
