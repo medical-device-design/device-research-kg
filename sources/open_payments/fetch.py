@@ -138,6 +138,10 @@ def main() -> int:
     m.data.setdefault("notes", {})["changed_datasets"] = changed
     m.save()
     if a.mode == "update" and before and not changed:
+        # leave no trace in raw/: drop the hard links made above (the manifest keeps the record)
+        for e in info:
+            Path(e["path"]).unlink(missing_ok=True)
+        (a.raw_dir / "fetch_info.json").unlink(missing_ok=True)
         print("nothing new upstream (all CMS modified dates unchanged)")
         return EXIT_NOTHING_NEW
     write_pending_cursor(a.source_dir, cursor)

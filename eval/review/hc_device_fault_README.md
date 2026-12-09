@@ -10,10 +10,16 @@ This review judges the mapping and the precedence rule, not the investigation it
 manufacturer's or Health Canada's conclusion, not ground truth.
 
 - Sample: seed 20261209, 60 incidents.
-  - 20 targeted items, 4 per mapping row that is contested or was changed after the check against the
-    FDA/IMDRF definitions (DECISIONS D25): D14 with finding C1902 (`not_device_caused`), D14 without C1902
-    (`unknown`), D1102 use error, D1108 reasonably foreseeable misuse, D13 falsified device. The
-    definitions are in `sources/hc_incidents/mappings/device_fault_label.csv` (`fda_definition`).
+  - 20 targeted items, 4 each for the contested mapping rows and for D14, whose label changed after the
+    check against the FDA/IMDRF definitions (DECISIONS D25): D14 with finding C1902 (`not_device_caused`),
+    D14 without C1902 (`unknown`), D1102 use error, D1108 reasonably foreseeable misuse, D13 falsified
+    device. The definitions are in `sources/hc_incidents/mappings/device_fault_label.csv`
+    (`fda_definition`; 44 of the 46 mapped codes have an NCI Thesaurus concept, retired D1401/D1402 and
+    the legacy term 5005 have none).
+  - Not targeted: the two other rows changed by that check, D1105 end of life (now `device_caused` /
+    `end_of_life`, 302 incidents) and D21 health disparity (now `device_caused`, 2 incidents). Both follow
+    the wording of their FDA definition rather than a judgement call, so they only reach reviewers through
+    the stratified items below; filter on reason `end_of_life` to leave wear-out cases out.
   - 40 stratified items, label × (one conclusion code / several), 5 per stratum, from the incidents not
     already picked. Within the multi-code strata, incidents whose codes map to more than one label come
     first, so reviewers judge the precedence rule.

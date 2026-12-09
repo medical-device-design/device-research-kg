@@ -1,7 +1,8 @@
 """Exact-identifier resolution against existing graphs (read-only), with an on-disk cache.
 
 * GUDID (FRINK medical-device-kg): PDI lookup id -> ex:UDIIdentifier (exact ``ex:identifierId`` match)
-  -> ex:belongsToDevice -> ex:hasProductCode. Polite: <=150 VALUES per query, >=2.5 s apart, backoff.
+  -> every GUDID device record of that identifier (``ex:belongsToDevice`` and the reverse
+  ``ex:hasIdentifier``: one DI can be shared by several device records) -> ex:hasProductCode. Polite: <=150 VALUES per query, >=2.5 s apart, backoff.
 * clinical-trials-kg (VM Fuseki :3032): NCT -> study exists? + registered references with PMIDs.
 
 Offline tests set ``OP_GUDID_FIXTURE`` / ``OP_CT_FIXTURE`` to JSON files with the same shape as the
@@ -25,8 +26,10 @@ GUDID_Q = """PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
 SELECT ?id ?u ?ag ?d ?pc WHERE {
   VALUES ?id { %s }
   ?u ex:identifierId ?id ; ex:issuingAgency ?ag .
-  OPTIONAL { ?u ex:belongsToDevice ?d . OPTIONAL { ?d ex:hasProductCode ?pc } }
+  OPTIONAL { { ?u ex:belongsToDevice ?d } UNION { ?d ex:hasIdentifier ?u }
+             OPTIONAL { ?d ex:hasProductCode ?pc } }
 }"""
+GUDID_QUERY_VERSION = 2  # cache entries from an older query are re-resolved
 CT_Q = """PREFIX ct: <https://bmedesign.org/clinical-trials-kg/ns/>
 SELECT ?s ?pmid ?type WHERE {
   VALUES ?s { %s }
@@ -48,6 +51,10 @@ def _load(path: Path) -> dict:
     return json.loads(path.read_text()) if path.exists() else {}
 
 
+def _fresh_gudid(entry: dict) -> bool:
+    return entry.get("query_version") == GUDID_QUERY_VERSION and _fresh(entry)
+
+
 def resolve_gudid(ids: set[str], cache_path: Path) -> dict[str, dict]:
     """{lookup_id: {checked_at, hits: [{udi, agency, device, product_code}]}} for every id."""
     fixture = os.environ.get("OP_GUDID_FIXTURE")
@@ -55,7 +62,7 @@ def resolve_gudid(ids: set[str], cache_path: Path) -> dict[str, dict]:
         data = json.loads(Path(fixture).read_text())
         return {i: data.get(i, {"checked_at": utc_now_iso(), "hits": []}) for i in ids}
     cache = _load(cache_path)
-    todo = sorted(i for i in ids if not (i in cache and _fresh(cache[i])))
+    todo = sorted(i for i in ids if not (i in cache and _fresh_gudid(cache[i])))
     if todo:
         client = SparqlClient(endpoint("frink"), timeout=180)
         for batch in values_batches(todo, 150):
@@ -73,7 +80,11 @@ def resolve_gudid(ids: set[str], cache_path: Path) -> dict[str, dict]:
                 )
             for i, hits in found.items():
                 uniq = {json.dumps(h, sort_keys=True) for h in hits}
-                cache[i] = {"checked_at": now, "hits": [json.loads(h) for h in sorted(uniq)]}
+                cache[i] = {
+                    "checked_at": now,
+                    "query_version": GUDID_QUERY_VERSION,
+                    "hits": [json.loads(h) for h in sorted(uniq)],
+                }
             write_json_atomic(cache_path, cache)
             print(f"GUDID resolution {len(cache)} cached ({len(todo)} queried this run)", flush=True)
     return {i: cache[i] for i in ids}

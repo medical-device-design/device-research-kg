@@ -26,7 +26,16 @@ SPEC.loader.exec_module(tr)
 def review_copy(tmp_path: Path) -> Path:
     d = tmp_path / "review"
     d.mkdir()
-    for f in ("hc_incidents.csv", "hc_incidents_key.csv", "device_cyber_sample.csv", "open_payments.csv"):
+    for f in (
+        "hc_incidents.csv",
+        "hc_incidents_key.csv",
+        "device_cyber_sample.csv",
+        "open_payments.csv",
+        "crm_performance.csv",
+        "crm_performance_key.csv",
+        "hc_device_fault.csv",
+        "hc_device_fault_key.csv",
+    ):
         shutil.copy(REVIEW / f, d / f)
     return d
 
@@ -94,7 +103,17 @@ def test_make_fill_collect_round_trip(tmp_path: Path, review_copy: Path):
     hc_sheets = sorted((tmp_path / "reports" / "team_review").glob("hc_incidents_*.csv"))
     assert len(hc_sheets) == 4
     total = sum(len(list(csv.DictReader(open(p, encoding="utf-8")))) for p in hc_sheets)
-    assert total == sum(1 for a in plan if a["tab"].startswith("Canada"))
+    assert total == sum(1 for a in plan if a["tab"] in ("Canada links", "Canada incidents"))
+
+    crm_sheets = sorted((tmp_path / "reports" / "team_review").glob("crm_performance_*.csv"))
+    assert len(crm_sheets) == 4
+    assert sum(len(list(csv.DictReader(open(p, encoding="utf-8")))) for p in crm_sheets) == sum(
+        1 for a in plan if a["tab"].startswith("Abbott")
+    )
+    fault = res["hc_device_fault"]
+    assert fault and fault["review_status"]["items"] == 60
+    assert fault["review_status"]["decided"] + len(fault["review_status"]["disagreements"]) <= 60
+    assert fault["stratified"]["n"] > 0 and 0 <= fault["weighted_all_incidents"] <= 1
 
     # the scorers accept what collect wrote
     cmd = [
@@ -108,4 +127,14 @@ def test_make_fill_collect_round_trip(tmp_path: Path, review_copy: Path):
     p = subprocess.run([sys.executable, str(REVIEW / "score_open_payments.py"), str(review_copy / "open_payments.csv")],
                        cwd=ROOT, capture_output=True, text=True)  # fmt: skip
     assert p.returncode == 0, p.stderr
+    cmd = [
+        sys.executable,
+        str(REVIEW / "crm_performance_review.py"),
+        "score",
+        "--key",
+        str(review_copy / "crm_performance_key.csv"),
+    ] + sum((["--sheet", str(p)] for p in crm_sheets), [])
+    p = subprocess.run(cmd + ["--out", str(tmp_path / "crm.json")], cwd=ROOT, capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr
     assert (tmp_path / "reports" / "team_review.md").exists()
+    assert "hc device-fault label" in (tmp_path / "reports" / "team_review.md").read_text()

@@ -81,6 +81,9 @@ fi
 if [[ "$NO_LOAD" == 1 ]]; then
   step load skipped "no-load flag"
 else
+  # a report that used a drill-only override (top-level "drill_override", e.g. a faked upstream count) is never loaded
+  "$DRKG_PYTHON" -c 'import json, sys; sys.exit(1 if json.load(open(sys.argv[1])).get("drill_override") else 0)' \
+    "$RUN_DIR/validation.json" || fail load "validation.json carries a drill_override (drill only); not loaded"
   "$DRKG_PYTHON" -m common.fuseki load --name "$KEY" --nt-dir "$OUT_DIR" --run-id "$RUN_ID" || fail load
   step load ok
 fi
