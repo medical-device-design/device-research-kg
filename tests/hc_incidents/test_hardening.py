@@ -1,0 +1,709 @@
+"""Hardening checks for hc_incidents (eval/reports/hc_incidents_hardening.md), on the fixture extract.
+
+Every check here is also shown to FAIL on a deliberately broken input:
+* mutation suite: 32 defect kinds injected into a built fixture output -> validate.py must fail;
+* record trace, category_year recount, determinism, run-directory ordering, update path.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import os
+import re
+import shutil
+import sys
+from pathlib import Path
+
+import pytest
+
+from common.iri import HC_INCIDENTS as HC
+from sources.hc_incidents import transform
+from sources.hc_incidents import validate as hv
+from sources.hc_incidents.checks import determinism, rawread, recount, runs, trace, update_path
+from sources.hc_incidents.extract import parse_code_table, read_all, resolve_retired
+from sources.hc_incidents.localtdb import RdflibStore
+
+FIX = Path(__file__).parent / "fixtures"
+RUN_ID = "20261208T000000Z"
+NS = HC.base + "ns/"
+ID = HC.ID
+DEC = "http://www.w3.org/2001/XMLSchema#decimal"
+
+
+def _i(path: str) -> str:
+    return f"<{ID}{path}>"
+
+
+def _n(name: str) -> str:
+    return f"<{NS}{name}>"
+
+
+@pytest.fixture(scope="module")
+def base(tmp_path_factory):
+    root = tmp_path_factory.mktemp("base")
+    raw, out = root / "raw", root / "out"
+    shutil.copytree(FIX / "extract", raw / "extract")
+    shutil.copytree(FIX / "frink", raw / "frink")
+    transform.build(raw / "extract", raw / "frink" / "product_codes.tsv", out, RUN_ID, "2026-12-08T21:24:45Z")
+    return root
+
+
+def _validate(tmp: Path, base: Path, nt=None, extract=None, table=None, extract_after=None):
+    """Copy the fixture build, apply one mutation, run validate.run_validation offline."""
+    raw, out, run = tmp / "raw", tmp / "out", tmp / "runs" / RUN_ID
+    shutil.copytree(base / "raw", raw)
+    if extract:
+        extract(raw / "extract")
+        transform.build(
+            raw / "extract", raw / "frink" / "product_codes.tsv", out, RUN_ID, "2026-12-08T21:24:45Z"
+        )
+    else:
+        shutil.copytree(base / "out", out)
+    if nt:
+        f = sorted(out.glob("*.nt"))[0]
+        f.write_text("".join(nt(f.read_text(encoding="utf-8").splitlines(keepends=True))), encoding="utf-8")
+    if table:
+        table(out / "category_year.csv")
+    if extract_after:  # the graph came from a different extract than the one validated against
+        extract_after(raw / "extract")
+    run.mkdir(parents=True)
+    return hv.run_validation(
+        run,
+        out,
+        raw,
+        RUN_ID,
+        store_factory=RdflibStore,
+        riot=False,
+        min_link_rate=0.5,
+        competency=False,
+        allow_skip=ALLOW,
+    )
+
+
+ALLOW = frozenset({"riot", "frink_now", "competency"})  # no Jena, no network, no competency on 4 incidents
+
+
+@pytest.fixture(autouse=True)
+def _frink_offline(monkeypatch):
+    """Validation here never calls FRINK; monkeypatch keeps the variable out of other test modules."""
+    monkeypatch.setenv("HC_FRINK_OFFLINE", "1")
+
+
+def failures(rep) -> set[str]:
+    out = set()
+    for step in rep.data["steps"].values():
+        for c in step["checks"]:
+            if c["status"] == "fail":
+                out.add(c["name"])
+                if isinstance(c.get("results"), dict):
+                    out |= {f"guard:{k}" for k, v in c["results"].items() if v}
+    return out
+
+
+# ---------------- N-Triples mutation helpers ----------------
+def replace(subj: str, pred: str, old: str, new: str):
+    def f(lines):
+        hit = [
+            i for i, ln in enumerate(lines) if ln.startswith(subj + " ") and f" {pred} " in ln and old in ln
+        ]
+        assert hit, (subj, pred, old)
+        for i in hit:
+            lines[i] = lines[i].replace(old, new)
+        return lines
+
+    return f
+
+
+def drop(subj: str, pred: str | None = None):
+    def f(lines):
+        keep = [ln for ln in lines if not (ln.startswith(subj + " ") and (pred is None or f" {pred} " in ln))]
+        assert len(keep) < len(lines), (subj, pred)
+        return keep
+
+    return f
+
+
+def add(*triples: str):
+    return lambda lines: lines + [t + " .\n" for t in triples]
+
+
+def link_subject(lines, code: str) -> str:
+    for ln in lines:
+        if f"{_n('toProductCode')} <https://bmedesign.org/medical-device-kg/id/product-code/{code}>" in ln:
+            return ln.split(" ", 1)[0]
+    raise AssertionError(code)
+
+
+def on_link(code: str, pred: str, rx: str, new: str):
+    def f(lines):
+        s = link_subject(lines, code)
+        out = [re.sub(rx, new, ln) if ln.startswith(s + " ") and f" {pred} " in ln else ln for ln in lines]
+        assert out != lines
+        return out
+
+    return f
+
+
+def dup_incident_row(ex: Path) -> None:
+    p = ex / "INCIDENT.dsv"
+    lines = p.read_text(encoding="utf-8-sig").splitlines(keepends=True)
+    lines.append(lines[1].replace('"2020-03-02"', '"2020-04-02"'))
+    p.write_text("".join(lines), encoding="utf-8-sig")
+
+
+def edit_table(fn):
+    def f(path: Path) -> None:
+        with open(path, encoding="utf-8", newline="") as fh:
+            rows = list(csv.DictReader(fh))
+        rows = fn(rows)
+        with open(path, "w", encoding="utf-8", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+            w.writeheader()
+            w.writerows(rows)
+
+    return f
+
+
+def set_cell(code, year, col, val):
+    def fn(rows):
+        for r in rows:
+            if r["product_code"] == code and r["year"] == str(year):
+                r[col] = val
+        return rows
+
+    return fn
+
+
+INC101, INC102, INC103 = _i("incident/101"), _i("incident/102"), _i("incident/103")
+ID102 = _i("incident-device/102/9001")
+
+
+def drop_line(text: str):
+    def f(lines):
+        keep = [ln for ln in lines if text not in ln]
+        assert len(keep) == len(lines) - 1, text
+        return keep
+
+    return f
+
+
+DATE = "<http://www.w3.org/2001/XMLSchema#date>"
+MUTATIONS = {
+    # kind: (mutation kwargs, failures that must appear)
+    "wrong_receipt_date_same_year": (
+        {"nt": replace(INC101, _n("receiptDate"), '"2020-03-02"', '"2020-03-09"')},
+        ["record-level trace"],
+    ),
+    "impossible_calendar_date": (
+        {"nt": replace(INC102, _n("awarenessDate"), '"2021-06-01"', '"2021-02-30"')},
+        ["guard:date_literal_not_a_valid_xsd_date", "record-level trace"],
+    ),
+    "implausible_year_date": (
+        {"nt": replace(INC102, _n("awarenessDate"), '"2021-06-01"', '"0202-06-01"')},
+        ["guard:date_literal_not_a_valid_xsd_date", "record-level trace"],
+    ),
+    "unknown_imdrf_code_assigned": (
+        {"nt": add(f"{INC101} {_n('deviceProblem')} {_i('code/999999')}")},
+        ["guard:dangling_code_assignment", "record-level trace", "raw counts == SPARQL counts"],
+    ),
+    "malformed_imdrf_notation": (
+        {
+            "nt": replace(
+                _i("code/11"), "<http://www.w3.org/2004/02/skos/core#notation>", '"A0401"', '"Z0401"'
+            )
+        },
+        ["guard:imdrf_notation_malformed", "record-level trace"],
+    ),
+    "accepted_link_confidence_below_0_6": (
+        {"nt": on_link("frn", _n("confidence"), r'"[0-9.]+"', '"0.3"')},
+        ["guard:accepted_link_confidence_below_0_6"],
+    ),
+    "accepted_link_from_q_z_letter_code": (
+        {"nt": on_link("qkq", _n("linkStatus"), "LinkRejected", "LinkAccepted")},
+        [
+            "guard:accepted_link_from_hc_own_letter_code",
+            "guard:accepted_link_not_agree_or_partial",
+            "accepted / rejected link sets",
+        ],
+    ),
+    "owl_same_as": (
+        {
+            "nt": add(
+                f"{_i('device/9001')} <http://www.w3.org/2002/07/owl#sameAs> <https://bmedesign.org/medical-device-kg/id/product-code/frn>"
+            )
+        },
+        ["guard:owl_same_as_used"],
+    ),
+    "missing_provenance": (
+        {"nt": drop(INC103, "<https://bmedesign.org/core/ns/sourceRecordId>")},
+        ["guard:record_without_provenance", "record-level trace"],
+    ),
+    "duplicate_incident_row_in_extract": (
+        {"extract_after": dup_incident_row},
+        ["incident ids unique", "record-level trace"],
+    ),
+    "duplicate_incident_iri_in_graph": (
+        {"nt": add(f'{INC102} {_n("receiptDate")} "2021-06-16"^^{DATE}')},
+        ["guard:incident_not_exactly_one_receipt_date_type_year", "record-level trace"],
+    ),
+    "dangling_fda_product_code_iri": (
+        {"nt": on_link("frn", _n("toProductCode"), "product-code/frn", "product-code/qqq")},
+        ["FRINK snapshot used for matching", "accepted / rejected link sets"],
+    ),
+    "malformed_fda_product_code_iri": (
+        {"nt": on_link("maf", _n("toProductCode"), "product-code/maf", "product-code/MAF1")},
+        ["guard:product_code_iri_malformed", "accepted / rejected link sets"],
+    ),
+    "invalid_severity": (
+        {"nt": replace(INC101, _n("hazardSeverity"), "SeverityDeath", "SeverityCatastrophic")},
+        ["guard:severity_not_controlled", "raw counts == SPARQL counts", "record-level trace"],
+    ),
+    "severity_swapped_death_to_injury": (
+        {"nt": replace(INC101, _n("hazardSeverity"), "SeverityDeath", "SeverityInjury")},
+        ["raw counts == SPARQL counts", "record-level trace"],
+    ),
+    "orphan_incident_device": (
+        {"nt": drop(_i("incident-device/104/9005"), _n("incident"))},
+        ["guard:orphan_incident_device", "record-level trace"],
+    ),
+    "incident_deleted": (
+        {"nt": drop(INC103)},
+        ["raw counts == SPARQL counts", "guard:dangling_incident_reference", "record-level trace"],
+    ),
+    "conclusion_resolved_to_finding": (  # D1401 (23) -> C1901 (22): a conclusion resolving to a finding
+        {"nt": add(f"{_i('code/23')} {_n('resolvedTo')} {_i('code/22')}")},
+        ["guard:resolved_to_other_code_type", "record-level trace"],
+    ),
+    "retired_code_resolved_to_non_replacement": (
+        {"nt": replace(_i("code/12"), _n("resolvedTo"), "code/11>", "code/21>")},
+        [
+            "guard:retired_resolved_to_non_replacement",
+            "guard:retired_replacement_not_resolved",
+            "guard:resolved_to_other_code_type",
+            "record-level trace",
+        ],
+    ),
+    "retired_code_resolved_to_retired_code": (
+        {"nt": replace(_i("code/13"), _n("resolvedTo"), "code/11>", "code/12>")},
+        ["guard:resolved_to_retired_code", "guard:retired_replacement_not_resolved", "record-level trace"],
+    ),
+    "dropped_french_field_present": (
+        {"nt": add(f'{_i("incident-device/101/9001")} {_n("usageSpecialty")} "HOPITAL GENERALE"')},
+        ["record-level trace"],
+    ),
+    "blank_node": (
+        {"nt": add('_:b0 <http://www.w3.org/2000/01/rdf-schema#label> "x"')},
+        ["guard:blank_nodes"],
+    ),
+    "undeclared_predicate": (
+        {"nt": add(f'{INC101} {_n("narrative")} "free text"')},
+        ["vocabulary", "record-level trace"],
+    ),
+    "category_year_count_changed": (
+        {"table": edit_table(set_cell("FRN", 2020, "deaths", "2"))},
+        ["category_year.csv"],
+    ),
+    "category_year_code_missing": (
+        {"table": edit_table(lambda rows: [r for r in rows if r["product_code"] != "MAF"])},
+        ["category_year.csv"],
+    ),
+    # --- independent audit follow-up (dates after the extract, trade names, every category_year column) ---
+    "awareness_date_after_extract": (
+        {"nt": replace(INC102, _n("awarenessDate"), '"2021-06-01"', '"2030-06-01"')},
+        ["guard:date_outside_extract_window", "record-level trace"],
+    ),
+    "future_incident_date_kept": (
+        {"nt": add(f'{INC101} {_n("incidentDate")} "2030-11-20"^^{DATE}')},
+        ["guard:date_outside_extract_window", "raw counts", "record-level trace"],
+    ),
+    "alternate_trade_name_dropped": (
+        {"nt": drop_line('"ACME INFUSION PUMP II"')},
+        ["several trade names", "raw counts", "record-level trace"],
+    ),
+    "alternate_trade_name_altered": (
+        {"nt": replace(ID102, _n("tradeName"), '"ACME INFUSION PUMP II"', '"ACME PUMP 2"')},
+        ["several trade names", "record-level trace"],
+    ),
+    "category_year_conclusion_changed": (
+        {"table": edit_table(set_cell("FRN", 2020, "conclusion_design", "7"))},
+        ["category_year.csv"],
+    ),
+    "category_year_top_problem_changed": (
+        {"table": edit_table(set_cell("FRN", 2021, "top_problem_l1_1", "A99 Invented (1)"))},
+        ["category_year.csv"],
+    ),
+    "category_year_flag_wrong": (
+        {"table": edit_table(set_cell("FRN", 2021, "partial_year", "True"))},
+        ["category_year.csv"],
+    ),
+}
+
+
+def test_unmutated_fixture_build_passes(base, tmp_path):
+    rep = _validate(tmp_path, base)
+    assert rep.passed, failures(rep)
+    trc = [c for c in rep.data["steps"]["reconciliation"]["checks"] if c["name"].startswith("record-level")][
+        0
+    ]
+    assert trc["status"] == "pass" and trc["sampled"] == 4 and trc["fields_compared"] > 100
+
+
+def test_unallowed_skips_fail(base, tmp_path):
+    """A skipped riot / FRINK-now / competency check fails unless the caller names it (audit weakness 1)."""
+    rep = _validate(tmp_path / "a", base)
+    assert rep.passed and rep.data["allowed_skips"] == sorted(ALLOW)
+    raw, out, run = tmp_path / "a" / "raw", tmp_path / "a" / "out", tmp_path / "b"
+    run.mkdir()
+    rep = hv.run_validation(
+        run, out, raw, RUN_ID, store_factory=RdflibStore, riot=False, min_link_rate=0.5, competency=False
+    )
+    got = failures(rep)
+    assert not rep.passed
+    assert {"riot --validate", "competency queries"} <= got
+    assert any(g.startswith("accepted FDA product-code targets in the graph exist on FRINK now") for g in got)
+
+
+def test_allowed_skips_env(monkeypatch):
+    monkeypatch.setenv("HC_ALLOW_SKIP", "riot")
+    assert hv.allowed_skips("production") == {"riot"}
+    assert hv.allowed_skips("fixture") == {"riot", "frink_now", "competency"}
+    monkeypatch.setenv("HC_ALLOW_SKIP", "guards")
+    with pytest.raises(SystemExit):
+        hv.allowed_skips("production")
+
+
+def test_fixture_profile_refused_outside_the_fixture(tmp_path, monkeypatch):
+    """HC_VALIDATE_PROFILE=fixture lowers the link floor; a real-sized extract must refuse it."""
+    ext = tmp_path / "extract"
+    shutil.copytree(FIX / "extract", ext)
+    monkeypatch.delenv("HC_VALIDATE_PROFILE", raising=False)
+    assert hv.validate_profile(ext) == "production"
+    monkeypatch.setenv("HC_VALIDATE_PROFILE", "fixture")
+    assert hv.validate_profile(ext) == "fixture"
+    f = ext / "INCIDENT.dsv"
+    text = f.read_text(encoding="utf-8-sig")
+    last = text.splitlines()[-1]
+    rest = last.split("|", 1)[1]
+    extra = "".join(f"{9000 + k}|{rest}\n" for k in range(hv.FIXTURE_MAX_INCIDENTS))
+    f.write_text(text.rstrip("\n") + "\n" + extra, encoding="utf-8-sig")
+    with pytest.raises(SystemExit, match="refused"):
+        hv.validate_profile(ext)
+    monkeypatch.setenv("HC_VALIDATE_PROFILE", "lenient")
+    with pytest.raises(SystemExit):
+        hv.validate_profile(ext)
+
+
+def test_resolved_to_keeps_code_type():
+    """D1401 'use D14 and C1901': replacedBy keeps both, resolvedTo only the conclusion (D13)."""
+    t = parse_code_table(read_all(FIX / "extract")["PATIENT_DEVICE_CODE_TABLE"])
+    res = resolve_retired(t)
+    assert res["final_all"]["23"] == ("21", "22") and res["resolved_all"]["23"] == ("21",)
+    assert res["stats"]["replacement_of_other_code_type"] == 1
+    raw = rawread.code_table(FIX / "extract")
+    assert raw["23"]["final"] == ("21", "22") and raw["23"]["resolved"] == ("21",)
+    assert raw["21"]["resolved"] == ("21",)
+
+
+def test_competency_snapshot_gates_same_extract_only():
+    res = {"q.rq": {"status": "pass", "rows": 2, "first_row": {"a": "1"}, "rows_sha256": "x"}}
+    snap = {"_extract_sha256": "E", "q.rq": {"rows": 2, "first_row": {"a": "1"}, "rows_sha256": "x"}}
+    assert hv.compare_snapshot(snap, res, "E") == {"same_extract": True, "differences": {}, "queries": 1}
+    snap["q.rq"]["rows_sha256"] = "y"
+    c = hv.compare_snapshot(snap, res, "E")
+    assert c["same_extract"] and "q.rq" in c["differences"]
+    assert not hv.compare_snapshot(snap, res, "NEW")["same_extract"]
+    assert "no snapshot" in hv.compare_snapshot({}, res, "E")["differences"].values()
+
+
+def test_snapshot_digest_ignores_run_specific_values_only():
+    a = [
+        {"what": "sourceDataset", "value": "https://x/id/dataset/20261209t011432z"},
+        {"what": "retrievedAt", "value": "2026-12-09T01:14:32Z"},
+        {"what": "receiptDate", "value": "2020-03-02"},
+    ]
+    b = [
+        {"what": "sourceDataset", "value": "https://x/id/dataset/20261209t043047z"},
+        {"what": "retrievedAt", "value": "2026-12-09T04:30:47Z"},
+        {"what": "receiptDate", "value": "2020-03-02"},
+    ]
+    assert hv.rows_digest(a) == hv.rows_digest(b)
+    b[2]["value"] = "2020-03-03"
+    assert hv.rows_digest(a) != hv.rows_digest(b)
+
+
+def test_transform_keeps_every_trade_name_and_drops_dates_after_extract(base):
+    nt = "".join(f.read_text(encoding="utf-8") for f in sorted((base / "out").glob("*.nt")))
+    names = [ln for ln in nt.splitlines() if ln.startswith(ID102 + " " + _n("tradeName"))]
+    assert sorted(names) == sorted(
+        f'{ID102} {_n("tradeName")} "{x}" .' for x in ("ACME INFUSION PUMP", "ACME INFUSION PUMP II")
+    )
+    assert "2030-11-20" not in nt
+    stats = json.loads((base / "out" / "transform_stats.json").read_text())["stats"]
+    assert stats["INCIDENT_DT_after_extract_dropped"] == 1 and stats["incident_device_extra_trade_names"] == 1
+
+
+def test_transform_refuses_repeated_device_rows_that_differ_beyond_trade_name(tmp_path):
+    ex = tmp_path / "raw" / "extract"
+    shutil.copytree(FIX / "extract", ex)
+    p = ex / "INCIDENT_DEVICE.dsv"
+    s = p.read_text(encoding="utf-8-sig")
+    s = s.replace(
+        '102|9001|"ACME INFUSION PUMP II"|"80FRN"|"2"', '102|9001|"ACME INFUSION PUMP II"|"80FRN"|"3"'
+    )
+    p.write_text(s, encoding="utf-8-sig")
+    with pytest.raises(Exception, match="differs outside TRADE_NAME"):
+        transform.build(
+            ex, FIX / "frink" / "product_codes.tsv", tmp_path / "out", RUN_ID, "2026-12-08T21:24:45Z"
+        )
+
+
+def test_rawcounts_independent_of_pipeline(base):
+    from sources.hc_incidents.checks import rawcounts
+
+    rc_ = rawcounts.raw_counts(base / "raw" / "extract", base / "out" / "pref_code_links.csv")
+    c = rc_["counts"]
+    assert c["incident_device_pairs"] == 6 and c["trade_name_values"] == 6
+    assert rc_["several_trade_names"] == {("102", "9001"): ["ACME INFUSION PUMP", "ACME INFUSION PUMP II"]}
+    assert rc_["dates_dropped"] == {
+        "INC_AWARE_DT_invalid": 1,
+        "INCIDENT_DT_invalid": 1,
+        "INCIDENT_DT_after_extract": 1,
+    }
+    assert rc_["latest_receipt_date"] == "2022-01-10"
+    src = Path(rawcounts.__file__).read_text()
+    assert "extract import" not in src and "transform" not in src.split('"""', 2)[2]
+
+
+@pytest.mark.parametrize("kind", sorted(MUTATIONS))
+def test_validator_fails_on_mutation(kind, base, tmp_path):
+    kwargs, must = MUTATIONS[kind]
+    rep = _validate(tmp_path, base, **kwargs)
+    got = failures(rep)
+    assert not rep.passed
+    missing = [m for m in must if not any(m in g for g in got)]
+    assert not missing, (missing, sorted(got))
+
+
+# ---------------- independent raw reader ----------------
+def test_rawread_agrees_with_pipeline_parser_including_two_replacements():
+    raw = rawread.code_table(FIX / "extract")
+    t = parse_code_table(read_all(FIX / "extract")["PATIENT_DEVICE_CODE_TABLE"])
+    fin = resolve_retired(t)["final_all"]
+    for r in t.itertuples():
+        c = raw[r.id]
+        assert c["retired"] == r.retired and c["imdrf"] == (r.imdrf if isinstance(r.imdrf, str) else None)
+        assert c["final"] == (fin.get(r.id, ()) if r.retired else (r.id,))
+    assert raw["23"]["replacements"] == ["21", "22"] and raw["23"]["final"] == ("21", "22")
+    assert rawread.parse_code("X (Retired - use 1 and 2)")["replacements"] == ["1", "2"]
+    assert rawread.parse_code("A04 - Material")["imdrf"] == "A04"
+    assert rawread.iso_date("2019-02-30") is None and rawread.iso_date("2020-02-29") is not None
+
+
+def test_rawread_rejects_unexpected_header(tmp_path):
+    ex = tmp_path / "ex"
+    shutil.copytree(FIX / "extract", ex)
+    p = ex / "INCIDENT.dsv"
+    p.write_text(
+        p.read_text(encoding="utf-8-sig").replace('"RECEIPT_DT"', '"RECEIVED"'), encoding="utf-8-sig"
+    )
+    with pytest.raises(ValueError, match="unexpected header"):
+        list(rawread.rows(ex, "INCIDENT"))
+
+
+# ---------------- record trace ----------------
+def _graph_store(out: Path) -> RdflibStore:
+    return RdflibStore(sorted(out.glob("*.nt")))
+
+
+def test_trace_passes_on_fixture_and_covers_every_node_kind(base):
+    res = trace.run_trace(
+        base / "raw" / "extract", _graph_store(base / "out"), dataset=str(HC.mint("dataset", RUN_ID))
+    )
+    assert res["ok"], res["examples"]
+    assert res["sampled"] == 4 and res["dropped_values_checked"] >= 8
+    g = res["composition"]["groups"]
+    assert (
+        g["multi_device"] == 2 and g["retired_code_two_replacements"] == 1 and g["invalid_date_dropped"] == 2
+    )
+
+
+def test_trace_fails_when_a_field_or_label_is_wrong(base, tmp_path):
+    out = tmp_path / "out"
+    shutil.copytree(base / "out", out)
+    f = sorted(out.glob("*.nt"))[0]
+    lines = f.read_text(encoding="utf-8").splitlines(keepends=True)
+    lines = replace(_i("incident-device/103/9003"), _n("tradeName"), "CORO STENT", "CORO STENT X")(lines)
+    lines = replace(_i("company/500"), "<http://www.w3.org/2000/01/rdf-schema#label>", "ACME", "ACMEE")(lines)
+    f.write_text("".join(lines), encoding="utf-8")
+    res = trace.run_trace(base / "raw" / "extract", _graph_store(out))
+    assert not res["ok"]
+    kinds = res["mismatch_kinds"]
+    assert kinds.get("missing tradeName") and kinds.get("unexpected tradeName") and kinds.get("value label")
+
+
+def test_transform_refuses_a_duplicated_incident_row(tmp_path):
+    from common.rdfio import GuardError
+
+    ex = tmp_path / "ex"
+    shutil.copytree(FIX / "extract", ex)
+    dup_incident_row(ex)
+    with pytest.raises(GuardError, match="duplicate_label"):
+        transform.build(
+            ex, FIX / "frink" / "product_codes.tsv", tmp_path / "out", RUN_ID, "2026-12-08T21:24:45Z"
+        )
+
+
+def test_trace_sampler_is_seeded_stratified_and_meets_quotas():
+    feats = {"stratum": {}, "group": {}, "incident_rows": {}}
+    for k in range(2000):
+        iid = str(1000 + k)
+        feats["stratum"][iid] = (str(1998 + k % 29), ("DEATH", "INJURY", "(blank)", "UNASSIGNED")[k % 4])
+    feats["group"]["multi_device"] = {str(1000 + k) for k in range(0, 2000, 7)}
+    feats["group"]["retired_code_two_replacements"] = {"1003", "1500"}
+    a = trace.sample(feats, 200, seed=1)
+    assert a == trace.sample(feats, 200, seed=1) and a != trace.sample(feats, 200, seed=2)
+    assert len(a) == 200 == len(set(a))
+    comp = trace.composition(feats, a)
+    assert comp["groups"]["multi_device"] >= 20 and comp["groups"]["retired_code_two_replacements"] == 2
+    assert comp["strata_covered"] >= 100  # 116 strata exist; round-robin reaches most of them
+    assert comp["before_2018"] and comp["from_2018"]
+
+
+# ---------------- category_year recount ----------------
+def test_recount_matches_fixture_table(base):
+    res = recount.recount(
+        base / "raw" / "extract", base / "out" / "pref_code_links.csv", base / "out" / "category_year.csv"
+    )
+    assert res["ok"], res
+    assert res["codes"] == 2 and res["incident_code_pairs"] == 3 and res["csv_incidents_total"] == 3
+
+
+@pytest.mark.parametrize(
+    "fn,check",
+    [
+        (set_cell("FRN", 2021, "injuries", "0"), "counts_exact"),
+        (set_cell("MAF", 2021, "incidents", "2"), "counts_exact"),
+        (
+            lambda rows: [r for r in rows if not (r["product_code"] == "FRN" and r["year"] == "2019")],
+            "every_year_present_once_for_present_codes",
+        ),
+        (lambda rows: rows + [dict(rows[0], product_code="QKQ")], "codes_present_iff_linked_incidents"),
+        (set_cell("MAF", 2022, "partial_year", "False"), "flags_match_rules"),
+        (set_cell("MAF", 2021, "regime_break", "True"), "flags_match_rules"),
+    ],
+)
+def test_recount_fails_on_broken_table(base, tmp_path, fn, check):
+    out = tmp_path / "out"
+    shutil.copytree(base / "out", out)
+    edit_table(fn)(out / "category_year.csv")
+    res = recount.recount(base / "raw" / "extract", out / "pref_code_links.csv", out / "category_year.csv")
+    assert not res["ok"] and not res["checks"][check], res["checks"]
+
+
+# ---------------- determinism ----------------
+def test_transform_is_deterministic_across_processes_and_hash_seeds(tmp_path):
+    res = determinism.check(FIX / "extract", FIX / "frink" / "product_codes.tsv", tmp_path)
+    assert res["ok"], res["same"]
+    assert res["a"]["nt"]["triples"] > 300
+
+
+def test_determinism_check_detects_a_run_varying_value(tmp_path, monkeypatch):
+    import random
+    from decimal import Decimal
+
+    a, b = tmp_path / "a", tmp_path / "b"
+    args = (FIX / "extract", FIX / "frink" / "product_codes.tsv")
+    transform.build(*args, a, determinism.RUN_ID, determinism.RETRIEVED)
+    rng = random.Random()  # unseeded, like an accidental random tie-break
+
+    monkeypatch.setattr(transform, "_dec", lambda x: Decimal(str(round(float(x) + rng.random() / 100, 3))))
+    transform.build(*args, b, determinism.RUN_ID, determinism.RETRIEVED)
+    res = determinism.compare(determinism.digests(a), determinism.digests(b))
+    assert not res["ok"] and not res["same"]["nt"]
+
+
+# ---------------- run-directory ordering ----------------
+def test_latest_run_ignores_non_timestamp_folders(tmp_path):
+    for d in (
+        "runs/20261208T220405Z",
+        "runs/20261208T222304Z",
+        "runs/devtest",
+        "out/20261208T220405Z",
+        "out/devtest",
+    ):
+        (tmp_path / d).mkdir(parents=True)
+    assert sorted(os.listdir(tmp_path / "runs"))[-1] == "devtest"  # the naive choice is wrong
+    assert runs.latest_run_id(tmp_path) == "20261208T220405Z"  # newest run that has an output
+    (tmp_path / "latest").symlink_to("runs/20261208T222304Z")
+    assert runs.latest_run_id(tmp_path) == "20261208T222304Z"
+
+
+# ---------------- update path ----------------
+def _changed_extract(dest: Path) -> Path:
+    shutil.copytree(FIX / "extract", dest)
+    for name, row in (
+        (
+            "INCIDENT",
+            '105|"Mandatory problem report"|"x"|"2022-02-01"|"Canada"|"Canada"|"INJURY"|"BLESSURE"|"2022-01-20"|10|""\n',
+        ),
+        (
+            "INCIDENT_DEVICE",
+            '105|9001|"ACME INFUSION PUMP"|"80FRN"|"2"|"GENERAL HOSPITAL"|"HOPITAL GENERALE"\n',
+        ),
+        ("INCIDENT_COMPANY", '105|500|"ACME MEDICAL INC."|"(MANUFACTURER)"|"(FABRICANT)"|"Yes"|"Oui"\n'),
+    ):
+        p = dest / f"{name}.dsv"
+        text = p.read_text(encoding="utf-8-sig")
+        p.write_text(text + ("" if text.endswith("\n") else "\n") + row, encoding="utf-8-sig")
+    return dest
+
+
+@pytest.mark.skipif(
+    not (sys.platform.startswith("linux") and shutil.which("flock")),
+    reason="run.sh needs GNU flock and mv -T",
+)
+def test_update_path_end_to_end_through_run_sh(tmp_path):
+    tsv = (FIX / "frink" / "product_codes.tsv").read_bytes()
+    cases = update_path.scenario(
+        FIX / "extract", _changed_extract(tmp_path / "changed"), tsv, tmp_path / "work"
+    )
+    assert all(c["ok"] for c in cases), [c for c in cases if not c["ok"]]
+    loads = cases[-1]["loads"]
+    assert len(loads) == 2 and cases[0]["run_id"] in loads[0] and cases[3]["run_id"] in loads[1]
+
+
+def test_fetch_update_decisions_against_local_upstream(tmp_path, monkeypatch):
+    from sources.hc_incidents import fetch
+
+    up = update_path.Upstream((FIX / "frink" / "product_codes.tsv").read_bytes())
+    monkeypatch.setattr(fetch, "URL", up.url + "/extract.zip")
+    monkeypatch.setattr(fetch, "FRINK_URL", up.url + "/frink")
+    src = tmp_path / "hc"
+    z1 = update_path.make_zip(FIX / "extract", tmp_path / "a.zip")
+    z2 = update_path.make_zip(_changed_extract(tmp_path / "chg"), tmp_path / "b.zip")
+    calls = iter(range(10))
+
+    def run(mode):
+        rid = f"20261208T00000{next(calls)}Z"
+        argv = ["fetch", "--run-dir", str(src / "runs" / rid), "--mode", mode, "--source-dir", str(src)]
+        monkeypatch.setattr(sys, "argv", argv)
+        return fetch.main(), src / "raw" / rid
+
+    def commit():
+        os.replace(src / "cursor.pending.json", src / "cursor.json")
+
+    try:
+        up.publish(z1, '"v1"')
+        rc, raw = run("full")
+        assert rc == 0 and (raw / "fetch_info.json").exists()
+        commit()
+        assert run("update")[0] == 3 and not (src / "cursor.pending.json").exists()  # same headers
+        up.publish(z1, '"v2"')
+        assert run("update")[0] == 3 and not (src / "cursor.pending.json").exists()  # same bytes
+        up.publish(z2, '"v3"')
+        rc, raw = run("update")
+        assert rc == 0 and (src / "cursor.pending.json").exists()
+        assert json.loads((src / "cursor.pending.json").read_text())["etag"] == '"v3"'
+    finally:
+        up.close()

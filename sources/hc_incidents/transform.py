@@ -31,7 +31,7 @@ from common_args import EXIT_OK, parse_args  # noqa: E402
 from common.iri import CORE  # noqa: E402
 from common.manifest import Manifest, read_json, write_json_atomic  # noqa: E402
 from common.provenance import provenance_triples  # noqa: E402
-from common.rdfio import NTriplesWriter, gyear  # noqa: E402
+from common.rdfio import GuardError, NTriplesWriter, gyear  # noqa: E402
 from sources.hc_incidents import iri, matching  # noqa: E402
 from sources.hc_incidents.extract import (  # noqa: E402
     CODE_TYPES,
@@ -62,14 +62,26 @@ REGIME_BREAK = "2025-05-01"  # EDA §3: monthly receipts fall ~3x from May 2025
 t = iri.t
 
 
+MIN_PLAUSIBLE_YEAR = 1900  # D3: years 0005, 0202, 0222 in the extract are data-entry errors
+
+
 def _date(s: str) -> date | None:
+    """A valid calendar date with a plausible year, else None (dropped and counted, D3)."""
     s = (s or "").strip()
     if not s:
         return None
     try:
-        return date.fromisoformat(s)
+        d = date.fromisoformat(s)
     except ValueError:
         return None
+    return d if d.year >= MIN_PLAUSIBLE_YEAR else None
+
+
+def extract_date(inc: pd.DataFrame) -> date:
+    """The extract's own date for D3: its last valid receipt date. An awareness or incident date after it
+    cannot have been known when the extract was made, so it is dropped and counted like other impossible
+    dates (the 2026-07-31 extract has 22 such values, 2026-09-04 .. 2030-11-20)."""
+    return max(d for d in (_date(x) for x in inc["RECEIPT_DT"]) if d is not None)
 
 
 def _dec(x: float) -> Decimal:
@@ -103,7 +115,8 @@ def build(
     inc, dev, comp = D["INCIDENT"], D["INCIDENT_DEVICE"], D["INCIDENT_COMPANY"]
     asg, pref = D["INCIDENT_PATIENT_DEVICE_CODE"], D["PREF_NAME_CODE_TABLE"]
     codes = parse_code_table(D["PATIENT_DEVICE_CODE_TABLE"])
-    final = resolve_retired(codes)["final"]
+    res = resolve_retired(codes)
+    final, resolved = res["final_all"], res["resolved_all"]
     fda = matching.load_fda_codes(Path(fda_tsv))
     match = matching.classify_all(pref, fda)
     stats: Counter = Counter()
@@ -168,12 +181,18 @@ def build(
             w.add(s, t("termInSource"), True)
             if r.retired:
                 fin = final.get(r.id)
-                if fin:
-                    w.add(s, t("replacedBy"), code_iri[fin])
-                    w.add(s, t("resolvedTo"), code_iri[fin])
+                for f in fin or ():  # usually one; "use N and M" gives two (D13)
+                    w.add(s, t("replacedBy"), code_iri[f])
+                # resolvedTo only to a replacement of the same code type: a retired conclusion must not
+                # resolve to a finding, nor a health effect to a device problem (D13)
+                for f in resolved.get(r.id, ()):
+                    w.add(s, t("resolvedTo"), code_iri[f])
+                if resolved.get(r.id):
                     stats["codes_retired_resolved"] += 1
                 else:
                     stats["codes_retired_unresolved"] += 1
+                if fin and len(resolved.get(r.id, ())) < len(fin):
+                    stats["codes_retired_replacement_of_other_code_type"] += 1
             else:
                 w.add(s, t("resolvedTo"), s)
             prov(s, r.id)
@@ -257,6 +276,7 @@ def build(
 
         # ---- incidents -------------------------------------------------------------------
         inc_iri = {i: iri.incident(i) for i in inc["INCIDENT_ID"].str.strip()}
+        latest = extract_date(inc)
         for r in inc.itertuples(index=False):
             iid = r.INCIDENT_ID.strip()
             s = inc_iri[iid]
@@ -287,6 +307,9 @@ def build(
                 d = _date(raw)
                 if raw and d is None:
                     stats[f"{col}_invalid_dropped"] += 1
+                elif d is not None and d > latest:
+                    stats[f"{col}_after_extract_dropped"] += 1
+                    d = None
                 w.add(s, t(prop), d)
             if sev:
                 w.add(s, t("hazardSeverity"), t(SEVERITIES[sev]))
@@ -308,21 +331,39 @@ def build(
             stats[f"assign::{CODE_TYPES[ty][0]}"] += 1
 
         # ---- incident devices (D8, D9) ---------------------------------------------------
+        # Repeated (incident, device) rows (59 pairs in the 2026-07-31 extract) differ only in TRADE_NAME:
+        # one IncidentDevice node keeps every distinct trade name (D8). Any other difference is an error.
+        names: dict[tuple[str, str], list[str]] = {}
+        rest: dict[tuple[str, str], tuple] = {}
+        for r in dev.itertuples(index=False):
+            k = (r.INCIDENT_ID.strip(), r.DEVICE_ID.strip())
+            other = (r.PREF_NAME_CODE.strip(), r.RISK_CLASSIFICATION.strip(), r.USAGE_CODE_TERM_E.strip())
+            tn = r.TRADE_NAME.strip()
+            if k in rest:
+                stats["incident_device_duplicate_rows"] += 1
+                if rest[k] != other:
+                    raise GuardError(f"repeated incident-device row {k} differs outside TRADE_NAME: {other}")
+                if tn and tn not in names[k]:
+                    names[k].append(tn)
+                    stats["incident_device_extra_trade_names"] += 1
+                continue
+            rest[k] = other
+            names[k] = [tn] if tn else []
         seen: set[tuple[str, str]] = set()
         for r in dev.itertuples(index=False):
             iid, did = r.INCIDENT_ID.strip(), r.DEVICE_ID.strip()
             if (iid, did) in seen:
-                stats["incident_device_duplicate_rows"] += 1
                 continue
             seen.add((iid, did))
             s = iri.incident_device(iid, did)
-            tn = r.TRADE_NAME.strip()
+            tns = names[(iid, did)]
             pc = r.PREF_NAME_CODE.strip()
             w.add(s, RDF.type, t("IncidentDevice"))
-            w.add(s, RDFS.label, f"{tn or 'device ' + did} in incident {iid}")
+            w.add(s, RDFS.label, f"{tns[0] if tns else 'device ' + did} in incident {iid}")
             w.add(s, t("incident"), inc_iri[iid])
             w.add(s, t("device"), device_iri[did])
-            w.add(s, t("tradeName"), tn or None)
+            for tn in tns:
+                w.add(s, t("tradeName"), tn)
             w.add(s, t("prefNameCode"), pref_iri[pc])
             rc = r.RISK_CLASSIFICATION.strip()
             if rc:
@@ -363,7 +404,7 @@ def build(
     shutil.copyfile(HERE / "ontology.ttl", out_dir / "ontology.ttl")
     shutil.copyfile(HERE / "void.ttl", out_dir / "void.ttl")
     match.to_csv(out_dir / "pref_code_links.csv", index=False)
-    cy = category_year(inc, dev, asg, codes, final, accepted_fda)
+    cy = category_year(inc, dev, asg, codes, resolved, accepted_fda)
     cy.to_csv(out_dir / "category_year.csv", index=False)
 
     raw = raw_counts(inc, dev, comp, asg, codes, match)
@@ -398,7 +439,7 @@ def raw_counts(inc, dev, comp, asg, codes, match) -> dict:
     }
 
 
-def category_year(inc, dev, asg, codes, final, accepted_fda: dict[str, str]) -> pd.DataFrame:
+def category_year(inc, dev, asg, codes, resolved, accepted_fda: dict[str, str]) -> pd.DataFrame:
     """FDA product code x receipt year (D18). Zero = observed none; unlinked codes are absent."""
     d = dev.assign(pref=dev["PREF_NAME_CODE"].str.strip(), INCIDENT_ID=dev["INCIDENT_ID"].str.strip())
     d["product_code"] = d["pref"].map(accepted_fda)
@@ -417,12 +458,15 @@ def category_year(inc, dev, asg, codes, final, accepted_fda: dict[str, str]) -> 
     )
     # resolved IMDRF codes per incident
     rid = {
-        cid: (final.get(cid) if ret else cid) for cid, ret in zip(codes["id"], codes["retired"], strict=True)
+        cid: (resolved.get(cid, ()) if ret else (cid,))
+        for cid, ret in zip(codes["id"], codes["retired"], strict=True)
     }
     imdrf = dict(zip(codes["id"], codes["imdrf"], strict=True))
     term = dict(zip(codes["imdrf"], codes["term"], strict=True))
     a = asg.assign(INCIDENT_ID=asg["INCIDENT_ID"].str.strip(), cid=asg["PATIENT_DEV_CD"].str.strip())
-    a["rimdrf"] = a["cid"].map(rid).map(imdrf)
+    a["rcid"] = a["cid"].map(lambda c: list(rid.get(c, ())))
+    a = a.explode("rcid")
+    a["rimdrf"] = a["rcid"].map(imdrf)
     a = a.dropna(subset=["rimdrf"])
     a = a[~a["rimdrf"].isin(NON_INFORMATIVE_IMDRF)]
     a["l1"] = a["rimdrf"].str[:3]

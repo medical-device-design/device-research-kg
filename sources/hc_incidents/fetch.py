@@ -28,6 +28,8 @@ from common.manifest import Manifest, read_cursor, write_json_atomic, write_pend
 from common.sparql import FRINK_MDKG  # noqa: E402
 
 URL = os.environ.get("HC_MDI_URL", "https://hpr-rps.hres.ca/files/extract.zip")
+# Overridable so the update-path tests can serve both downloads from a local server (checks/update_path.py)
+FRINK_URL = os.environ.get("HC_FRINK_URL", FRINK_MDKG)
 EXPECTED = {
     "INCIDENT.dsv",
     "INCIDENT_DEVICE.dsv",
@@ -80,7 +82,7 @@ def safe_unzip(zip_path: Path, dest: Path) -> str:
 def fetch_fda_codes(dest: Path) -> int:
     """Snapshot FDA product codes (label, specialty, regulation) from FRINK as SPARQL TSV."""
     s = make_session(min_interval=2.5, timeout=300)
-    r = s.post(FRINK_MDKG, data={"query": FDA_CODES_QUERY}, headers={"Accept": "text/tab-separated-values"})
+    r = s.post(FRINK_URL, data={"query": FDA_CODES_QUERY}, headers={"Accept": "text/tab-separated-values"})
     r.raise_for_status()
     # FRINK sends TSV without a charset, so requests would fall back to ISO-8859-1 and garble
     # non-ASCII labels; SPARQL results are UTF-8 by spec.
@@ -121,7 +123,7 @@ def main() -> int:
 
     fda_path = a.raw_dir / "frink" / "product_codes.tsv"
     n_fda = fetch_fda_codes(fda_path)
-    m.add_input(fda_path, url=FRINK_MDKG, rows=n_fda)
+    m.add_input(fda_path, url=FRINK_URL, rows=n_fda)
 
     cursor = {
         "url": URL,

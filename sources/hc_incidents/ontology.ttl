@@ -59,7 +59,7 @@ hci:unspecifiedCode a owl:ObjectProperty ; rdfs:label "code without code type" ;
 # ---------------- device / company properties ----------------
 hci:incident a owl:ObjectProperty ; rdfs:label "incident" ; rdfs:range hci:Incident .
 hci:device a owl:ObjectProperty ; rdfs:label "device" ; rdfs:domain hci:IncidentDevice ; rdfs:range hci:Device .
-hci:tradeName a owl:DatatypeProperty ; rdfs:label "trade name" ; rdfs:range xsd:string .
+hci:tradeName a owl:DatatypeProperty ; rdfs:label "trade name" ; rdfs:comment "Trade name as reported. An incident device can have several when Health Canada repeats the (incident, device) row with a different trade name (D8)." ; rdfs:range xsd:string .
 hci:prefNameCode a owl:ObjectProperty ; rdfs:label "preferred-name code" ; rdfs:range hci:PreferredNameCode .
 hci:riskClass a owl:DatatypeProperty ; rdfs:label "Canadian risk class (1-4)" ; rdfs:range xsd:integer .
 hci:riskClassRecorded a owl:DatatypeProperty ; rdfs:label "risk class as recorded" ; rdfs:comment "Raw value incl. 0 (not a Canadian class)." ; rdfs:range xsd:integer .
@@ -74,8 +74,8 @@ hci:term a owl:DatatypeProperty ; rdfs:label "term (without code)" ; rdfs:range 
 hci:level a owl:DatatypeProperty ; rdfs:label "IMDRF hierarchy level" ; rdfs:range xsd:integer .
 hci:level1 a owl:ObjectProperty ; rdfs:label "IMDRF level-1 category" ; rdfs:range hci:ImdrfCode .
 hci:retired a owl:DatatypeProperty ; rdfs:label "retired" ; rdfs:range xsd:boolean .
-hci:replacedBy a owl:ObjectProperty ; rdfs:label "replaced by" ; rdfs:comment "Final active replacement of a retired code (chains followed)." ; rdfs:range hci:ImdrfCode .
-hci:resolvedTo a owl:ObjectProperty ; rdfs:label "resolved to" ; rdfs:comment "The code itself when active; its replacement when retired; absent when a retired code has no replacement." ; rdfs:range hci:ImdrfCode .
+hci:replacedBy a owl:ObjectProperty ; rdfs:label "replaced by" ; rdfs:comment "Final active replacement of a retired code (chains followed); two codes retired as \"use N and M\" have two." ; rdfs:range hci:ImdrfCode .
+hci:resolvedTo a owl:ObjectProperty ; rdfs:label "resolved to" ; rdfs:comment "The code itself when active; its replacement(s) of the same code type when retired; absent when a retired code has no replacement of its own type (hci:replacedBy keeps every replacement)." ; rdfs:range hci:ImdrfCode .
 hci:placeholder a owl:DatatypeProperty ; rdfs:label "placeholder / non-informative" ; rdfs:range xsd:boolean .
 hci:termInSource a owl:DatatypeProperty ; rdfs:label "term listed by Health Canada" ; rdfs:range xsd:boolean .
 
