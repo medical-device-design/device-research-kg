@@ -56,7 +56,8 @@ dcs:ScoreShape a sh:NodeShape ;
   sh:targetClass cyber:CvssScore ;
   sh:property [ sh:path cyber:baseScore ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxInclusive 10 ] ;
   sh:property [ sh:path cyber:cvssVersion ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "2.0" "3.0" "3.1" "4.0" ) ] ;
-  sh:property [ sh:path cyber:vector ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^CVSS:3\\.[01]/" ] ;
+  sh:property [ sh:path cyber:vector ; sh:minCount 1 ; sh:maxCount 1 ;
+                sh:pattern "^(CVSS:3\\.[01]/|CVSS:4\\.0/|\\(?AV:[LAN]/AC:[HML]/Au:[MSN]/)" ] ;  # v3.x, v4.0, v2.0; validate checks version = vector
   sh:property [ sh:path cyber:baseSeverity ; sh:maxCount 1 ; sh:in ( "NONE" "LOW" "MEDIUM" "HIGH" "CRITICAL" ) ] ;
   sh:property [ sh:path cyber:inAdvisory ; sh:minCount 1 ; sh:maxCount 1 ; sh:class cyber:Advisory ] .
 

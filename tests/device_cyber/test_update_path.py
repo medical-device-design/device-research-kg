@@ -228,7 +228,10 @@ def test_update_path_end_to_end(env):
     assert r.returncode != 0
     val = json.loads((src / "runs" / "20261209T020000Z" / "validation.json").read_text())
     failed = [c["name"] for s in val["steps"].values() for c in s["checks"] if c["status"] == "fail"]
-    assert "CVSS base score = score computed from its vector (CVSS 3.x spec)" in failed
+    assert (
+        "CVSS base score agrees with its vector (v2.0, v3.x recomputed; v4.0 vector well-formed, score 0-10); cvssVersion = vector version"
+        in failed
+    )
 
 
 def test_full_mode_reuses_fresh_nvd_cache(env):

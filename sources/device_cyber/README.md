@@ -33,10 +33,11 @@ which FDA product codes / GUDID devices they concern. Exploratory analysis: [EDA
    provenance on every node, e-mail scrubbing), plus `category_year.csv`, the review sheet and the blind key.
 6. **validate.py** — ladder steps 0–6 → `validation.json`. Step 3 recounts the raw files with the
    independent reader, traces every advisory and every CVE field by field, and recomputes
-   `category_year.csv` from the graph; step 4 fails on any required check that was skipped (allowed only
-   with `DC_OFFLINE=1`: riot, live FRINK); step 6 runs 17 competency queries on the built graph (q04
-   federates to :3031 and runs on :3040 via `cq.py`). Checks and their limits:
-   `eval/reports/device_cyber_hardening.md`.
+   `category_year.csv` from the graph; step 4 fails on any check skipped in steps 1–6 (allowed only with
+   `DC_OFFLINE=1`: riot, live FRINK); step 6 runs 17 competency queries on the built graph. Work that
+   cannot run inside validate is reported as **pending**, never as passed: the team review (step 5) and
+   q04, which federates to :3031 and runs on :3040 via `cq.py` after the load. CVSS v2.0 / v3.x / v4.0
+   scores are all kept with their version (D21). Checks and their limits: `eval/reports/device_cyber_hardening.md`.
 
 ## Graph model (`cyber:` = `https://bmedesign.org/device-cyber-kg/ns/`)
 ```

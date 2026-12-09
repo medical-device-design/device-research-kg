@@ -95,7 +95,7 @@ def _validate_mod():
 
 def _report(checks):
     v = _validate_mod()
-    rep = v.v.ValidationReport("device_cyber", "t")
+    rep = v.DcReport("device_cyber", "t")
     for step, name, ok, required in checks:
         rep.check(step, name, ok, required=required)
     return rep
@@ -116,7 +116,35 @@ def test_required_skip_fails_in_production():
 def test_offline_allows_only_the_listed_skips():
     v = _validate_mod()
     rep = _report([(3, "some reconciliation", None, True), (4, "optional thing", None, False)])
-    assert v.unexpected_skips(rep, offline=True) == ["reconciliation: some reconciliation"]
+    assert v.unexpected_skips(rep, offline=True) == [
+        "reconciliation: some reconciliation",
+        "connections: optional thing",
+    ]
+
+
+def test_skips_in_steps_5_and_6_fail_the_gate():
+    """PR #18 review D2: a skipped review or competency query is not a pass."""
+    v = _validate_mod()
+    rep = _report([(5, "review", None, False), (6, "q07_critical_without_vendor_fix", None, True)])
+    assert v.unexpected_skips(rep, offline=False) == [
+        "human_spot_check: review",
+        "competency_queries: q07_critical_without_vendor_fix",
+    ]
+    assert v.unexpected_skips(rep, offline=True) == v.unexpected_skips(rep, offline=False)
+
+
+def test_pending_is_reported_not_counted_as_pass():
+    v = _validate_mod()
+    rep = _report([(6, "q01", True, True), (6, "q02", True, True)])
+    rep.pending(5, "candidates reviewed", reason="team review not done yet")
+    rep.pending(6, "q04_product_codes_cyber_and_recalls", reason="runs on :3040")
+    assert v.unexpected_skips(rep, offline=False) == []
+    assert rep.tally() == {"pass": 2, "pending": 2}
+    assert rep.pending_names() == ["candidates reviewed", "q04_product_codes_cyber_and_recalls"]
+    assert rep.data["steps"]["human_spot_check"]["status"] == "pending"
+    assert rep.data["steps"]["competency_queries"]["status"] == "pass"  # 2 passed + 1 pending
+    rep.check(6, "q03", False, required=True)
+    assert rep.data["steps"]["competency_queries"]["status"] == "fail" and not rep.passed
 
 
 def test_floor():

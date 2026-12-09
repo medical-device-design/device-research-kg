@@ -99,7 +99,10 @@ def pc_link(lines) -> str:
 
 TRACE_ADV = "record-level trace: every advisory field by field vs raw CSAF (independent reader)"
 TRACE_NVD = "record-level trace: NVD and KEV fields of every CVE vs cached NVD JSON / KEV catalog"
-MERGE = "no product node merges raw product names that differ in letters or digits ('+' = 'plus')"
+MERGE = (
+    "every product node reached from an affected product; none merges raw product names that differ in "
+    "letters or digits ('+' = 'plus')"
+)
 CY = "category_year.csv = every row recomputed from the graph by SPARQL"
 TRACE_CWE = "record-level trace: CWE parents vs MITRE XML (ChildOf, view 1000)"
 SCORE = f"<{NS}id/score/icsma_24_001_01/cve_2024_0001/3_1/0>"
@@ -134,6 +137,16 @@ def remove_provenance(lines):
     return [ln for ln in lines if not (ln.startswith(prod + " ") and "sourceDataset>" in ln)]
 
 
+ROCHE_POC = f"<{NS}id/product/roche_diagnostics/point_of_care_handheld_medical_devices>"
+
+
+def link_to_multi_device_product(lines):
+    """Point one product-code link at a product node that stands for several devices (D26)."""
+    link = pc_link(lines)
+    return [ln.split(" ", 2)[0] + f" {_p('linkSubject')} {ROCHE_POC} ." if ln.startswith(link + " ")
+            and f" {_p('linkSubject')} " in ln else ln for ln in lines]  # fmt: skip
+
+
 def add_sameas(lines):
     vendor = subject_of(lines, "nameAsPublished", '"Acme Medical"')
     return lines + [f"{vendor} <http://www.w3.org/2002/07/owl#sameAs> <https://example.org/acme> ."]
@@ -146,12 +159,12 @@ MUTATIONS = [
     ("malformed_cwe_id", lambda L: replace(L, ["/cweId>"], '"CWE-798"', '"CWE798"'),
      [("shacl", None), ("weakness IRI local name = identifier", None)]),
     ("cvss_score_above_10", lambda L: replace(L, [SCORE, "/baseScore>"], '"9.8"', '"11.2"'),
-     [("shacl", None), ("CVSS base score = score computed from its vector (CVSS 3.x spec)", None)]),
+     [("shacl", None), ("CVSS base score agrees with its vector (v2.0, v3.x recomputed; v4.0 vector well-formed, score 0-10); cvssVersion = vector version", None)]),
     ("cvss_score_inconsistent_with_vector", lambda L: replace(L, [SCORE, "/baseScore>"], '"9.8"', '"7.5"'),
-     [("CVSS base score = score computed from its vector (CVSS 3.x spec)", None),
-      ("vulnerability maxCvssV3 / severity = max over its CVSS scores", None)]),
+     [("CVSS base score agrees with its vector (v2.0, v3.x recomputed; v4.0 vector well-formed, score 0-10); cvssVersion = vector version", None),
+      ("vulnerability maxCvssV3 / severity = max over its CVSS 3.x scores (none if it has none)", None)]),
     ("cvss_severity_label_wrong", lambda L: replace(L, [SCORE, "/baseSeverity>"], '"CRITICAL"', '"LOW"'),
-     [("CVSS severity label = band of base score", None)]),
+     [("CVSS severity label = band of base score (v2.0 bands for v2)", None)]),
     ("remediation_without_target", lambda L: drop(L, REM, _p("appliesTo")), [("shacl", None)]),
     ("remediation_target_in_other_advisory", cross_advisory_target,
      [("guard queries (must all be 0)", "remediation_target_in_other_advisory")]),
@@ -192,6 +205,10 @@ MUTATIONS = [
     ("nvd_category_cwe_dropped",
      lambda L: [ln for ln in L if not ("/nvdWeakness> " in ln and "/CWE-255>" in ln)], [(TRACE_NVD, None)]),
     ("kev_flag_flipped", lambda L: replace(L, ["/knownExploited>"], '"true"', '"false"'), [(TRACE_NVD, None)]),
+    ("product_node_not_reached", lambda L: [ln for ln in L if not ("/ofProduct> " in ln and "/acme_gateway>" in ln)],
+     [(MERGE, None)]),
+    ("fda_link_on_multi_device_product", link_to_multi_device_product,
+     [("guard queries (must all be 0)", "fda_link_on_multi_device_product")]),
     ("cpe_strings_all_dropped", lambda L: [ln for ln in L if "/criteria> " not in ln],
      [("CPE 2.3 match strings", None)]),
     ("dropped_remediation", drop_remediation,

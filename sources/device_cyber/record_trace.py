@@ -171,16 +171,21 @@ Q = {
 
 def graph_index(select) -> dict:
     g = {k: select(PFX + q) for k, q in Q.items()}
-    idx: dict = defaultdict(lambda: {"revisions": [], "products": defaultdict(lambda: {"vendors": set()}),
+    idx: dict = defaultdict(lambda: {"revisions": [], "products": defaultdict(lambda: {"vendors": set(), "iris": set(), "pnames": set()}),
                                      "cves": set(), "cwes": defaultdict(set), "scores": [], "rems": {},
                                      "affected": defaultdict(set)})  # fmt: skip
     for r in g["adv"]:
         idx[r["id"]].update(initial=day(r["init"]), current=day(r["cur"]), revision_count=int(r["rc"]))
     for r in g["rev"]:
         idx[r["id"]]["revisions"].append((r["n"], day(r["d"])))
-    for r in g["prod"]:
+    for r in g["prod"]:  # one row per (affected product, product node, vendor name)
         p = idx[r["id"]]["products"][r["pid"]]
-        p.update(name=r["label"], version=r["ver"], product=r["pn"], iri=r["p"])
+        p.update(name=r["label"], version=r["ver"])
+        p.setdefault("iris", set())
+        p.setdefault("pnames", set())
+        if r["p"]:
+            p["iris"].add(r["p"])
+            p["pnames"].add(r["pn"])
         if r["vn"]:
             p["vendors"].add(r["vn"])
     for r in g["vuln"]:
@@ -222,8 +227,10 @@ def compare_advisory(raw: dict, g: dict | None) -> list[str]:
             errs.append(f"{a}/{pid}: name raw {rp['name']!r} graph {gp.get('name')!r}")
         if rp["version"] != gp.get("version"):
             errs.append(f"{a}/{pid}: version raw {rp['version']!r} graph {gp.get('version')!r}")
-        if rp["product"] and norm_name(rp["product"]) != norm_name(gp.get("product")):
-            errs.append(f"{a}/{pid}: product raw {rp['product']!r} graph {gp.get('product')!r}")
+        if rp["product"] and (
+            not gp["pnames"] or {norm_name(n) for n in gp["pnames"]} != {norm_name(rp["product"])}
+        ):
+            errs.append(f"{a}/{pid}: product raw {rp['product']!r} graph {sorted(gp['pnames'], key=str)!r}")
         if rp["vendor"] and rp["vendor"] not in gp["vendors"]:
             errs.append(f"{a}/{pid}: vendor raw {rp['vendor']!r} not in graph names {sorted(gp['vendors'])}")
     raw_cves = {v["cve"] for v in raw["vulns"]}
@@ -366,9 +373,9 @@ def product_merges(raws: list[dict], idx: dict) -> list[dict]:
     for r in raws:
         gp = idx.get(r["id"], {}).get("products", {})
         for pid, rp in r["products"].items():
-            iri = gp.get(pid, {}).get("iri")
-            if iri and rp["product"]:
-                names[iri].add(rp["product"])
+            for iri in gp.get(pid, {}).get("iris", ()):  # every product node of the affected product
+                if rp["product"]:
+                    names[iri].add(rp["product"])
     out = []
     for iri, ns in sorted(names.items()):
         if len({norm_name(n) for n in ns}) > 1:
@@ -416,6 +423,11 @@ def run_trace(
         sample = sorted(random.Random(seed).sample(all_cves, min(nvd_sample, len(all_cves))))
     nvd_errs = compare_nvd(raw_dir, select, sample) + compare_kev(raw_dir, select, sample)
     merges = product_merges(raws, idx)
+    traced_nodes = {
+        i for r in raws for gp in idx.get(r["id"], {}).get("products", {}).values() for i in gp["iris"]
+    }
+    graph_nodes = {r["p"] for r in select(PFX + "SELECT ?p WHERE { ?p a cyber:Product }")}
+    unreached = sorted(graph_nodes - traced_nodes) if advisories == "all" else []
     n_cwe, cwe_errs = compare_cwe_parents(raw_dir, select)
     fields = {
         "advisories": len(raws),
@@ -426,7 +438,7 @@ def run_trace(
         "revisions": sum(len(r["revisions"]) for r in raws),
     }
     return {
-        "ok": not adv_errs and not nvd_errs and not cwe_errs and not merges,
+        "ok": not adv_errs and not nvd_errs and not cwe_errs and not merges and not unreached,
         "seed": seed,
         "traced": fields,
         "advisories_with_differences": len(adv_errs),
@@ -435,6 +447,9 @@ def run_trace(
         "nvd_differences": nvd_errs[:20],
         "nvd_differences_total": len(nvd_errs),
         "product_merges": merges,
+        "product_nodes_traced": len(traced_nodes),
+        "product_nodes_in_graph": len(graph_nodes),
+        "product_nodes_not_reached": unreached[:20],
         "cwe_nodes_traced": n_cwe,
         "cwe_parent_differences": cwe_errs[:20],
         "raw_data_notes": notes[:50],

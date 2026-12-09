@@ -294,7 +294,7 @@ def build(raw: Path, out_dir: Path, run_dir: Path, reviews: dict[str, str] | Non
                 add(ap, T("versionKind"), p.version_kind)
                 add(ap, T("inAdvisory"), s)
                 if p.vendor and p.product:
-                    for cv in L.canonical_vendors(p.vendor):
+                    for cv in L.product_vendors(p.vendor, p.product):
                         add(ap, T("ofProduct"), I.product(cv, p.product))
                 prov(ap, "cisa-csaf", f"{a.id}#{p.product_id}")
                 counts["affected_products"] += 1
@@ -468,7 +468,7 @@ def build(raw: Path, out_dir: Path, run_dir: Path, reviews: dict[str, str] | Non
             counts["links_status_" + status] += 1
             if c.kind == "product-code":
                 advs_of = sorted(
-                    {a.id for a in advs for p in a.products for cv in L.canonical_vendors(p.vendor)
+                    {a.id for a in advs for p in a.products for cv in L.product_vendors(p.vendor, p.product)
                      if p.product and I.product(cv, p.product) == subj}
                 )  # fmt: skip
                 review_rows.append(
@@ -561,7 +561,9 @@ def category_year(advs, product_code_candidates, reviews, kev) -> list[dict]:
                 p.product_id
                 for p in a.products
                 if p.product
-                and any(I.product(cv, p.product) in prod_iris for cv in L.canonical_vendors(p.vendor))
+                and any(
+                    I.product(cv, p.product) in prod_iris for cv in L.product_vendors(p.vendor, p.product)
+                )
             }
             if not pids:
                 continue

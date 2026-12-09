@@ -22,6 +22,7 @@ import cq  # noqa: E402
 import csaf as C  # noqa: E402
 import cvss  # noqa: E402
 import frink as F  # noqa: E402
+import iri as I  # noqa: E402
 import linking as L  # noqa: E402
 import record_trace as RT  # noqa: E402
 import transform as TR  # noqa: E402
@@ -111,31 +112,38 @@ def graph_integrity(sel) -> list[tuple[int, str, bool, dict]]:
     )
     wrong, sev_wrong = [], []
     for r in rows:
-        try:
-            ver, _ = cvss.parse(r["vec"] or "")
-            calc = cvss.base_score(r["vec"])
-            if calc != Decimal(r["b"]) or ver != r["ver"]:
-                wrong.append(
-                    {"score": r["s"], "published": r["b"], "computed": str(calc), "vector": r["vec"]}
-                )
-        except ValueError as e:
-            wrong.append({"score": r["s"], "error": str(e)})
+        why = cvss.check(r.get("vec") or "", r.get("ver") or "", Decimal(r["b"]))
+        if why:
+            wrong.append(
+                {
+                    "score": r["s"],
+                    "version": r.get("ver"),
+                    "published": r["b"],
+                    "vector": r.get("vec"),
+                    "why": why,
+                }
+            )
             continue
-        if r["sev"] and r["sev"] != cvss.severity(Decimal(r["b"])):
-            sev_wrong.append({"score": r["s"], "base": r["b"], "severity": r["sev"]})
-    out.append((2, "CVSS base score = score computed from its vector (CVSS 3.x spec)", not wrong,
-                {"checked": len(rows), "mismatched": wrong[:20]}))  # fmt: skip
-    out.append((2, "CVSS severity label = band of base score", not sev_wrong,
+        if r.get("sev") and r.get("sev") != cvss.severity_for(r.get("ver"), Decimal(r["b"])):
+            sev_wrong.append(
+                {"score": r["s"], "version": r.get("ver"), "base": r["b"], "severity": r.get("sev")}
+            )
+    by_ver = dict(sorted(Counter(r.get("ver") for r in rows).items()))
+    out.append((2, "CVSS base score agrees with its vector (v2.0, v3.x recomputed; v4.0 vector well-formed, "
+                   "score 0-10); cvssVersion = vector version", not wrong,
+                {"checked": len(rows), "by_version": by_ver, "mismatched": wrong[:20]}))  # fmt: skip
+    out.append((2, "CVSS severity label = band of base score (v2.0 bands for v2)", not sev_wrong,
                 {"checked": len(rows), "mismatched": sev_wrong[:20]}))  # fmt: skip
     rows = sel(
         PFX
-        + """SELECT ?v ?m ?sev (MAX(?b) AS ?mx) WHERE { ?v a cyber:Vulnerability ; cyber:hasScore ?s .
-        ?s cyber:baseScore ?b . OPTIONAL { ?v cyber:maxCvssV3 ?m } OPTIONAL { ?v cyber:severity ?sev } }
+        + """SELECT ?v ?m ?sev (MAX(?b) AS ?mx) WHERE { ?v a cyber:Vulnerability .
+        OPTIONAL { ?v cyber:hasScore ?s . ?s cyber:baseScore ?b ; cyber:cvssVersion ?ver FILTER(STRSTARTS(?ver, "3.")) }
+        OPTIONAL { ?v cyber:maxCvssV3 ?m } OPTIONAL { ?v cyber:severity ?sev } }
         GROUP BY ?v ?m ?sev"""
     )
-    bad = [r for r in rows if r["m"] is None or Decimal(r["m"]) != Decimal(r["mx"])
-           or (r["sev"] or "") != cvss.severity(Decimal(r["mx"]))]  # fmt: skip
-    out.append((2, "vulnerability maxCvssV3 / severity = max over its CVSS scores", not bad,
+    bad = [r for r in rows if (r.get("mx") is None) != (r.get("m") is None) or (r.get("mx") is not None and (
+           Decimal(r.get("m")) != Decimal(r.get("mx")) or (r.get("sev") or "") != cvss.severity(Decimal(r.get("mx")))))]  # fmt: skip
+    out.append((2, "vulnerability maxCvssV3 / severity = max over its CVSS 3.x scores (none if it has none)", not bad,
                 {"checked": len(rows), "mismatched": bad[:20]}))  # fmt: skip
     return out
 
@@ -412,15 +420,45 @@ def floor(prev: dict, name: str, key: str) -> int:
     return max(1, int(FLOOR_SHARE * old)) if isinstance(old, int | float) else 1
 
 
+class DcReport(v.ValidationReport):
+    """common.ValidationReport plus a 'pending' check status: work that cannot happen inside validate (the
+    team's review, step 5; q04, which federates to :3031 and runs on :3040 after the load, step 6). A pending
+    check is neither a pass nor a skip: the summary reports it as pending, and any other skip in steps 1-6
+    fails the gate (unexpected_skips)."""
+
+    def pending(self, step: int, name: str, **details) -> None:
+        key = v.STEPS[step]
+        self.data["steps"][key]["checks"].append(
+            {"name": name, "status": "pending", "required": False, **details}
+        )
+        self._rollup(key)
+
+    def _rollup(self, key: str) -> None:
+        super()._rollup(key)
+        st = self.data["steps"][key]
+        sts = [c["status"] for c in st["checks"]]
+        if "pending" in sts and st["status"] not in ("fail", "warn"):
+            st["status"] = "pending" if all(x == "pending" for x in sts) else "pass"
+
+    def tally(self) -> dict[str, int]:
+        return dict(Counter(c["status"] for st in self.data["steps"].values() for c in st["checks"]))
+
+    def pending_names(self) -> list[str]:
+        return [
+            c["name"] for st in self.data["steps"].values() for c in st["checks"] if c["status"] == "pending"
+        ]
+
+
 def unexpected_skips(rep_: v.ValidationReport, offline: bool) -> list[str]:
+    """Every skipped check in steps 1-6, except riot / live FRINK with DC_OFFLINE=1. Work that is pending
+    by design (review, q04) is recorded as 'pending', not 'skip', so it is not counted here."""
     out = []
     for key, st in rep_.data["steps"].items():
-        if st["step"] not in (1, 2, 3, 4):
+        if st["step"] not in (1, 2, 3, 4, 5, 6):
             continue
         for c in st["checks"]:
-            if c["status"] == "skip" and c.get("required", True):
-                if not (offline and c["name"] in OFFLINE_SKIPPABLE):
-                    out.append(f"{key}: {c['name']}")
+            if c["status"] == "skip" and not (offline and c["name"] in OFFLINE_SKIPPABLE):
+                out.append(f"{key}: {c['name']}")
     return out
 
 
@@ -434,7 +472,7 @@ def review_precision() -> dict | None:
 
 def main() -> int:
     a = parse_args(__doc__)
-    rep = v.ValidationReport("device_cyber", a.run_id)
+    rep = DcReport("device_cyber", a.run_id)
     nts = sorted(a.out_dir.glob("*.nt"))
     ttl = [a.out_dir / "ontology.ttl", a.out_dir / "void.ttl"]
     raw = a.raw_dir
@@ -543,8 +581,12 @@ def main() -> int:
     rep.check(3, "category_year.csv = every row recomputed from the graph by SPARQL", cy["differences"] == 0
               and cy["rows_csv"] >= floor(prev, "category_year.csv = every row recomputed from the graph by SPARQL",
                                           "rows_csv"), **cy)  # fmt: skip
-    rep.check(3, "no product node merges raw product names that differ in letters or digits ('+' = 'plus')",
-              not tr["product_merges"], merges=tr["product_merges"][:20])  # fmt: skip
+    rep.check(3, "every product node reached from an affected product; none merges raw product names that differ in letters or digits ('+' = 'plus')",
+              not tr["product_merges"] and not tr["product_nodes_not_reached"]
+              and tr["product_nodes_traced"] == tr["product_nodes_in_graph"],
+              merges=tr["product_merges"][:20], product_nodes_traced=tr["product_nodes_traced"],
+              product_nodes_in_graph=tr["product_nodes_in_graph"],
+              not_reached=tr["product_nodes_not_reached"])  # fmt: skip
     rep.check(3, "record-level trace: CWE parents vs MITRE XML (ChildOf, view 1000)",
               not tr["cwe_parent_differences"], weaknesses=tr["cwe_nodes_traced"],
               differences=tr["cwe_parent_differences"])  # fmt: skip
@@ -640,14 +682,23 @@ def main() -> int:
     n_p = "products with >= 1 product-code candidate, confidence >= 0.25 (>= 90% of previous run)"
     rep.check(4, n_p, int(prod) >= floor(prev, n_p, "products_linked"),
               products_linked=int(prod), products=rm["products"], rate=round(int(prod) / rm["products"], 3))  # fmt: skip
-    guards = v.run_guard_queries(GUARDS, lambda q: int(next(iter(g.query(q)))[0]))
+    multi = " ".join(f"<{I.product(vn, pn)}>" for vn, pn in sorted(L.MULTI_DEVICE_PRODUCTS))
+    guards_q = {**GUARDS, "fda_link_on_multi_device_product": PFX + "SELECT (COUNT(*) AS ?n) WHERE { "
+                f"VALUES ?p {{ {multi} }} ?l cyber:linkSubject ?p }}"}  # fmt: skip
+    guards = v.run_guard_queries(guards_q, lambda q: int(next(iter(g.query(q)))[0]))
     rep.check(4, "guard queries (must all be 0)", guards["ok"], **guards)
+    sus = L.unreviewed_multi_device_suspects(C.load_dir(raw / "csaf"))
+    rep.check(4, "product nodes whose CSAF leaves name several models are reviewed (linking.MULTI_DEVICE_PRODUCTS "
+                 "/ REVIEWED_SINGLE_DEVICE)", not sus, required=False,
+              unreviewed={f"{k[0]} | {k[1]}": v_[:5] for k, v_ in sus.items()})  # fmt: skip
 
     # 5 human spot-check
     pr = review_precision()
     if pr is None:
-        rep.check(5, "product -> product-code candidates reviewed (eval/review/device_cyber[_sample].csv)", None,
-                  reason="no verdicts yet; every candidate is listed for review", candidates=sum(1 for _ in open(a.run_dir / "review_candidates.csv")) - 1 if (a.run_dir / "review_candidates.csv").exists() else None)  # fmt: skip
+        rc = a.run_dir / "review_candidates.csv"
+        rep.pending(5, "product -> product-code candidates reviewed (eval/review/device_cyber[_sample].csv)",
+                    reason="team review not done yet: no verdicts in the sheets",
+                    candidates=sum(1 for _ in open(rc)) - 1 if rc.exists() else None)  # fmt: skip
     else:
         # warn, not fail, below target: the target is not agreed yet, and rejected candidates are dropped from
         # category_year whatever the precision (D15). Never a literal pass.
@@ -656,12 +707,17 @@ def main() -> int:
 
     # 6 competency queries (offline on the built graph; SERVICE queries run on :3040 via cq.py)
     for res in cq.run_all(sel, rm):
+        if res["status"] == "skip" and res.get("reason") == "endpoint only":
+            rep.pending(6, res["query"], reason="federated SERVICE query: runs on :3040 after the load (cq.py)",
+                        description=res["description"])  # fmt: skip
+            continue
         rep.check(6, res["query"], None if res["status"] == "skip" else res["status"] == "pass",
                   rows=res.get("rows"), seconds=res.get("seconds"), errors=res.get("errors"), description=res["description"])  # fmt: skip
 
     skips = unexpected_skips(rep, offline)
-    rep.check(4, "no required check skipped (skips allowed only with DC_OFFLINE=1: riot, live FRINK)",
-              not skips, skipped=skips, offline=offline)  # fmt: skip
+    rep.check(4, "no check skipped in steps 1-6 (skips allowed only with DC_OFFLINE=1: riot, live FRINK; "
+                 "review and q04 are reported as pending)", not skips, skipped=skips, offline=offline)  # fmt: skip
+    rep.data["pending"] = rep.pending_names()
 
     rep.interpret(
         [
@@ -682,13 +738,20 @@ def main() -> int:
     rep.save(a.run_dir)
     m = Manifest(a.run_dir)
     m.set_tests(
-        {"validation_passed": rep.passed, "steps": {k: s_["status"] for k, s_ in rep.data["steps"].items()}}
-    )
+        {"validation_passed": rep.passed, "checks": rep.tally(), "pending": rep.pending_names(),
+         "steps": {k: s_["status"] for k, s_ in rep.data["steps"].items()}}
+    )  # fmt: skip
     m.save()
+    t = rep.tally()
+    rep_line = f"{t.get('pass', 0)} passed, {t.get('pending', 0)} pending" + "".join(
+        f", {t[k]} {k}" for k in ("warn", "skip", "fail") if t.get(k)
+    )
     print(
-        f"[device_cyber validate] passed={rep.passed} "
+        f"[device_cyber validate] passed={rep.passed} ({rep_line}) "
         + " ".join(f"{k}={s_['status']}" for k, s_ in rep.data["steps"].items())
     )
+    for n in rep.pending_names():
+        print(f"  pending: {n}")
     return EXIT_OK if rep.passed else EXIT_FAILED
 
 

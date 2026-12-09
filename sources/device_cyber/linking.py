@@ -66,6 +66,75 @@ VENDORS: dict[str, list[str]] = {
         "Wind River",
     ],
 }
+# A compound vendor string names several vendors, but each product under it belongs to one (or some) of them.
+# Pair a product only with its own vendor(s): first matching name prefix (case-insensitive) wins; a product
+# with no entry keeps every vendor of the string (BMC/3B Luna, Hillrom/Baxter ELI: both apply). D25.
+PRODUCT_VENDORS: dict[str, list[tuple[str, list[str]]]] = {
+    "ENEA, Green Hills Software, ITRON, IP Infusion, and Wind River": [  # ICSMA-19-274-01 (URGENT/11)
+        ("OSE", ["ENEA"]),
+        ("INTEGRITY", ["Green Hills Software"]),
+        ("VxWorks", ["Wind River"]),
+        ("Ipnet", ["Wind River"]),  # IPnet stack (Interpeak, acquired by Wind River)
+        ("Advanced Networking Technology", ["Wind River"]),
+        ("ZebOS", ["IP Infusion"]),
+        ("", []),  # anything else: no vendor (ITRON is a TRON RTOS specification, not a vendor)
+    ],
+    "Silex Technology and GE Healthcare": [  # ICSMA-18-128-01
+        ("GEH-", ["GE Healthcare", "Silex Technology"]),  # GE-branded, made by Silex
+        ("SX-", ["Silex Technology"]),
+        ("SD-", ["Silex Technology"]),
+    ],
+}
+# Product nodes that stand for several distinct devices: CISA lists the devices as product_version leaves of
+# one product family, so the node (one product family) carries them all. A name-based FDA link would attach
+# one device's product codes to all of them, so the linker makes none, and validate fails if one appears
+# (guard fda_link_on_multi_device_product). D26.
+MULTI_DEVICE_PRODUCTS = frozenset({
+    ("Roche Diagnostics", "Point of Care handheld medical devices"),  # Accu-Chek Inform II, CoaguChek, cobas h 232
+})  # fmt: skip
+# Nodes whose product_version leaves look like model names but were reviewed as one device (version strings,
+# options or ids). multi_device_suspects() flags anything not listed here or above, as a warning. D26.
+REVIEWED_SINGLE_DEVICE = {
+    ("Contec Health", "CMS8000 Patient Monitor Firmware"): "firmware builds of one monitor",
+    ("Insulet", "Omnipod Insulin Management System"): "product id / reorder and UDI numbers of one system",
+    (
+        "Medtronic",
+        "MMT-503 Remote Controller",
+    ): "versions name the pumps the one remote controller pairs with",
+    ("Philips", "Pulsera (718095) and Endura (718075)"): "shipping options; the node name itself names both",
+    ("Philips", "Veradius Unity (718132)"): "shipping options of one C-arm",
+}
+_VERSIONISH = re.compile(
+    r"^\s*(vers:|[<>=~*]|v?\.?\d|[a-z]\.\d|all\b|any\b|version|ver\b|prior|before|up to|through|earlier|firmware|"
+    r"software|sw\b|fw\b|build|release|rev\b|unknown|n/?a\b)", re.I)  # fmt: skip
+
+
+def is_multi_device(vendor: str, product: str) -> bool:
+    return (vendor, norm(product)) in {(v, norm(p)) for v, p in MULTI_DEVICE_PRODUCTS}
+
+
+def unreviewed_multi_device_suspects(advisories) -> dict[tuple[str, str], list[str]]:
+    reviewed = {(v, norm(p)) for v, p in [*MULTI_DEVICE_PRODUCTS, *REVIEWED_SINGLE_DEVICE]}
+    return {k: v for k, v in multi_device_suspects(advisories).items() if (k[0], norm(k[1])) not in reviewed}
+
+
+def multi_device_suspects(advisories) -> dict[tuple[str, str], list[str]]:
+    """(canonical vendor, product) -> model-like names, for product nodes whose product_version leaves are not
+    version expressions and differ (e.g. 'Accu-Chek Inform II' / 'CoaguChek XS Plus' under one family)."""
+    names: dict[tuple[str, str], set[str]] = defaultdict(set)
+    for a in advisories:
+        for p in a.products:
+            if (
+                p.product
+                and p.version_kind == "product_version"
+                and p.version
+                and not _VERSIONISH.match(p.version)
+            ):
+                for cv in product_vendors(p.vendor, p.product):
+                    names[(cv, p.product)].add(p.version)
+    return {k: sorted(v) for k, v in sorted(names.items()) if len({norm(x) for x in v}) > 1}
+
+
 # Canonical vendor -> GUDID companyName prefixes (normalised) when the plain name is not enough.
 COMPANY_PREFIXES: dict[str, list[str]] = {
     "BD": ["becton dickinson", "bd", "carefusion"],  # CareFusion (Alaris, Pyxis) is part of BD
@@ -98,6 +167,7 @@ COMPANY_PREFIXES: dict[str, list[str]] = {
 NO_DEVICE_VENDORS = frozenset({
     "OFFIS", "Orthanc", "pydicom", "Open Health Imaging Foundation (OHIF)", "Open Integration Engine",
     "OpenClinic GA", "Wind River", "Green Hills Software", "ENEA", "IP Infusion", "InterSystems Corporation",
+    "ITRON",  # TRON RTOS specification named as a vendor in ICSMA-19-274-01
     "NextGen Healthcare",
 })  # fmt: skip
 _LEGAL = re.compile(
@@ -130,6 +200,16 @@ def tokens(text: str, drop: set[str] = frozenset()) -> set[str]:
 
 def canonical_vendors(raw_vendor: str) -> list[str]:
     return VENDORS.get(raw_vendor, [raw_vendor])
+
+
+def product_vendors(raw_vendor: str | None, product: str | None) -> list[str]:
+    """Canonical vendors a product is paired with: its own vendor(s) under a compound vendor string."""
+    if not raw_vendor:
+        return []
+    for prefix, vendors in PRODUCT_VENDORS.get(raw_vendor, []):
+        if (product or "").casefold().startswith(prefix.casefold()):
+            return vendors
+    return canonical_vendors(raw_vendor)
 
 
 def vendor_method(raw_vendor: str, canonical: str) -> str:
@@ -237,7 +317,7 @@ def match_products(
             short_labels[code] = lt
     out: list[Candidate] = []
     for vendor, prod in sorted(set(products)):
-        if vendor in NO_DEVICE_VENDORS:
+        if vendor in NO_DEVICE_VENDORS or is_multi_device(vendor, prod):
             continue
         vt = tokens(vendor) | {t for p in company_prefixes(vendor) for t in p.split()}
         pt = tokens(prod, vt)
@@ -330,7 +410,7 @@ def device_candidates(products, vendor_companies, devices: list[dict]) -> list[C
         by_pair[(d["company"], d["brand"])].append(d)
     out = []
     for vendor, prod in sorted(set(products)):
-        if vendor in NO_DEVICE_VENDORS:
+        if vendor in NO_DEVICE_VENDORS or is_multi_device(vendor, prod):
             continue
         vt = tokens(vendor) | {t for p in company_prefixes(vendor) for t in p.split()}
         pt = tokens(prod, vt)

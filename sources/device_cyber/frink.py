@@ -143,7 +143,7 @@ def canonical_products(advisories) -> list[tuple[str, str]]:
     'Battery pack SP with WiFi' / 'Battery pack SP with WIFI' collapse to the first spelling). Registers the
     build's product names with iri.register_products first, so names that only slug alike stay apart."""
     pairs = [(cv, p.product) for a in advisories for p in a.products if p.product
-             for cv in L.canonical_vendors(p.vendor)]  # fmt: skip
+             for cv in L.product_vendors(p.vendor, p.product)]  # fmt: skip
     I.register_products(pairs)
     seen: dict[str, tuple[str, str]] = {}
     for cv, name in pairs:

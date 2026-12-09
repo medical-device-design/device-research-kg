@@ -136,3 +136,66 @@ def test_product_code_pairs(vendor, prod, companies, brand_rows, expected, forbi
                 "codes": code} for i, (c, b, code) in enumerate(brand_rows)]  # fmt: skip
     if vendor in L.NO_DEVICE_VENDORS:
         assert L.device_candidates([(vendor, prod)], vc, devices) == []
+
+
+# A compound vendor string: each product is paired only with its own vendor(s) (D25). Before, every product of
+# ICSMA-19-274-01 was paired with all five names (itron/vxworks, enea/vxworks, ...).
+URGENT11 = "ENEA, Green Hills Software, ITRON, IP Infusion, and Wind River"
+COMPOUND_CASES = [
+    (URGENT11, "VxWorks", ["Wind River"]),
+    (URGENT11, "VxWorks under CURRENT support (6.9.4.11, Vx7 SR540, Vx7 SR610)", ["Wind River"]),
+    (URGENT11, "VxWorks bootrom network stack", ["Wind River"]),
+    (URGENT11, "Ipnet TCP/IP Stack", ["Wind River"]),
+    (URGENT11, "Advanced Networking Technology (ANT)", ["Wind River"]),
+    (URGENT11, "OSE", ["ENEA"]),
+    (URGENT11, "INTEGRITY RTOS", ["Green Hills Software"]),
+    (URGENT11, "Some other stack", []),  # no vendor guessed (ITRON is a specification)
+    ("Silex Technology and GE Healthcare", "SX-500", ["Silex Technology"]),
+    ("Silex Technology and GE Healthcare", "SD-320AN", ["Silex Technology"]),
+    ("Silex Technology and GE Healthcare", "GEH-500", ["GE Healthcare", "Silex Technology"]),
+    ("BMC Medical, 3B Medical", "Luna CPAP Machine", ["BMC Medical", "3B Medical"]),  # both apply
+    ("Phillips", "IntelliVue", ["Philips"]),  # a single-vendor string is unchanged
+]  # fmt: skip
+
+
+@pytest.mark.parametrize("raw_vendor,product,expected", COMPOUND_CASES)
+def test_compound_vendor_pairs_each_product_with_its_own_vendor(raw_vendor, product, expected):
+    assert L.product_vendors(raw_vendor, product) == expected
+
+
+def test_itron_is_not_a_device_vendor():
+    assert "ITRON" in L.NO_DEVICE_VENDORS
+    assert not any("ITRON" in L.product_vendors(URGENT11, p) for _, p, _ in COMPOUND_CASES)
+
+
+def test_multi_device_product_gets_no_fda_link():
+    """D26: a product node standing for several devices (Roche POC handhelds) never gets a code or UDI link,
+    even when GUDID has an exact brand match for one of its devices."""
+    vendor, prod = "Roche Diagnostics", "Point of Care handheld medical devices"
+    assert L.is_multi_device(vendor, prod)
+    vc = _vendor_companies(vendor, ["Roche Diagnostics"])
+    rows = [("Roche Diagnostics", "Point of Care handheld medical devices", "MHX")]
+    assert L.match_products([(vendor, prod)], vc, _brands(*rows), LABELS) == []
+    devices = [{"company": "Roche Diagnostics", "brand": prod, "di": "https://example.org/udi/1",
+                "device": "https://example.org/d/1", "codes": "MHX"}]  # fmt: skip
+    assert L.device_candidates([(vendor, prod)], vc, devices) == []
+    # the same brand row under a single-device product does link: the block is what stops it
+    assert L.match_products([(vendor, "Point of Care handheld")], vc, _brands(*rows), LABELS)
+
+
+class _P:
+    def __init__(self, vendor, product, version, kind="product_version"):
+        self.vendor, self.product, self.version, self.version_kind = vendor, product, version, kind
+
+
+class _A:
+    def __init__(self, *products):
+        self.products = list(products)
+
+
+def test_multi_device_suspects_flags_model_names_not_versions():
+    advs = [_A(_P("Acme", "Handhelds", "Gluco One"), _P("Acme", "Handhelds", "Coag Two"),
+               _P("Acme", "Pump", "v1.2"), _P("Acme", "Pump", "<= 3.0", "product_version_range"),
+               _P("Acme", "Monitor", "B.02"), _P("Acme", "Monitor", "C.03"))]  # fmt: skip
+    assert L.multi_device_suspects(advs) == {("Acme", "Handhelds"): ["Coag Two", "Gluco One"]}
+    assert L.unreviewed_multi_device_suspects(advs) == {("Acme", "Handhelds"): ["Coag Two", "Gluco One"]}
