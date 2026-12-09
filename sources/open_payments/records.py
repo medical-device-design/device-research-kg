@@ -377,17 +377,20 @@ def close_twins(removed: dict[str, set[str]], texts: Iterable[str]) -> dict[str,
                 hit = [i for i, g in enumerate(m.groups(), 1) if _wordset(g) & words] if m else []
                 if not hit:
                     continue
-                out, pos = [], 0
+                # '[PI]' covers the slot up to its LAST removed word (a name before it goes too); what
+                # follows stays ('MDA AT <surname> C00237724' -> 'MDA AT [PI] C00237724', not 'MDA AT [PI]')
+                out, pos, gone = [], 0, set()
                 for i in hit:
+                    ends = [
+                        x.end() for x in re.finditer(r"\w+", m.group(i)) if x.group(0).casefold() in words
+                    ]
+                    cut = m.start(i) + ends[-1]
+                    gone |= _wordset(u[m.start(i) : cut])
                     out += [u[pos : m.start(i)], SURNAME_TAG]
-                    pos = m.end(i)
+                    pos = cut
                 new = clean_text("".join(out) + u[pos:])
                 mapping[u] = new
-                removed[new] = (
-                    removed.get(new, set())
-                    | removed.get(u, set())
-                    | {w for i in hit for w in _wordset(m.group(i))}
-                )
+                removed[new] = removed.get(new, set()) | removed.get(u, set()) | gone
                 current.discard(u)
                 current.add(new)
                 changed = True

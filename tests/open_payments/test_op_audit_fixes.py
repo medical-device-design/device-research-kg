@@ -143,6 +143,10 @@ def test_twin_rule_redacts_a_text_that_shows_what_a_tag_removed():
     removed = {"MDA 2021 AT [PI]": {"zzlastx"}}
     texts = {"MDA 2021 AT [PI]", "MDA 2021 AT Zzron Zzlastx", "MDA 2021 AT Zzother", "Other"}
     assert R.close_twins(removed, texts) == {"MDA 2021 AT Zzron Zzlastx": "MDA 2021 AT [PI]"}
+    # only up to the removed word: a protocol id after it stays (first full rebuild dropped it)
+    assert R.close_twins(removed, {"MDA 2021 AT [PI]", "MDA 2021 AT Zzlastx C00237724"}) == {
+        "MDA 2021 AT Zzlastx C00237724": "MDA 2021 AT [PI] C00237724"
+    }
     raw = {"mda 2021 at zzlastx": {"Zzlastx"}, "mda 2021 at zzron zzlastx": {"Zzelse"}}
     assert T.redaction_pairs(["MDA 2021 AT [PI]", "MDA 2021 AT Zzron Zzlastx"], raw) == [
         ("MDA 2021 AT [PI]", "MDA 2021 AT Zzron Zzlastx")
