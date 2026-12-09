@@ -17,13 +17,13 @@ import json
 import shutil
 import sys
 from collections import Counter
-from datetime import date
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
 import pandas as pd
 from rdflib import Literal, URIRef
-from rdflib.namespace import RDF, RDFS, SKOS, XSD
+from rdflib.namespace import RDF, RDFS, SKOS
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common_args import EXIT_OK, parse_args  # noqa: E402
@@ -49,6 +49,9 @@ from sources.hc_incidents.extract import (  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 SOURCE_URL = "https://hpr-rps.hres.ca/files/extract.zip"
+VOID_DATASET = URIRef(
+    "https://bmedesign.org/hc-device-incidents-kg/id/void/hc-device-incidents-kg"
+)  # void.ttl
 LETTER_TYPE = {
     "A": "Medical Device Problem",
     "B": "Manufacturer Investigation Method",
@@ -110,6 +113,8 @@ def build(
     source_info: dict | None = None,
 ) -> dict:
     out_dir = Path(out_dir)
+    # core:retrievedAt is the UTC day as xsd:date (docs/CONFORMANCE.md A1); the exact time stays in the manifest
+    retrieved_day = retrieved_date(retrieved_at)
     out_dir.mkdir(parents=True, exist_ok=True)
     D = read_all(Path(extract_dir))
     inc, dev, comp = D["INCIDENT"], D["INCIDENT_DEVICE"], D["INCIDENT_COMPANY"]
@@ -125,13 +130,15 @@ def build(
     with NTriplesWriter(out_dir, "hc_incidents") as w:
 
         def prov(s: URIRef, rec: str) -> None:
-            w.add_all(provenance_triples(s, ds, retrieved_at, rec))
+            w.add_all(provenance_triples(s, ds, retrieved_day, rec))
 
         # ---- dataset node ----------------------------------------------------------------
         w.add(ds, RDF.type, URIRef("http://rdfs.org/ns/void#Dataset"))
         w.add(ds, RDFS.label, f"Health Canada Medical Device Incident extract, build {run_id}")
         w.add(ds, URIRef("http://purl.org/dc/terms/source"), URIRef(SOURCE_URL))
-        w.add(ds, CORE.retrievedAt, Literal(retrieved_at, datatype=XSD.dateTime))
+        # provenance block like every record (docs/CONFORMANCE.md A3): the build node comes from the
+        # extract download described in void.ttl
+        w.add_all(provenance_triples(ds, VOID_DATASET, retrieved_day, run_id, SOURCE_URL))
         if source_info and source_info.get("extract_folder_date"):
             w.add(ds, t("extractFolderDate"), date.fromisoformat(source_info["extract_folder_date"]))
         if source_info and source_info.get("sha256"):
@@ -154,6 +161,7 @@ def build(
         scheme = iri.scheme()
         w.add(scheme, RDF.type, SKOS.ConceptScheme)
         w.add(scheme, RDFS.label, "Health Canada patient/device codes (IMDRF terms + retired legacy terms)")
+        w.add_all(provenance_triples(scheme, ds, retrieved_day, "PATIENT_DEVICE_CODE_TABLE", SOURCE_URL))
 
         def code_common(s: URIRef, imdrf: str | None, ctype: str) -> None:
             w.add(s, RDF.type, t("ImdrfCode"))
@@ -437,6 +445,13 @@ def raw_counts(inc, dev, comp, asg, codes, match) -> dict:
         "injuries_by_year": {y: int(n) for y, n in year[sev == "INJURY"].value_counts().sort_index().items()},
         "incidents_by_year": {y: int(n) for y, n in year.value_counts().sort_index().items()},
     }
+
+
+def retrieved_date(retrieved_at: str) -> date:
+    """UTC calendar day of an ISO timestamp ('2026-12-08T21:24:45Z' -> 2026-12-08); a bare date passes through."""
+    if "T" not in retrieved_at:
+        return date.fromisoformat(retrieved_at)
+    return datetime.fromisoformat(retrieved_at.replace("Z", "+00:00")).astimezone(timezone.utc).date()
 
 
 def category_year(inc, dev, asg, codes, resolved, accepted_fda: dict[str, str]) -> pd.DataFrame:

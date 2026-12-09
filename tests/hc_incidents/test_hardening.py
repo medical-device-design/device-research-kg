@@ -1,7 +1,7 @@
 """Hardening checks for hc_incidents (eval/reports/hc_incidents_hardening.md), on the fixture extract.
 
 Every check here is also shown to FAIL on a deliberately broken input:
-* mutation suite: 32 defect kinds injected into a built fixture output -> validate.py must fail;
+* mutation suite: 35 defect kinds injected into a built fixture output -> validate.py must fail;
 * record trace, category_year recount, determinism, run-directory ordering, update path.
 """
 
@@ -238,6 +238,25 @@ MUTATIONS = {
     "missing_provenance": (
         {"nt": drop(INC103, "<https://bmedesign.org/core/ns/sourceRecordId>")},
         ["guard:record_without_provenance", "record-level trace"],
+    ),
+    "dataset_node_without_provenance": (
+        {"nt": drop(_i(f"dataset/{RUN_ID.lower()}"), "<https://bmedesign.org/core/ns/sourceRecordId>")},
+        ["guard:dataset_or_scheme_node_without_provenance"],
+    ),
+    "scheme_node_without_provenance": (
+        {"nt": drop(_i("scheme/hc_imdrf_codes"), "<https://bmedesign.org/core/ns/sourceDataset>")},
+        ["guard:dataset_or_scheme_node_without_provenance"],
+    ),
+    "retrieved_at_written_as_datetime": (  # a code node: every code is in the SHACL sample
+        {
+            "nt": replace(
+                _i("code/11"),
+                "<https://bmedesign.org/core/ns/retrievedAt>",
+                '"2026-12-08"^^<http://www.w3.org/2001/XMLSchema#date>',
+                '"2026-12-08T21:24:45Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>',
+            )
+        },
+        ["guard:retrieved_at_not_xsd_date", "SHACL"],
     ),
     "duplicate_incident_row_in_extract": (
         {"extract_after": dup_incident_row},
