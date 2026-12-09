@@ -6,14 +6,18 @@ FDA graph). Branch `test/device-cyber-hardening`. Inputs of every real build bel
 
 * **Before:** VM build 20261209T004108Z, the build the independent audit (`eval/reports/independent_audit.md`)
   checked: 120,126 N-Triples lines (119,994 distinct).
-* **After:** VM build **20261209T044923Z** (commit 7182912), with every fix in this report. Built,
-  validated (56 checks, passed) and loaded under heavy.lock: 119,994 N-Triples lines = 119,994 distinct
-  triples. The :3040 dataset `device_cyber` holds 120,326 with the ontology and VoID (unchanged: the fix
+* **After the hardening fixes:** VM build 20261209T044923Z (commit 7182912). Built, validated
+  (56 checks, passed) and loaded under heavy.lock: 119,994 N-Triples lines = 119,994 distinct triples.
+  The :3040 dataset `device_cyber` held 120,326 with the ontology and VoID (unchanged from before: the fix
   moved one `ofProduct` edge to the existing 'Discovery XR656 Plus' node, and TDB2 had never counted the
   132 duplicate lines).
+* **After the PR #18 review fixes (§9):** VM build **20261209T081333Z** (commit 5cf8202). Built,
+  validated (57 checks: 55 passed, 2 pending, 0 skipped) and loaded under heavy.lock: **119,746** triples
+  (−248, the 30 wrong compound-vendor product nodes); :3040 went from **120,326 to 120,078**. The link set,
+  the review key and `category_year.csv` are byte-identical to 20261209T044923Z.
 
-Every check is automated: a CI test on fixtures (`tests/device_cyber/`, 97 tests) and/or a check in
-`sources/device_cyber/validate.py`, which runs on every real build (56 checks) and blocks the load when a
+Every check is automated: a CI test on fixtures (`tests/device_cyber/`, 130 tests) and/or a check in
+`sources/device_cyber/validate.py`, which runs on every real build (57 checks) and blocks the load when a
 required check fails. Every new check was shown to **fail** on a deliberately broken input ("fails on").
 
 ## Summary
@@ -25,12 +29,12 @@ required check fails. Every new check was shown to **fail** on a deliberately br
 | 1c | CWE parent links vs MITRE XML (ChildOf, view 1000) | validate step 3; :3040 | **0 differences**, 221 CWE nodes | `cwe_parent_link_dropped` |
 | 1d | No product node merges different product names (audit finding 5) | validate step 3 | **pass** (failed on the audited build: XR656+) | `two_products_merged` |
 | 1e | `category_year.csv` = every row recomputed from the graph (audit review 10) | validate step 3 | **0 differences**, 1,276/1,276 rows | `test_category_year_cell_changed_fails` |
-| 2 | Validator mutation tests | CI | **29 defect kinds**, each makes `validate.py` exit non-zero with the named check failing; the unmutated fixture passes | (is the test) |
-| 2a | CVSS score = score computed from its vector (CVSS 3.0/3.1 spec) | validate step 2 | pass, 540/540 (NVD 684/684 checked offline) | 2 mutations |
+| 2 | Validator mutation tests | CI | **35 defect kinds**, each makes `validate.py` exit non-zero with the named check failing; the unmutated fixture passes | (is the test) |
+| 2a | CVSS score agrees with its vector: v3.x and v2.0 recomputed, v4.0 vector complete, version = vector version (§9, D1) | validate step 2 | pass, 540/540 (all v3.x today; NVD 684/684 checked offline) | 2 + 4 mutations; v2/v4 fixture advisory passes |
 | 2b | Severity = band of score; vulnerability max/severity = max of its scores | validate step 2 | pass, 540 / 532 | 2 mutations |
 | 2c | Advisory/CVE/CWE ids unique; IRI local name = id | validate step 2 | pass, 193 / 532 / 221 | 3 mutations |
 | 2d | Remediation has ≥ 1 target; targets and known_affected in the same advisory | validate steps 1, 4 | pass | 2 mutations |
-| 2e | No required check skipped in production; count floors (≥ 90% of previous run, min 1) | validate step 2, 4 | pass | unit tests + `cpe_strings_all_dropped` |
+| 2e | No check skipped in steps 1–6 in production; review and q04 reported as pending (§9, D2); count floors (≥ 90% of previous run, min 1) | validate step 2, 4 | pass ("N passed, 2 pending") | unit tests + `cpe_strings_all_dropped` |
 | 3 | Determinism: sorted N-Triples + `category_year.csv` hash | CI (two run ids, two `PYTHONHASHSEED`s); VM full scale | **identical** (`f4e40ec6…`, `c3adfff8…`) | the hash covers every line |
 | 4a | Update with nothing new → exit 3, nothing downloaded, nothing loaded | CI (mocked); VM ×2 real | **pass**: 0 CSAF downloads, 0 NVD requests, :3040 unchanged | — |
 | 4b | Changed blob / newer NVD record → only those re-fetched; rebuild + validate | CI (mocked); VM against real upstream | **pass**: 1 of 193 advisories downloaded, 1 of 532 NVD records requested, transform + validate pass (56 checks), graph identical to the loaded build apart from `retrievedAt` | — |
@@ -264,10 +268,51 @@ rebuilt graph on every CVE field and every advisory field, apart from that one n
 | finding 8 | Published triple count counts duplicate lines | **Fixed:** bug 3. |
 | claims | "119,853 triples" stale | **Fixed** in the S4 hand-over note. The current build has 119,994 triples (120,326 on :3040 with ontology and VoID). |
 
+## 9. PR #18 review fixes (D1–D4, a, b)
+
+An independent check of PR #18 found one latent defect (D1), three smaller ones (D2–D4) and two older
+limits (a, b). All are fixed in commit 5cf8202; each new check fails on a deliberately broken input.
+
+| Item | Problem | Fix | Fails on |
+|---|---|---|---|
+| D1 | The shape allowed only `CVSS:3.x` vectors and validate parsed every score as v3, so a CSAF `cvss_v4` or `cvss_v2` score would have blocked the next update. (Today's 193 advisories have only v3.0/v3.1, so no build was affected.) | `cvss.py` handles all three: v2.0 base score recomputed from the vector (NIST v2 formula, half-up to 0.1); v3.x recomputed as before; v4.0 checked as a well-formed vector with all 11 base metrics and a score in 0–10 (not recomputed: that needs FIRST's MacroVector table). Every score keeps its own `cvssVersion`, which must equal the vector's version; severity uses v2 bands for v2. `maxCvssV3`/severity are taken over **3.x scores only**; a vulnerability with only v2/v4 has none. The shape now accepts the three vector forms. Fixture advisory ICSMA-26-050-01 carries v3.1 + v4.0 + v2.0 scores, and validate passes on it (`test_cvss_versions.py`). | v4 vector missing a base metric; v2 score that disagrees with its vector; v4 score labelled 3.1; a v4 score counted in the v3 max |
+| D2 | `passed` ignored skips in steps 5–6, so the review check and q04 counted as passes | The skip gate covers steps 1–6. The review (no verdicts yet) and q04 (federated SERVICE, runs on :3040) are reported as **pending**, never as passed: `passed=True (55 passed, 2 pending)`, listed by name in the summary and in `validation.json`. Any other skip in steps 5–6 fails the gate. | a skip injected into step 5 and into step 6 |
+| D3 | The trace kept one product IRI per affected product, so the merge guard saw 579 of 616 nodes | The trace keeps every product node reached from each raw product, checks each one's names, and requires the traced set = every `cyber:Product` in the graph. VM: **586 of 586** traced, none unreached, 0 merges. | a product node that no advisory reaches |
+| D4 | DECISIONS.md D20 said NVD-named CWEs are "reported, not required" | D20 now says both CISA- and NVD-named CWEs must resolve (two required checks, D24). | — (doc) |
+| a | The merge guard compares family names only; a node that bundles several devices could get an FDA link | New guard: a product listed in `linking.MULTI_DEVICE_PRODUCTS` may not carry any link (required). The linker skips those products. A warning check flags any product whose CSAF leaves name several models and that is not yet reviewed (0 unreviewed on this snapshot). Roche "Point of Care handheld medical devices" is listed; it had no link. **Correction to the review:** the Valleylab FT10 node is not multi-device. LS10 has its own node, and the FT10 node holds only FT10 product ids; CISA's leaf text names both. Its GEI candidate stays (D26). | an FDA link on the Roche POC node; a model-number suspect left unreviewed |
+| b | Multi-vendor advisories paired every vendor with every product (itron/vxworks, enea/vxworks, …) | Each product is paired only with its own vendor (`linking.PRODUCT_VENDORS`: URGENT11 stacks to ENEA / Green Hills / Wind River / IP Infusion; Silex/GE by model prefix). ITRON is also on the no-device list. **30 wrong product nodes removed (616 → 586), 248 triples.** None of them had an FDA link, so the 843 product→product-code candidates, the review key and `category_year.csv` are unchanged. | regression cases per compound vendor; ITRON getting a candidate |
+
+**VM run on the final code (commit 5cf8202, every heavy step under heavy.lock):**
+
+| Step | Result |
+|---|---|
+| `pytest tests/device_cyber` | 129 passed + 1 strict xfail (130) |
+| `run.sh device_cyber full` | build 20261209T081333Z: 119,746 triples, 193 advisories, 532 CVEs, 2,376 remediations; validate `passed=True (55 passed, 2 pending)`; loaded: **:3040 120,326 → 120,078** |
+| graph diff vs 20261209T044923Z (ignoring `retrievedAt`) | 218 lines removed (+30 `retrievedAt`), 0 added, all on the 30 compound-vendor product IRIs; 0 link triples changed |
+| review key, `category_year.csv` | byte-identical to 20261209T044923Z (843 candidates) |
+| `record_trace.py` on :3040 (all) | ok: 193 advisories, 701 products, 540 scores, 2,376 remediations, 264 revisions; 0 differences; 532/532 NVD CVEs; **586/586 product nodes**; 0 merges |
+| competency queries on :3040 | 18/18 pass (q04 via SERVICE: 98 rows) |
+| drill: nothing new | "nothing new upstream", no build, `latest` and :3040 (120,078) unchanged |
+| drill: changed blob + newer NVD | 1 of 193 advisories downloaded, 1 of 532 NVD records requested; transform 119,746 triples; validate passed (1 h wall time, mostly waiting for heavy.lock held by other sessions); graph = loaded build line for line apart from `retrievedAt`; pending cursor at `3969dc434a` |
+| drill: corrupted input (one CVSS score set to 2.0) | validate **failed** (identifiers: "CVSS base score agrees with its vector…"), "not loaded": `latest` stayed 20261209T081333Z, :3040 stayed 120,078; pending cursor removed |
+| independent audit (`run_audit.py --cyber`) | advisories 193/193 on 14 fields, product names 192/193 (the deliberate 'XR656+' → 'XR656 Plus' merge); CVEs 532/532 on 8 fields; KEV dates 12/12 |
+
+**What passing tells us:** v2 and v4 scores in a future advisory will be checked and stored with their own
+version instead of blocking the update or skewing `maxCvssV3`; no check in steps 1–6 can be skipped
+silently, and the two that cannot run yet are named as pending; every product node in the graph is traced
+to raw names; listed multi-device nodes cannot get FDA links; compound-vendor advisories no longer create
+cross-vendor product nodes.
+
+**What it does not tell us:** v4.0 base scores are not recomputed (only well-formedness and range);
+`MULTI_DEVICE_PRODUCTS` is a reviewed list plus a model-number heuristic, so a multi-device node whose
+leaves do not look like several models would not be flagged; `PRODUCT_VENDORS` covers the two compound
+vendor strings on this snapshot, and a new compound vendor string would fall back to pairing with all
+listed vendors (D25); link precision still waits on the team review.
+
 ## Reproduce
 
 ```bash
-pytest tests/device_cyber                       # CI: 97 tests (96 pass + 1 strict xfail)
+pytest tests/device_cyber                       # CI: 130 tests (129 pass + 1 strict xfail)
 scripts/run.sh device_cyber full                # VM: validate runs every check above
 python sources/device_cyber/record_trace.py --raw-dir <raw> --endpoint http://localhost:3040/device_cyber/sparql
 python -I eval/audit/run_audit.py --cyber       # independent audit (S9), live NVD/KEV/CSAF
