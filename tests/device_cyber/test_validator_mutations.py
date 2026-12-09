@@ -48,15 +48,20 @@ def built(tmp_path_factory):
     return src, env
 
 
-def _validate(built, tmp_path, mutate) -> dict:
+def _validate(built, tmp_path, mutate, csv_mutate=None) -> dict:
     src0, env = built
     src = tmp_path / "device_cyber"
     shutil.copytree(src0, src)
     (nt,) = sorted((src / "out" / RUN).glob("*.nt"))
     lines = nt.read_text().splitlines()
     new = mutate(list(lines))
-    assert new != lines, "mutation did not change the graph"
+    assert new != lines or csv_mutate, "mutation did not change the graph"
     nt.write_text("\n".join(new) + "\n")
+    if csv_mutate:
+        cy = src / "out" / RUN / "category_year.csv"
+        old = cy.read_text()
+        cy.write_text(csv_mutate(old))
+        assert cy.read_text() != old, "mutation did not change category_year.csv"
     r = _run("validate.py", src, env)
     val = json.loads((src / "runs" / RUN / "validation.json").read_text())
     val["_exit"] = r.returncode
@@ -93,7 +98,9 @@ def pc_link(lines) -> str:
 
 
 TRACE_ADV = "record-level trace: every advisory field by field vs raw CSAF (independent reader)"
-TRACE_NVD = "record-level trace: NVD fields of seeded CVEs vs cached NVD JSON"
+TRACE_NVD = "record-level trace: NVD and KEV fields of every CVE vs cached NVD JSON / KEV catalog"
+MERGE = "no product node merges raw product names that differ in letters or digits ('+' = 'plus')"
+CY = "category_year.csv = every row recomputed from the graph by SPARQL"
 TRACE_CWE = "record-level trace: CWE parents vs MITRE XML (ChildOf, view 1000)"
 SCORE = f"<{NS}id/score/icsma_24_001_01/cve_2024_0001/3_1/0>"
 REM = f"<{NS}id/remediation/icsma_24_001_01/cve_2024_0002/0>"
@@ -178,6 +185,15 @@ MUTATIONS = [
     ("cwe_parent_link_dropped",
      lambda L: [ln for ln in L if not (ln.startswith(f"<{NS}id/weakness/CWE-798> ") and "core#broader>" in ln)],
      [(TRACE_CWE, None)]),
+    # audit follow-ups (independent audit of build 20261209T004108Z)
+    ("two_products_merged", lambda L: [ln.replace("/acme_gateway>", "/acme_infusion_pump_9000>")
+                                       if "/ofProduct> " in ln else ln for ln in L],
+     [(MERGE, None), (TRACE_ADV, None)]),
+    ("nvd_category_cwe_dropped",
+     lambda L: [ln for ln in L if not ("/nvdWeakness> " in ln and "/CWE-255>" in ln)], [(TRACE_NVD, None)]),
+    ("kev_flag_flipped", lambda L: replace(L, ["/knownExploited>"], '"true"', '"false"'), [(TRACE_NVD, None)]),
+    ("cpe_strings_all_dropped", lambda L: [ln for ln in L if "/criteria> " not in ln],
+     [("CPE 2.3 match strings", None)]),
     ("dropped_remediation", drop_remediation,
      [("raw vs SPARQL: advisories, CVEs, remediations, products, scores, CWEs, KEV, NVD", None)]),
 ]  # fmt: skip
@@ -206,3 +222,38 @@ def test_validator_rejects(built, tmp_path, name, mutate, expect):
 def test_at_least_ten_defect_kinds():
     assert len(MUTATIONS) >= 10 and len({m[0] for m in MUTATIONS}) == len(MUTATIONS)
     assert all(re.fullmatch(r"[a-z0-9_]+", m[0]) for m in MUTATIONS)
+
+
+def test_category_year_cell_changed_fails(built, tmp_path):
+    """The hub table is recomputed from the graph: one changed cell fails the build."""
+
+    def bump(text: str) -> str:
+        head, *rows = text.splitlines()
+        cols = head.split(",")
+        i = next(n for n, r in enumerate(rows) if r.split(",")[cols.index("cves")] != "0")
+        f = rows[i].split(",")
+        f[cols.index("cves")] = str(int(f[cols.index("cves")]) + 1)
+        rows[i] = ",".join(f)
+        return "\n".join([head, *rows]) + "\n"
+
+    val = _validate(built, tmp_path, lambda L: L, csv_mutate=bump)
+    assert val["passed"] is False and val["_exit"] != 0
+    assert _checks(val)[CY]["status"] == "fail", json.dumps(_checks(val)[CY])[:800]
+
+
+def test_retired_cwe_category_stays_in_graph(built):
+    """Regression (audit finding 4): NVD's retired CWE categories are <Grouping> in CWE 5.0 and were dropped
+    from nvdWeakness on 34 CVEs. The fixture's CVE-2024-0001 names CWE-255 (a Grouping) via a second source."""
+    src, _ = built
+    text = "".join(p.read_text() for p in (src / "out" / RUN).glob("*.nt"))
+    w = f"<{NS}id/weakness/CWE-255>"
+    assert f"<{NS}id/vulnerability/CVE-2024-0001> {_p('nvdWeakness')} {w} ." in text
+    assert f'{w} {_p("cweKind")} "Category" .' in text
+    assert f"{w} <http://www.w3.org/2000/01/rdf-schema#label>" in text
+
+
+def test_no_duplicate_ntriples_lines(built):
+    """Audit finding 8: one CWE named by two NVD sources wrote the same triple twice."""
+    src, _ = built
+    lines = [ln for p in (src / "out" / RUN).glob("*.nt") for ln in p.read_text().splitlines() if ln]
+    assert len(lines) == len(set(lines))

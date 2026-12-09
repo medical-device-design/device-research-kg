@@ -144,7 +144,14 @@ NVD = {
         "lastModified": "2024-02-01T10:00:00.000",
         "vulnStatus": "Analyzed",
         "descriptions": [{"lang": "en", "value": "Hard-coded password in Acme pump."}],
-        "weaknesses": [{"description": [{"lang": "en", "value": "CWE-259"}]}],
+        # as NVD does: the same CWE from two sources, and a retired CWE category (a <Grouping> in CWE 5.0)
+        "weaknesses": [
+            {"source": "nvd@nist.gov", "description": [{"lang": "en", "value": "CWE-259"}]},
+            {
+                "source": "cna@acme.example.org",
+                "description": [{"lang": "en", "value": "CWE-259"}, {"lang": "en", "value": "CWE-255"}],
+            },
+        ],  # fmt: skip
         "metrics": {"cvssMetricV31": [{"cvssData": {"baseScore": 9.8}}]},
         "references": [{"url": "https://acme.example.org/advisory", "tags": ["Vendor Advisory"]}],
         "configurations": [
@@ -168,7 +175,7 @@ NVD = {
 }
 
 CWE_XML = """<?xml version="1.0" encoding="UTF-8"?>
-<Weakness_Catalog xmlns="http://cwe.mitre.org/cwe-7" Name="CWE" Version="9.9" Date="2026-01-01">
+<Weakness_Catalog xmlns="http://cwe.mitre.org/cwe-8" Name="CWE" Version="9.9" Date="2026-01-01">
  <Weaknesses>
   <Weakness ID="284" Name="Improper Access Control" Abstraction="Pillar" Status="Incomplete">
    <Description>Access is not restricted.</Description>
@@ -191,6 +198,12 @@ CWE_XML = """<?xml version="1.0" encoding="UTF-8"?>
    <Related_Weaknesses><Related_Weakness Nature="ChildOf" CWE_ID="284" View_ID="1000" Ordinal="Primary"/></Related_Weaknesses>
   </Weakness>
  </Weaknesses>
+ <Groupings>
+  <Grouping ID="255" Name="Credentials Management Errors" Status="Draft">
+   <Summary>Weaknesses in this category are related to the management of credentials.</Summary>
+   <Relationships><Has_Member CWE_ID="259" View_ID="699"/></Relationships>
+  </Grouping>
+ </Groupings>
 </Weakness_Catalog>
 """
 

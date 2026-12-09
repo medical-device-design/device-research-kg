@@ -53,7 +53,8 @@ def expected_url(u: str | None) -> str | None:
 
 
 def norm_name(s: str | None) -> str:
-    return re.sub(r"[^a-z0-9]+", "", (s or "").lower().replace("™", "").replace("®", ""))
+    # letters and digits, '+' read as 'plus' ('Discovery XR656+' = 'Discovery XR656 Plus' != 'Discovery XR656')
+    return re.sub(r"[^a-z0-9]+", "", (s or "").lower().replace("+", "plus"))
 
 
 def day(s: str | None) -> str | None:
@@ -118,12 +119,21 @@ def read_csaf(path: Path) -> dict:
 
 def read_cwe_parents(zip_path: Path) -> dict[str, set[str]]:
     """CWE id -> ChildOf parents in the research view (1000), straight from the XML."""
-    out: dict[str, set[str]] = {}
+    return {k: v for k, (kind, v) in read_cwe_catalog(zip_path).items() if kind == "Weakness"}
+
+
+def read_cwe_catalog(zip_path: Path) -> dict[str, tuple[str, set[str]]]:
+    """CWE id -> (element kind, ChildOf parents in view 1000) for every Weakness, Category, Grouping, View."""
+    out: dict[str, tuple[str, set[str]]] = {}
     with zipfile.ZipFile(zip_path) as z:
         name = next(n for n in z.namelist() if n.endswith(".xml"))
         with z.open(name) as fh:
             for _, el in ET.iterparse(fh):
-                if el.tag.rsplit("}", 1)[-1] == "Weakness":
+                kind = el.tag.rsplit("}", 1)[-1]
+                if kind in ("Category", "Grouping", "View") and el.get("ID"):
+                    out["CWE-" + el.get("ID")] = (kind, set())
+                    el.clear()
+                elif kind == "Weakness":
                     ps = {
                         "CWE-" + rw.get("CWE_ID")
                         for rw in el.iter()
@@ -131,7 +141,7 @@ def read_cwe_parents(zip_path: Path) -> dict[str, set[str]]:
                         and rw.get("Nature") == "ChildOf"
                         and rw.get("View_ID") == "1000"
                     }
-                    out["CWE-" + el.get("ID")] = ps
+                    out["CWE-" + el.get("ID")] = ("Weakness", ps)
                     el.clear()
     return out
 
@@ -142,7 +152,7 @@ Q = {
               cyber:revisionCount ?rc . OPTIONAL { ?a cyber:currentReleaseDate ?cur } }""",
     "rev": """SELECT ?id ?n ?d WHERE { ?a cyber:advisoryId ?id ; cyber:hasRevision ?r . ?r cyber:revisionNumber ?n .
               OPTIONAL { ?r cyber:revisionDate ?d } }""",
-    "prod": """SELECT ?id ?pid ?label ?ver ?pn ?vn WHERE { ?a cyber:advisoryId ?id ; cyber:hasAffectedProduct ?ap .
+    "prod": """SELECT ?id ?pid ?label ?ver ?p ?pn ?vn WHERE { ?a cyber:advisoryId ?id ; cyber:hasAffectedProduct ?ap .
               ?ap cyber:csafProductId ?pid ; rdfs:label ?label . OPTIONAL { ?ap cyber:versionSpec ?ver }
               OPTIONAL { ?ap cyber:ofProduct ?p . ?p cyber:productName ?pn ; cyber:madeBy ?v .
                          ?v cyber:nameAsPublished ?vn } }""",
@@ -170,7 +180,7 @@ def graph_index(select) -> dict:
         idx[r["id"]]["revisions"].append((r["n"], day(r["d"])))
     for r in g["prod"]:
         p = idx[r["id"]]["products"][r["pid"]]
-        p.update(name=r["label"], version=r["ver"], product=r["pn"])
+        p.update(name=r["label"], version=r["ver"], product=r["pn"], iri=r["p"])
         if r["vn"]:
             p["vendors"].add(r["vn"])
     for r in g["vuln"]:
@@ -314,7 +324,7 @@ def compare_nvd(raw_dir: Path, select, cves: list[str]) -> list[str]:
               if re.fullmatch(r"CWE-\d+", d["value"])}  # fmt: skip
         if wk != multi["weakness"][cve]:
             errs.append(f"{cve}: NVD CWEs raw {sorted(wk)} graph {sorted(multi['weakness'][cve])}")
-        refs = {x.get("url") for x in n.get("references", []) if x.get("url")}
+        refs = {u for x in n.get("references", []) if (u := expected_url(x.get("url")))}  # http(s) only
         if len(refs) != len(multi["reference"][cve]):
             errs.append(
                 f"{cve}: NVD references raw {len(refs)} distinct graph {len(multi['reference'][cve])}"
@@ -324,6 +334,46 @@ def compare_nvd(raw_dir: Path, select, cves: list[str]) -> list[str]:
         if cpes != multi["cpe"][cve]:
             errs.append(f"{cve}: CPE criteria raw {len(cpes)} graph {len(multi['cpe'][cve])}")
     return errs
+
+
+KEV_Q = """SELECT ?cve ?k ?d WHERE { ?v a cyber:Vulnerability ; cyber:cveId ?cve .
+           OPTIONAL { ?v cyber:knownExploited ?k } OPTIONAL { ?v cyber:kevDateAdded ?d } }"""
+
+
+def compare_kev(raw_dir: Path, select, cves: list[str]) -> list[str]:
+    """knownExploited / kevDateAdded of every CVE vs the raw CISA KEV catalog."""
+    p = raw_dir / "kev" / "known_exploited_vulnerabilities.json"
+    kev = {v["cveID"]: v for v in json.loads(p.read_text())["vulnerabilities"]} if p.exists() else {}
+    g = {r["cve"]: r for r in select(PFX + KEV_Q)}
+    errs = []
+    for cve in cves:
+        r, k = g.get(cve), kev.get(cve)
+        if r is None:
+            errs.append(f"{cve}: not in graph")
+            continue
+        flag = str(r["k"]).lower() in ("true", "1") if r["k"] is not None else None
+        want = (cve in kev, day(k.get("dateAdded")) if k else None)
+        if (flag, day(r["d"])) != want:
+            errs.append(f"{cve}: KEV raw {want} graph {(flag, day(r['d']))}")
+    return errs
+
+
+def product_merges(raws: list[dict], idx: dict) -> list[dict]:
+    """Product nodes that carry raw product names differing in letters or digits ('+' read as 'plus'), i.e.
+    a slug collision such as 'Discovery XR656' / 'Discovery XR656+': spelling variants may share a node,
+    different models may not."""
+    names: dict[str, set[str]] = defaultdict(set)
+    for r in raws:
+        gp = idx.get(r["id"], {}).get("products", {})
+        for pid, rp in r["products"].items():
+            iri = gp.get(pid, {}).get("iri")
+            if iri and rp["product"]:
+                names[iri].add(rp["product"])
+    out = []
+    for iri, ns in sorted(names.items()):
+        if len({norm_name(n) for n in ns}) > 1:
+            out.append({"product": iri, "raw_names": sorted(ns)})
+    return out
 
 
 def compare_cwe_parents(raw_dir: Path, select) -> tuple[int, list[str]]:
@@ -344,8 +394,10 @@ def compare_cwe_parents(raw_dir: Path, select) -> tuple[int, list[str]]:
 
 
 def run_trace(
-    raw_dir: Path, select_, advisories: str = "all", nvd_sample: int = 100, seed: int = SEED
+    raw_dir: Path, select_, advisories: str = "all", nvd_sample: int | None = 100, seed: int = SEED
 ) -> dict:
+    """nvd_sample=None traces NVD and KEV fields of every CVE; an int draws a seeded sample."""
+
     def select(q):  # unbound OPTIONAL variables -> None for every backend (rdflib, Fuseki JSON)
         return [defaultdict(lambda: None, r) for r in select_(q)]
 
@@ -358,8 +410,12 @@ def run_trace(
     adv_errs = {r["id"]: e for r in raws if (e := compare_advisory(r, idx.get(r["id"])))}
     notes = [n for r in raws for n in raw_data_notes(r)]
     all_cves = sorted({v["cve"] for f in files for v in read_csaf(f)["vulns"]})
-    sample = sorted(random.Random(seed).sample(all_cves, min(nvd_sample, len(all_cves))))
-    nvd_errs = compare_nvd(raw_dir, select, sample)
+    if nvd_sample is None:
+        sample = all_cves
+    else:
+        sample = sorted(random.Random(seed).sample(all_cves, min(nvd_sample, len(all_cves))))
+    nvd_errs = compare_nvd(raw_dir, select, sample) + compare_kev(raw_dir, select, sample)
+    merges = product_merges(raws, idx)
     n_cwe, cwe_errs = compare_cwe_parents(raw_dir, select)
     fields = {
         "advisories": len(raws),
@@ -370,7 +426,7 @@ def run_trace(
         "revisions": sum(len(r["revisions"]) for r in raws),
     }
     return {
-        "ok": not adv_errs and not nvd_errs and not cwe_errs,
+        "ok": not adv_errs and not nvd_errs and not cwe_errs and not merges,
         "seed": seed,
         "traced": fields,
         "advisories_with_differences": len(adv_errs),
@@ -378,6 +434,7 @@ def run_trace(
         "nvd_cves_traced": len(sample),
         "nvd_differences": nvd_errs[:20],
         "nvd_differences_total": len(nvd_errs),
+        "product_merges": merges,
         "cwe_nodes_traced": n_cwe,
         "cwe_parent_differences": cwe_errs[:20],
         "raw_data_notes": notes[:50],
@@ -392,7 +449,7 @@ def main() -> int:
     g.add_argument("--endpoint")
     g.add_argument("--nt-dir", type=Path)
     ap.add_argument("--advisories", default="all")
-    ap.add_argument("--nvd-sample", type=int, default=100)
+    ap.add_argument("--nvd-sample", type=int, default=None, help="default: every CVE")
     ap.add_argument("--seed", type=int, default=SEED)
     ap.add_argument("--out", type=Path)
     a = ap.parse_args()

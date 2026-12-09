@@ -6,10 +6,11 @@ two independent paths: raw JSON/XML -> python counts  vs  raw -> transform -> N-
 
 from __future__ import annotations
 
+import csv
 import json
 import os
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 from decimal import Decimal
 from pathlib import Path
 
@@ -20,7 +21,6 @@ sys.path.insert(0, str(HERE))
 import cq  # noqa: E402
 import csaf as C  # noqa: E402
 import cvss  # noqa: E402
-import cwe as W  # noqa: E402
 import frink as F  # noqa: E402
 import linking as L  # noqa: E402
 import record_trace as RT  # noqa: E402
@@ -140,64 +140,185 @@ def graph_integrity(sel) -> list[tuple[int, str, bool, dict]]:
     return out
 
 
+CY_Q = {
+    "links": """SELECT ?p ?code ?conf ?m ?st WHERE { ?l cyber:linkType "product-productcode" ; cyber:linkSubject ?p ;
+                cyber:linkObject ?code ; cyber:confidence ?conf ; cyber:method ?m ; cyber:reviewStatus ?st }""",
+    "ap": """SELECT ?a ?y ?ap ?p WHERE { ?a cyber:advisoryYear ?y ; cyber:hasAffectedProduct ?ap .
+             ?ap cyber:ofProduct ?p }""",
+    "years": "SELECT ?y WHERE { ?a a cyber:Advisory ; cyber:advisoryYear ?y }",
+    "vuln": "SELECT ?a ?v WHERE { ?a cyber:hasVulnerability ?v }",
+    "aff": "SELECT ?a ?v ?ap WHERE { ?v cyber:affects ?ap . ?ap cyber:inAdvisory ?a }",
+    "fix": """SELECT DISTINCT ?a ?v WHERE { ?r cyber:remediates ?v ; cyber:inAdvisory ?a ;
+              cyber:category "vendor_fix" }""",
+    "score": """SELECT ?a ?v ?b WHERE { ?v cyber:hasScore ?s . ?s cyber:inAdvisory ?a ; cyber:baseScore ?b ;
+                cyber:cvssVersion ?ver FILTER(STRSTARTS(?ver, "3")) }""",
+    "kev": "SELECT ?v WHERE { ?v cyber:knownExploited true }",
+}
+
+
+def category_year_from_graph(sel, min_conf: Decimal, first_year: int) -> dict[tuple[str, int], dict]:
+    """The hub table recomputed from the graph alone (links, affected products, scores, remediations, KEV)."""
+    g = {k: sel(PFX + q) for k, q in CY_Q.items()}
+    best: dict[str, dict[str, tuple]] = defaultdict(dict)  # code -> product -> (conf, {methods}, {statuses})
+    for r in g["links"]:
+        conf, code = Decimal(r["conf"]), r["code"].rsplit("/", 1)[-1].upper()
+        if r["st"] == "rejected" or (r["st"] != "accepted" and conf < min_conf):
+            continue
+        prev = best[code].get(r["p"])
+        if prev is None or conf > prev[0]:
+            best[code][r["p"]] = (conf, {r["m"]}, {r["st"]})
+        elif conf == prev[0]:
+            prev[1].add(r["m"])
+            prev[2].add(r["st"])
+    year = {r["a"]: int(str(r["y"])[:4]) for r in g["ap"]}
+    aps_of: dict[str, dict[str, set]] = defaultdict(lambda: defaultdict(set))  # product -> advisory -> aps
+    for r in g["ap"]:
+        aps_of[r["p"]][r["a"]].add(r["ap"])
+    vulns, aff, fix, kev = defaultdict(set), defaultdict(set), {(r["a"], r["v"]) for r in g["fix"]}, set()
+    for r in g["vuln"]:
+        vulns[r["a"]].add(r["v"])
+    for r in g["aff"]:
+        aff[(r["a"], r["v"])].add(r["ap"])
+    kev = {r["v"] for r in g["kev"]}
+    score: dict[tuple, Decimal] = {}
+    for r in g["score"]:
+        k = (r["a"], r["v"])
+        score[k] = max(score.get(k, Decimal(-1)), Decimal(r["b"]))
+    last = max(int(str(r["y"])[:4]) for r in g["years"])
+    out = {}
+    for code, prods in best.items():
+        per = {y: {"adv": set(), "cve": {}} for y in range(first_year, last + 1)}
+        advs: dict[str, set] = defaultdict(set)
+        for p in prods:
+            for a, aps in aps_of[p].items():
+                advs[a] |= aps
+        for a, aps in advs.items():
+            y = year[a]
+            if y not in per:
+                continue
+            per[y]["adv"].add(a)
+            for vu in vulns[a]:
+                if aff.get((a, vu)) and not aff[(a, vu)] & aps:
+                    continue
+                d = per[y]["cve"].setdefault(vu, {"fix": False, "score": Decimal(-1)})
+                d["fix"] |= (a, vu) in fix
+                d["score"] = max(d["score"], score.get((a, vu), Decimal(-1)))
+        confs = [x[0] for x in prods.values()]
+        for y, d in per.items():
+            cv = d["cve"]
+            mx = max([x["score"] for x in cv.values()] or [Decimal(-1)])
+            out[(code, y)] = {
+                "advisories": len(d["adv"]), "cves": len(cv),
+                "cves_with_vendor_fix": sum(1 for x in cv.values() if x["fix"]),
+                "max_cvss": mx if mx >= 0 else None,
+                "critical_or_high_cves": sum(1 for x in cv.values() if x["score"] >= 7),
+                "known_exploited_cves": sum(1 for vu in cv if vu in kev),
+                "linked_products": len(prods), "link_confidence_max": max(confs), "link_confidence_min": min(confs),
+                "methods": [x[1] for x in prods.values()], "statuses": [x[2] for x in prods.values()],
+            }  # fmt: skip
+    return out
+
+
+def category_year_diff(csv_path: Path, sel, min_conf: Decimal, first_year: int) -> dict:
+    exp = category_year_from_graph(sel, min_conf, first_year)
+    rows = list(csv.DictReader(open(csv_path, encoding="utf-8"))) if csv_path.exists() else []
+    got = {(r["product_code"], int(r["year"])): r for r in rows}
+    diffs = [f"row {k} missing from CSV" for k in sorted(set(exp) - set(got))]
+    diffs += [f"row {k} in CSV but not derivable from the graph" for k in sorted(set(got) - set(exp))]
+    num = ("advisories", "cves", "cves_with_vendor_fix", "critical_or_high_cves", "known_exploited_cves",
+           "linked_products")  # fmt: skip
+    for k in sorted(set(exp) & set(got)):
+        e, r = exp[k], got[k]
+        bad = [c for c in num if int(r[c]) != e[c]]
+        if (Decimal(r["max_cvss"]) if r["max_cvss"] else None) != e["max_cvss"]:
+            bad.append("max_cvss")
+        if (Decimal(r["link_confidence_max"]), Decimal(r["link_confidence_min"])) != (
+            e["link_confidence_max"], e["link_confidence_min"]):  # fmt: skip
+            bad.append("link_confidence")
+        n, f = int(r["cves"]), int(r["cves_with_vendor_fix"])
+        if r["share_cves_vendor_fix"] != (f"{f / n:.3f}" if n else ""):
+            bad.append("share_cves_vendor_fix")
+        # per product, the method/status of its best candidate (ties: any of the tied ones)
+        if not set(r["link_methods"].split()) <= set().union(*e["methods"]) or not all(
+            set(r["link_methods"].split()) & m for m in e["methods"]
+        ):
+            bad.append("link_methods")
+        if not set(r["link_review_status"].split()) <= set().union(*e["statuses"]):
+            bad.append("link_review_status")
+        if bad:
+            diffs.append(f"{k}: {', '.join(bad)}")
+    return {"rows_csv": len(got), "rows_graph": len(exp), "differences": len(diffs), "examples": diffs[:20]}
+
+
 def raw_metrics(raw: Path) -> dict:
-    advs = C.load_dir(raw / "csaf")
-    vulns = [(a, x) for a in advs for x in a.vulnerabilities]
-    cves = C.all_cves(advs)
+    """Step-3 raw side, read with the trace's own readers (plain json / ElementTree), not csaf.py, cwe.py or
+    transform.py. Only the vendor and product counts go through linking/frink: canonical vendors and product
+    families are a matching policy (D5, D6), not a parse, and the trace checks the names as published."""
+    files = sorted((raw / "csaf").rglob("icsma-*.json"))
+    advs = [RT.read_csaf(f) for f in files]
+    vulns = [(a_, x) for a_ in advs for x in a_["vulns"]]
+    cves = sorted({x["cve"] for _, x in vulns})
+    rems = [r for _, x in vulns for r in x["remediations"]]
     m: dict = {
         "advisories": len(advs),
         "distinct_cves": len(cves),
         "advisory_vulnerability_pairs": len(vulns),
-        "remediations": sum(len(x.remediations) for _, x in vulns),
-        "affected_products": sum(len(a.products) for a in advs),
-        "scores": sum(len(x.scores) for _, x in vulns),
-        "revisions": sum(len(a.revisions) for a in advs),
-        "vendors": len(
-            {cv for a in advs for p in a.products if p.vendor for cv in L.canonical_vendors(p.vendor)}
-        ),
-        "products": len(F.canonical_products(advs)),
-        "cwes_used": len(C.all_cwes(advs)),
-        "sum_csaf_base_scores": str(sum((s.base_score for _, x in vulns for s in x.scores), Decimal(0))),
-        "remediation_urls": sum(1 for _, x in vulns for r in x.remediations if TR.any_uri(r.url) is not None),
+        "remediations": len(rems),
+        "affected_products": sum(len(a_["products"]) for a_ in advs),
+        "scores": sum(len(x["scores"]) for _, x in vulns),
+        "revisions": sum(len(a_["revisions"]) for a_ in advs),
+        "cwes_used": len({x["cwe"] for _, x in vulns if x["cwe"]}),
+        "sum_csaf_base_scores": str(sum((sc[2] for _, x in vulns for sc in x["scores"]), Decimal(0))),
+        "remediation_urls": sum(1 for r in rems if r[4]),
         "advisories_without_vendor_fix": sum(
-            1
-            for a in advs
-            if not any(r.category == "vendor_fix" for x in a.vulnerabilities for r in x.remediations)
+            1 for a_ in advs if not any(r[1] == "vendor_fix" for x in a_["vulns"] for r in x["remediations"])
         ),
     }
-    for cat, n in Counter(r.category for _, x in vulns for r in x.remediations).items():
+    csaf_advs = C.load_dir(raw / "csaf")  # policy counts only (see docstring)
+    m["vendors"] = len({cv for a_ in csaf_advs for p in a_.products if p.vendor
+                        for cv in L.canonical_vendors(p.vendor)})  # fmt: skip
+    m["products"] = len(F.canonical_products(csaf_advs))
+    for cat, n in Counter(r[1] for r in rems).items():
         m["remediations_" + cat] = n
     best: dict[str, Decimal] = {}
     for _, x in vulns:
-        s = C.max_cvss(x, "3")
-        if s is not None:
-            best[x.cve] = max(best.get(x.cve, s), s)
-    for sev, n in Counter(TR.severity(s) for s in best.values()).items():
+        v3 = [sc[2] for sc in x["scores"] if (sc[1] or "").startswith("CVSS:3.")]
+        if v3:
+            best[x["cve"]] = max(best.get(x["cve"], max(v3)), max(v3))
+    for sev, n in Counter(cvss.severity(sc) for sc in best.values()).items():
         m["cves_severity_" + sev] = n
     m["cves_with_cvss_v3"] = len(best)
     kev_p = raw / "kev" / "known_exploited_vulnerabilities.json"
     if kev_p.exists():
         kev = {x["cveID"] for x in json.loads(kev_p.read_text())["vulnerabilities"]}
         m["kev_cves"] = len(kev & set(cves))
-    nvd = TR.nvd_records(raw)
+    nvd = {}
+    for c in cves:
+        f = raw / "nvd" / f"{c}.json"
+        if f.exists():
+            nvd[c] = json.loads(f.read_text())["cve"]
     m["cves_in_nvd"] = sum(1 for c in cves if c in nvd and not nvd[c].get("_not_found"))
     m["cves_missing_nvd_file"] = sum(1 for c in cves if c not in nvd)
-    cat, _ = W.parse_catalog(raw / "cwe" / "cwec_latest.xml.zip")
-    nvd_cwe = {
-        d["value"]
-        for r in nvd.values()
-        for wk in r.get("weaknesses", [])
-        for d in wk.get("description", [])
-        if d["value"].startswith("CWE-") and d["value"][4:].isdigit()
-    }
-    csaf_cwe = set(C.all_cwes(advs))
-    keep, missing = W.closure(cat, csaf_cwe | nvd_cwe)
+    cat = RT.read_cwe_catalog(raw / "cwe" / "cwec_latest.xml.zip")
+    nvd_cwe = {d["value"] for r in nvd.values() for wk in r.get("weaknesses", [])
+               for d in wk.get("description", []) if CWE_RE.match(d["value"])}  # fmt: skip
+    csaf_cwe = {x["cwe"] for _, x in vulns if x["cwe"]}
+    keep, missing, stack = set(), set(), list(csaf_cwe | nvd_cwe)
+    while stack:
+        c = stack.pop()
+        if c in keep or c in missing:
+            continue
+        if c not in cat:
+            missing.add(c)
+            continue
+        keep.add(c)
+        stack.extend(cat[c][1])
     m["weaknesses"] = len(keep) + len(missing)
     m["cwes_missing_from_catalog"] = len(missing)
     m["cwes_csaf_missing_from_catalog"] = len(missing & csaf_cwe)
     m["cwes_nvd_only_missing_from_catalog"] = len(missing - csaf_cwe)
-    m["cwes_nvd_named_categories"] = sorted(c for c in nvd_cwe if c in cat and cat[c].kind == "Category")
-    m["cwes_csaf_named_categories"] = sorted(c for c in csaf_cwe if c in cat and cat[c].kind == "Category")
+    m["cwes_nvd_named_categories"] = sorted(c for c in nvd_cwe if c in cat and cat[c][0] != "Weakness")
+    m["cwes_csaf_named_categories"] = sorted(c for c in csaf_cwe if c in cat and cat[c][0] != "Weakness")
     return m
 
 
@@ -267,6 +388,42 @@ def live_product_codes(codes: list[str]) -> set[str] | None:
         return None
 
 
+# Required checks that may be skipped, and only in explicit offline mode (DC_OFFLINE=1: CI and local builds
+# without network or Jena). In production every required check must run: a skip fails the build.
+OFFLINE_SKIPPABLE = {"riot --validate", "linked product-code IRIs exist on FRINK (live)"}
+PRECISION_TARGET = Decimal(os.environ.get("DC_PRECISION_TARGET", "0.80"))
+FLOOR_SHARE = 0.9  # a count may not fall below 90% of the previous successful run without a look
+
+
+def previous_checks(a) -> dict[str, dict]:
+    """name -> check of the previous successful run's validation.json ({} on the first run)."""
+    if not a.prev_run_id:
+        return {}
+    f = a.source_dir / "runs" / a.prev_run_id / "validation.json"
+    if not f.exists():
+        return {}
+    d = json.loads(f.read_text())
+    return {c["name"]: c for st in d["steps"].values() for c in st["checks"]}
+
+
+def floor(prev: dict, name: str, key: str) -> int:
+    """At least 1, and at least 90% of the same count in the previous run."""
+    old = (prev.get(name) or {}).get(key)
+    return max(1, int(FLOOR_SHARE * old)) if isinstance(old, int | float) else 1
+
+
+def unexpected_skips(rep_: v.ValidationReport, offline: bool) -> list[str]:
+    out = []
+    for key, st in rep_.data["steps"].items():
+        if st["step"] not in (1, 2, 3, 4):
+            continue
+        for c in st["checks"]:
+            if c["status"] == "skip" and c.get("required", True):
+                if not (offline and c["name"] in OFFLINE_SKIPPABLE):
+                    out.append(f"{key}: {c['name']}")
+    return out
+
+
 def review_precision() -> dict | None:
     """Precision over every decided verdict in the full and the sample review sheet."""
     verdicts = [x for x in TR.load_verdicts().values() if x in ("correct", "wrong")]
@@ -295,15 +452,18 @@ def main() -> int:
     rep.check(1, "vocabulary", voc["ok"], undeclared=voc["undeclared"], triples=voc["triples"])
 
     # 2 identifiers
-    advs = C.load_dir(raw / "csaf")
+    offline = os.environ.get("DC_OFFLINE") == "1"
+    prev = previous_checks(a)
+    advs = [RT.read_csaf(f) for f in sorted((raw / "csaf").rglob("icsma-*.json"))]
     rep.check(
         2,
         "advisory ids ICSMA-YY-DDD-NN",
-        (x := v.id_validity([a_.id for a_ in advs], lambda s_: bool(ICSMA_RE.match(s_))))["valid_rate"]
-        == 1.0,
+        (x := v.id_validity([a_["id"] for a_ in advs], lambda s_: bool(ICSMA_RE.match(s_))))["valid_rate"]
+        == 1.0
+        and x["checked"] >= floor(prev, "advisory ids ICSMA-YY-DDD-NN", "checked"),
         **x,
     )
-    cves = [x_.cve for a_ in advs for x_ in a_.vulnerabilities]
+    cves = [x_["cve"] for a_ in advs for x_ in a_["vulns"]]
     rep.check(
         2,
         "CVE ids",
@@ -311,15 +471,15 @@ def main() -> int:
         and x["empty"] == 0,
         **x,
     )
-    cwes = [x_.cwe_id for a_ in advs for x_ in a_.vulnerabilities]
+    cwes = [x_["cwe"] for a_ in advs for x_ in a_["vulns"]]
     rep.check(
         2,
         "CWE ids (CSAF)",
         (x := v.id_validity(cwes, lambda s_: bool(CWE_RE.match(s_))))["valid_rate"] == 1.0,
         **x,
     )
-    rep.check(2, "advisory initial release dates parse", all(a_.initial_release for a_ in advs),
-              missing=[a_.id for a_ in advs if not a_.initial_release])  # fmt: skip
+    rep.check(2, "advisory initial release dates parse", all(a_["initial"] for a_ in advs),
+              missing=[a_["id"] for a_ in advs if not a_["initial"]])  # fmt: skip
     g = Graph()
     for f in nts:
         g.parse(f, format="nt")
@@ -334,21 +494,22 @@ def main() -> int:
     rep.check(
         2,
         "linked product codes ^[A-Z]{3}$",
-        (x := v.id_validity(codes, is_product_code))["valid_rate"] in (1.0, None),
+        (x := v.id_validity(codes, is_product_code))["valid_rate"] == 1.0
+        and x["checked"] >= floor(prev, "linked product codes ^[A-Z]{3}$", "checked"),
         **x,
     )
     dev = F.read_tsv(raw / "frink" / "devices.tsv")
     dis = [d["di"].rsplit("/", 1)[-1] for d in dev if "/gs1/" in d.get("di", "")]
     x = v.id_validity(dis, lambda s_: normalize_gtin14(s_) is not None)
-    rep.check(
-        2, "GS1 DIs of linked UDI records (check digit)", x["valid_rate"] in (1.0, None), required=False, **x
-    )
+    rep.check(2, "GS1 DIs of linked UDI records (check digit)", x["valid_rate"] == 1.0
+              and x["checked"] >= floor(prev, "GS1 DIs of linked UDI records (check digit)", "checked"), **x)  # fmt: skip
     cpes = [r_["c"] for r_ in sel(PFX + "SELECT ?c WHERE { ?m cyber:criteria ?c }")]
     rep.check(
         2,
         "CPE 2.3 match strings",
         (x := v.id_validity(cpes, lambda s_: s_.startswith("cpe:2.3:") and s_.count(":") == 12))["valid_rate"]
-        in (1.0, None),
+        == 1.0
+        and x["checked"] >= floor(prev, "CPE 2.3 match strings", "checked"),
         **x,
     )
 
@@ -368,14 +529,22 @@ def main() -> int:
         rows=rec["rows"],
     )
     write_json_atomic(a.run_dir / "raw_metrics.json", rm)
-    tr = RT.run_trace(raw, sel, "all", nvd_sample=100)
+    tr = RT.run_trace(raw, sel, "all", nvd_sample=None)
     write_json_atomic(a.run_dir / "record_trace.json", tr)
     rep.check(3, "record-level trace: every advisory field by field vs raw CSAF (independent reader)",
               tr["advisories_with_differences"] == 0, traced=tr["traced"],
               differences=tr["advisory_differences"], raw_data_notes=tr["raw_data_notes_total"])  # fmt: skip
-    rep.check(3, "record-level trace: NVD fields of seeded CVEs vs cached NVD JSON",
+    rep.check(3, "record-level trace: NVD and KEV fields of every CVE vs cached NVD JSON / KEV catalog",
               tr["nvd_differences_total"] == 0, cves=tr["nvd_cves_traced"], seed=tr["seed"],
               differences=tr["nvd_differences"])  # fmt: skip
+    cy = category_year_diff(
+        a.out_dir / "category_year.csv", sel, TR.CATEGORY_YEAR_MIN_CONFIDENCE, TR.FIRST_YEAR
+    )
+    rep.check(3, "category_year.csv = every row recomputed from the graph by SPARQL", cy["differences"] == 0
+              and cy["rows_csv"] >= floor(prev, "category_year.csv = every row recomputed from the graph by SPARQL",
+                                          "rows_csv"), **cy)  # fmt: skip
+    rep.check(3, "no product node merges raw product names that differ in letters or digits ('+' = 'plus')",
+              not tr["product_merges"], merges=tr["product_merges"][:20])  # fmt: skip
     rep.check(3, "record-level trace: CWE parents vs MITRE XML (ChildOf, view 1000)",
               not tr["cwe_parent_differences"], weaknesses=tr["cwe_nodes_traced"],
               differences=tr["cwe_parent_differences"])  # fmt: skip
@@ -392,7 +561,8 @@ def main() -> int:
     )
     live = live_product_codes(sorted(set(pc_objs)))
     if live is None:
-        rep.check(4, "linked product-code IRIs exist on FRINK (live)", None, reason="offline")
+        rep.check(4, "linked product-code IRIs exist on FRINK (live)", None,
+                  reason="DC_OFFLINE=1" if offline else "FRINK unreachable")  # fmt: skip
     else:
         miss = sorted(set(pc_objs) - live)
         rep.check(
@@ -431,12 +601,13 @@ def main() -> int:
         checked=len(dev_objs),
     )
     nv = rm["cves_in_nvd"] / rm["distinct_cves"] if rm["distinct_cves"] else 0
+    unknown = rm["distinct_cves"] - rm["cves_in_nvd"] - rm["cves_missing_nvd_file"]
     rep.check(
         4,
-        "CVEs resolved in NVD (>= 95%)",
-        nv >= 0.95,
-        required=False,
+        "every CVE answered by NVD; at most 5% (min 1) unknown to NVD",
+        rm["cves_missing_nvd_file"] == 0 and unknown <= max(1, int(0.05 * rm["distinct_cves"])),
         rate=round(nv, 4),
+        unknown_to_nvd=unknown,
         found=rm["cves_in_nvd"],
         total=rm["distinct_cves"],
         missing_files=rm["cves_missing_nvd_file"],
@@ -452,7 +623,6 @@ def main() -> int:
         4,
         "CWEs named by NVD resolved in MITRE catalog",
         rm["cwes_nvd_only_missing_from_catalog"] == 0,
-        required=False,
         missing=rm["cwes_nvd_only_missing_from_catalog"],
         categories_named=rm["cwes_nvd_named_categories"],
     )
@@ -464,9 +634,11 @@ def main() -> int:
         PFX
         + 'SELECT (COUNT(DISTINCT ?s) AS ?n) WHERE { ?l cyber:linkType "product-productcode" ; cyber:linkSubject ?s ; cyber:confidence ?c FILTER(?c >= 0.25) }'
     )[0]["n"]
-    rep.check(4, "vendors with >= 1 FDA labeler candidate (informational)", True, required=False,
+    n_v = "vendors with >= 1 FDA labeler candidate (>= 90% of previous run)"
+    rep.check(4, n_v, int(vend) >= floor(prev, n_v, "vendors_linked"),
               vendors_linked=int(vend), vendors=rm["vendors"], rate=round(int(vend) / rm["vendors"], 3))  # fmt: skip
-    rep.check(4, "products with >= 1 product-code candidate, confidence >= 0.25 (informational)", True, required=False,
+    n_p = "products with >= 1 product-code candidate, confidence >= 0.25 (>= 90% of previous run)"
+    rep.check(4, n_p, int(prod) >= floor(prev, n_p, "products_linked"),
               products_linked=int(prod), products=rm["products"], rate=round(int(prod) / rm["products"], 3))  # fmt: skip
     guards = v.run_guard_queries(GUARDS, lambda q: int(next(iter(g.query(q)))[0]))
     rep.check(4, "guard queries (must all be 0)", guards["ok"], **guards)
@@ -477,19 +649,28 @@ def main() -> int:
         rep.check(5, "product -> product-code candidates reviewed (eval/review/device_cyber[_sample].csv)", None,
                   reason="no verdicts yet; every candidate is listed for review", candidates=sum(1 for _ in open(a.run_dir / "review_candidates.csv")) - 1 if (a.run_dir / "review_candidates.csv").exists() else None)  # fmt: skip
     else:
-        rep.check(5, "product -> product-code precision (Wilson 95%)", True, required=False, **pr)
+        # warn, not fail, below target: the target is not agreed yet, and rejected candidates are dropped from
+        # category_year whatever the precision (D15). Never a literal pass.
+        rep.check(5, f"product -> product-code precision, Wilson 95% low >= {PRECISION_TARGET}",
+                  Decimal(str(pr["wilson95_low"])) >= PRECISION_TARGET, required=False, **pr)  # fmt: skip
 
     # 6 competency queries (offline on the built graph; SERVICE queries run on :3040 via cq.py)
     for res in cq.run_all(sel, rm):
         rep.check(6, res["query"], None if res["status"] == "skip" else res["status"] == "pass",
                   rows=res.get("rows"), seconds=res.get("seconds"), errors=res.get("errors"), description=res["description"])  # fmt: skip
 
+    skips = unexpected_skips(rep, offline)
+    rep.check(4, "no required check skipped (skips allowed only with DC_OFFLINE=1: riot, live FRINK)",
+              not skips, skipped=skips, offline=offline)  # fmt: skip
+
     rep.interpret(
         [
             "the graph is well-formed RDF, conforms to the SHACL shapes and uses only declared vocabulary",
-            "every advisory, CVE, remediation, score, affected product and revision in the raw CSAF files is in the graph exactly once (counts and CVSS sums reconcile)",
+            "every advisory, CVE, remediation, score, affected product and revision in the raw CSAF files is in the graph exactly once (counts and CVSS sums reconcile), and field by field (record-level trace, independent reader)",
+            "every CVE's NVD and KEV fields equal the cached NVD JSON and KEV catalog",
             "identifiers (ICSMA, CVE, CWE, product codes, CPE) are well-formed and every link target exists in the FRINK snapshot",
-            "the 18 competency questions return the expected facts on this snapshot",
+            "the competency questions return the expected facts on this snapshot (17 on the built graph; q04 federates to :3031 and runs on :3040 via cq.py)",
+            "category_year.csv equals the same table recomputed from the graph, row by row",
         ],
         [
             "whether the name-based vendor/product -> FDA links are correct: they are candidates with matcher confidence, not measured precision, until eval/review/device_cyber.csv is filled",

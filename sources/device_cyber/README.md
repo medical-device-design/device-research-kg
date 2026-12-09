@@ -25,13 +25,18 @@ which FDA product codes / GUDID devices they concern. Exploratory analysis: [EDA
 2. **eda/run_eda.py** — completeness, distributions, duplicates, ID validity, NVD-vs-CSAF agreement →
    `eda_summary.json` (numbers in EDA.md).
 3. **csaf.py / cwe.py** — parse CSAF (walk the product tree, collect vulnerabilities, scores, remediations)
-   and CWE XML into plain records. Same parser used by EDA, transform and validate.
+   and CWE XML into plain records, used by EDA and transform. validate does **not** use them for its raw
+   side: `record_trace.py` reads CSAF, NVD, KEV and CWE with its own plain json / ElementTree code.
 4. **linking.py** — name-based candidates: vendor → GUDID labeler, product → FDA product code, product →
    UDI device record (methods/weights in the module docstring).
 5. **transform.py** — records → N-Triples via `common.iri` + `common.rdfio` (typed literals, one label each,
    provenance on every node, e-mail scrubbing), plus `category_year.csv`, the review sheet and the blind key.
-6. **validate.py** — ladder steps 0–6 → `validation.json` (step 3 recounts the raw files independently of
-   transform; step 6 runs the 18 competency queries).
+6. **validate.py** — ladder steps 0–6 → `validation.json`. Step 3 recounts the raw files with the
+   independent reader, traces every advisory and every CVE field by field, and recomputes
+   `category_year.csv` from the graph; step 4 fails on any required check that was skipped (allowed only
+   with `DC_OFFLINE=1`: riot, live FRINK); step 6 runs 17 competency queries on the built graph (q04
+   federates to :3031 and runs on :3040 via `cq.py`). Checks and their limits:
+   `eval/reports/device_cyber_hardening.md`.
 
 ## Graph model (`cyber:` = `https://bmedesign.org/device-cyber-kg/ns/`)
 ```
