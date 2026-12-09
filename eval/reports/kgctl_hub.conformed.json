@@ -1,0 +1,211 @@
+{
+ "key": "hub",
+ "shortname": "device-hub",
+ "generated_at": "2026-12-09T08:10:34Z",
+ "kgctl_run_id": "20261209T075954099292Z-3a1122",
+ "kgctl_command": "check device-hub --path /srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/conformed/hub",
+ "control": {
+  "fingerprint": "8f3111fc3816491a",
+  "git_commit": null,
+  "bmedkg_version": "0.1.0"
+ },
+ "inputs": {
+  "data/_conform_additions.nt.gz": "3803abcdeedd8e963c2e2cb46c8fabd9b7446961575e162450a07ecdb7ac0f36",
+  "data/hub-00001.nt.gz": "c97fabae607193f6c27788922d92445803ab8239aabb165af872a54b7b72d030",
+  "ontology.ttl": "cb64bd4bd7cc4af877189d184d34d2042b6cc768a6da28b771c13b25389e60f1",
+  "void.ttl": "0848c612f8b2ce64de23e5a8857022953a7b0fb4c62c0d561f34c3580397be55"
+ },
+ "measured_level": "L0",
+ "level_requested": "L2",
+ "gate_passed": "fail",
+ "per_level": {
+  "L1": {
+   "result": "fail",
+   "errors": 1,
+   "warnings": 0,
+   "failing_checks": [
+    "L1-PROV"
+   ]
+  },
+  "L2": {
+   "result": "fail",
+   "errors": 0,
+   "warnings": 0,
+   "failing_checks": []
+  }
+ },
+ "checks": [
+  {
+   "check_id": "L1-SYNTAX",
+   "level": "L1",
+   "description": "Every data file parses as Turtle.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-LABEL",
+   "level": "L1",
+   "description": "Every typed record has exactly one rdfs:label; part-of-record nodes (IRI under a record IRI) need none but may not have two (PI decision Nov 21, 2026, option C).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-PROV",
+   "level": "L1",
+   "description": "Every typed record carries sourceDataset and retrievedAt (core or mapped local property); part-of-record nodes inherit them from their parent record (PI decision Nov 21, 2026, option C; warning when the parent is not in the loaded sample).",
+   "result": "fail",
+   "errors": 1,
+   "warnings": 0,
+   "groups": [
+    {
+     "triage_id": "hub-build-node-no-provenance",
+     "class": "a",
+     "owner": "hub (hub/category_year/rdf.py, HubBuild node)",
+     "cause": "The hub types its build node hub:HubBuild and points every record's core:sourceDataset at it, but the build node itself has no core:sourceDataset or core:retrievedAt. kgctl requires provenance on every typed record, so the hub is L0.",
+     "fix": "Give the build node core:sourceDataset (the source graphs and run ids it merges, joined with '; ' as the family hub rule says) and core:retrievedAt (date of the newest input), or describe the build in void.ttl and do not type it in the data.",
+     "errors": 1,
+     "warnings": 0,
+     "examples": [
+      {
+       "message": "record has no sourceDataset",
+       "subject": "https://bmedesign.org/device-hub/id/build/20261208t233952z",
+       "file": "data/_conform_additions.nt.gz",
+       "fid": "8f3b05ec0cff"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "check_id": "L1-SCRUB",
+   "level": "L1",
+   "description": "No literal contains an e-mail address (phone numbers too, if params.phone is true).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-LICENSED",
+   "level": "L1",
+   "description": "No IRI or property from a licence-restricted vocabulary (MedDRA, GMDN definitions, UMLS).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-CORE-OWNERSHIP",
+   "level": "L1",
+   "description": "A graph's ontology must not declare or redefine terms in the core namespace.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-IDFORMAT",
+   "level": "L2",
+   "description": "Every value of a core identifier property matches ids/identifiers.yaml after normalization.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-COREIDS",
+   "level": "L2",
+   "description": "Every local property that carries a shared identifier has a core equivalent present (natively or via overlay). In the identifier's authority graph the core triple sits on the owner node only (ruling 2026-11-22 item 3); a core identifier on a referencing node is an error.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-MAPPING",
+   "level": "L2",
+   "description": "Every predicate used is core, a recognized standard, or declared in the graph's ontology; mapping rows point to existing core terms.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-CANONICAL",
+   "level": "L2",
+   "description": "Identifier IRIs (PMID, NCT, DOI, FDA records ...) use the canonical template in ids/identifiers.yaml, not an alias form.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-SHAPES",
+   "level": "L2",
+   "description": "Data (with overlay) conforms to shapes/core-shapes.ttl and the graph's domain profiles.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-METADATA",
+   "level": "L2",
+   "description": "void.ttl exists with title, licence (CC0), version and snapshot date matching the registry.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  }
+ ],
+ "engine_errors": [],
+ "local_only_redacted": false,
+ "registry_findings": [
+  {
+   "check_id": "REG-SCHEMA",
+   "kg": "device-hub",
+   "message": "shortname must be lowercase, hyphenated and end in -kg",
+   "count": 1
+  }
+ ],
+ "meta": {
+  "variant": "conformed",
+  "mode": "full",
+  "run_id": "20261208T233952Z",
+  "out_dir": "/srv/medical-device-kg/work/device-research-kg/hub/out/20261208T233952Z",
+  "selected_by": "latest",
+  "checked_folder": "/srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/conformed/hub",
+  "level_requested": "L2",
+  "exit_code": 1,
+  "seconds": 615.3,
+  "peak_rss_mb": 6700,
+  "raw_outputs": "/srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/raw/hub/20261209T015904Z/conformed",
+  "triples": 2326495,
+  "conform_report": {
+   "graph": "device-hub",
+   "version": "v0.0.1",
+   "source": "/srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/release/hub/full",
+   "excluded_files": [],
+   "fixes": {
+    "files_in": 1,
+    "files_excluded": 0,
+    "retrievedAt_added": 1,
+    "provenance_unresolved": 47,
+    "triples_out": 2326495,
+    "_additions": 1,
+    "ontology_terms_declared": 0,
+    "void_triples_distinct": 2326674
+   },
+   "notes": [
+    "hub-00001.nt: no record provenance and no file_defaults",
+    "provenance not derivable for 46 nodes of <https://bmedesign.org/device-hub/ns/Measure> (add file_defaults)",
+    "provenance not derivable for 1 nodes of <https://bmedesign.org/device-hub/ns/HubBuild> (add file_defaults)"
+   ],
+   "commons_version": "1.2.1"
+  }
+ }
+}

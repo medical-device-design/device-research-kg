@@ -303,3 +303,23 @@ def test_shell_end_to_end_with_stand_in_kgctl(tmp_path):
         env=env,
     )
     assert r2.returncode == 1  # L1 is below the L2 gate
+    work = tmp_path / "work"
+    assert not (work / "conformed" / "device_cyber" / "DO_NOT_UPLOAD.txt").exists()
+    make_run(root, "hc_incidents", "20261208T000000Z", latest=True)
+    r3 = subprocess.run(
+        [
+            "bash",
+            str(ROOT / "scripts" / "kgctl_check.sh"),
+            "hc_incidents",
+            "--level",
+            "L1",
+            "--conform",
+            "--no-report",
+        ],
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    assert r3.returncode == 0, r3.stdout + r3.stderr
+    # conform states CC0 in void.ttl; the local-only graph's conformed copy is marked
+    assert (work / "conformed" / "hc_incidents" / "DO_NOT_UPLOAD.txt").exists()

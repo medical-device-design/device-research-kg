@@ -1,0 +1,293 @@
+{
+ "key": "hc_incidents",
+ "shortname": "hc-device-incidents-kg",
+ "generated_at": "2026-12-09T08:10:32Z",
+ "kgctl_run_id": "20261209T053815641735Z-d9724f",
+ "kgctl_command": "check hc-device-incidents-kg --path /srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/release/hc_incidents/sample-20261208",
+ "control": {
+  "fingerprint": "8f3111fc3816491a",
+  "git_commit": null,
+  "bmedkg_version": "0.1.0"
+ },
+ "inputs": {
+  "data/hc_incidents-00001.nt": "f32b2cfdbe0326c580668864fcfebccc141672d8379f43af4c0740f85751b61f",
+  "data/hc_incidents-00002.nt": "1dff4ea9289a178607f4bc3b54b5d534c241cba01aa79e4a3ecd0ad189603b03",
+  "data/hc_incidents-00003.nt": "fe86fab08c4329d87b4884695c7ca6aff26d0866221396f87c00b556ae7805a6",
+  "data/hc_incidents-00004.nt": "a9628b5579e5a4eba9814ceb602a98b2bd7248487dad8bb9eb5b7063b1a58747",
+  "ontology.ttl": "e8180fc66825d98ec2113a2917b6db8e845fbd9425770ec37043e45b952b1ff1",
+  "void.ttl": "c63a272ee64adc3e3f85afeaf9d3219b75a61f7c27fb6badf5bfdf643e3ece6b"
+ },
+ "measured_level": "L0",
+ "level_requested": "L2",
+ "gate_passed": "fail",
+ "per_level": {
+  "L1": {
+   "result": "fail",
+   "errors": 2,
+   "warnings": 0,
+   "failing_checks": [
+    "L1-PROV"
+   ]
+  },
+  "L2": {
+   "result": "fail",
+   "errors": 18562,
+   "warnings": 0,
+   "failing_checks": [
+    "L2-COREIDS",
+    "L2-SHAPES",
+    "L2-METADATA"
+   ]
+  }
+ },
+ "checks": [
+  {
+   "check_id": "L1-SYNTAX",
+   "level": "L1",
+   "description": "Every data file parses as Turtle.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-LABEL",
+   "level": "L1",
+   "description": "Every typed record has exactly one rdfs:label; part-of-record nodes (IRI under a record IRI) need none but may not have two (PI decision Nov 21, 2026, option C).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-PROV",
+   "level": "L1",
+   "description": "Every typed record carries sourceDataset and retrievedAt (core or mapped local property); part-of-record nodes inherit them from their parent record (PI decision Nov 21, 2026, option C; warning when the parent is not in the loaded sample).",
+   "result": "fail",
+   "errors": 2,
+   "warnings": 0,
+   "groups": [
+    {
+     "triage_id": "hc-dataset-node-no-provenance",
+     "class": "a",
+     "owner": "hc_incidents (sources/hc_incidents/transform.py:117-125, dataset node)",
+     "cause": "The transform types its dataset node <ns>id/dataset/<run id> as void:Dataset in the data and every record's core:sourceDataset points at it, but the node itself has no core:sourceDataset (it has core:retrievedAt, written directly as xsd:dateTime at transform.py:121, not through common/provenance.py). kgctl treats every typed node as a record that needs both.",
+     "fix": "Either give the dataset node core:sourceDataset (e.g. the Health Canada extract URL as a string) and an xsd:date core:retrievedAt, or describe the build only in void.ttl and do not type it in the data. Note: the coordinated common/provenance.py fix will not change transform.py:121; it writes xsd:dateTime itself.",
+     "errors": 1,
+     "warnings": 0,
+     "examples": [
+      {
+       "message": "record has no sourceDataset",
+       "subject": "https://bmedesign.org/hc-device-incidents-kg/id/dataset/...",
+       "file": "data/hc_incidents-00001.nt",
+       "fid": "c312a7e185ad"
+      }
+     ]
+    },
+    {
+     "triage_id": "hc-scheme-no-provenance",
+     "class": "a",
+     "owner": "hc_incidents (sources/hc_incidents/transform.py:141-143, IMDRF code scheme node)",
+     "cause": "The skos:ConceptScheme node <ns>id/scheme/hc_imdrf_codes is typed and labelled but carries no core:sourceDataset or core:retrievedAt. Its codes (skos:inScheme it) are records with their own provenance, but the scheme node is a record root of its own.",
+     "fix": "Add the provenance block to the scheme node (provenance_triples(scheme, ds, retrieved_at, 'hc-imdrf-codes')), as for every other typed node.",
+     "errors": 1,
+     "warnings": 0,
+     "examples": [
+      {
+       "message": "record has no sourceDataset, retrievedAt",
+       "subject": "https://bmedesign.org/hc-device-incidents-kg/id/scheme/...",
+       "file": "data/hc_incidents-00001.nt",
+       "fid": "360acb231ce3"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "check_id": "L1-SCRUB",
+   "level": "L1",
+   "description": "No literal contains an e-mail address (phone numbers too, if params.phone is true).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-LICENSED",
+   "level": "L1",
+   "description": "No IRI or property from a licence-restricted vocabulary (MedDRA, GMDN definitions, UMLS).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-CORE-OWNERSHIP",
+   "level": "L1",
+   "description": "A graph's ontology must not declare or redefine terms in the core namespace.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-IDFORMAT",
+   "level": "L2",
+   "description": "Every value of a core identifier property matches ids/identifiers.yaml after normalization.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-COREIDS",
+   "level": "L2",
+   "description": "Every local property that carries a shared identifier has a core equivalent present (natively or via overlay). In the identifier's authority graph the core triple sits on the owner node only (ruling 2026-11-22 item 3); a core identifier on a referencing node is an error.",
+   "result": "fail",
+   "errors": 1,
+   "warnings": 0,
+   "groups": [
+    {
+     "triage_id": "confidence-name-collision",
+     "class": "a",
+     "owner": "source that emits <ns>confidence (link nodes)",
+     "cause": "Our link nodes carry a local `confidence` property with a numeric score (0-1). kgctl treats any local property named like a core provenance property as needing a mapping, but core:confidence is the family's high|medium|low label, so mapping ours to it would then fail core:ConfidenceShape.",
+     "fix": "Rename the numeric score (e.g. <ns>matchScore, which is what core:matchScore means: a 0-1 score) or also emit core:confidence high|medium|low with core:extractionMethod. Alternatively ask the PI to record the suggested mapping as rejected (kgctl accept --exclude).",
+     "errors": 1,
+     "warnings": 0,
+     "examples": [
+      {
+       "message": "local provenance property has a core equivalent (core:confidence) but no mapping",
+       "predicate": "https://bmedesign.org/hc-device-incidents-kg/ns/confidence",
+       "file": "data/hc_incidents-00001.nt",
+       "fid": "71f30a41ab98"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "check_id": "L2-MAPPING",
+   "level": "L2",
+   "description": "Every predicate used is core, a recognized standard, or declared in the graph's ontology; mapping rows point to existing core terms.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-CANONICAL",
+   "level": "L2",
+   "description": "Identifier IRIs (PMID, NCT, DOI, FDA records ...) use the canonical template in ids/identifiers.yaml, not an alias form.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-SHAPES",
+   "level": "L2",
+   "description": "Data (with overlay) conforms to shapes/core-shapes.ttl and the graph's domain profiles.",
+   "result": "fail",
+   "errors": 18560,
+   "warnings": 0,
+   "groups": [
+    {
+     "triage_id": "retrievedAt-datetime",
+     "class": "a",
+     "owner": "common/provenance.py (shared helper; every source)",
+     "cause": "common.provenance.retrieved_literal() writes core:retrievedAt as xsd:dateTime; core.ttl declares rdfs:range xsd:date and core-shapes.ttl requires a single xsd:date. Every record fails, one value each (no record has two).",
+     "fix": "Emit core:retrievedAt as xsd:date (UTC day of retrieval); keep the exact time in the run manifest or a local property. `kgctl conform` truncates it to a date, but our pipeline does not run conform.",
+     "errors": 18560,
+     "warnings": 0,
+     "examples": [
+      {
+       "message": "SHACL: core:retrievedAt must be a single xsd:date",
+       "subject": "https://bmedesign.org/hc-device-incidents-kg/id/company-role/...",
+       "predicate": "https://bmedesign.org/core/ns/retrievedAt",
+       "file": "data/hc_incidents-00004.nt",
+       "fid": "cf2a8e0fc600"
+      },
+      {
+       "message": "SHACL: core:retrievedAt must be a single xsd:date",
+       "subject": "https://bmedesign.org/hc-device-incidents-kg/id/company-role/...",
+       "predicate": "https://bmedesign.org/core/ns/retrievedAt",
+       "file": "data/hc_incidents-00003.nt",
+       "fid": "468130ea51f9"
+      },
+      {
+       "message": "SHACL: core:retrievedAt must be a single xsd:date",
+       "subject": "https://bmedesign.org/hc-device-incidents-kg/id/device/...",
+       "predicate": "https://bmedesign.org/core/ns/retrievedAt",
+       "file": "data/hc_incidents-00001.nt",
+       "fid": "83ce214946ad"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "check_id": "L2-METADATA",
+   "level": "L2",
+   "description": "void.ttl exists with title, licence (CC0), version and snapshot date matching the registry.",
+   "result": "fail",
+   "errors": 1,
+   "warnings": 0,
+   "groups": [
+    {
+     "triage_id": "void-no-dcterms-title",
+     "class": "a",
+     "owner": "the source's void.ttl writer",
+     "cause": "Our void.ttl names the dataset with rdfs:label only; the family rule reads dcterms:title, dcterms:license (CC0, https IRI), owl:versionInfo matching the registry and dcterms:issued or dcterms:modified.",
+     "fix": "Write void.ttl the family way (bmedkg.commons.void_ttl): dcterms:title, dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/>, owl:versionInfo \"v0.0.1\", dcterms:issued \"YYYY-MM-DD\"^^xsd:date on the main dataset.",
+     "errors": 1,
+     "warnings": 0,
+     "examples": [
+      {
+       "message": "no dataset with dcterms:title in void.ttl",
+       "file": "void.ttl",
+       "fid": "dbc85d1872a2"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "engine_errors": [],
+ "local_only_redacted": true,
+ "registry_findings": [
+  {
+   "check_id": "REG-SCHEMA",
+   "kg": "device-hub",
+   "message": "shortname must be lowercase, hyphenated and end in -kg",
+   "count": 1
+  }
+ ],
+ "meta": {
+  "variant": "as-built",
+  "mode": "sample",
+  "run_id": "20261209T011432Z",
+  "out_dir": "/srv/medical-device-kg/work/device-research-kg/hc_incidents/out/20261209T011432Z",
+  "selected_by": "latest",
+  "checked_folder": "/srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/release/hc_incidents/sample-20261208",
+  "level_requested": "L2",
+  "exit_code": 1,
+  "seconds": 82.8,
+  "peak_rss_mb": 1159,
+  "raw_outputs": "/srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/raw/hc_incidents/20261209T015904Z/as-built",
+  "triples": 18872172,
+  "sample": {
+   "seed": 20261208,
+   "rate": 75,
+   "target_triples": 250000,
+   "triples_in": 18872172,
+   "triples_out": 250791,
+   "records_by_hash": 13453,
+   "records_topup_only": 58,
+   "classes_missing": [],
+   "predicates_missing": [],
+   "classes": 12,
+   "predicates": 62
+  }
+ }
+}

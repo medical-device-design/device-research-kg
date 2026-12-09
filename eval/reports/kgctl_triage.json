@@ -12,6 +12,16 @@
    "fix": "Emit core:retrievedAt as xsd:date (UTC day of retrieval); keep the exact time in the run manifest or a local property. `kgctl conform` truncates it to a date, but our pipeline does not run conform."
   },
   {
+   "id": "organization-not-typed-core",
+   "graph": "*",
+   "check_id": "L2-SHAPES",
+   "match": "expects https://bmedesign.org/core/ns/Organization nodes but there are none",
+   "class": "a",
+   "owner": "open_payments (transform: Manufacturer, TeachingHospital)",
+   "cause": "The ontology says op:Manufacturer and op:TeachingHospital are rdfs:subClassOf core:Organization, but the data types them only with the local class. kgctl (and FRINK) run without inference, so family queries for ?x a core:Organization find none. hc_incidents and device_cyber assert core:Organization directly.",
+   "fix": "Also emit rdf:type core:Organization on each Manufacturer and TeachingHospital node (as hc_incidents and device_cyber do), or the PI maps the classes to core:Organization in the master mapping file at registration."
+  },
+  {
    "id": "confidence-name-collision",
    "graph": "*",
    "check_id": "L2-COREIDS",
@@ -20,6 +30,26 @@
    "owner": "source that emits <ns>confidence (link nodes)",
    "cause": "Our link nodes carry a local `confidence` property with a numeric score (0-1). kgctl treats any local property named like a core provenance property as needing a mapping, but core:confidence is the family's high|medium|low label, so mapping ours to it would then fail core:ConfidenceShape.",
    "fix": "Rename the numeric score (e.g. <ns>matchScore, which is what core:matchScore means: a 0-1 score) or also emit core:confidence high|medium|low with core:extractionMethod. Alternatively ask the PI to record the suggested mapping as rejected (kgctl accept --exclude)."
+  },
+  {
+   "id": "nih-pattern-false-positive",
+   "graph": "open_payments",
+   "check_id": "L2-COREIDS",
+   "match": "reportedTrialIdentifier",
+   "class": "c",
+   "owner": "PI (record the rejection)",
+   "cause": "op:reportedTrialIdentifier holds the quarantined, non-NCT study identifiers sponsors typed into Open Payments (e.g. CIMRD + 6 digits). Those happen to match the NIH project-number regex, so kgctl's value heuristic suggests mapping them to core:fundedBy as NIH grants. They are not NIH grants.",
+   "fix": "No data change. The PI rejects the suggested row (kgctl accept <run> open-payments-kg --exclude open-payments-kg:reportedTrialIdentifier), which records it in mappings/open-payments-kg.rejected.tsv so it is not raised again."
+  },
+  {
+   "id": "local-id-property-unmapped",
+   "graph": "*",
+   "check_id": "L2-COREIDS",
+   "match": "carries a shared identifier",
+   "class": "b",
+   "owner": "PI (master mappings/<kg>.sssom.tsv) or the source (emit core natively)",
+   "cause": "A local property holds a shared identifier (NCT, PMID, FDA product code ...) and the master has no mappings/<kg>.sssom.tsv for our provisional graphs yet, so kgctl finds no core equivalent. Every family graph got a reviewed mapping file when it was registered.",
+   "fix": "Either the PI adds the suggested rows (kgctl writes them to the run folder; copies in eval/reports/kgctl.md) at registration and runs kgctl align, or the source also emits the core property natively (core:nctId, core:pmid, core:fdaProductCode), which needs no mapping (docs/ADDING_A_KG.md step 2)."
   },
   {
    "id": "void-no-dcterms-title",
@@ -40,6 +70,26 @@
    "owner": "hub (hub/category_year/rdf.py, HubBuild node)",
    "cause": "The hub types its build node hub:HubBuild and points every record's core:sourceDataset at it, but the build node itself has no core:sourceDataset or core:retrievedAt. kgctl requires provenance on every typed record, so the hub is L0.",
    "fix": "Give the build node core:sourceDataset (the source graphs and run ids it merges, joined with '; ' as the family hub rule says) and core:retrievedAt (date of the newest input), or describe the build in void.ttl and do not type it in the data."
+  },
+  {
+   "id": "hc-dataset-node-no-provenance",
+   "graph": "hc_incidents",
+   "check_id": "L1-PROV",
+   "match": "id/dataset/",
+   "class": "a",
+   "owner": "hc_incidents (sources/hc_incidents/transform.py:117-125, dataset node)",
+   "cause": "The transform types its dataset node <ns>id/dataset/<run id> as void:Dataset in the data and every record's core:sourceDataset points at it, but the node itself has no core:sourceDataset (it has core:retrievedAt, written directly as xsd:dateTime at transform.py:121, not through common/provenance.py). kgctl treats every typed node as a record that needs both.",
+   "fix": "Either give the dataset node core:sourceDataset (e.g. the Health Canada extract URL as a string) and an xsd:date core:retrievedAt, or describe the build only in void.ttl and do not type it in the data. Note: the coordinated common/provenance.py fix will not change transform.py:121; it writes xsd:dateTime itself."
+  },
+  {
+   "id": "hc-scheme-no-provenance",
+   "graph": "hc_incidents",
+   "check_id": "L1-PROV",
+   "match": "id/scheme/",
+   "class": "a",
+   "owner": "hc_incidents (sources/hc_incidents/transform.py:141-143, IMDRF code scheme node)",
+   "cause": "The skos:ConceptScheme node <ns>id/scheme/hc_imdrf_codes is typed and labelled but carries no core:sourceDataset or core:retrievedAt. Its codes (skos:inScheme it) are records with their own provenance, but the scheme node is a record root of its own.",
+   "fix": "Add the provenance block to the scheme node (provenance_triples(scheme, ds, retrieved_at, 'hc-imdrf-codes')), as for every other typed node."
   },
   {
    "id": "void-missing",

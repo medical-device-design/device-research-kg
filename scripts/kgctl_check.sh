@@ -169,6 +169,10 @@ for KEY in "${KEYS[@]}"; do
     if (cd "$MASTER_COPY" && limited "$RAW/conform_time.txt" "$PY" kgctl conform "$SN" --path "$FOLDER" --out "$CF" --work "$CF.work") \
         > "$RAW/conform_stdout.txt" 2> "$RAW/conform_stderr.txt"; then
       cp "$FOLDER/sample_manifest.json" "$CF/" 2>/dev/null || true
+      if [[ "$KEY" == hc_incidents ]]; then  # local only; conform's void.ttl claims CC0
+        printf '%s\n' "LOCAL CHECK OUTPUT ONLY. kgctl conform rewrote void.ttl to state CC0, which is wrong for" \
+          "Health Canada data. Never upload this folder (lakeFS, FRINK or anywhere else)." > "$CF/DO_NOT_UPLOAD.txt"
+      fi
       if run_check "$KEY" conformed "$CF" "$RAW/conformed"; then
         meta_json "$KEY" conformed "$M" "$CF" "$RAW/conformed" "$RAW/info.json" "$LEVEL" "$SEED" > "$RAW/conformed/meta.json"
         "$PY" "$HELPER" parse "$KEY" --run-folder "$RAW/conformed" --checks "$MASTER_COPY/conformance/checks.yaml" \

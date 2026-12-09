@@ -1,0 +1,214 @@
+{
+ "key": "device_cyber",
+ "shortname": "device-cyber-kg",
+ "generated_at": "2026-12-09T08:10:32Z",
+ "kgctl_run_id": "20261209T070441732559Z-22f0cd",
+ "kgctl_command": "check device-cyber-kg --path /srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/conformed/device_cyber",
+ "control": {
+  "fingerprint": "8f3111fc3816491a",
+  "git_commit": null,
+  "bmedkg_version": "0.1.0"
+ },
+ "inputs": {
+  "data/_conform_additions.nt.gz": "c15fc660f5f110c3ae7c0a3bf19124e3f1aaba580934fb5d88244df1de234c3d",
+  "data/device_cyber-00001.nt.gz": "6f8d3637294fa7e2fc5530c2c295a12b810991d1ebc309ccbcf869b1dae4c099",
+  "ontology.ttl": "05650e7cde9b8d78f9b848cff983a3f16ea759b642f56e9239ddacfc018b20cd",
+  "void.ttl": "1302634a18394de554139d1c3668e842977af4548e37c7f40ae87d010927730c"
+ },
+ "measured_level": "L1",
+ "level_requested": "L2",
+ "gate_passed": "fail",
+ "per_level": {
+  "L1": {
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "failing_checks": []
+  },
+  "L2": {
+   "result": "fail",
+   "errors": 1,
+   "warnings": 0,
+   "failing_checks": [
+    "L2-COREIDS"
+   ]
+  }
+ },
+ "checks": [
+  {
+   "check_id": "L1-SYNTAX",
+   "level": "L1",
+   "description": "Every data file parses as Turtle.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-LABEL",
+   "level": "L1",
+   "description": "Every typed record has exactly one rdfs:label; part-of-record nodes (IRI under a record IRI) need none but may not have two (PI decision Nov 21, 2026, option C).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-PROV",
+   "level": "L1",
+   "description": "Every typed record carries sourceDataset and retrievedAt (core or mapped local property); part-of-record nodes inherit them from their parent record (PI decision Nov 21, 2026, option C; warning when the parent is not in the loaded sample).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-SCRUB",
+   "level": "L1",
+   "description": "No literal contains an e-mail address (phone numbers too, if params.phone is true).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-LICENSED",
+   "level": "L1",
+   "description": "No IRI or property from a licence-restricted vocabulary (MedDRA, GMDN definitions, UMLS).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-CORE-OWNERSHIP",
+   "level": "L1",
+   "description": "A graph's ontology must not declare or redefine terms in the core namespace.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-IDFORMAT",
+   "level": "L2",
+   "description": "Every value of a core identifier property matches ids/identifiers.yaml after normalization.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-COREIDS",
+   "level": "L2",
+   "description": "Every local property that carries a shared identifier has a core equivalent present (natively or via overlay). In the identifier's authority graph the core triple sits on the owner node only (ruling 2026-11-22 item 3); a core identifier on a referencing node is an error.",
+   "result": "fail",
+   "errors": 1,
+   "warnings": 0,
+   "groups": [
+    {
+     "triage_id": "confidence-name-collision",
+     "class": "a",
+     "owner": "source that emits <ns>confidence (link nodes)",
+     "cause": "Our link nodes carry a local `confidence` property with a numeric score (0-1). kgctl treats any local property named like a core provenance property as needing a mapping, but core:confidence is the family's high|medium|low label, so mapping ours to it would then fail core:ConfidenceShape.",
+     "fix": "Rename the numeric score (e.g. <ns>matchScore, which is what core:matchScore means: a 0-1 score) or also emit core:confidence high|medium|low with core:extractionMethod. Alternatively ask the PI to record the suggested mapping as rejected (kgctl accept --exclude).",
+     "errors": 1,
+     "warnings": 0,
+     "examples": [
+      {
+       "message": "local provenance property has a core equivalent (core:confidence) but no mapping",
+       "predicate": "https://bmedesign.org/device-cyber-kg/ns/confidence",
+       "file": "data/device_cyber-00001.nt.gz",
+       "fid": "5b0a04acfacd"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "check_id": "L2-MAPPING",
+   "level": "L2",
+   "description": "Every predicate used is core, a recognized standard, or declared in the graph's ontology; mapping rows point to existing core terms.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-CANONICAL",
+   "level": "L2",
+   "description": "Identifier IRIs (PMID, NCT, DOI, FDA records ...) use the canonical template in ids/identifiers.yaml, not an alias form.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-SHAPES",
+   "level": "L2",
+   "description": "Data (with overlay) conforms to shapes/core-shapes.ttl and the graph's domain profiles.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-METADATA",
+   "level": "L2",
+   "description": "void.ttl exists with title, licence (CC0), version and snapshot date matching the registry.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  }
+ ],
+ "engine_errors": [],
+ "local_only_redacted": false,
+ "registry_findings": [
+  {
+   "check_id": "REG-SCHEMA",
+   "kg": "device-hub",
+   "message": "shortname must be lowercase, hyphenated and end in -kg",
+   "count": 1
+  }
+ ],
+ "meta": {
+  "variant": "conformed",
+  "mode": "full",
+  "run_id": "20261209T044923Z",
+  "out_dir": "/srv/medical-device-kg/work/device-research-kg/device_cyber/out/20261209T044923Z",
+  "selected_by": "latest",
+  "checked_folder": "/srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/conformed/device_cyber",
+  "level_requested": "L2",
+  "exit_code": 1,
+  "seconds": 32.0,
+  "peak_rss_mb": 500,
+  "raw_outputs": "/srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/raw/device_cyber/20261209T015904Z/conformed",
+  "triples": 119994,
+  "conform_report": {
+   "graph": "device-cyber-kg",
+   "version": "v0.0.1",
+   "source": "/srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/release/device_cyber/full",
+   "excluded_files": [],
+   "fixes": {
+    "files_in": 1,
+    "files_excluded": 0,
+    "provenance_unresolved": 4354,
+    "triples_out": 119994,
+    "_additions": 0,
+    "ontology_terms_declared": 0,
+    "void_triples_distinct": 120297
+   },
+   "notes": [
+    "device_cyber-00001.nt: no record provenance and no file_defaults",
+    "provenance not derivable for 2091 nodes of <https://bmedesign.org/device-cyber-kg/ns/CpeMatch> (add file_defaults)",
+    "provenance not derivable for 1234 nodes of <https://bmedesign.org/device-cyber-kg/ns/LinkAssertion> (add file_defaults)",
+    "provenance not derivable for 532 nodes of <https://bmedesign.org/device-cyber-kg/ns/Vulnerability> (add file_defaults)",
+    "provenance not derivable for 221 nodes of <https://bmedesign.org/device-cyber-kg/ns/Weakness> (add file_defaults)",
+    "provenance not derivable for 193 nodes of <https://bmedesign.org/device-cyber-kg/ns/Advisory> (add file_defaults)",
+    "provenance not derivable for 83 nodes of <https://bmedesign.org/core/ns/Organization> (add file_defaults)"
+   ],
+   "commons_version": "1.2.1"
+  }
+ }
+}
