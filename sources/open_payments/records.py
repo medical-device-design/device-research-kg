@@ -8,12 +8,16 @@ no ``Noncovered_Recipient_Entity_Name`` (D4) and no ``Context_of_Research`` (D5)
 
 The one exception is ``NAME_COLUMNS`` (covered recipient and PI first/middle/last names): they are read
 only so that ``redact_people`` can remove those names from the same row's free-text study and product
-names (D24). They are used inside ``parse_payment`` and never stored, pickled or written.
+names, and so that ``StudySurnames`` (in transform, memory only) can redact the surnames listed on every
+row sharing a study text or NCT (D24). They are never stored, pickled or written; a payment keeps only a
+hash of its raw study text (``study_text_key``) to find its group.
 """
 
 from __future__ import annotations
 
+import hashlib
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -61,6 +65,7 @@ REDACTED = "[investigator]"
 SURNAME_TAG = "[PI]"  # a surname of the row's own recipient / PI left in a study name (D24)
 MIN_SURNAME_WORD = 3  # shorter surname words are redacted only as part of a full-name form
 SURNAME_PARTICLES = {"van", "von", "der", "den", "del", "dela", "las", "los", "san", "das", "dos", "ter"}
+MIN_COMPANY_WORD = 3  # company words shorter than this are not surname words anyway (MIN_SURNAME_WORD)
 TITLES = r"(?:dr|doctor|prof|professor)"
 SEP = r"[^\w]+"  # name parts may be separated by any run of non-word characters (" ", ", ", "-", ". ")
 
@@ -209,10 +214,13 @@ def redact_people(text: str, pattern: re.Pattern | None) -> tuple[str, int]:
     return (clean_text(out), n) if n else (text, 0)
 
 
-def surname_pattern(people: list[tuple[str, str, str]]) -> re.Pattern | None:
+def surname_pattern(
+    people: Iterable[tuple[str, str, str]], stop: frozenset[str] | set[str] = frozenset()
+) -> re.Pattern | None:
     """Surnames of these people on their own (D24, conservative default): the whole surname
     ('De La Cruz', 'Smith-Jones') and each of its words of at least MIN_SURNAME_WORD letters that is not
-    a name particle ('Cruz', 'Smith', 'Jones'). Case-insensitive, whole words only."""
+    a name particle ('Cruz', 'Smith', 'Jones') nor a company word in ``stop`` ('Abbott' of Abbott
+    Laboratories, see company_stop_words). Case-insensitive, whole words only."""
     alts = set()
     for _first, _middle, last in people:
         words = re.findall(r"\w+", last)
@@ -221,7 +229,9 @@ def surname_pattern(people: list[tuple[str, str, str]]) -> re.Pattern | None:
         alts.update(
             re.escape(w)
             for w in words
-            if len(w) >= MIN_SURNAME_WORD and w.casefold() not in SURNAME_PARTICLES
+            if len(w) >= MIN_SURNAME_WORD
+            and w.casefold() not in SURNAME_PARTICLES
+            and w.casefold() not in stop
         )
     if not alts:
         return None
@@ -235,6 +245,160 @@ def redact_surnames(text: str, pattern: re.Pattern | None) -> tuple[str, int]:
         return text, 0
     out, n = pattern.subn(SURNAME_TAG, text)
     return (clean_text(out), n) if n else (text, 0)
+
+
+FIRST_BEFORE_TAG = re.compile(r"(?<![\w\]])(\w+)\s+(?=" + re.escape(SURNAME_TAG) + ")")
+
+
+def redact_first_names(text: str, first_names: set[str], stop: frozenset[str] | set[str] = frozenset()):
+    """A word directly before '[PI]' that is a listed first name somewhere in the data (and not a company
+    word) is part of the redacted name: 'Ron [PI], MD' -> '[PI], MD' (D24). Returns (text, words removed)."""
+    if not text or SURNAME_TAG not in text:
+        return text, 0
+    n = 0
+
+    def drop(m: re.Match) -> str:
+        nonlocal n
+        w = m.group(1).casefold()
+        if w in first_names and w not in stop:
+            n += 1
+            return ""
+        return m.group(0)
+
+    while True:  # 'Mary Ann [PI]' -> 'Mary [PI]' -> '[PI]'
+        before = n
+        text = FIRST_BEFORE_TAG.sub(drop, text)
+        if n == before:
+            break
+    return (clean_text(text), n) if n else (text, 0)
+
+
+def study_text_key(text: str | None) -> str:
+    """Group key of a raw study text (case-folded, spaces collapsed), hashed so the raw text is not kept."""
+    t = " ".join(clean_text(text).casefold().split())
+    return hashlib.sha1(t.encode("utf-8")).hexdigest()[:20] if t else ""
+
+
+def company_stop_words(names: Iterable[str]) -> set[str]:
+    """D24: words never redacted as a surname - the first word (MIN_COMPANY_WORD+ letters) of every
+    applicable manufacturer / GPO name that pays for device research in the data, so 'Abbott Vascular /
+    XIENCE' keeps 'Abbott' even when a PI is named Abbott. (Not the ~4,500 names of the reporting-entity
+    profile: their first words include PI surnames used as surnames in other companies' study names.)"""
+    out = set()
+    for name in names:
+        words = re.findall(r"\w+", (name or "").casefold())
+        if words and len(words[0]) >= MIN_COMPANY_WORD:
+            out.add(words[0])
+    return out
+
+
+class StudySurnames:
+    """D24 (b), memory only: the surnames a study name must not keep. One registered study is one node
+    (all rows of an NCT) and one study text reads the same on every row that has it, so a study name is
+    redacted with the surnames listed on EVERY device row that shares its NCT or its exact study text
+    (otherwise 'X [PI] site' next to 'X <surname> site' would show whose name was removed). Company words
+    are never redacted; a listed first name directly before '[PI]' is removed with it."""
+
+    def __init__(self, company_names: Iterable[str] = ()):
+        self.company_names = set(company_names)
+        self.by_text: dict[str, set[str]] = {}
+        self.by_nct: dict[str, set[str]] = {}
+        self.first_names: set[str] = set()
+        self._stop: frozenset[str] | None = None
+        self._memo: dict[frozenset, re.Pattern | None] = {}
+
+    def add_row(self, row: dict) -> None:
+        """Every device row (raw dict with NAME_COLUMNS, Name_of_Study, NCT and manufacturer name)."""
+        self.company_names.add(
+            clean_text(row.get("Applicable_Manufacturer_or_Applicable_GPO_Making_Payment_Name"))
+        )
+        people = people_of(row)
+        if not people:
+            return
+        last = {p[2] for p in people}
+        self.first_names.update(w for p in people for w in re.findall(r"\w+", p[0].casefold()) if len(w) >= 2)
+        key = study_text_key(scrub_free_text(row.get("Name_of_Study")))
+        if key:
+            self.by_text.setdefault(key, set()).update(last)
+        nct = normalize_nct(clean_text(row.get("ClinicalTrials_Gov_Identifier")))
+        if nct:
+            self.by_nct.setdefault(nct, set()).update(last)
+
+    @property
+    def stop(self) -> frozenset[str]:
+        if self._stop is None:
+            self._stop = frozenset(company_stop_words(self.company_names))
+        return self._stop
+
+    def redact(self, text: str, text_key: str, nct: str | None) -> tuple[str, int, int, set[str]]:
+        """(study name, surnames replaced by '[PI]', first names removed, the removed words case-folded)."""
+        if not text:
+            return text, 0, 0, set()
+        names = frozenset(self.by_text.get(text_key, ()) | (self.by_nct.get(nct, set()) if nct else set()))
+        if names not in self._memo:
+            self._memo[names] = surname_pattern([("", "", x) for x in names], self.stop) if names else None
+        before = text
+        text, n = redact_surnames(text, self._memo[names])
+        text, f = redact_first_names(text, self.first_names, self.stop)
+        removed = set() if text == before else _wordset(before) - _wordset(text)
+        return text, n, f, removed
+
+
+def _wordset(text: str) -> set[str]:
+    return set(re.findall(r"\w+", text.casefold()))
+
+
+TAG_SLOT = r"([^\[\]]{1,80}?)"  # what one '[PI]' stands for in another text (no other tag inside)
+
+
+def close_twins(removed: dict[str, set[str]], texts: Iterable[str]) -> dict[str, str]:
+    """D24 (b) twin rule: a study text that reads like a '[PI]' text except that where the tag is it
+    still has one of the words that tag removed ('MDA AT [PI]' and 'MDA AT <first> <surname>', from rows
+    listing different people) would show whose name was removed; that part becomes '[PI]' too.
+    ``removed``: {redacted text: case-folded words its tags removed}. Repeats until nothing changes.
+    Returns {text: its redacted form} for the texts that change."""
+    removed = {t: set(w) for t, w in removed.items()}
+    current = set(texts)
+    mapping: dict[str, str] = {}
+    for _ in range(5):
+        changed = False
+        for t in sorted(x for x in current if SURNAME_TAG in x and removed.get(x)):
+            if t not in current:
+                continue
+            parts = t.split(SURNAME_TAG)
+            rx = re.compile(TAG_SLOT.join(re.escape(x) for x in parts), re.I)
+            lit = max(parts, key=len).casefold()
+            words = removed[t]
+            for u in sorted(current):
+                if u == t or (lit and lit not in u.casefold()):
+                    continue
+                m = rx.fullmatch(u)
+                hit = [i for i, g in enumerate(m.groups(), 1) if _wordset(g) & words] if m else []
+                if not hit:
+                    continue
+                out, pos = [], 0
+                for i in hit:
+                    out += [u[pos : m.start(i)], SURNAME_TAG]
+                    pos = m.end(i)
+                new = clean_text("".join(out) + u[pos:])
+                mapping[u] = new
+                removed[new] = (
+                    removed.get(new, set())
+                    | removed.get(u, set())
+                    | {w for i in hit for w in _wordset(m.group(i))}
+                )
+                current.discard(u)
+                current.add(new)
+                changed = True
+        if not changed:
+            break
+
+    def final(x: str) -> str:
+        while x in mapping:
+            x = mapping[x]
+        return x
+
+    return {u: final(u) for u in mapping}
 
 
 def index_people(index: dict[str, set], people: list[tuple[str, str, str]]) -> None:
@@ -307,7 +471,9 @@ class Payment:
     nct: str | None
     mentions: list[Mention] = field(default_factory=list)
     names_redacted: int = 0  # people's names removed from the study name (D24); the names are not kept
-    surnames_redacted: int = 0  # own surnames replaced by '[PI]' in the study name (D24)
+    surnames_redacted: int = 0  # surnames replaced by '[PI]' in the study name (D24, StudySurnames)
+    first_names_redacted: int = 0  # listed first names directly before '[PI]' removed (D24)
+    study_text_key: str = ""  # hash of the raw study text: rows sharing it are redacted alike (D24)
 
 
 def device_mentions(row: dict, people: re.Pattern | None = None) -> list[Mention]:
@@ -344,8 +510,8 @@ def parse_payment(row: dict) -> Payment | None:
     mentions = device_mentions(row, people)
     g = lambda c: clean_text(row.get(c))  # noqa: E731
     nct_raw = g("ClinicalTrials_Gov_Identifier")
-    study_name, redacted = redact_people(scrub_free_text(row.get("Name_of_Study")), people)
-    study_name, surnames = redact_surnames(study_name, surname_pattern(listed))
+    study_raw = scrub_free_text(row.get("Name_of_Study"))
+    study_name, redacted = redact_people(study_raw, people)  # surnames: StudySurnames, in transform (D24)
     return Payment(
         record_id=g("Record_ID"),
         program_year=int(g("Program_Year")),
@@ -370,7 +536,7 @@ def parse_payment(row: dict) -> Payment | None:
         nct=normalize_nct(nct_raw),
         mentions=mentions,
         names_redacted=redacted,
-        surnames_redacted=surnames,
+        study_text_key=study_text_key(study_raw),
     )
 
 

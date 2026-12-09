@@ -68,9 +68,82 @@ def _with_people(**kw) -> dict:
     ],
 )
 def test_own_people_are_redacted_from_study_names(study, expected):
-    p = R.parse_payment(_with_people(study=study))
-    assert p.study_name == expected
-    assert (p.names_redacted + p.surnames_redacted > 0) == (study != expected)
+    assert _redacted(_with_people(study=study)) == expected
+
+
+def _redacted(*rows: dict, groups=None) -> str:
+    """Study name of the FIRST row as transform writes it: own-row full names (parse_payment), then the
+    surnames of every row sharing its study text or NCT (StudySurnames)."""
+    g = groups or R.StudySurnames()
+    for r in rows:
+        g.add_row(r)
+    p = R.parse_payment(rows[0])
+    text, n, f, gone = g.redact(p.study_name, p.study_text_key, p.nct)
+    assert (p.names_redacted + n + f > 0) == (text != R.clean_text(rows[0]["Name_of_Study"]))
+    assert bool(gone) == bool(n + f)
+    return text
+
+
+def _person(study: str, first: str, last: str, mfr: str = "ACME DEVICES INC", nct: str = "") -> dict:
+    r = row("2", 2024, "1.00", [("Device", "Scanner", "")], study=study, nct=nct)
+    for pre in ("Covered_Recipient", "Principal_Investigator_1"):
+        r[f"{pre}_First_Name"], r[f"{pre}_Last_Name"] = first, last
+    r["Applicable_Manufacturer_or_Applicable_GPO_Making_Payment_Name"] = mfr
+    return r
+
+
+def test_rows_sharing_a_study_text_are_redacted_alike():
+    """Second re-check: 'CCF [PI] Body IR AT' on the rows listing the PI and 'CCF <surname> Body IR AT' on
+    the rows that do not showed whose name was removed. Every row with that text now gets '[PI]'."""
+    text = "CCF Zzpairname Body IR AT"
+    listing, other = _person(text, "Zzann", "Zzpairname"), _person(text, "Zzbob", "Zzelse")
+    assert _redacted(other, listing) == _redacted(listing, other) == "CCF [PI] Body IR AT"
+    # a different text keeps the word unless its own rows / NCT list that person
+    assert (
+        _redacted(_person("Zzpairname valve trial", "Zzbob", "Zzelse"), listing) == "Zzpairname valve trial"
+    )
+    # rows of one NCT share the study node: all its surnames, whatever the text
+    a = _person("Pump trial at Zzsite (Zzpairname)", "Zzbob", "Zzelse", nct="NCT07654321")
+    b = _person("Other text", "Zzann", "Zzpairname", nct="NCT07654321")
+    assert _redacted(a, b) == "Pump trial at Zzsite ([PI])"
+
+
+def test_company_words_are_never_redacted_as_surnames():
+    """'Abbott Vascular / XIENCE' became '[PI] Vascular / XIENCE' because a PI is named Abbott: the first
+    word of every company that pays for device research is never a '[PI]' (a full name still is)."""
+    pi = _person("Zzabbot Vascular / XIENCE", "Zzann", "Zzabbot")
+    payer = _person("Unrelated", "Zzbob", "Zzelse", mfr="ZZABBOT VASCULAR INC")
+    assert _redacted(pi, payer) == "Zzabbot Vascular / XIENCE"
+    assert (
+        _redacted(_person("Zzann Zzabbot registry", "Zzann", "Zzabbot"), payer) == "[investigator] registry"
+    )
+    assert R.company_stop_words(["ZZABBOT VASCULAR INC", "3M Company", "", "GE Healthcare"]) == {"zzabbot"}
+    assert T.company_words(["ZZABBOT VASCULAR INC", "3M Company", "", "GE Healthcare"]) == {"zzabbot"}
+
+
+def test_listed_first_name_right_before_pi_tag_goes_with_it():
+    """'Ron [PI], MD' -> '[PI], MD' when 'Ron' is a first name listed somewhere in the data (here a
+    nickname: the row lists 'Zzronald', so the full-name form did not match); other words stay."""
+    nick = _person("Registry Zzron Zzlastx, MD", "Zzronald", "Zzlastx")
+    lists_zzron = _person("Unrelated", "Zzron", "Zzother")
+    assert _redacted(nick, lists_zzron) == "Registry [PI], MD"
+    assert _redacted(nick) == "Registry Zzron [PI], MD"  # 'Zzron' is nobody's listed first name
+    assert R.redact_first_names("CCF [PI] AT", {"ccf"}, {"ccf"}) == ("CCF [PI] AT", 0)  # company word
+    assert R.redact_first_names("Mary Ann [PI] site", {"mary", "ann"}) == ("[PI] site", 2)
+
+
+def test_twin_rule_redacts_a_text_that_shows_what_a_tag_removed():
+    """A text that matches a '[PI]' text except where the tag is, and still has a word that tag removed
+    there (a nickname + surname written on rows that list other people), is redacted too; a twin with a
+    different person's name is not (it reveals nothing about the tag)."""
+    removed = {"MDA 2021 AT [PI]": {"zzlastx"}}
+    texts = {"MDA 2021 AT [PI]", "MDA 2021 AT Zzron Zzlastx", "MDA 2021 AT Zzother", "Other"}
+    assert R.close_twins(removed, texts) == {"MDA 2021 AT Zzron Zzlastx": "MDA 2021 AT [PI]"}
+    raw = {"mda 2021 at zzlastx": {"Zzlastx"}, "mda 2021 at zzron zzlastx": {"Zzelse"}}
+    assert T.redaction_pairs(["MDA 2021 AT [PI]", "MDA 2021 AT Zzron Zzlastx"], raw) == [
+        ("MDA 2021 AT [PI]", "MDA 2021 AT Zzron Zzlastx")
+    ]
+    assert T.redaction_pairs(["MDA 2021 AT [PI]", "MDA 2021 AT Zzother", "Other"], raw) == []
 
 
 def test_surname_rule_bounds():
@@ -158,6 +231,17 @@ def test_trace_accepts_only_the_rows_own_redaction():
     assert not T.redacted_matches("Study B (PI: [investigator])", "Study B (PI: Someone Else)", rx)
     assert not T.redacted_matches("Study C", "Study B", rx)
     assert T.redacted_matches("Study B", "Study B", rx)
+    # third round: a listed first name right before the surname goes with it; company words never do
+    first = frozenset({"zzron"})
+    raw_text = f"Registry Zzron {FAKE_LAST}, MD"
+    assert T.redacted_matches("Registry [PI], MD", raw_text, rx, srx, first)
+    assert not T.redacted_matches("Registry [PI], MD", raw_text, rx, srx)
+    stop = frozenset({FAKE_LAST.casefold()})
+    assert T.surname_regex([(FAKE_PI_FIRST, "", FAKE_LAST)], stop) is None
+    # twin rule: a surname listed anywhere in the data (not this row's) is accepted under '[PI]'
+    other = "Registry Zzlastx, MD"
+    assert not T.redacted_matches("Registry [PI], MD", other, rx, srx)
+    assert T.redacted_matches("Registry [PI], MD", other, rx, srx, any_surname=frozenset({"zzlastx"}))
 
 
 def _isolated(monkeypatch):
@@ -198,6 +282,7 @@ def test_privacy_scan_surname_check_reads_free_text_only(tmp_path, monkeypatch):
             "full_names": set(),
             "streets": set(),
             "people_by_record": {"1": [("Ann", "", "Van Name")]},
+            "study_text_surnames": {},
         }
         return PS.scan([nt], raw)["own_row_surnames_in_study_names"]
 

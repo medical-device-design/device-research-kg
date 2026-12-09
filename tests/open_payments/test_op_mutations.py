@@ -359,6 +359,12 @@ MUTATIONS: dict[str, tuple[Edit, list[str]]] = {
         ),
         ["no study name keeps a surname of its own payment's recipient or PIs", "record-level trace"],
     ),
+    "redacted_study_name_has_unredacted_twin": (  # third check: '[PI]' text + the same text with the surname
+        add(
+            f'<{ID}study/name/zztwin> <{NS}studyName> "Registry ([investigator]), {FAKE_LAST.upper()} site" .'
+        ),
+        ["no study name with '[PI]' / '[investigator]' has a twin that shows the redacted surname"],
+    ),
     "pi_name_in_product_name": (
         sub("device-mention/1000000101/1", "productName", '"Scanner Q"', '"Scanner Q (Dr. Zzfakelastname)"'),
         ["no study / product / mention text names its own payment's recipient or PIs", "record-level trace"],

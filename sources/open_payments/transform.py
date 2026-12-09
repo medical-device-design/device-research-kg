@@ -42,7 +42,7 @@ HERE = Path(__file__).parent
 T = I.term
 API = "https://openpaymentsdata.cms.gov/api/1/datastore/query/{cms_id}/0"
 FRINK_URL = "https://apps.okn.us/medical-device-kg/sparql"
-STAGE_VERSION = "7"  # bump when records.py parsing rules change
+STAGE_VERSION = "8"  # bump when records.py parsing rules change
 PUB_CONFIDENCE = {"RESULT": Decimal("1.0"), "DERIVED": Decimal("0.8"), "BACKGROUND": Decimal("0.5")}
 FORBIDDEN = {str(T(n)) for n in ("recipientName", "npi", "principalInvestigator", "recipientAddress")}
 
@@ -79,17 +79,18 @@ def stage_year(path: Path, sha: str, stage_dir: Path) -> list[R.Payment]:
     return out
 
 
-def people_index(raw_dir: Path, research: list[dict]) -> tuple[dict[str, set], dict[str, set]]:
-    """Recipient / PI names of every device row (D24 second pass) and the surnames listed on the device
-    rows of each NCT (D24: one registered study = one node, so its names are redacted with all of them).
+def people_index(raw_dir: Path, research: list[dict]) -> tuple[dict[str, set], R.StudySurnames]:
+    """Recipient / PI names of every device row (D24 second pass) and the StudySurnames groups (the
+    surnames listed on the device rows of each NCT and of each exact study text, D24 (b)).
     In memory only; never cached."""
     index: dict[str, set] = {}
-    nct_surnames: dict[str, set] = {}
+    groups = R.StudySurnames()
     types = [R.SLOT_TEMPLATES["type"].format(i=i) for i in R.SLOTS]
+    mfr_col = "Applicable_Manufacturer_or_Applicable_GPO_Making_Payment_Name"
     for e in research:
         for chunk in pd.read_csv(
             raw_dir / e["file"],
-            usecols=R.NAME_COLUMNS + types + ["ClinicalTrials_Gov_Identifier"],
+            usecols=R.NAME_COLUMNS + types + ["ClinicalTrials_Gov_Identifier", "Name_of_Study", mfr_col],
             dtype=str,
             keep_default_na=False,
             chunksize=200_000,
@@ -97,12 +98,9 @@ def people_index(raw_dir: Path, research: list[dict]) -> tuple[dict[str, set], d
         ):
             dev = chunk[types].apply(lambda c: c.str.strip().str.lower().isin(R.DEVICE_TYPES)).any(axis=1)
             for row in chunk.loc[dev].to_dict("records"):
-                people = R.people_of(row)
-                R.index_people(index, people)
-                nct = R.normalize_nct(R.clean_text(row["ClinicalTrials_Gov_Identifier"]))
-                if nct and people:
-                    nct_surnames.setdefault(nct, set()).update(p[2] for p in people)
-    return index, nct_surnames
+                R.index_people(index, R.people_of(row))
+                groups.add_row(row)
+    return index, groups
 
 
 def read_profiles(raw_dir: Path, info: list[dict]) -> tuple[dict, dict]:
@@ -152,7 +150,7 @@ def main() -> int:
         print(f"staged PY{y}: {len(ps):,} device payments", flush=True)
 
     # ---------- 1b. redact names of people listed on OTHER device rows (D24, memory only) ----------
-    index, nct_surnames = people_index(a.raw_dir, research)
+    index, groups = people_index(a.raw_dir, research)
     memo: dict = {}
     redacted_other = 0
     for p in payments:
@@ -164,18 +162,28 @@ def main() -> int:
             mm.names_redacted += n
     del index, memo
     print(f"names of people listed on other rows redacted in {redacted_other:,} payments", flush=True)
-    nct_pattern: dict[str, object] = {}
-    surname_by_study = 0
+    # D24 (b): surnames listed on any device row with the same NCT or the same study text -> '[PI]'
+    removed: dict[str, set[str]] = {}
     for p in payments:
-        if p.nct and p.study_name and p.nct in nct_surnames:
-            if p.nct not in nct_pattern:
-                nct_pattern[p.nct] = R.surname_pattern([("", "", x) for x in nct_surnames[p.nct]])
-            p.study_name, n = R.redact_surnames(p.study_name, nct_pattern[p.nct])
-            p.surnames_redacted += n
-            surname_by_study += bool(n)
-    del nct_surnames, nct_pattern
+        p.study_name, p.surnames_redacted, p.first_names_redacted, gone = groups.redact(
+            p.study_name, p.study_text_key, p.nct
+        )
+        if gone:
+            removed.setdefault(p.study_name, set()).update(gone)
+    company_stop_words = len(groups.stop)
+    del groups
+    twins = R.close_twins(removed, {p.study_name for p in payments if p.study_name})
+    twin_rows = 0
+    for p in payments:
+        if p.study_name in twins:
+            p.study_name = twins[p.study_name]
+            p.surnames_redacted += 1
+            twin_rows += 1
+    del removed, twins
     print(
-        f"surnames listed on other rows of the same NCT redacted in {surname_by_study:,} payments", flush=True
+        f"study names with surnames -> [PI]: {sum(1 for p in payments if p.surnames_redacted):,} payments "
+        f"({company_stop_words:,} company words never redacted)",
+        flush=True,
     )
 
     # ---------- 2. resolve ----------
@@ -496,7 +504,9 @@ def main() -> int:
             "rows_study_name_redacted": sum(1 for p in payments if p.names_redacted),
             "rows_redacted_by_other_rows_names": redacted_other,
             "rows_study_surname_redacted": sum(1 for p in payments if p.surnames_redacted),
-            "rows_surname_redacted_by_same_nct_rows": surname_by_study,
+            "rows_study_first_name_redacted": sum(1 for p in payments if p.first_names_redacted),
+            "company_stop_words": company_stop_words,
+            "rows_study_surname_redacted_by_twin_rule": twin_rows,
             "mentions_name_redacted": sum(1 for p in payments for mm in p.mentions if mm.names_redacted),
             "teaching_hospital_ids": sum(len(x) for x in th_ids.values()),
             "manufacturers": len(mfr_names),

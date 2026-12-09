@@ -59,8 +59,9 @@ MIN_PUBLICATION_LINKS_VS_PREVIOUS = 0.98
 # Dates CMS itself reports wrongly (kept as reported, D5); any other out-of-year or missing date fails.
 KNOWN_BAD_DATES = {"1154787757": "PY2024 row with Date_of_Payment 11/30/0002 in the CMS file"}
 CMS_QUERY = "https://openpaymentsdata.cms.gov/api/1/datastore/query/{cms_id}/0"
-# update_drill.py raw_changed only: {year: count} the CMS API would report for the drill's own upstream copy
-# (recorded in validation.json; never set by run.sh)
+# update_drill.py raw_changed only: {year: count} the CMS API would report for the drill's own upstream copy.
+# Allowed only with DRKG_NO_LOAD=1 (a required check fails otherwise) and recorded as validation.json's
+# top-level "drill_override", which run.sh refuses to load.
 CMS_LIVE_OVERRIDE = json.loads(os.environ.get("OP_CMS_LIVE_OVERRIDE") or "{}")
 EXPECTED = Path(os.environ.get("OP_EXPECTED") or (Path(__file__).parent / "queries" / "expected.json"))
 _spec = importlib.util.spec_from_file_location(
@@ -507,6 +508,14 @@ def main() -> int:
     a = parse_args(__doc__)
     rep = OpReport("open_payments", a.run_id)
     man = Manifest(a.run_dir)
+    if CMS_LIVE_OVERRIDE:
+        rep.data["drill_override"] = {"OP_CMS_LIVE_OVERRIDE": CMS_LIVE_OVERRIDE}
+        rep.check(
+            0,
+            "drill-only override (OP_CMS_LIVE_OVERRIDE) used only by a no-load drill (DRKG_NO_LOAD=1)",
+            os.environ.get("DRKG_NO_LOAD") == "1",
+            override=CMS_LIVE_OVERRIDE,
+        )
     info = json.loads((a.raw_dir / "fetch_info.json").read_text())
     stats = json.loads((a.run_dir / "raw_stats.json").read_text())
     nts = sorted(a.out_dir.glob("*.nt"))
@@ -627,6 +636,9 @@ def main() -> int:
 
         # 3 reconciliation against an independent raw scan (stdlib csv)
         raw = RS.scan(research)
+        # D24 (b) restated: company words (first word of a manufacturer / GPO name) are never '[PI]'
+        company_names = set(raw["manufacturer_names"]) - {""}  # the device rows' paying companies
+        company_stop = T.company_words(company_names)
         rep.check(
             3,
             "device-type column values are all known (a new CMS value must be classified first)",
@@ -773,7 +785,7 @@ def main() -> int:
             rows=rec4["rows"],
             statuses_only_in_graph=extra,
         )
-        trace = T.run_trace(research, store.bindings, n=TRACE_N)
+        trace = T.run_trace(research, store.bindings, n=TRACE_N, company_names=company_names)
         rep.check(
             3,
             f"record-level trace: {TRACE_N} seeded raw rows (year x PDI status) field by field",
@@ -1000,7 +1012,7 @@ def main() -> int:
             )
         guards = v.run_guard_queries(GUARDS, store.count)
         rep.check(4, "guard queries (all must be 0)", guards["ok"], **guards)
-        priv = PS.scan(nts, raw)
+        priv = PS.scan(nts, raw, stop=company_stop)
         rep.check(
             4,
             "whole-graph personal-data scan: no raw NPI token, recipient / PI full name or street address in any literal",
@@ -1008,7 +1020,13 @@ def main() -> int:
             **{
                 k: x
                 for k, x in priv.items()
-                if k not in ("ok", "own_row_names", "own_row_surnames_in_study_names")
+                if k
+                not in (
+                    "ok",
+                    "own_row_names",
+                    "own_row_surnames_in_study_names",
+                    "redacted_unredacted_study_name_pairs",
+                )
             },
         )
         rep.check(
@@ -1026,6 +1044,14 @@ def main() -> int:
             and priv["own_row_surnames_in_study_names"]["study_texts_checked"] > 0,
             **priv["own_row_surnames_in_study_names"],
             surname_rows_by_transform=stats.get("rows_study_surname_redacted"),
+        )
+        rep.check(
+            4,
+            "no study name with '[PI]' / '[investigator]' has a twin that shows the redacted surname (D24 (b))",
+            priv["redacted_unredacted_study_name_pairs"]["count"] == 0
+            and priv["redacted_unredacted_study_name_pairs"]["study_names_checked"] > 0,
+            **priv["redacted_unredacted_study_name_pairs"],
+            first_name_rows_by_transform=stats.get("rows_study_first_name_redacted"),
         )
         quarantined = set(stats.get("quarantined_pdis", [])) - {""}
         q_as_di = cnt(

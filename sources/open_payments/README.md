@@ -71,8 +71,11 @@ previous-run comparisons, the manual step 5 and the federated q17 may skip, D27)
    NCT actually checked; publication links ≥98% of the last good run; `category_year.csv` == SPARQL on
    **every row and column**; guard queries that must return 0; the **whole-graph personal-data scan** (no
    raw NPI token, recipient / PI full name or street address in any literal), the **own-row name check**
-   (no study / product text names its own payment's recipient or PIs) and the **own-row surname check**
-   (no study name keeps a surname of its own payment's recipient or PIs; D24 `[PI]`).
+   (no study / product text names its own payment's recipient or PIs), the **own-row surname check**
+   (no study name keeps a surname of its own payment's recipient or PIs, company words excepted; D24
+   `[PI]`) and the **pair check** (no `[PI]` study name has a twin that still shows a surname the tag
+   removed, D24 (b)). A run with the drill-only `OP_CMS_LIVE_OVERRIDE` fails step 0 unless it is a
+   no-load run, and `run.sh` never loads a `validation.json` that carries a `drill_override`.
 6. **Competency queries** (gating) with expected first-row values computed from **this run's** raw CSVs
    (`queries/expected_from_raw.py`), so a CMS refresh does not fail on stale numbers.
 
@@ -80,5 +83,5 @@ Passing tells us the graph is a faithful, well-formed, privacy-safe copy of the 
 with correct exact links. It does **not** tell us that manufacturers reported correctly, how a multi-device
 payment's money is split, or anything causal about devices — see `validation.json` → `does_not_tell_us`.
 
-How we know the validator itself works (39 injected defects it must fail on, determinism, update-path
+How we know the validator itself works (40 injected defects it must fail on, determinism, update-path
 drills): [eval/reports/open_payments_hardening.md](../../eval/reports/open_payments_hardening.md).

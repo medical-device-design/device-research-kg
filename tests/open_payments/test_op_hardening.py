@@ -380,3 +380,64 @@ def test_incremental_update_path(tmp_path):
     q01 = next(c for c in val["steps"]["competency_queries"]["checks"] if c["name"] == "q01_payments_by_year")
     assert q01["status"] == "pass" and q01["first_row"]["total_usd"] in ("1770.5", "1770.50")
     assert p.latest() == revised and p.loaded() == [full, chg, fixed, revised]
+
+    # 8. the drill-only CMS live-count override on a run that may load: a required check fails, not loaded
+    r23[1]["Total_Amount_of_Payment_USDollars"] = "270.50"
+    write_csv(up / "OP_DTL_RSRCH_PGYR2023_TEST.csv", r23)
+    _bump(tmp_path, "id-2023", "2027-03-02")
+    good_cursor = p.cursor()
+    p.env["OP_CMS_LIVE_OVERRIDE"] = json.dumps({"2023": 3})
+    try:
+        r, drill = p.run("update")
+    finally:
+        del p.env["OP_CMS_LIVE_OVERRIDE"]
+    assert r.returncode == 1 and "validation did not pass" in r.stdout
+    val = json.loads((p.src / "runs" / drill / "validation.json").read_text())
+    failed = {c["name"] for s in val["steps"].values() for c in s["checks"] if c["status"] == "fail"}
+    assert any("drill-only override" in n for n in failed), failed
+    assert val["drill_override"] == {"OP_CMS_LIVE_OVERRIDE": {"2023": 3}}
+    assert p.latest() == revised and p.loaded() == [full, chg, fixed, revised] and p.cursor() == good_cursor
+
+
+@NEEDS_FLOCK
+def test_run_sh_never_loads_a_report_with_a_drill_override(tmp_path):
+    """run.sh itself (any source): a passing validation.json that carries a top-level drill_override is
+    not loaded and the cursor is not committed; the same report without it is loaded."""
+    src = tmp_path / "sources" / "_drillcheck"
+    src.mkdir(parents=True)
+    (src / "fetch.py").write_text("")
+    (src / "transform.py").write_text("")
+    (src / "validate.py").write_text(
+        "import json, os, sys\n"
+        "rd = sys.argv[sys.argv.index('--run-dir') + 1]\n"
+        "rep = {'passed': True}\n"
+        "if os.environ.get('MARK'): rep['drill_override'] = {'X': 1}\n"
+        "json.dump(rep, open(os.path.join(rd, 'validation.json'), 'w'))\n"
+    )
+    loads = tmp_path / "loads.log"
+    env = {
+        **os.environ,
+        "PYTHONPATH": str(ROOT),
+        "DRKG_ROOT": str(tmp_path / "root"),
+        "DRKG_SOURCES_DIR": str(tmp_path / "sources"),
+        "DRKG_PYTHON": str(_fake_python(tmp_path)),
+        "FAKE_LOAD_LOG": str(loads),
+    }
+    (tmp_path / "root" / "_drillcheck").mkdir(parents=True)
+
+    def run(**extra):
+        time.sleep(1.1)
+        return subprocess.run(
+            ["bash", str(ROOT / "scripts" / "run.sh"), "_drillcheck", "full"],
+            capture_output=True,
+            text=True,
+            env={**env, **extra},
+            cwd=ROOT,
+        )
+
+    r = run(MARK="1")
+    assert r.returncode == 1 and "drill_override" in r.stdout, r.stdout[-2000:] + r.stderr[-2000:]
+    assert not loads.exists() and not (tmp_path / "root" / "_drillcheck" / "latest").exists()
+    r = run()
+    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
+    assert loads.exists() and len(loads.read_text().splitlines()) == 1

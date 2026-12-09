@@ -11,7 +11,10 @@ study names with an investigator's name that led to D24. Personal values come fr
 * Own row: every study name / label / record id, product name, mention label and product reportedName
   reachable from a payment is checked against THAT payment's own people (first [middle] last,
   last first, title [+ first or initial] + surname), so a full name inside longer text is caught too;
-  study texts are also checked for any of that payment's own surnames (D24: they must read '[PI]').
+  study texts are also checked for any of that payment's own surnames (D24: they must read '[PI]'),
+  company words (first word of a manufacturer / GPO name) excepted.
+* Pairs: no study name with '[PI]' / '[investigator]' may have a twin study name that differs only by a
+  listed surname where the tag is (the twin would show whose name was removed, D24 (b)).
 """
 
 from __future__ import annotations
@@ -64,7 +67,7 @@ def literal_grams(text: str, n: int) -> set[str]:
     return {x.casefold() for x in g}
 
 
-def scan(nt_files: list[Path], raw: dict, max_subjects: int = 50) -> dict:
+def scan(nt_files: list[Path], raw: dict, max_subjects: int = 50, stop: frozenset[str] = frozenset()) -> dict:
     t0 = time.monotonic()
     npis = raw["npis"]
     sets = {"full_name": raw["full_names"], "street_address": raw["streets"]}
@@ -77,6 +80,7 @@ def scan(nt_files: list[Path], raw: dict, max_subjects: int = 50) -> dict:
     men_pay: dict[str, str] = {}
     men_prod: dict[str, str] = {}
     texts: dict[str, list[str]] = defaultdict(list)  # study / mention / product IRI -> its free text
+    study_names: dict[str, set[str]] = defaultdict(set)  # op:studyName text -> study IRIs
     lines = lit_lines = 0
 
     def hit(k, s, p):
@@ -123,6 +127,8 @@ def scan(nt_files: list[Path], raw: dict, max_subjects: int = 50) -> dict:
                 ):
                     # the fixed 'study-name:<id>|' prefix is not free text ('name' can be a surname word)
                     texts[s].append(KEY_PREFIX.sub("", text) if p == CORE + "sourceRecordId" else text)
+                    if p == OP + "studyName":
+                        study_names[text].add(s)
                 found = memo.get(o_lit)
                 if found is None:
                     found = ()
@@ -144,7 +150,7 @@ def scan(nt_files: list[Path], raw: dict, max_subjects: int = 50) -> dict:
         if pay is None:
             continue
         rx = T.person_regex(people)
-        srx = T.surname_regex(people)
+        srx = T.surname_regex(people, stop)
         for t in texts.get(pay_study.get(pay), ()):
             sur["study_texts_checked"] += 1
             if T.names_surname(t, srx):
@@ -165,6 +171,8 @@ def scan(nt_files: list[Path], raw: dict, max_subjects: int = 50) -> dict:
                     own["by_node"][node[len(ID) :].split("/", 1)[0]] += 1
                     if len(own["subjects"]) < max_subjects:
                         own["subjects"].add(node)
+    pairs = T.redaction_pairs(study_names, raw["study_text_surnames"], stop)
+    twin_iris = sorted({i for _t, twin in pairs for i in study_names[twin]})
     out = {
         "lines": lines,
         "literal_lines": lit_lines,
@@ -184,11 +192,19 @@ def scan(nt_files: list[Path], raw: dict, max_subjects: int = 50) -> dict:
             "subjects": sorted(own["subjects"]),
         },
         "own_row_surnames_in_study_names": {**sur, "subjects": sorted(sur["subjects"])},
+        "redacted_unredacted_study_name_pairs": {
+            "study_names_checked": len(study_names),
+            "with_tag": sum(1 for t in study_names if "[PI]" in t or "[investigator]" in t),
+            "company_words_never_redacted": len(stop),
+            "count": len(pairs),
+            "subjects": twin_iris[:max_subjects],
+        },
         "seconds": round(time.monotonic() - t0, 1),
     }
     out["ok"] = (
         out["own_row_names"]["count"] == 0
         and sur["count"] == 0
+        and not pairs
         and all(h["count"] == 0 for h in out["hits"].values())
     )
     return out

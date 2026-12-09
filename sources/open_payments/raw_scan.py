@@ -44,6 +44,7 @@ def scan(raw_files: dict[str, Path], keep_people: bool = True) -> dict:
     status: Counter = Counter()
     multi = no_product = 0
     mfrs: set[str] = set()
+    mfr_names: set[str] = set()
     ccns: set[str] = set()
     hospital_ids: set[tuple[str, str]] = set()
     ncts: set[str] = set()
@@ -52,6 +53,9 @@ def scan(raw_files: dict[str, Path], keep_people: bool = True) -> dict:
     full_names: set[str] = set()
     streets: set[str] = set()
     people_by_record: dict[str, list[tuple[str, str, str]]] = {}
+    text_last: dict[str, set[str]] = {}  # study text -> surnames listed on its device rows
+    nct_last: dict[str, set[str]] = {}
+    text_ncts: dict[str, set[str]] = {}
     bad_amounts = 0
     for year, path in sorted(raw_files.items()):
         rows = mentions = pre = 0
@@ -71,6 +75,7 @@ def scan(raw_files: dict[str, Path], keep_people: bool = True) -> dict:
                 _col(h, "Preclinical_Research_Indicator"),
             )
             c_mfr = _col(h, "Applicable_Manufacturer_or_Applicable_GPO_Making_Payment_ID")
+            c_mfr_name = _col(h, T.MFR_NAME)
             c_ccn, c_hid = _col(h, "Teaching_Hospital_CCN"), _col(h, "Teaching_Hospital_ID")
             c_nct, c_rid, c_study = (
                 _col(h, "ClinicalTrials_Gov_Identifier"),
@@ -102,6 +107,8 @@ def scan(raw_files: dict[str, Path], keep_people: bool = True) -> dict:
                     bad_amounts += 1
                 pre += T.yn(r[c_pre]) is True
                 mfrs.add(r[c_mfr].strip())
+                if c_mfr_name is not None:
+                    mfr_names.add(T.clean(r[c_mfr_name]))
                 ccn = r[c_ccn].strip()
                 if ccn:
                     ccns.add(ccn)
@@ -139,6 +146,12 @@ def scan(raw_files: dict[str, Path], keep_people: bool = True) -> dict:
                         full_names.add(f"{last}, {first}".casefold())
                 if keep_people and people and names_here:
                     people_by_record[r[c_rid].strip()] = people
+                if keep_people and (key := T.study_text_key(r[c_study])):
+                    text_last.setdefault(key, set()).update(p[2] for p in people)
+                    if nct:
+                        text_ncts.setdefault(key, set()).add(nct)
+                if keep_people and nct and people:
+                    nct_last.setdefault(nct, set()).update(p[2] for p in people)
         per_year[year] = {"rows": rows, "mentions": mentions, "usd": str(usd), "preclinical": pre}
     return {
         "per_year": per_year,
@@ -149,6 +162,7 @@ def scan(raw_files: dict[str, Path], keep_people: bool = True) -> dict:
         "multi_device_rows": multi,
         "mentions_without_product": no_product,
         "manufacturers": mfrs,
+        "manufacturer_names": mfr_names,
         "ccns": ccns,
         "hospital_ids": hospital_ids,
         "ncts": ncts,
@@ -158,4 +172,8 @@ def scan(raw_files: dict[str, Path], keep_people: bool = True) -> dict:
         "full_names": full_names,
         "streets": streets,
         "people_by_record": people_by_record,
+        # every device-row study text (normalised) -> surnames listed on rows with that text or its NCT
+        "study_text_surnames": {
+            k: v.union(*(nct_last.get(n, set()) for n in text_ncts.get(k, ()))) for k, v in text_last.items()
+        },
     }
