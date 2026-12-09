@@ -204,12 +204,14 @@ def main() -> int:
                 SRC / "latest.tmp", SRC / "latest"
             )  # validated but never served: back to the last load
             evidence["latest_restored"] = before["latest"]
-        after = state()
-        evidence["after"] = after
+        cur_sha = hashlib.sha256((SRC / "cursor.json").read_bytes()).hexdigest()
+        evidence["cursor_changed_by_run"] = cur_sha != before["cursor_sha256"]
         if a.scenario != "one_year" or evidence.get("exit_code") != 0:
-            if hashlib.sha256((SRC / "cursor.json").read_bytes()).hexdigest() != before["cursor_sha256"]:
+            if evidence["cursor_changed_by_run"]:
                 shutil.copyfile(backup, SRC / "cursor.json")
                 evidence["cursor_restored_from_backup"] = True
+        after = state()  # after any restore: what the next update will see
+        evidence["after"] = after
     b, af = evidence["before"], evidence["after"]
     same_graph = af["triples_3040"] == b["triples_3040"] and af["q01_3040"] == b["q01_3040"]
     run = evidence.get("run") or {}
@@ -267,6 +269,7 @@ def main() -> int:
             evidence["exit_code"] == 1
             and run.get("validation_passed") is False
             and "load" not in run.get("steps", {})
+            and not evidence["cursor_changed_by_run"]
             and af["latest"] == b["latest"]
             and af["cursor_sha256"] == b["cursor_sha256"]
             and same_graph
