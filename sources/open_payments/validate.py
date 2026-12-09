@@ -85,9 +85,9 @@ GUARDS = {
     + """SELECT (COUNT(*) AS ?n) WHERE {
         VALUES ?prop { op:amountUSD op:programYear op:paymentDate op:paidBy op:forStudy op:deviceMentionCount }
         ?p a op:ResearchPayment ; ?prop ?a , ?b . FILTER(!sameTerm(?a, ?b)) }""",
-    "payments_sharing_record_id": PFX
-    + """SELECT (COUNT(*) AS ?n) WHERE { ?a a op:ResearchPayment ; core:sourceRecordId ?r .
-        ?b a op:ResearchPayment ; core:sourceRecordId ?r . FILTER(?a != ?b) }""",
+    "payments_sharing_record_id": PFX  # one aggregation pass (a self-join is quadratic on 450k payments)
+    + """SELECT (COUNT(*) AS ?n) WHERE { { SELECT ?r WHERE { ?a a op:ResearchPayment ; core:sourceRecordId ?r }
+        GROUP BY ?r HAVING (COUNT(DISTINCT ?a) > 1) } }""",
     "amount_on_device_mention": PFX
     + "SELECT (COUNT(*) AS ?n) WHERE { ?m a op:DeviceMention ; op:amountUSD ?x }",
     "udi_identifier_not_its_di": PFX
@@ -101,9 +101,11 @@ GUARDS = {
     "product_code_link_from_non_di_product": PFX
     + """SELECT (COUNT(*) AS ?n) WHERE { ?l a op:ProductCodeLink ; op:linkSubject ?p .
         FILTER NOT EXISTS { ?p op:udiIdentifier ?u } }""",
-    "mention_slot_or_count_mismatch": PFX
-    + """SELECT (COUNT(*) AS ?n) WHERE { ?p a op:ResearchPayment ; op:deviceMentionCount ?k .
-        { SELECT ?p (COUNT(?m) AS ?c) WHERE { ?p op:mentionsDevice ?m } GROUP BY ?p }
+    "mention_slot_or_count_mismatch": PFX  # one aggregation pass, no correlated sub-select
+    + """SELECT (COUNT(*) AS ?n) WHERE {
+        { SELECT ?p (COUNT(DISTINCT ?m) AS ?c) (MIN(?k0) AS ?k) WHERE {
+            ?p a op:ResearchPayment ; op:deviceMentionCount ?k0 . OPTIONAL { ?p op:mentionsDevice ?m } }
+          GROUP BY ?p }
         FILTER(?c != ?k) }""",
     "placeholder_named_product": PFX
     + f"""SELECT (COUNT(*) AS ?n) WHERE {{ ?p a op:Product ; rdfs:label ?l .
