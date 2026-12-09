@@ -1,0 +1,10 @@
+# Synthetic stand-in for bmedesign-kg registry/kgs.yaml: graphs: is the last top-level key.
+version: 0.0.0
+people:
+  roche: {name: Test PI, role: PI}
+  prabhjot: {name: Test Student, role: student}
+graphs:
+  - shortname: example-kg
+    owner: roche
+    developers: [{person: roche, since: 2026-01}]
+    namespace: https://bmedesign.org/example-kg/

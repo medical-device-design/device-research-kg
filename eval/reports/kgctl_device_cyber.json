@@ -1,0 +1,240 @@
+{
+ "key": "device_cyber",
+ "shortname": "device-cyber-kg",
+ "generated_at": "2026-12-09T09:20:44Z",
+ "kgctl_run_id": "20261209T070355520165Z-ab81f9",
+ "kgctl_command": "check device-cyber-kg --path /srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/release/device_cyber/full",
+ "control": {
+  "fingerprint": "8f3111fc3816491a",
+  "git_commit": null,
+  "bmedkg_version": "0.1.0"
+ },
+ "inputs": {
+  "data/device_cyber-00001.nt": "5e033601e1baeedabc682361d3df4b41624e55e518d863d3b3df7d63934485fb",
+  "ontology.ttl": "1d6189f9a95a05a89a8a5019970b9fc9e24338d39fb0e3cfd7f192638035f1c3",
+  "void.ttl": "01976040addd16dec6d79065eb925a0b2b4273db6667bf6894e462d99b9cc38d"
+ },
+ "measured_level": "L1",
+ "level_requested": "L2",
+ "gate_passed": "fail",
+ "per_level": {
+  "L1": {
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "failing_checks": []
+  },
+  "L2": {
+   "result": "fail",
+   "errors": 8853,
+   "warnings": 0,
+   "failing_checks": [
+    "L2-COREIDS",
+    "L2-SHAPES",
+    "L2-METADATA"
+   ]
+  }
+ },
+ "checks": [
+  {
+   "check_id": "L1-SYNTAX",
+   "level": "L1",
+   "description": "Every data file parses as Turtle.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-LABEL",
+   "level": "L1",
+   "description": "Every typed record has exactly one rdfs:label; part-of-record nodes (IRI under a record IRI) need none but may not have two (PI decision Nov 21, 2026, option C).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-PROV",
+   "level": "L1",
+   "description": "Every typed record carries sourceDataset and retrievedAt (core or mapped local property); part-of-record nodes inherit them from their parent record (PI decision Nov 21, 2026, option C; warning when the parent is not in the loaded sample).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-SCRUB",
+   "level": "L1",
+   "description": "No literal contains an e-mail address (phone numbers too, if params.phone is true).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-LICENSED",
+   "level": "L1",
+   "description": "No IRI or property from a licence-restricted vocabulary (MedDRA, GMDN definitions, UMLS).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-CORE-OWNERSHIP",
+   "level": "L1",
+   "description": "A graph's ontology must not declare or redefine terms in the core namespace.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-IDFORMAT",
+   "level": "L2",
+   "description": "Every value of a core identifier property matches ids/identifiers.yaml after normalization.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-COREIDS",
+   "level": "L2",
+   "description": "Every local property that carries a shared identifier has a core equivalent present (natively or via overlay). In the identifier's authority graph the core triple sits on the owner node only (ruling 2026-11-22 item 3); a core identifier on a referencing node is an error.",
+   "result": "fail",
+   "errors": 1,
+   "warnings": 0,
+   "groups": [
+    {
+     "triage_id": "confidence-name-collision",
+     "class": "a",
+     "owner": "source that emits <ns>confidence (link nodes)",
+     "cause": "Our link nodes carry a local `confidence` property with a numeric score (0-1). kgctl treats any local property named like a core provenance property as needing a mapping, but core:confidence is the family's high|medium|low label, so mapping ours to it would then fail core:ConfidenceShape.",
+     "fix": "Rename the numeric score (e.g. <ns>matchScore, which is what core:matchScore means: a 0-1 score) or also emit core:confidence high|medium|low with core:extractionMethod. Alternatively ask the PI to record the suggested mapping as rejected (kgctl accept --exclude).",
+     "errors": 1,
+     "warnings": 0,
+     "examples": [
+      {
+       "message": "local provenance property has a core equivalent (core:confidence) but no mapping",
+       "predicate": "https://bmedesign.org/device-cyber-kg/ns/confidence",
+       "file": "data/device_cyber-00001.nt",
+       "fid": "d71af2ebece3"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "check_id": "L2-MAPPING",
+   "level": "L2",
+   "description": "Every predicate used is core, a recognized standard, or declared in the graph's ontology; mapping rows point to existing core terms.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-CANONICAL",
+   "level": "L2",
+   "description": "Identifier IRIs (PMID, NCT, DOI, FDA records ...) use the canonical template in ids/identifiers.yaml, not an alias form.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-SHAPES",
+   "level": "L2",
+   "description": "Data (with overlay) conforms to shapes/core-shapes.ttl and the graph's domain profiles.",
+   "result": "fail",
+   "errors": 8851,
+   "warnings": 0,
+   "groups": [
+    {
+     "triage_id": "retrievedAt-datetime",
+     "class": "a",
+     "owner": "common/provenance.py (shared helper; every source)",
+     "cause": "common.provenance.retrieved_literal() writes core:retrievedAt as xsd:dateTime; core.ttl declares rdfs:range xsd:date and core-shapes.ttl requires a single xsd:date. Every record fails, one value each (no record has two).",
+     "fix": "Emit core:retrievedAt as xsd:date (UTC day of retrieval); keep the exact time in the run manifest or a local property. `kgctl conform` truncates it to a date, but our pipeline does not run conform.",
+     "errors": 8851,
+     "warnings": 0,
+     "examples": [
+      {
+       "message": "SHACL: core:retrievedAt must be a single xsd:date",
+       "subject": "https://bmedesign.org/device-cyber-kg/id/score/icsma_25_051_01/cve_2025_1001/3_1/0",
+       "predicate": "https://bmedesign.org/core/ns/retrievedAt",
+       "file": "data/device_cyber-00001.nt",
+       "fid": "23aac762856d"
+      },
+      {
+       "message": "SHACL: core:retrievedAt must be a single xsd:date",
+       "subject": "https://bmedesign.org/device-cyber-kg/id/product/bd/bd_phoenix_m50_automated_microbiology_system",
+       "predicate": "https://bmedesign.org/core/ns/retrievedAt",
+       "file": "data/device_cyber-00001.nt",
+       "fid": "7dbe615cc79c"
+      },
+      {
+       "message": "SHACL: core:retrievedAt must be a single xsd:date",
+       "subject": "https://bmedesign.org/device-cyber-kg/id/cpe/fca08729964072c2",
+       "predicate": "https://bmedesign.org/core/ns/retrievedAt",
+       "file": "data/device_cyber-00001.nt",
+       "fid": "25a1ece4d0b6"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "check_id": "L2-METADATA",
+   "level": "L2",
+   "description": "void.ttl exists with title, licence (CC0), version and snapshot date matching the registry.",
+   "result": "fail",
+   "errors": 1,
+   "warnings": 0,
+   "groups": [
+    {
+     "triage_id": "void-no-dcterms-title",
+     "class": "a",
+     "owner": "the source's void.ttl writer",
+     "cause": "Our void.ttl names the dataset with rdfs:label only; the family rule reads dcterms:title, dcterms:license (CC0, https IRI), owl:versionInfo matching the registry and dcterms:issued or dcterms:modified.",
+     "fix": "Write void.ttl the family way (bmedkg.commons.void_ttl): dcterms:title, dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/>, owl:versionInfo \"v0.0.1\", dcterms:issued \"YYYY-MM-DD\"^^xsd:date on the main dataset.",
+     "errors": 1,
+     "warnings": 0,
+     "examples": [
+      {
+       "message": "no dataset with dcterms:title in void.ttl",
+       "file": "void.ttl",
+       "fid": "ac12d6833d78"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "engine_errors": [],
+ "local_only_redacted": false,
+ "registry_findings": [
+  {
+   "check_id": "REG-SCHEMA",
+   "kg": "device-hub",
+   "message": "shortname must be lowercase, hyphenated and end in -kg",
+   "count": 1
+  }
+ ],
+ "meta": {
+  "variant": "as-built",
+  "mode": "full",
+  "run_id": "20261209T044923Z",
+  "out_dir": "/srv/medical-device-kg/work/device-research-kg/device_cyber/out/20261209T044923Z",
+  "selected_by": "latest",
+  "checked_folder": "/srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/release/device_cyber/full",
+  "level_requested": "L2",
+  "exit_code": 1,
+  "seconds": 36.6,
+  "peak_rss_mb": 594,
+  "raw_outputs": "/srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/raw/device_cyber/20261209T015904Z/as-built",
+  "triples": 119994
+ }
+}
