@@ -74,7 +74,7 @@ The 66 unresolved models are listed with the reason in `out/<run>/unresolved_mod
 
 | Check | Result |
 |---|---|
-| tests/crm_performance (CI, fixtures = six pages of the two text renderings of 2026-1, no PDF) | 41 tests pass on py3.10 and py3.12 |
+| tests/crm_performance (CI, fixtures = six pages of the two text renderings of 2026-1, no PDF) | 40 tests pass on py3.10 and py3.12 |
 | mutation tests that must fail | 24 |
 | determinism, fixture | two builds → identical sorted N-Triples hash, identical CSVs |
 | determinism, full scale (VM) | see drills below |
