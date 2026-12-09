@@ -2,4 +2,4 @@
 PREFIX rel: <https://bmedesign.org/device-reliability-kg/ns/>
 PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
 PREFIX core: <https://bmedesign.org/core/ns/>
-SELECT DISTINCT ?model ?rate WHERE { ?c a rel:ClinicalObservationCount ; rel:phase "chronic" ; rel:clinicalCategory/skos:notation "total" ; rel:ratePercent ?rate ; rel:ofObservation ?o . FILTER(?rate >= 5) ?o rel:inEdition/rel:editionKey "2026-1" ; rel:observedModel/rel:modelNumber ?model }
+SELECT DISTINCT ?model ?rate WHERE { ?c a rel:ClinicalObservationCount ; rel:phase "chronic" ; rel:clinicalCategory/skos:notation "total" ; rel:ratePercent ?rate ; rel:ofObservation ?o . FILTER(?rate >= 5) ?o rel:inEdition/rel:editionKey "{{latest}}" ; rel:observedModel/rel:modelNumber ?model }

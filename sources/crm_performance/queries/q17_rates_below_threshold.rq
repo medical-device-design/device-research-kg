@@ -2,4 +2,4 @@
 PREFIX rel: <https://bmedesign.org/device-reliability-kg/ns/>
 PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
 PREFIX core: <https://bmedesign.org/core/ns/>
-SELECT ?therapy ?mode ?printed WHERE { ?m rel:modelNumber "CD2411-36Q" . ?o rel:observedModel ?m ; rel:inEdition/rel:editionKey "2026-1" . ?c rel:ofObservation ?o ; rel:sourceTable "detail" ; rel:therapyImpact ?therapy ; rel:failureMode/skos:notation ?mode ; rel:rateBelowPercent ?b ; rel:rateAsPrinted ?printed }
+SELECT ?therapy ?mode ?printed WHERE { ?m rel:modelNumber "CD2411-36Q" . ?o rel:observedModel ?m ; rel:inEdition/rel:editionKey "{{latest}}" . ?c rel:ofObservation ?o ; rel:sourceTable "detail" ; rel:therapyImpact ?therapy ; rel:failureMode/skos:notation ?mode ; rel:rateBelowPercent ?b ; rel:rateAsPrinted ?printed }

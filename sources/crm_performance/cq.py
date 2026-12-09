@@ -41,7 +41,6 @@ PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
 PREFIX core: <https://bmedesign.org/core/ns/>
 PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
 """
-LATEST = "2026-1"
 
 
 # ------------------------------------------------------------------------------------------------ normalise
@@ -90,6 +89,8 @@ class Raw:
         eds = json.loads((raw_dir / "editions.json").read_text())["editions"]
         self.editions = sorted((e for e in eds if e.get("in_scope") and e.get("status") != "refused"),
                                key=lambda e: (e["year"], e["number"]))  # fmt: skip
+        # "the latest edition" in the questions = the newest edition in this build ({{latest}} in the .rq files)
+        self.latest = self.editions[-1]["key"]
         with open(out_dir / "links.csv", encoding="utf-8", newline="") as fh:
             self.links = list(csv.DictReader(fh))
         self.by = defaultdict(list)
@@ -134,7 +135,7 @@ def e02(R: Raw):
 
 
 def e03(R: Raw):
-    d = R.detail(LATEST, "CD1411-36C")
+    d = R.detail(R.latest, "CD1411-36C")
     out = []
     for f, v in d.items():
         p = f.split(".")
@@ -162,7 +163,7 @@ def e04(R: Raw):
 
 
 def e05(R: Raw):
-    d = R.detail(LATEST, "7122Q")
+    d = R.detail(R.latest, "7122Q")
     pts = defaultdict(dict)
     for f, v in d.items():
         p = f.split(".")
@@ -195,7 +196,7 @@ def e06(R: Raw):
 
 def e07(R: Raw):
     out = []
-    for c in R.by[(LATEST, "detail")]:
+    for c in R.by[(R.latest, "detail")]:
         if c["field"] == "surv_excl.y10.survival_probability" and Decimal(pct(c["value"])) < 95:
             for m in models.expand(c["row"]):
                 out.append({"model": m, "survival": pct(c["value"])})
@@ -205,12 +206,12 @@ def e07(R: Raw):
 def e08(R: Raw):
     harm = {k: v[1] for k, v in vocab.FAILURE_MODES.items()}
     tot = 0
-    for c in R.by[(LATEST, "detail")]:
+    for c in R.by[(R.latest, "detail")]:
         p = c["field"].split(".")
         if p[0] in ("with", "without") and p[-1] == "qty" and harm.get(".".join(p[1:-1])) == "battery":
             if (
-                vocab.section_type(R.section(LATEST, int(c["page"])))
-                and vocab.section_type(R.section(LATEST, int(c["page"])))[0] == "crt-d"
+                vocab.section_type(R.section(R.latest, int(c["page"])))
+                and vocab.section_type(R.section(R.latest, int(c["page"])))[0] == "crt-d"
             ):
                 tot += int(c["value"].replace(",", ""))
     return [{"total": str(tot)}]
@@ -220,10 +221,10 @@ def e09(R: Raw):
     """Leads with a chronic-complication total rate >= 5% in the latest edition (detail page first, else the
     chronic summary table), one row per model."""
     best: dict[str, str] = {}
-    for c in R.by[(LATEST, "lead_chronic")]:
+    for c in R.by[(R.latest, "lead_chronic")]:
         if c["field"] == "total.rate":
             best[c["row"]] = c["value"]
-    for c in R.by[(LATEST, "detail")]:
+    for c in R.by[(R.latest, "detail")]:
         if c["field"] == "chronic.total.rate":
             best[c["row"]] = c["value"]
     out = []
@@ -295,12 +296,12 @@ def e15(R: Raw):
 
 
 def e16(R: Raw):
-    return [{"pacing": c["field"], "years": c["value"]} for c in R.by[(LATEST, "longevity")]
+    return [{"pacing": c["field"], "years": c["value"]} for c in R.by[(R.latest, "longevity")]
             if c["row"] == "CD3231-40Q" and c["field"] != "family"]  # fmt: skip
 
 
 def e17(R: Raw):
-    d = R.detail(LATEST, "CD2411-36Q")
+    d = R.detail(R.latest, "CD2411-36Q")
     out = []
     for f, v in d.items():
         p = f.split(".")
@@ -321,7 +322,7 @@ def e18(R: Raw):
         ("gen_malf_ww_with", "with_compromised_therapy"),
         ("gen_malf_ww_without", "without_compromised_therapy"),
     ):
-        d = {c["field"]: c["value"] for c in R.by[(LATEST, t)] if c["row"] == "CDHFA500Q"}
+        d = {c["field"]: c["value"] for c in R.by[(R.latest, t)] if c["row"] == "CDHFA500Q"}
         if "worldwide_sales" in d and "total.qty" in d:
             out.append({"therapy": therapy, "sales": d["worldwide_sales"], "total": d["total.qty"]})
     return out
@@ -448,7 +449,7 @@ def run_all(sel: Callable[[str], list[dict]], R: Raw, network: bool = False) -> 
             continue
         fn, cols = EXPECTED[name]
         try:
-            rows = sel(text)
+            rows = sel(text.replace("{{latest}}", R.latest))
             want = rowset(fn(R), cols)
             got = rowset(rows, cols)
             errs = []

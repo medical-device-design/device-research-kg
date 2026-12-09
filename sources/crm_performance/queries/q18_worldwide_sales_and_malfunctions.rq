@@ -2,4 +2,4 @@
 PREFIX rel: <https://bmedesign.org/device-reliability-kg/ns/>
 PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
 PREFIX core: <https://bmedesign.org/core/ns/>
-SELECT ?therapy ?sales ?total WHERE { ?m rel:modelNumber "CDHFA500Q" . ?o rel:observedModel ?m ; rel:inEdition/rel:editionKey "2026-1" ; rel:worldwideSales ?sales . ?c rel:ofObservation ?o ; rel:scope "worldwide" ; rel:therapyImpact ?therapy ; rel:failureMode/skos:notation "total" ; rel:quantity ?total }
+SELECT ?therapy ?sales ?total WHERE { ?m rel:modelNumber "CDHFA500Q" . ?o rel:observedModel ?m ; rel:inEdition/rel:editionKey "{{latest}}" ; rel:worldwideSales ?sales . ?c rel:ofObservation ?o ; rel:scope "worldwide" ; rel:therapyImpact ?therapy ; rel:failureMode/skos:notation "total" ; rel:quantity ?total }
