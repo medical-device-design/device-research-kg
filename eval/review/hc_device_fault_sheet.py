@@ -11,7 +11,8 @@ Writes
                                        deciding codes (basis), stratum size in the build (for weighting)
 
 Sample (seed 20261209), 60 incidents:
-  * 20 targeted items on the contested mapping rows (D25), 4 each: D14 with finding C1902 (not_device_caused),
+  * 20 targeted items on the contested mapping rows and D14 (D25; D1105 and D21, also changed, are not
+    targeted), 4 each: D14 with finding C1902 (not_device_caused),
     D14 without C1902 (unknown), D1102 use error, D1108 reasonably foreseeable misuse, D13 falsified device;
   * 40 stratified items, label x (one conclusion code / several), 5 per stratum, drawn from the incidents not
     already picked. Within "several", incidents whose codes map to more than one label come first, so the

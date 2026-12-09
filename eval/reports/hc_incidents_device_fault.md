@@ -100,7 +100,7 @@ D07 (413), D12 (374).
 
 | Check | Tells us | Does not tell us | Result (real build) |
 |---|---|---|---|
-| Mapping covers every conclusion code in the raw data (hard check); a conditional row needs an unconditional row for the same code | no conclusion code is silently unlabelled | whether a mapping row is right | 46/46 mapped, 0 unmapped |
+| Mapping covers every conclusion code in the raw data (hard check); a conditional row needs an unconditional row for the same code | no conclusion code is silently unlabelled | whether a mapping row is right | 46/46 mapped, 0 unmapped (44 of the 46 have an NCI Thesaurus concept; D1401, D1402 and 5005 have none) |
 | Build used the committed mapping (byte-equal copy in `out/`) | the graph was built from the mapping under review | – | equal |
 | Graph labels/reasons/basis == separate SQL implementation (`checks/fault_sql.py`) on the raw files | the rule is implemented as written, twice independently | whether the rule is the right one | 327,430 / 327,430 agree |
 | Graph-internal re-derivation (SQL rule over the graph's own conclusion and finding codes) | labels are consistent with the codes stored next to them, including the C1902 condition | – | 0 differences |
@@ -125,8 +125,9 @@ columns that add up to `ca_incidents`.
 
 ## 4. Human review
 
-`eval/review/hc_device_fault.csv` (60 items, seed 20261209). 20 targeted items, 4 each: D14 with C1902, D14
-without C1902, D1102 use error, D1108 reasonably foreseeable misuse, D13 falsified device; then 40 stratified
+`eval/review/hc_device_fault.csv` (60 items, seed 20261209). 20 targeted items (contested rows and D14; D1105
+and D21, also changed, are not targeted), 4 each: D14 with C1902, D14 without C1902, D1102 use error, D1108
+reasonably foreseeable misuse, D13 falsified device; then 40 stratified
 items, label × single/multi code, 5 per stratum (incidents whose codes carry different labels first). Each item
 shows the conclusion and the finding codes. Question: given the codes, is the label right? Not yet reviewed.
 
