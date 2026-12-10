@@ -1,0 +1,164 @@
+{
+ "sheet": "device_cyber_sample_ai.csv",
+ "candidates": 200,
+ "reviewed": 200,
+ "unsure": 29,
+ "invalid_verdicts": [],
+ "overall": {
+  "n": 171,
+  "correct": 92,
+  "precision": 0.538,
+  "wilson95": [
+   0.4633,
+   0.6111
+  ]
+ },
+ "by_method": {
+  "brand-containment": {
+   "n": 26,
+   "correct": 21,
+   "precision": 0.8077,
+   "wilson95": [
+    0.6212,
+    0.9149
+   ]
+  },
+  "brand-exact": {
+   "n": 26,
+   "correct": 24,
+   "precision": 0.9231,
+   "wilson95": [
+    0.7586,
+    0.9786
+   ]
+  },
+  "brand-in-product": {
+   "n": 55,
+   "correct": 20,
+   "precision": 0.3636,
+   "wilson95": [
+    0.2493,
+    0.4958
+   ]
+  },
+  "brand-overlap": {
+   "n": 62,
+   "correct": 27,
+   "precision": 0.4355,
+   "wilson95": [
+    0.3194,
+    0.5591
+   ]
+  },
+  "code-label-keyword": {
+   "n": 2,
+   "correct": 0,
+   "precision": 0.0,
+   "wilson95": [
+    0.0,
+    0.6576
+   ]
+  }
+ },
+ "by_confidence_band": {
+  "0.00-0.25": {
+   "n": 52,
+   "correct": 8,
+   "precision": 0.1538,
+   "wilson95": [
+    0.0801,
+    0.2752
+   ]
+  },
+  "0.25-0.50": {
+   "n": 42,
+   "correct": 16,
+   "precision": 0.381,
+   "wilson95": [
+    0.25,
+    0.5319
+   ]
+  },
+  "0.50-0.75": {
+   "n": 53,
+   "correct": 45,
+   "precision": 0.8491,
+   "wilson95": [
+    0.7295,
+    0.9215
+   ]
+  },
+  "0.75-1.00": {
+   "n": 24,
+   "correct": 23,
+   "precision": 0.9583,
+   "wilson95": [
+    0.7976,
+    0.9926
+   ]
+  }
+ },
+ "if_threshold": {
+  ">=0.25": {
+   "n": 119,
+   "correct": 84,
+   "precision": 0.7059,
+   "wilson95": [
+    0.6186,
+    0.7803
+   ],
+   "recall_of_correct": 0.913
+  },
+  ">=0.5": {
+   "n": 77,
+   "correct": 68,
+   "precision": 0.8831,
+   "wilson95": [
+    0.7925,
+    0.9373
+   ],
+   "recall_of_correct": 0.7391
+  },
+  ">=0.75": {
+   "n": 24,
+   "correct": 23,
+   "precision": 0.9583,
+   "wilson95": [
+    0.7976,
+    0.9926
+   ],
+   "recall_of_correct": 0.25
+  }
+ },
+ "population_by_band": {
+  "0.00-0.25": 262,
+  "0.25-0.50": 206,
+  "0.50-0.75": 330,
+  "0.75-1.00": 45
+ },
+ "population_estimate": {
+  "all_candidates": {
+   "estimate": 0.5244,
+   "ci95": [
+    0.4639,
+    0.5849
+   ],
+   "bands_without_verdicts": []
+  },
+  "confidence>=0.25 (used by category_year)": {
+   "estimate": 0.6915,
+   "ci95": [
+    0.6157,
+    0.7674
+   ],
+   "bands_without_verdicts": []
+  }
+ },
+ "agreement": {
+  "n": 40,
+  "observed_agreement": 0.7,
+  "kappa": 0.4844,
+  "kappa_correct_vs_wrong_only": 0.6972,
+  "disagreements_not_adjudicated": 12
+ }
+}
