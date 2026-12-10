@@ -291,11 +291,19 @@
         ],
         "bands_without_verdicts": []
       },
-      "confidence>=0.25 (used by category_year)": {
+      "confidence>=0.25 (category_year cut-off until D28)": {
         "estimate": 0.6915,
         "ci95": [
           0.6157,
           0.7674
+        ],
+        "bands_without_verdicts": []
+      },
+      "confidence>=0.50 (used by category_year, D28)": {
+        "estimate": 0.8622,
+        "ci95": [
+          0.7768,
+          0.9475
         ],
         "bands_without_verdicts": []
       },
