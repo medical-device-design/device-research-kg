@@ -314,7 +314,11 @@ def _parse_table(rows_words: list[W], cols: list[Column], table: str) -> tuple[l
         fam_ws = vals.pop("family", [])
         if table.startswith("surv") and len(fam_ws) == 1 and re.fullmatch(r"\d{1,3}\.\d{2}%", fam_ws[0].t):
             # a percentage in the FAMILY column of a survival table is the 1-year value; the column headed
-            # "1 YEAR" then holds 2 years, and so on (2024-1 p156 EXCLUDING, 2025-1 p165; DECISIONS D19)
+            # "1 YEAR" then holds 2 years, and so on (2024-1 p156 EXCLUDING, 2025-1 p165; DECISIONS D19). The
+            # column under the last year header reprints the previous edition's value for that year: not a
+            # survival value, listed as layout.stale_last_year_column
+            last_year = max((int(c.name[1:]) for c in data_cols if re.fullmatch(r"y\d+", c.name)), default=0)
+            stale = vals.pop(f"y{last_year}", None)
             vals = {f"y{int(k[1:]) + 1}": v for k, v in vals.items() if re.fullmatch(r"y\d+", k)} | {
                 k: v for k, v in vals.items() if not re.fullmatch(r"y\d+", k)
             }
@@ -328,6 +332,16 @@ def _parse_table(rows_words: list[W], cols: list[Column], table: str) -> tuple[l
                     "raw": "yes",
                 }
             )
+            if stale:
+                cells.append(
+                    {
+                        "table": table,
+                        "row": row,
+                        "dagger": dagger,
+                        "field": "layout.stale_last_year_column",
+                        "raw": stale[0].t.replace(" ", ""),
+                    }
+                )
             fam_ws = []
             for name, ws in vals.items():
                 cells.append(

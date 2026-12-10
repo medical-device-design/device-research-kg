@@ -220,6 +220,12 @@ def assemble(cells: list[dict], page_sections: dict[tuple[str, int], str]) -> As
             A.anomalies.append({"edition": ed, "page": page, "table": table, "row": label,
                                 "kind": "survival_y1_in_family_column", "value": raw})  # fmt: skip
             continue
+        if fld == "layout.stale_last_year_column":
+            # D19: in a row with its 1-year value in the FAMILY column, the value under the last year header
+            # reprints the previous edition's value for that year; it is not a survival estimate (not loaded)
+            A.anomalies.append({"edition": ed, "page": page, "table": table, "row": label,
+                                "kind": "survival_stale_last_year_column", "value": raw})  # fmt: skip
+            continue
         try:
             # ---- observation attributes
             if fld in OBS_ATTRS or fld == "pct_returned":

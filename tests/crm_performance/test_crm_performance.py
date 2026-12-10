@@ -333,6 +333,59 @@ def test_mutation_parser_reads_y1_in_family_column_the_old_way(extracted):
     assert len(agreement.compare(extracted["cells_a"], cb)["unresolved"]) >= 8
 
 
+def test_stale_value_under_last_year_header_is_not_year_11(extracted, graph):
+    """regression for 2025-1 5610 (review item C53): a row printed with its 1-year value in the FAMILY column
+    that fills every year column has one value more than year headers; the one under "10 YEAR" reprints the
+    previous edition's 10-year value (18 of 18 such rows in 2024-1 / 2025-1). It is listed, not loaded as y11,
+    and y1 .. y10 keep the D19 reading (make_fixtures.STALE_LAST, on the fixture's lead)"""
+    for side in ("cells_a", "cells_b"):
+        row = {c["field"]: c["raw"] for c in _cells_on(extracted[side], 128, LEAD)}
+        assert row.get("layout.y1_in_family_column") == "yes" and "family" not in row, side
+        assert (row["y1"], row["y10"], row["layout.stale_last_year_column"]) == (
+            "98.84%",
+            "94.63%",
+            "94.84%",
+        ), side
+        assert "y11" not in row, side
+    A = asm.assemble(merged_cells(extracted), page_sections(extracted))
+    stale = [a for a in A.anomalies if a["kind"] == "survival_stale_last_year_column"]
+    assert [(a["row"], a["value"]) for a in stale] == [(LEAD, "94.84%")]
+    summ = sorted(int(k[5][1:]) for k in A.survival if k[1] == LEAD and k[4] == "summary_table")
+    assert summ == list(range(1, 11))
+    pct = URIRef(REL + "survivalPercent")
+    curve = f"/survival/2026_1/{LEAD.lower()}/all/summary_table/overall/y"
+    years = sorted(int(str(s).rsplit("/y", 1)[1]) for s in graph.subjects(pct, None) if curve in str(s))
+    assert years == list(range(1, 11))
+
+
+def test_mutation_stale_value_read_as_year_11_is_caught(extracted, tmp_path):
+    """the reading before this fix (the value under the last year header taken as y11) fails twice: the curve
+    rises (hard check survival_non_increasing) and the positional trace finds a summary value beyond the table's
+    last year column"""
+    ex = copy.deepcopy(extracted)
+    for k in ("cells_a", "cells_b"):
+        for c in ex[k]:
+            if int(c["page"]) == 128 and c["row"] == LEAD and c["field"] == "layout.stale_last_year_column":
+                c["field"] = "y11"
+    cells = merged_cells(ex)
+    assert failing(cells, ex, "survival_non_increasing")
+    T.build(FIX, tmp_path, "20261209T000000Z", workers=1, extracted=ex)
+    g = Graph()
+    for f in sorted(tmp_path.glob("*.nt")):
+        g.parse(f, format="nt")
+    ta = V.trace_all(cq.rdflib_select(g), FIX)
+    beyond = [f for f in ta["failures"] if "beyond the table's last year column" in json.dumps(f)]
+    assert not ta["ok"] and len(beyond) == 1 and beyond[0]["kind"] == "survival_percent"
+
+
+def test_trace_last_year_header():
+    from sources.crm_performance import trace
+
+    hdr = " MODELS     FAMILY     1 YEAR   2 YEAR   3 YEAR   10 YEAR"
+    assert trace.last_year_header(["x", hdr]) == 10
+    assert trace.last_year_header(["YEAR  2  4  6  AT 74 MONTHS"]) is None
+
+
 def test_mutation_column_shift_caught_by_positional_trace(graph):
     """survival values moved one column (each interval given the next interval's value, the defect of D19): every
     value is still printed on the cited page, so only the column-aware trace can see it"""

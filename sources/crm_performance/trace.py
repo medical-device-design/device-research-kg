@@ -8,7 +8,7 @@ page.
                         depletion, or none = overall), in the column of its interval on the YEAR header line;
                         summary table: in the section of its basis, the k-th percentage of the model's row is the
                         k-year value (this also holds for the rows that print the 1-year value in the FAMILY
-                        column, D19)
+                        column, D19), and k is at most the table's last "N YEAR" header
   malfunction / clinical count
                         detail page: on the line of its category label, the (quantity, printed rate) pair at the
                         position of its therapy column (with / without compromised therapy; acute / chronic);
@@ -136,6 +136,12 @@ def _year_labels(rest: list[str]) -> list[int] | None:
     return out
 
 
+def last_year_header(lines: list[str]) -> int | None:
+    """the last 'N YEAR' column of a summary table header ('MODELS  FAMILY  1 YEAR … 10 YEAR' -> 10)"""
+    ys = [int(m.group(1)) for ln in lines if "MODELS" in ln for m in re.finditer(r"\b(\d+) YEAR\b", ln)]
+    return max(ys) if ys else None
+
+
 def detail_survival(page: str, basis: str, months: int, metric_label: str) -> list[str]:
     """values printed for one interval under the basis' heading on a detail page (all candidates)"""
     want = BASIS_SECTION[basis]
@@ -169,6 +175,13 @@ def check(fact: dict, page: str, forms: list[str]) -> tuple[bool, str]:
             return ok, f"detail {BASIS_SECTION[basis]} {label} at {months} months: {got}"
         sec = sections(page)[BASIS_SECTION[basis] if basis != "overall" else "all"]
         k = months // 12
+        last = last_year_header(sec) or last_year_header(lines)
+        if last and k > last:
+            # no summary value lies beyond the table's last year column (the stale column of D19 read as y11)
+            return (
+                False,
+                f"summary {BASIS_SECTION[basis]} year {k} beyond the table's last year column ({last} YEAR)",
+            )
         got = [r[k - 1] for r in model_rows(sec, models) if len(r) >= k and all(PCTT.match(t) for t in r)]
         return any(g in forms for g in got), f"summary {BASIS_SECTION[basis]} row, value #{k}: {got}"
     if kind in ("malfunction_quantity", "malfunction_quantity_other_printing", "clinical_quantity"):
