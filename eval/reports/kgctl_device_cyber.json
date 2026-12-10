@@ -1,22 +1,22 @@
 {
  "key": "device_cyber",
  "shortname": "device-cyber-kg",
- "generated_at": "2026-12-09T09:20:44Z",
- "kgctl_run_id": "20261209T070355520165Z-ab81f9",
+ "generated_at": "2026-12-09T22:39:59Z",
+ "kgctl_run_id": "20261209T223927920724Z-74a9e2",
  "kgctl_command": "check device-cyber-kg --path /srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/release/device_cyber/full",
  "control": {
-  "fingerprint": "8f3111fc3816491a",
+  "fingerprint": "7f9761f9ccd25c50",
   "git_commit": null,
   "bmedkg_version": "0.1.0"
  },
  "inputs": {
-  "data/device_cyber-00001.nt": "5e033601e1baeedabc682361d3df4b41624e55e518d863d3b3df7d63934485fb",
-  "ontology.ttl": "1d6189f9a95a05a89a8a5019970b9fc9e24338d39fb0e3cfd7f192638035f1c3",
-  "void.ttl": "01976040addd16dec6d79065eb925a0b2b4273db6667bf6894e462d99b9cc38d"
+  "data/device_cyber-00001.nt": "481f4f353d9a30400f097e3cb4f385732cd7448fc677534fef33c2f33b9b97c7",
+  "ontology.ttl": "e2d466f84848887a345f7a9aa3f043f686e93a5b7abc303c885ec88ab7e973e6",
+  "void.ttl": "7b6a9ceb96755da593849067b2b1e003d7a4448096eed7f74b46b485a0efddd3"
  },
- "measured_level": "L1",
+ "measured_level": "L2",
  "level_requested": "L2",
- "gate_passed": "fail",
+ "gate_passed": "pass",
  "per_level": {
   "L1": {
    "result": "pass",
@@ -25,14 +25,10 @@
    "failing_checks": []
   },
   "L2": {
-   "result": "fail",
-   "errors": 8853,
+   "result": "pass",
+   "errors": 0,
    "warnings": 0,
-   "failing_checks": [
-    "L2-COREIDS",
-    "L2-SHAPES",
-    "L2-METADATA"
-   ]
+   "failing_checks": []
   }
  },
  "checks": [
@@ -103,28 +99,10 @@
    "check_id": "L2-COREIDS",
    "level": "L2",
    "description": "Every local property that carries a shared identifier has a core equivalent present (natively or via overlay). In the identifier's authority graph the core triple sits on the owner node only (ruling 2026-11-22 item 3); a core identifier on a referencing node is an error.",
-   "result": "fail",
-   "errors": 1,
+   "result": "pass",
+   "errors": 0,
    "warnings": 0,
-   "groups": [
-    {
-     "triage_id": "confidence-name-collision",
-     "class": "a",
-     "owner": "source that emits <ns>confidence (link nodes)",
-     "cause": "Our link nodes carry a local `confidence` property with a numeric score (0-1). kgctl treats any local property named like a core provenance property as needing a mapping, but core:confidence is the family's high|medium|low label, so mapping ours to it would then fail core:ConfidenceShape.",
-     "fix": "Rename the numeric score (e.g. <ns>matchScore, which is what core:matchScore means: a 0-1 score) or also emit core:confidence high|medium|low with core:extractionMethod. Alternatively ask the PI to record the suggested mapping as rejected (kgctl accept --exclude).",
-     "errors": 1,
-     "warnings": 0,
-     "examples": [
-      {
-       "message": "local provenance property has a core equivalent (core:confidence) but no mapping",
-       "predicate": "https://bmedesign.org/device-cyber-kg/ns/confidence",
-       "file": "data/device_cyber-00001.nt",
-       "fid": "d71af2ebece3"
-      }
-     ]
-    }
-   ]
+   "groups": []
   },
   {
    "check_id": "L2-MAPPING",
@@ -148,69 +126,19 @@
    "check_id": "L2-SHAPES",
    "level": "L2",
    "description": "Data (with overlay) conforms to shapes/core-shapes.ttl and the graph's domain profiles.",
-   "result": "fail",
-   "errors": 8851,
+   "result": "pass",
+   "errors": 0,
    "warnings": 0,
-   "groups": [
-    {
-     "triage_id": "retrievedAt-datetime",
-     "class": "a",
-     "owner": "common/provenance.py (shared helper; every source)",
-     "cause": "common.provenance.retrieved_literal() writes core:retrievedAt as xsd:dateTime; core.ttl declares rdfs:range xsd:date and core-shapes.ttl requires a single xsd:date. Every record fails, one value each (no record has two).",
-     "fix": "Emit core:retrievedAt as xsd:date (UTC day of retrieval); keep the exact time in the run manifest or a local property. `kgctl conform` truncates it to a date, but our pipeline does not run conform.",
-     "errors": 8851,
-     "warnings": 0,
-     "examples": [
-      {
-       "message": "SHACL: core:retrievedAt must be a single xsd:date",
-       "subject": "https://bmedesign.org/device-cyber-kg/id/score/icsma_25_051_01/cve_2025_1001/3_1/0",
-       "predicate": "https://bmedesign.org/core/ns/retrievedAt",
-       "file": "data/device_cyber-00001.nt",
-       "fid": "23aac762856d"
-      },
-      {
-       "message": "SHACL: core:retrievedAt must be a single xsd:date",
-       "subject": "https://bmedesign.org/device-cyber-kg/id/product/bd/bd_phoenix_m50_automated_microbiology_system",
-       "predicate": "https://bmedesign.org/core/ns/retrievedAt",
-       "file": "data/device_cyber-00001.nt",
-       "fid": "7dbe615cc79c"
-      },
-      {
-       "message": "SHACL: core:retrievedAt must be a single xsd:date",
-       "subject": "https://bmedesign.org/device-cyber-kg/id/cpe/fca08729964072c2",
-       "predicate": "https://bmedesign.org/core/ns/retrievedAt",
-       "file": "data/device_cyber-00001.nt",
-       "fid": "25a1ece4d0b6"
-      }
-     ]
-    }
-   ]
+   "groups": []
   },
   {
    "check_id": "L2-METADATA",
    "level": "L2",
    "description": "void.ttl exists with title, licence (CC0), version and snapshot date matching the registry.",
-   "result": "fail",
-   "errors": 1,
+   "result": "pass",
+   "errors": 0,
    "warnings": 0,
-   "groups": [
-    {
-     "triage_id": "void-no-dcterms-title",
-     "class": "a",
-     "owner": "the source's void.ttl writer",
-     "cause": "Our void.ttl names the dataset with rdfs:label only; the family rule reads dcterms:title, dcterms:license (CC0, https IRI), owl:versionInfo matching the registry and dcterms:issued or dcterms:modified.",
-     "fix": "Write void.ttl the family way (bmedkg.commons.void_ttl): dcterms:title, dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/>, owl:versionInfo \"v0.0.1\", dcterms:issued \"YYYY-MM-DD\"^^xsd:date on the main dataset.",
-     "errors": 1,
-     "warnings": 0,
-     "examples": [
-      {
-       "message": "no dataset with dcterms:title in void.ttl",
-       "file": "void.ttl",
-       "fid": "ac12d6833d78"
-      }
-     ]
-    }
-   ]
+   "groups": []
   }
  ],
  "engine_errors": [],
@@ -226,15 +154,15 @@
  "meta": {
   "variant": "as-built",
   "mode": "full",
-  "run_id": "20261209T044923Z",
-  "out_dir": "/srv/medical-device-kg/work/device-research-kg/device_cyber/out/20261209T044923Z",
+  "run_id": "20261209T214619Z",
+  "out_dir": "/srv/medical-device-kg/work/device-research-kg/device_cyber/out/20261209T214619Z",
   "selected_by": "latest",
   "checked_folder": "/srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/release/device_cyber/full",
   "level_requested": "L2",
   "exit_code": 1,
-  "seconds": 36.6,
-  "peak_rss_mb": 594,
-  "raw_outputs": "/srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/raw/device_cyber/20261209T015904Z/as-built",
-  "triples": 119994
+  "seconds": 31.9,
+  "peak_rss_mb": 499,
+  "raw_outputs": "/srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/raw/device_cyber/20261209T223411Z/as-built",
+  "triples": 119746
  }
 }
