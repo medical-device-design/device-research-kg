@@ -474,7 +474,16 @@ _STAMP = re.compile(r"\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z\b")
 
 
 def normalise(rows: list[dict]) -> list[dict]:
-    return [{k: _STAMP.sub("<retrieved>", _RUN_ID.sub("<run>", str(x))) for k, x in r.items()} for r in rows]
+    """Mask the run id and timestamps; on a q20-style card row ({what: retrievedAt, value: ...}) mask the value
+    whatever its form: core:retrievedAt is the retrieval *day* (xsd:date), which no timestamp pattern catches and
+    which differs between two builds of the same extract fetched on different days."""
+    out = []
+    for r in rows:
+        n = {k: _STAMP.sub("<retrieved>", _RUN_ID.sub("<run>", str(x))) for k, x in r.items()}
+        if r.get("what") == "retrievedAt" and "value" in n:
+            n["value"] = "<retrieved>"
+        out.append(n)
+    return out
 
 
 def rows_digest(rows: list[dict]) -> str:

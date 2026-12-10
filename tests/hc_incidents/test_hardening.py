@@ -635,7 +635,13 @@ def test_snapshot_digest_ignores_run_specific_values_only():
         {"what": "receiptDate", "value": "2020-03-02"},
     ]
     assert hv.rows_digest(a) == hv.rows_digest(b)
-    b[2]["value"] = "2020-03-03"
+    # retrievedAt is an xsd:date since the family conformance fix: a build fetched a day later must match too
+    a[1]["value"], b[1]["value"] = "2026-12-09", "2026-12-10"
+    assert hv.rows_digest(a) == hv.rows_digest(b)
+    b[2]["value"] = "2020-03-03"  # a real value still counts, including a date
+    assert hv.rows_digest(a) != hv.rows_digest(b)
+    b[2]["value"] = "2020-03-02"
+    b[0]["value"] = "https://x/id/dataset/other"
     assert hv.rows_digest(a) != hv.rows_digest(b)
 
 
