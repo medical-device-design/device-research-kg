@@ -11,7 +11,7 @@
 - [ ] 6 Competency queries
 - [ ] Not applicable (tooling / docs)
 
-## Dr. Romanelli's concern(s) addressed (docs/PLAN.md §1)
+## Advisor feedback addressed (docs/PLAN.md §1)
 <!-- e.g. #1 easy querying, #2 parse walkthrough, #3 what tests tell us, #4 EDA first, #5 evidence of contribution, #6 shared repo -->
 
 ## How it was tested

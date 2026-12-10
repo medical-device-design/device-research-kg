@@ -1,0 +1,5 @@
+# How many models are linked to GUDID device records, by match method?
+PREFIX rel: <https://bmedesign.org/device-reliability-kg/ns/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX core: <https://bmedesign.org/core/ns/>
+SELECT ?method (COUNT(DISTINCT ?m) AS ?models) (COUNT(DISTINCT ?l) AS ?links) WHERE { ?l rel:linkType "model-udidevice" ; rel:method ?method ; rel:linkSubject ?m } GROUP BY ?method

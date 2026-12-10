@@ -1,0 +1,324 @@
+{
+ "key": "open_payments",
+ "shortname": "open-payments-kg",
+ "generated_at": "2026-12-09T09:20:43Z",
+ "kgctl_run_id": "20261209T031225005763Z-e211c5",
+ "kgctl_command": "check open-payments-kg --path /srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/release/open_payments/sample-20261208",
+ "control": {
+  "fingerprint": "8f3111fc3816491a",
+  "git_commit": null,
+  "bmedkg_version": "0.1.0"
+ },
+ "inputs": {
+  "data/entities-00001.nt": "d8f8fb1ed3a112b4ddfaeb0a193e7a341080b565a554f1a2271a8e4defcac5bf",
+  "data/payments-00001.nt": "f5800785be88c41bb4a6924859f657973328e028e344bf5669622dc7d64aab41",
+  "data/payments-00002.nt": "47af244fe0f35fc79afbc76b921d1cc40eb34122cba90a9fba8f94a38fa004f5",
+  "data/payments-00003.nt": "22898bb46b8d26d098043743d7b0a59ed5620b0a50429d6a7903de521dd133a4",
+  "data/payments-00004.nt": "84b3008690f061bdc58f5cb5e505211ec554b64513f42620175fe82a86b83f9f",
+  "ontology.ttl": "44e75660621095fcca6e3549b3ed79006ecf1a311f34d28f071fd080efa9f4cd",
+  "void.ttl": "003971550a85e61ec8c0b95813f3fbd0001b4551db5fa268afdbd6c15ca059be"
+ },
+ "measured_level": "L1",
+ "level_requested": "L2",
+ "gate_passed": "fail",
+ "per_level": {
+  "L1": {
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "failing_checks": []
+  },
+  "L2": {
+   "result": "fail",
+   "errors": 28742,
+   "warnings": 0,
+   "failing_checks": [
+    "L2-COREIDS",
+    "L2-SHAPES",
+    "L2-METADATA"
+   ]
+  }
+ },
+ "checks": [
+  {
+   "check_id": "L1-SYNTAX",
+   "level": "L1",
+   "description": "Every data file parses as Turtle.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-LABEL",
+   "level": "L1",
+   "description": "Every typed record has exactly one rdfs:label; part-of-record nodes (IRI under a record IRI) need none but may not have two (PI decision Nov 21, 2026, option C).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-PROV",
+   "level": "L1",
+   "description": "Every typed record carries sourceDataset and retrievedAt (core or mapped local property); part-of-record nodes inherit them from their parent record (PI decision Nov 21, 2026, option C; warning when the parent is not in the loaded sample).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-SCRUB",
+   "level": "L1",
+   "description": "No literal contains an e-mail address (phone numbers too, if params.phone is true).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-LICENSED",
+   "level": "L1",
+   "description": "No IRI or property from a licence-restricted vocabulary (MedDRA, GMDN definitions, UMLS).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-CORE-OWNERSHIP",
+   "level": "L1",
+   "description": "A graph's ontology must not declare or redefine terms in the core namespace.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-IDFORMAT",
+   "level": "L2",
+   "description": "Every value of a core identifier property matches ids/identifiers.yaml after normalization.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-COREIDS",
+   "level": "L2",
+   "description": "Every local property that carries a shared identifier has a core equivalent present (natively or via overlay). In the identifier's authority graph the core triple sits on the owner node only (ruling 2026-11-22 item 3); a core identifier on a referencing node is an error.",
+   "result": "fail",
+   "errors": 5,
+   "warnings": 0,
+   "groups": [
+    {
+     "triage_id": "local-id-property-unmapped",
+     "class": "b",
+     "owner": "PI (master mappings/<kg>.sssom.tsv) or the source (emit core natively)",
+     "cause": "A local property holds a shared identifier (NCT, PMID, FDA product code ...) and the master has no mappings/<kg>.sssom.tsv for our provisional graphs yet, so kgctl finds no core equivalent. Every family graph got a reviewed mapping file when it was registered.",
+     "fix": "Either the PI adds the suggested rows (kgctl writes them to the run folder; copies in eval/reports/kgctl_suggested_mappings/) at registration and runs kgctl align, or the source also emits the core property natively (core:nctId, core:pmid, core:fdaProductCode), which needs no mapping (docs/ADDING_A_KG.md step 2).",
+     "errors": 3,
+     "warnings": 0,
+     "examples": [
+      {
+       "message": "local property carries a shared identifier (nctId) but has no core mapping; suggested row core:nctId",
+       "predicate": "https://bmedesign.org/open-payments-kg/ns/nctId",
+       "value": "NCT05453240",
+       "file": "data/entities-00001.nt",
+       "fid": "39970ef75ddf"
+      },
+      {
+       "message": "local property carries a shared identifier (pmid) but has no core mapping; suggested row core:pmid",
+       "predicate": "https://bmedesign.org/open-payments-kg/ns/pmid",
+       "value": "20507953",
+       "file": "data/entities-00001.nt",
+       "fid": "c963261a25b6"
+      },
+      {
+       "message": "local property carries a shared identifier (fdaProductCode) but has no core mapping; suggested row core:fdaProductCode",
+       "predicate": "https://bmedesign.org/open-payments-kg/ns/productCode",
+       "value": "PHM",
+       "file": "data/entities-00001.nt",
+       "fid": "26a54161ed77"
+      }
+     ]
+    },
+    {
+     "triage_id": "confidence-name-collision",
+     "class": "a",
+     "owner": "source that emits <ns>confidence (link nodes)",
+     "cause": "Our link nodes carry a local `confidence` property with a numeric score (0-1). kgctl treats any local property named like a core provenance property as needing a mapping, but core:confidence is the family's high|medium|low label, so mapping ours to it would then fail core:ConfidenceShape.",
+     "fix": "Rename the numeric score (e.g. <ns>matchScore, which is what core:matchScore means: a 0-1 score) or also emit core:confidence high|medium|low with core:extractionMethod. Alternatively ask the PI to record the suggested mapping as rejected (kgctl accept --exclude).",
+     "errors": 1,
+     "warnings": 0,
+     "examples": [
+      {
+       "message": "local provenance property has a core equivalent (core:confidence) but no mapping",
+       "predicate": "https://bmedesign.org/open-payments-kg/ns/confidence",
+       "file": "data/entities-00001.nt",
+       "fid": "1184fce24ae4"
+      }
+     ]
+    },
+    {
+     "triage_id": "nih-pattern-false-positive",
+     "class": "c",
+     "owner": "PI (record the rejection)",
+     "cause": "op:reportedTrialIdentifier holds the quarantined, non-NCT study identifiers sponsors typed into Open Payments (e.g. CIMRD + 6 digits). Those happen to match the NIH project-number regex, so kgctl's value heuristic suggests mapping them to core:fundedBy as NIH grants. They are not NIH grants.",
+     "fix": "No data change. The PI rejects the suggested row (kgctl accept <run> open-payments-kg --exclude open-payments-kg:reportedTrialIdentifier), which records it in mappings/open-payments-kg.rejected.tsv so it is not raised again.",
+     "errors": 1,
+     "warnings": 0,
+     "examples": [
+      {
+       "message": "local property carries a shared identifier (nihProjectNumber) but has no core mapping; suggested row core:fundedBy",
+       "predicate": "https://bmedesign.org/open-payments-kg/ns/reportedTrialIdentifier",
+       "value": "CIMRD003369",
+       "file": "data/payments-00001.nt",
+       "fid": "cefe33f1c32f"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "check_id": "L2-MAPPING",
+   "level": "L2",
+   "description": "Every predicate used is core, a recognized standard, or declared in the graph's ontology; mapping rows point to existing core terms.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-CANONICAL",
+   "level": "L2",
+   "description": "Identifier IRIs (PMID, NCT, DOI, FDA records ...) use the canonical template in ids/identifiers.yaml, not an alias form.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-SHAPES",
+   "level": "L2",
+   "description": "Data (with overlay) conforms to shapes/core-shapes.ttl and the graph's domain profiles.",
+   "result": "fail",
+   "errors": 28736,
+   "warnings": 0,
+   "groups": [
+    {
+     "triage_id": "retrievedAt-datetime",
+     "class": "a",
+     "owner": "common/provenance.py (shared helper; every source)",
+     "cause": "common.provenance.retrieved_literal() writes core:retrievedAt as xsd:dateTime; core.ttl declares rdfs:range xsd:date and core-shapes.ttl requires a single xsd:date. Every record fails, one value each (no record has two).",
+     "fix": "Emit core:retrievedAt as xsd:date (UTC day of retrieval); keep the exact time in the run manifest or a local property. `kgctl conform` truncates it to a date, but our pipeline does not run conform.",
+     "errors": 28735,
+     "warnings": 0,
+     "examples": [
+      {
+       "message": "SHACL: core:retrievedAt must be a single xsd:date",
+       "subject": "https://bmedesign.org/open-payments-kg/id/device-mention/1051749795/3",
+       "predicate": "https://bmedesign.org/core/ns/retrievedAt",
+       "file": "data/payments-00002.nt",
+       "fid": "c8ae594904b6"
+      },
+      {
+       "message": "SHACL: core:retrievedAt must be a single xsd:date",
+       "subject": "https://bmedesign.org/open-payments-kg/id/study/name/8fdb09eec2b46175",
+       "predicate": "https://bmedesign.org/core/ns/retrievedAt",
+       "file": "data/entities-00001.nt",
+       "fid": "af600f666b81"
+      },
+      {
+       "message": "SHACL: core:retrievedAt must be a single xsd:date",
+       "subject": "https://bmedesign.org/open-payments-kg/id/device-mention/809689443/1",
+       "predicate": "https://bmedesign.org/core/ns/retrievedAt",
+       "file": "data/payments-00001.nt",
+       "fid": "2ecf4bc9b18e"
+      }
+     ]
+    },
+    {
+     "triage_id": "organization-not-typed-core",
+     "class": "a",
+     "owner": "open_payments (transform: Manufacturer, TeachingHospital)",
+     "cause": "The ontology says op:Manufacturer and op:TeachingHospital are rdfs:subClassOf core:Organization, but the data types them only with the local class. kgctl (and FRINK) run without inference, so family queries for ?x a core:Organization find none. hc_incidents and device_cyber assert core:Organization directly.",
+     "fix": "Also emit rdf:type core:Organization on each Manufacturer and TeachingHospital node (as hc_incidents and device_cyber do), or the PI maps the classes to core:Organization in the master mapping file at registration.",
+     "errors": 1,
+     "warnings": 0,
+     "examples": [
+      {
+       "message": "profile 'organization' expects https://bmedesign.org/core/ns/Organization nodes but there are none (local class not mapped to core, or overlay not built)",
+       "predicate": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+       "value": "https://bmedesign.org/core/ns/Organization",
+       "fid": "0818a8702676"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "check_id": "L2-METADATA",
+   "level": "L2",
+   "description": "void.ttl exists with title, licence (CC0), version and snapshot date matching the registry.",
+   "result": "fail",
+   "errors": 1,
+   "warnings": 0,
+   "groups": [
+    {
+     "triage_id": "void-no-dcterms-title",
+     "class": "a",
+     "owner": "the source's void.ttl writer",
+     "cause": "Our void.ttl names the dataset with rdfs:label only; the family rule reads dcterms:title, dcterms:license (CC0, https IRI), owl:versionInfo matching the registry and dcterms:issued or dcterms:modified.",
+     "fix": "Write void.ttl the family way (bmedkg.commons.void_ttl): dcterms:title, dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/>, owl:versionInfo \"v0.0.1\", dcterms:issued \"YYYY-MM-DD\"^^xsd:date on the main dataset.",
+     "errors": 1,
+     "warnings": 0,
+     "examples": [
+      {
+       "message": "no dataset with dcterms:title in void.ttl",
+       "file": "void.ttl",
+       "fid": "884b923a1da9"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "engine_errors": [],
+ "local_only_redacted": false,
+ "registry_findings": [
+  {
+   "check_id": "REG-SCHEMA",
+   "kg": "device-hub",
+   "message": "shortname must be lowercase, hyphenated and end in -kg",
+   "count": 1
+  }
+ ],
+ "meta": {
+  "variant": "as-built",
+  "mode": "sample",
+  "run_id": "20261208T222611Z",
+  "out_dir": "/srv/medical-device-kg/work/device-research-kg/open_payments/out/20261208T222611Z",
+  "selected_by": "latest",
+  "checked_folder": "/srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/release/open_payments/sample-20261208",
+  "level_requested": "L2",
+  "exit_code": 1,
+  "seconds": 120.4,
+  "peak_rss_mb": 1761,
+  "raw_outputs": "/srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/raw/open_payments/20261209T015904Z/as-built",
+  "triples": 18766903,
+  "sample": {
+   "seed": 20261208,
+   "rate": 75,
+   "target_triples": 250000,
+   "triples_in": 18766903,
+   "triples_out": 361438,
+   "records_by_hash": 12141,
+   "records_topup_only": 47,
+   "classes_missing": [],
+   "predicates_missing": [],
+   "classes": 8,
+   "predicates": 56
+  }
+ }
+}

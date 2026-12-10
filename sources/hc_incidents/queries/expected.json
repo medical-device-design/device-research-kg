@@ -1,12 +1,14 @@
 {
- "_note": "Snapshot from the 2026-07-31 extract (run devtest, 2026-12-08). Row counts and first rows are compared, not enforced; update when the extract changes.",
+ "_note": "Competency answers of run 20261209T170000Z; validate.py requires them to match exactly on this extract and lists differences for review on a new one. Refresh with checks/snapshot.py.",
+ "_extract_sha256": "b727ebf7dac21ef114bb00b8cb433a1dc2634387fa7a8e8c8e0f6a2a260c098b",
  "q01_top_device_problems_for_product_code.rq": {
   "rows": 10,
   "first_row": {
    "incidents": "8326",
    "notation": "A040502",
    "term": "Corroded"
-  }
+  },
+  "rows_sha256": "3f5496a864eedb71b700f855aa79eebcb327b2859f6c4597f3850124698a6b09"
  },
  "q02_investigation_conclusions_for_product_code.rq": {
   "rows": 19,
@@ -14,7 +16,8 @@
    "incidents": "13552",
    "l1label": "D01 - Cause Traced to Device Design",
    "l1notation": "D01"
-  }
+  },
+  "rows_sha256": "deb7e74e2869fcd8347269379f3ec175caf53f28ad858375afe399c6aaab0328"
  },
  "q03_deaths_injuries_per_year_for_product_code.rq": {
   "rows": 29,
@@ -23,7 +26,8 @@
    "incidents": "5",
    "injuries": "0",
    "year": "1998"
-  }
+  },
+  "rows_sha256": "7d2939b885be5bff8bd73c44f045a72f6fa167a792641a84a86abdc26567b6c6"
  },
  "q04_problem_categories_level1_for_product_code.rq": {
   "rows": 25,
@@ -31,7 +35,8 @@
    "incidents": "13849",
    "l1label": "A04 - Material Integrity Problem",
    "l1notation": "A04"
-  }
+  },
+  "rows_sha256": "fe55fb2c48a58a4099c67e56c79de57929fb5e0c945d4804fcca3363694c26bf"
  },
  "q05_top_product_codes_by_deaths.rq": {
   "rows": 15,
@@ -39,7 +44,8 @@
    "deaths": "227",
    "fdaName": "PUMP, INFUSION, INSULIN",
    "productCode": "https://bmedesign.org/medical-device-kg/id/product-code/lzg"
-  }
+  },
+  "rows_sha256": "98b1a9e0e5a6964e7c5681591a0b10689dce3df4d350a0eaab34ad6a9459c015"
  },
  "q06_incidents_per_year_by_type.rq": {
   "rows": 169,
@@ -47,28 +53,32 @@
    "incidents": "23",
    "typeLabel": "Batch entries (compiled foreign mandatory reports)",
    "year": "1998"
-  }
+  },
+  "rows_sha256": "1af05ecdc014ac54d9d4362fd4a6f5e226c6b45e8a3a6f511c5c77c26b9681d1"
  },
  "q07_severity_distribution.rq": {
   "rows": 6,
   "first_row": {
    "incidents": "223576",
    "severity": "Potential for death/injury"
-  }
+  },
+  "rows_sha256": "4a4e03a43f2feb978cc4c929bfe5d2c125f1fc14f3d08c8571cbed50c2659a24"
  },
  "q08_top_manufacturers_for_product_code.rq": {
   "rows": 10,
   "first_row": {
    "incidents": "21576",
    "manufacturer": "CAREFUSION 303, INC."
-  }
+  },
+  "rows_sha256": "d3842272564efcff755cf62a4c2bec4a8e33370e4d6c3ae8b23c07e24f18a5a4"
  },
  "q09_product_codes_with_design_causes.rq": {
   "rows": 15,
   "first_row": {
    "designIncidents": "13552",
    "productCode": "https://bmedesign.org/medical-device-kg/id/product-code/frn"
-  }
+  },
+  "rows_sha256": "212c72acb8bdcee9e2428be372288ace1dc7c628a2a19b20ffd114ce62d5d8c0"
  },
  "q10_health_effects_for_product_code.rq": {
   "rows": 10,
@@ -76,7 +86,8 @@
    "incidents": "16174",
    "notation": "E1205",
    "term": "Hyperglycemia"
-  }
+  },
+  "rows_sha256": "8299a65b1721c3ffdcad43e8d61c259bc89e8f537848a723c4db9200d5bc16cd"
  },
  "q11_retired_codes_and_replacements.rq": {
   "rows": 15,
@@ -84,7 +95,8 @@
    "assignments": "78222",
    "replacementLabel": "B11 - Historical Data Analysis",
    "retiredLabel": "B12 - Trend Analysis (Retired - use 6011)"
-  }
+  },
+  "rows_sha256": "b14d8b80e93789d986c3d148f99c9832e8abbe638eb9e6f1c12d77910cb80a2d"
  },
  "q12_imdrf_children_of_material_integrity.rq": {
   "rows": 16,
@@ -92,7 +104,8 @@
    "incidents": "26047",
    "notation": "A0401",
    "term": "Break"
-  }
+  },
+  "rows_sha256": "d6690f50d654bdfc5abf6ef6606ef63da05c1f821c57752aa96bedfad8b16467"
  },
  "q13_rejected_product_code_candidates.rq": {
   "rows": 15,
@@ -102,30 +115,34 @@
    "hcName": "IMPLANT (FOR FEMALE INCONTINENCE)",
    "productCode": "https://bmedesign.org/medical-device-kg/id/product-code/mcq",
    "rule": "unverifiable/no-official-name"
-  }
+  },
+  "rows_sha256": "fe15a9419ec1d4d23faacaffd106837cddc9f71af08888d0e4919570c75ef429"
  },
  "q14_link_quality_summary.rq": {
   "rows": 11,
   "first_row": {
    "links": "1331",
-   "meanConfidence": "0.95",
+   "meanMatchScore": "0.95",
    "rule": "agree/panel-agree",
-   "status": "accepted (confidence >= 0.6)"
-  }
+   "status": "accepted (match score >= 0.6)"
+  },
+  "rows_sha256": "77d08904f03dd3a47220596d0af16024c44829fb41d8fadd2aa7f8caaa7e1567"
  },
  "q15_recall_linked_by_product_code.rq": {
   "rows": 10,
   "first_row": {
    "productCode": "https://bmedesign.org/medical-device-kg/id/product-code/lzg",
    "recallLinkedIncidents": "2090"
-  }
+  },
+  "rows_sha256": "51af8f149b7742a01cb24e2b8d7a48d8cce9a159d8d1890ec09aa1fc93bd7c5d"
  },
  "q16_risk_class_for_product_code.rq": {
   "rows": 4,
   "first_row": {
    "deviceRows": "8",
    "riskClass": "0"
-  }
+  },
+  "rows_sha256": "e2a138cd078c87e8b5b25deb1ec2858e254ee6e03de705d32956c66afdccd901"
  },
  "q18_failure_mechanism_mix_by_product_code.rq": {
   "rows": 15,
@@ -136,20 +153,40 @@
    "productCode": "https://bmedesign.org/medical-device-kg/id/product-code/frn",
    "total": "22611",
    "user": "1928"
-  }
+  },
+  "rows_sha256": "1d3bf9aaf6cd1b0d26c55f8790f741c1a9fbe62d52de2e316b3a402ecab2e7ad"
  },
  "q19_find_codes_by_keyword.rq": {
   "rows": 26,
   "first_row": {
    "hcCode": "73VJB",
    "name": "PUMP, INFUSION, PATIENT CONTROLLED ANALGESIA"
-  }
+  },
+  "rows_sha256": "1eee02d07ab7186e0b2c24823374f4dbb60d7e46c25aab36ca9f9f59cf8048b8"
  },
  "q20_incident_card.rq": {
-  "rows": 21,
+  "rows": 23,
   "first_row": {
    "value": "1998-07-06",
    "what": "awarenessDate"
-  }
+  },
+  "rows_sha256": "db04f350f0a37ec50a169d559a1fe9984ca522c7675af0da01ba5de10d6bbe79"
+ },
+ "q21_device_fault_label_distribution.rq": {
+  "rows": 31,
+  "first_row": {
+   "incidents": "16200",
+   "label": "device_caused",
+   "reason": "design"
+  },
+  "rows_sha256": "9b677a39026068c5e95f26ee86f74991eaaf15d4652766a780bcb755dbbdb4eb"
+ },
+ "q22_device_fault_labels_for_product_code.rq": {
+  "rows": 4,
+  "first_row": {
+   "incidents": "20713",
+   "label": "unknown"
+  },
+  "rows_sha256": "61f6f77978f0515e37da61596468344fbab6a632298edb7a0263c81dff69f399"
  }
 }

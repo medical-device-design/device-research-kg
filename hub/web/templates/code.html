@@ -31,6 +31,8 @@
   <div><dt>510(k)/De Novo decisions</dt><dd>{{ c.clearances.total | num }}</dd><dd class="sub">{{ c.clearances.pma | num }} PMA approvals</dd></div>
   <div><dt>Devices on the market (GUDID)</dt><dd>{{ c.devices.brands | num }}</dd><dd class="sub">brands from {{ c.devices.companies | num }} companies</dd></div>
   <div><dt>Canadian incidents</dt>{% if c.canada.covered %}<dd>{{ c.canada.total | num }}</dd><dd class="sub">{{ c.canada.deaths | num }} deaths · {{ c.canada.injuries | num }} injuries</dd>{% else %}<dd class="na">not linked</dd>{% endif %}</div>
+  <div><dt>Cyber advisories</dt>{% if c.cyber.covered %}<dd>{{ c.cyber.totals.advisories | num }}</dd><dd class="sub">{{ c.cyber.totals.cves | num }} CVEs · candidate links</dd>{% else %}<dd class="na">none linked</dd>{% endif %}</div>
+  <div><dt>Research payments</dt>{% if c.payments.covered %}<dd>{{ c.payments.totals.payments | num }}</dd><dd class="sub">${{ c.payments.totals.amount_usd | num }} (2021–2025)</dd>{% else %}<dd class="na">none linked</dd>{% endif %}</div>
   <div><dt>Research papers</dt><dd>{{ (c.papers.strong + c.papers.weak) | num }}</dd><dd class="sub">candidate links (in-vitro slice)</dd></div>
 </dl>
 </section>
@@ -136,22 +138,44 @@
 
 <section id="cyber">
 <h2>Cybersecurity advisories and fixes</h2>
+{% if c.cyber.items %}
+<p><span class="badge cand">candidate (unreviewed)</span> These CISA medical advisories name a product whose name matches a device in {{ c.code }}. The name matching is automatic and <strong>nobody has reviewed these links yet</strong>; confidence is the matcher's score, not a measured precision. An advisory is a disclosure, not an incident; devices without advisories are not shown to be secure.</p>
 {% if c.cyber.covered %}
-<figure>{{ charts.cyber | safe }}<figcaption>{{ c.cyber.series_label | capitalize }} per year.</figcaption></figure>
-<table><tbody>{% for k, v in c.cyber.totals.items() %}<tr><th scope="row">{{ k | replace("_", " ") }}</th><td class="n">{{ v | num }}</td></tr>{% endfor %}</tbody></table>
-{{ source("cyber", "cyber") }}
-{% elif c.cyber.source_loaded %}<p class="muted">No CISA medical advisory is linked to {{ c.code }}.</p>
-{% else %}<p class="muted">The cybersecurity source (CISA medical advisories + NVD) is still being loaded; this section fills in automatically. Meanwhile see the <a href="/sparql/cyber_advisories_for_code?code={{ c.code }}">query</a>.</p>{% endif %}
+<figure>{{ charts.cyber | safe }}<figcaption>CISA medical advisories per year naming a product linked (candidate) to {{ c.code }}.</figcaption></figure>
+{{ yeartable(c.cyber.series, "Advisories") }}
+<dl class="tiles small">
+{% for k, label in [("advisories", "Advisories"), ("cves", "CVEs"), ("cves_with_vendor_fix", "CVEs with a vendor fix"), ("critical_or_high_cves", "Critical or high CVEs"), ("known_exploited_cves", "Known exploited (CISA KEV)"), ("max_cvss", "Highest CVSS v3")] if k in c.cyber.totals %}<div><dt>{{ label }}</dt><dd>{{ c.cyber.totals[k] | num }}</dd></div>{% endfor %}
+</dl>{% endif %}
+<div class="scroll"><table class="list wraps"><thead><tr><th scope="col">Advisory</th><th scope="col">Year</th><th scope="col">Matched product</th><th scope="col">CVEs</th><th scope="col">Max CVSS</th><th scope="col">Vendor fix</th><th scope="col">Link</th></tr></thead><tbody>
+{% for a in c.cyber["items"][:40] %}<tr><td><a href="/advisory/{{ a.advisory_id }}">{{ a.advisory_title or a.advisory_id }}</a></td><td>{{ a.year | int if a.year else "—" }}</td><td>{{ (a.products or "")[:80] }}</td><td class="n">{{ a.cves | num }}</td><td class="n">{{ a.max_cvss if a.max_cvss is not none else "—" }}</td><td class="n">{{ a.vendor_fix | num }} / {{ a.cves | num }}</td><td><span class="badge cand" title="method: {{ (a.method or '') | replace(',', ' ') }}">candidate · {{ "%.2f" | format(a.confidence or 0) }}</span></td></tr>{% endfor %}
+</tbody></table></div>
+{% if c.cyber["items"] | length > 40 %}<p class="muted">{{ c.cyber["items"] | length - 40 }} more advisories: see the query.</p>{% endif %}
+{{ source("cyber", "cyber", " · links: device_cyber name matching (confidence ≥ %.2f or accepted, not rejected)" | format(CYBER_MIN_CONFIDENCE)) }}
+{% elif c.cyber.source_loaded %}<p class="muted">No CISA medical advisory names a product matched to {{ c.code }} (that does not mean its devices are secure: only products named in advisories can be matched).</p>
+{% else %}<p class="muted">The cybersecurity source (CISA medical advisories + NVD) is not in this hub build yet.</p>{% endif %}
 </section>
 
 <section id="funding">
 <h2>Research funding (industry payments)</h2>
-{% if c.payments.covered %}
-<figure>{{ charts.payments | safe }}<figcaption>{{ c.payments.series_label | capitalize }} per year.</figcaption></figure>
-<table><tbody>{% for k, v in c.payments.totals.items() %}<tr><th scope="row">{{ k | replace("_", " ") }}</th><td class="n">{{ v | num }}</td></tr>{% endfor %}</tbody></table>
-{{ source("op", "payments") }}
-{% elif c.payments.source_loaded %}<p class="muted">No Open Payments research payment names a device in {{ c.code }}.</p>
-{% else %}<p class="muted">CMS Open Payments research payments (2021–2025) are still being loaded; this section fills in automatically.</p>{% endif %}
+{% set pl = c.payments.lists %}
+{% set has_year = c.payments.covered and c.payments.totals.payments %}
+{% if has_year or pl.studies or pl.devices %}
+<p>CMS Open Payments research payments (program years 2021–2025) that name a device in {{ c.code }}. A payment reaches this category only when its reported device identifier exactly matches a GUDID device (about 71% of device payments do); amounts count distinct payments and do not add up across categories. Funding is not evidence about the device. Payments to individual physicians are not shown.</p>
+{% if has_year %}<figure>{{ charts.payments | safe }}<figcaption>Research payments per program year naming a device in {{ c.code }}.</figcaption></figure>
+{{ yeartable(c.payments.series, "Payments") }}{% endif %}
+{% if pl.studies %}<h3>Studies paid for ({{ pl.n_studies | num }})</h3>
+<div class="scroll"><table class="list wraps"><thead><tr><th scope="col">Study</th><th scope="col">ClinicalTrials.gov</th><th scope="col">Payments</th><th scope="col">US dollars</th><th scope="col">Years</th></tr></thead><tbody>
+{% for s in pl.studies %}<tr><td><a href="/entity?iri={{ quote(s.study, safe='') }}">{{ s.name }}</a></td><td>{% if s.nct %}<a href="https://clinicaltrials.gov/study/{{ s.nct }}">{{ s.nct }}</a>{% else %}—{% endif %}</td><td class="n">{{ s.payments | num }}</td><td class="n">${{ s.usd | num }}</td><td>{{ s.first | int }}{% if s.last != s.first %}–{{ s.last | int }}{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+<div class="cols">
+{% if pl.companies %}<div><h3>Paid by</h3><div class="scroll"><table class="list wraps"><thead><tr><th scope="col">Company</th><th scope="col">US dollars</th></tr></thead><tbody>
+{% for m in pl.companies[:10] %}<tr><td><a href="/entity?iri={{ quote(m.mfr, safe='') }}">{{ m.name }}</a></td><td class="n">${{ m.usd | num }}</td></tr>{% endfor %}</tbody></table></div></div>{% endif %}
+{% if pl.devices %}<div><h3>Devices named</h3><div class="scroll"><table class="list wraps"><thead><tr><th scope="col">Device (as reported)</th><th scope="col">US dollars</th></tr></thead><tbody>
+{% for d in pl.devices[:10] %}<tr><td><a href="/entity?iri={{ quote(d.product, safe='') }}">{{ d.name }}</a></td><td class="n">${{ d.usd | num }}</td></tr>{% endfor %}</tbody></table></div></div>{% endif %}
+</div>
+{{ source("op", "payments", " · device → code by exact GUDID DI") }}
+{% elif c.payments.source_loaded or c.payments.covered %}<p class="muted">No Open Payments research payment (2021–2025) names a device in {{ c.code }} by an exact device identifier.</p>
+{% else %}<p class="muted">CMS Open Payments research payments are not in this hub build yet.</p>{% endif %}
 </section>
 
 <section id="papers">

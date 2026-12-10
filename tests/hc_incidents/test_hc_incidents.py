@@ -86,8 +86,12 @@ def test_code_table_parsing_and_retired_chains():
     assert t.loc["12", "retired"] and t.loc["12", "replacement_id"] == "11"
     assert t.loc["16", "placeholder"]
     res = resolve_retired(t.reset_index())
-    assert res["final"] == {"12": "11", "13": "11", "14": None}
+    assert res["final"] == {"12": "11", "13": "11", "14": None, "23": "21"}
     assert res["stats"]["resolved_in_2_hop"] == 1
+    # "(Retired - use 21 and 22)": retired, both replacements kept (found by the hardening trace)
+    assert t.loc["23", "retired"] and t.loc["23", "replacement_ids"] == ("21", "22")
+    assert t.loc["23", "imdrf"] == "D1401" and t.loc["23", "term"] == "Unable to exclude device problem"
+    assert res["final_all"]["23"] == ("21", "22") and res["final_all"]["14"] == ()
 
 
 def test_split_roles():
@@ -101,8 +105,9 @@ def test_counts_and_raw_side(built):
     assert st["incidents"] == 4 and st["incident_devices"] == 6 and st["incident_device_duplicate_rows"] == 1
     assert st["incident_company_roles"] == 5
     assert st["links_accepted"] == 2 and st["links_rejected"] == 1
-    assert st["imdrf_stub_codes"] == 2  # E01 and C06 are not in the table
+    assert st["imdrf_stub_codes"] == 3  # E01, C06 and C19 are not in the table
     assert st["severity_blank"] == 1 and st["INC_AWARE_DT_invalid_dropped"] == 1
+    assert st["INCIDENT_DT_invalid_dropped"] == 1  # year 0222 (D3; found by the hardening trace)
     assert s["raw"]["deaths"] == 1 and s["raw"]["injuries"] == 1
     assert s["writer"]["violations"] == {}
 
@@ -157,12 +162,14 @@ def test_category_year_zero_vs_missing(built):
 
 # ---------------- validation queries on the fixture graph ----------------
 def test_reconciliation_and_guards(built):
-    _, s, g = built
+    out, _, g = built
     store = RdflibStore(g)
-    raw = dict(s["raw"])
-    for p in hv.ASSIGN_PROPS:
-        raw.setdefault(f"assign::{p}", 0)
-    rec = v.reconcile(hv.flatten(raw), hv.flatten(hv.graph_counts(store)))
+    from sources.hc_incidents.checks import rawcounts
+
+    raw = rawcounts.raw_counts(FIX / "extract", out / "pref_code_links.csv")["counts"]
+    graph = hv.graph_counts(store)
+    assert set(raw) == set(graph)
+    rec = v.reconcile(hv.flatten(raw), hv.flatten(graph))
     assert rec["ok"], [r for r in rec["rows"] if not r["ok"]]
     guards = v.run_guard_queries(hv.GUARDS, store.count)
     assert guards["ok"], guards["results"]

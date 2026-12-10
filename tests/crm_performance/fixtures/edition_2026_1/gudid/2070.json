@@ -1,0 +1,227 @@
+{
+"search_results": {
+"number_results": "14",
+"result": [
+{
+"ID": [
+{
+"deviceId": "10661392001791",
+"type": "Package"
+},
+{
+"deviceId": "00661392001794",
+"type": "Primary"
+}
+],
+"brandName": "LSL HEALTHCARE",
+"companyName": "LSL Industries, LLC",
+"deviceIdentifier": "c663710b-fad4-4d1d-acd9-9fb9e067bd78",
+"gmdnTerms": [
+{
+"gmdnCode": "44057",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "General surgical procedure kit, medicated"
+}
+],
+"modelNumber": "2070"
+},
+{
+"ID": [
+{
+"deviceId": "10878799002119",
+"type": "Package"
+},
+{
+"deviceId": "00878799002112",
+"type": "Primary"
+}
+],
+"brandName": "SURGISTAR",
+"companyName": "SURGISTAR, INC.",
+"deviceIdentifier": "fd926317-cf2b-43ca-8199-b711084007e8",
+"gmdnTerms": [
+{
+"gmdnCode": "37445",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Manual scalpel blade, single-use"
+}
+],
+"modelNumber": "2070"
+},
+{
+"ID": [
+{
+"deviceId": "00883205019660",
+"type": "Primary"
+},
+{
+"deviceId": "00883205034335",
+"type": "Direct Marking"
+}
+],
+"brandName": "UniCore",
+"companyName": "ULTRADENT PRODUCTS, INC.",
+"deviceIdentifier": "392ac999-a4d8-47e3-a0de-a0a12456f084",
+"gmdnTerms": [
+{
+"gmdnCode": "16668",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Carbide dental bur, reusable"
+}
+],
+"modelNumber": "2070"
+},
+{
+"ID": [
+{
+"deviceId": "G15771210",
+"type": "Primary"
+}
+],
+"brandName": "Pomee",
+"companyName": "POMEE CORPORATION",
+"deviceIdentifier": "203f293e-650d-484f-a79c-b2b069abbddd",
+"gmdnTerms": [
+{
+"gmdnCode": "33209",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Orthodontic pliers"
+}
+],
+"modelNumber": "2070"
+},
+{
+"ID": [
+{
+"deviceId": "05010058171213",
+"type": "Package"
+},
+{
+"deviceId": "05010058071216",
+"type": "Primary"
+}
+],
+"brandName": "Instrapac",
+"companyName": "ROBINSON HEALTHCARE LIMITED",
+"deviceIdentifier": "98b07b7f-a409-4c28-bd5f-c395af34bc37",
+"gmdnTerms": [
+{
+"gmdnCode": "13380",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Hand-held dental retractor"
+}
+],
+"modelNumber": "2070"
+},
+{
+"ID": [
+{
+"deviceId": "E23571210",
+"type": "Primary"
+}
+],
+"brandName": "Vintage Halo",
+"companyName": "SHOFU DENTAL CORPORATION",
+"deviceIdentifier": "ae52c18c-f7b1-4924-a2e8-c169e58d4019",
+"gmdnTerms": [
+{
+"gmdnCode": "16187",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Dental appliance fabrication material, ceramic"
+}
+],
+"modelNumber": "2070"
+},
+{
+"ID": [
+{
+"deviceId": "E0HM74071211",
+"type": "Primary"
+}
+],
+"brandName": "n/a",
+"companyName": "Hager &amp; Meisinger Gesellschaft mit beschr\u00e4nkter Haftung",
+"deviceIdentifier": "042f49f5-cbf5-4d80-b947-b5565e893ce7",
+"gmdnTerms": [
+{
+"gmdnCode": "14147",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Bone trephine, reusable"
+}
+],
+"modelNumber": "2070"
+},
+{
+"ID": [
+{
+"deviceId": "00814901020223",
+"type": "Primary"
+}
+],
+"brandName": "Blackrock NeuroPort Biopotential Signal Processing System",
+"companyName": "BLACKROCK MICROSYSTEMS, LLC",
+"deviceIdentifier": "2b9d4f20-1c8f-46ce-aada-0f85ff1d329d",
+"gmdnTerms": [
+{
+"gmdnCode": "47487",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Electrical-only medical device connection cable, reusable"
+}
+],
+"modelNumber": "2070"
+},
+{
+"ID": [
+{
+"deviceId": "10813465011224",
+"type": "Unit of Use"
+},
+{
+"deviceId": "00813465011227",
+"type": "Primary"
+}
+],
+"brandName": "Lasik Cannula - Daya",
+"companyName": "HURRICANE MEDICAL INC",
+"deviceIdentifier": "3a661575-7ca3-4484-af58-102c7ac054c9",
+"gmdnTerms": [
+{
+"gmdnCode": "46705",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Ophthalmic irrigation/infusion/aspiration cannula, non-illuminating, single-use"
+}
+],
+"modelNumber": "2070"
+},
+{
+"ID": [
+{
+"deviceId": "10888551014304",
+"type": "Primary"
+}
+],
+"brandName": "NA",
+"companyName": "STERILMED, INC.",
+"deviceIdentifier": "4b5defd5-04c5-4dc5-9230-1c68c139a8c1",
+"gmdnTerms": [
+{
+"gmdnCode": "45493",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Surgical saw blade, reciprocating, single-use"
+}
+],
+"modelNumber": "BEC7121"
+}
+]
+}
+}

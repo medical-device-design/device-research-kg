@@ -1,0 +1,13 @@
+# title: How to prevent a weakness in a new design (CWE mitigations)
+# description: MITRE's potential mitigations for a CWE weakness ("Phase: text"), and how many medical-device CVEs it is behind. Useful when designing a connected device.
+# audience: design, student
+# endpoint: local:device_cyber
+# param: cwe cwe CWE-798
+# expect: columns=cwe,name,mitigation,cves; min_rows=1
+PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?cwe ?name ?mitigation (COUNT(DISTINCT ?v) AS ?cves) WHERE {
+  ?w cyber:cweId "{{cwe}}" ; cyber:cweId ?cwe . OPTIONAL { ?w rdfs:label ?name }
+  OPTIONAL { ?w cyber:potentialMitigation ?mitigation }
+  OPTIONAL { ?v cyber:hasWeakness|cyber:nvdWeakness ?w }
+} GROUP BY ?cwe ?name ?mitigation

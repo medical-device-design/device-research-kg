@@ -3,12 +3,21 @@
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
 
-<https://bmedesign.org/hc-device-incidents-kg/id/void/hc-device-incidents-kg> a void:Dataset ;
+# transform.py merges this file into void.ttl via common/void.py, which adds the fields the family rule reads
+# (dcterms:title, dcterms:license, owl:versionInfo, dcterms:issued, void:triples). The dataset IRI is
+# common.void.dataset_iri(HC_INCIDENTS), the IRI the build node points at with core:sourceDataset.
+<https://bmedesign.org/hc-device-incidents-kg/id/dataset/hc_device_incidents_kg> a void:Dataset ;
   rdfs:label "Health Canada medical device incidents knowledge graph (local test build)" ;
   dcterms:source <https://hpr-rps.hres.ca/files/extract.zip> ;
   dcterms:publisher "Built by the Hofstra Medical Device Hub team from Health Canada data" ;
   void:uriSpace "https://bmedesign.org/hc-device-incidents-kg/id/" ;
   void:vocabulary <https://bmedesign.org/hc-device-incidents-kg/ns/> ;
-  dcterms:license "Not CC0. Source: Health Canada, Medical Devices System incident data extract. Health Canada's terms of use require that the data be appropriately referenced and used in conjunction with the terms of use. Local build for testing only; not published to FRINK or lakeFS pending approval by the PI and Raham Butt." ;
   dcterms:bibliographicCitation "Health Canada. Medical Devices System incident data extract (extract.zip). https://hpr-rps.hres.ca/files/extract.zip" ;
   rdfs:comment "Interpretation (paraphrasing the publisher): each report is a suspected association reflecting the reporter's opinion, not a Health Canada causality assessment; incidents are under-reported; counts cannot be used to estimate incidence or risk or to compare devices, because neither the total number of problems nor the number of exposed patients is known; where an incident involves several devices it may not be possible to tell which caused a health effect; coding is limited by the terminology. Monthly report volume falls about threefold from May 2025 (malfunction-only reports), and the latest year is partial." .
+
+# Licence (docs/CONFORMANCE.md B3): not CC0, and no published licence IRI for this extract was found, so the
+# licence is a document node of our own that states the publisher's terms; the PI decides on registration (D3).
+<https://bmedesign.org/hc-device-incidents-kg/id/licence/health-canada-mdi-terms-of-use> a dcterms:LicenseDocument ;
+  rdfs:label "Health Canada Medical Devices System incident extract: terms of use (not CC0)" ;
+  rdfs:comment "Not CC0. Health Canada's terms of use, bundled in extract.zip as 'Terms of use.pdf', provide the data on the understanding that it is appropriately referenced and used in conjunction with those terms. Local build for testing only; not published to FRINK or lakeFS pending approval by the PI and Raham Butt." ;
+  dcterms:source <https://hpr-rps.hres.ca/files/extract.zip> .

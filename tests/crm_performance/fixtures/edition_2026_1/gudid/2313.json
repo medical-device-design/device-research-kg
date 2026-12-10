@@ -1,0 +1,207 @@
+{
+"search_results": {
+"number_results": "54",
+"result": [
+{
+"ID": [
+{
+"deviceId": "05714464122981",
+"type": "Primary"
+}
+],
+"brandName": "Philips",
+"companyName": "Sbo Hearing A/S",
+"deviceIdentifier": "ddb3ace3-d3e2-47ec-b61c-6ee4c542a3e6",
+"gmdnTerms": [
+{
+"gmdnCode": "57884",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Hearing aid wireless-fitting computer-aided set"
+}
+],
+"modelNumber": "262920"
+},
+{
+"ID": [
+{
+"deviceId": "05714464097432",
+"type": "Primary"
+}
+],
+"brandName": "Philips",
+"companyName": "Sbo Hearing A/S",
+"deviceIdentifier": "9801cb0c-f674-4dc4-9620-f852f80114bd",
+"gmdnTerms": [
+{
+"gmdnCode": "57884",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Hearing aid wireless-fitting computer-aided set"
+}
+],
+"modelNumber": "255352"
+},
+{
+"ID": [
+{
+"deviceId": "05714464121427",
+"type": "Primary"
+}
+],
+"brandName": "Philips",
+"companyName": "Sbo Hearing A/S",
+"deviceIdentifier": "d8284395-7b1c-445e-9530-3ec992f277f4",
+"gmdnTerms": [
+{
+"gmdnCode": "56736",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Air-conduction hearing aid, receiver-in-the-ear"
+}
+],
+"modelNumber": "257489"
+},
+{
+"ID": [
+{
+"deviceId": "05714464107315",
+"type": "Primary"
+}
+],
+"brandName": "Philips",
+"companyName": "Sbo Hearing A/S",
+"deviceIdentifier": "941eecf5-8c86-49df-ad3e-b2cdacb9ec86",
+"gmdnTerms": [
+{
+"gmdnCode": "34671",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Air-conduction hearing aid, behind-the-ear"
+}
+],
+"modelNumber": "258826"
+},
+{
+"ID": [
+{
+"deviceId": "05714464107285",
+"type": "Primary"
+}
+],
+"brandName": "Philips",
+"companyName": "Sbo Hearing A/S",
+"deviceIdentifier": "fcde5fcb-8d76-45b3-942e-fd5c8aa4d322",
+"gmdnTerms": [
+{
+"gmdnCode": "34671",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Air-conduction hearing aid, behind-the-ear"
+}
+],
+"modelNumber": "258823"
+},
+{
+"ID": [
+{
+"deviceId": "05714464107278",
+"type": "Primary"
+}
+],
+"brandName": "Philips",
+"companyName": "Sbo Hearing A/S",
+"deviceIdentifier": "e60f5ad1-0226-4ca8-b8e6-07b80a858424",
+"gmdnTerms": [
+{
+"gmdnCode": "34671",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Air-conduction hearing aid, behind-the-ear"
+}
+],
+"modelNumber": "258822"
+},
+{
+"ID": [
+{
+"deviceId": "05714464121397",
+"type": "Primary"
+}
+],
+"brandName": "Philips",
+"companyName": "Sbo Hearing A/S",
+"deviceIdentifier": "5f9a4e85-5a1a-4aef-a4fa-abc6d5bd81a1",
+"gmdnTerms": [
+{
+"gmdnCode": "56736",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Air-conduction hearing aid, receiver-in-the-ear"
+}
+],
+"modelNumber": "257486"
+},
+{
+"ID": [
+{
+"deviceId": "05714464121380",
+"type": "Primary"
+}
+],
+"brandName": "Philips",
+"companyName": "Sbo Hearing A/S",
+"deviceIdentifier": "a74e27c5-604d-4b73-86e2-a28ae16da336",
+"gmdnTerms": [
+{
+"gmdnCode": "56736",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Air-conduction hearing aid, receiver-in-the-ear"
+}
+],
+"modelNumber": "257485"
+},
+{
+"ID": [
+{
+"deviceId": "05714464121434",
+"type": "Primary"
+}
+],
+"brandName": "Philips",
+"companyName": "Sbo Hearing A/S",
+"deviceIdentifier": "88d7ea19-b9a4-4806-89b0-cdd5ad287e16",
+"gmdnTerms": [
+{
+"gmdnCode": "56736",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Air-conduction hearing aid, receiver-in-the-ear"
+}
+],
+"modelNumber": "257490"
+},
+{
+"ID": [
+{
+"deviceId": "05714464107346",
+"type": "Primary"
+}
+],
+"brandName": "Philips",
+"companyName": "Sbo Hearing A/S",
+"deviceIdentifier": "7786a766-8c8b-42ad-8e35-0f2e917403f8",
+"gmdnTerms": [
+{
+"gmdnCode": "34671",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Air-conduction hearing aid, behind-the-ear"
+}
+],
+"modelNumber": "259846"
+}
+]
+}
+}

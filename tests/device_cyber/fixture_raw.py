@@ -50,6 +50,14 @@ def _adv(aid, title, date, vendor, products, vulns, revisions=None):
     }
 
 
+# real CVSS 3.1 vectors for the fixture scores (validate recomputes the score from the vector)
+VECTORS = {
+    9.8: "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+    9.1: "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N",
+    5.3: "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+}
+
+
 def _vuln(cve, cwe, cwe_name, score, pids, rems):
     return {
         "cve": cve,
@@ -60,8 +68,8 @@ def _vuln(cve, cwe, cwe_name, score, pids, rems):
             {
                 "cvss_v3": {
                     "baseScore": score,
-                    "baseSeverity": "HIGH" if score >= 7 else "MEDIUM",
-                    "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+                    "baseSeverity": "CRITICAL" if score >= 9 else "HIGH" if score >= 7 else "MEDIUM",
+                    "vectorString": VECTORS[score],
                     "version": "3.1",
                 },
                 "products": pids,
@@ -136,7 +144,14 @@ NVD = {
         "lastModified": "2024-02-01T10:00:00.000",
         "vulnStatus": "Analyzed",
         "descriptions": [{"lang": "en", "value": "Hard-coded password in Acme pump."}],
-        "weaknesses": [{"description": [{"lang": "en", "value": "CWE-259"}]}],
+        # as NVD does: the same CWE from two sources, and a retired CWE category (a <Grouping> in CWE 5.0)
+        "weaknesses": [
+            {"source": "nvd@nist.gov", "description": [{"lang": "en", "value": "CWE-259"}]},
+            {
+                "source": "cna@acme.example.org",
+                "description": [{"lang": "en", "value": "CWE-259"}, {"lang": "en", "value": "CWE-255"}],
+            },
+        ],  # fmt: skip
         "metrics": {"cvssMetricV31": [{"cvssData": {"baseScore": 9.8}}]},
         "references": [{"url": "https://acme.example.org/advisory", "tags": ["Vendor Advisory"]}],
         "configurations": [
@@ -159,8 +174,67 @@ NVD = {
     "CVE-2024-0002": {"_not_found": True, "id": "CVE-2024-0002"},
 }
 
+
+# An advisory scored the way CSAF 2.1 / older CISA advisories may be: v4.0 and v2.0 next to v3.1
+# (CVE-2026-0101), and a CVE with v4.0 + v2.0 only (CVE-2026-0102, so no v3 maximum). v2.0 scores are
+# the v2-guide values of their vectors (validate recomputes them); v4.0 scores are not recomputed (cvss.py).
+def _scored(cve, scores, pids):
+    v = _vuln(
+        cve, "CWE-798", "Use of Hard-coded Credentials", 9.8, pids, [("mitigation", "Restrict access.", None)]
+    )
+    v["scores"] = [{key: dict(c), "products": pids} for key, c in scores]
+    return v
+
+
+V4 = {
+    "version": "4.0",
+    "baseScore": 9.3,
+    "baseSeverity": "CRITICAL",
+    "vectorString": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+}
+V2 = {"version": "2.0", "baseScore": 7.5, "vectorString": "AV:N/AC:L/Au:N/C:P/I:P/A:P"}
+V31 = {"version": "3.1", "baseScore": 9.1, "baseSeverity": "CRITICAL", "vectorString": VECTORS[9.1]}
+EXTRA_ADVISORY = {
+    "2026/icsma-26-050-01.json": _adv(
+        "ICSMA-26-050-01",
+        "Acme Infusion Pump (multi-version CVSS)",
+        "2026-02-19",
+        "Acme Medical",
+        [("CSAFPID-0001", "Acme Infusion Pump 9000", "<=3.0")],
+        [
+            _scored("CVE-2026-0101", [("cvss_v3", V31), ("cvss_v4", V4), ("cvss_v2", V2)], ["CSAFPID-0001"]),
+            _scored(
+                "CVE-2026-0102",
+                [
+                    (
+                        "cvss_v4",
+                        {
+                            "version": "4.0",
+                            "baseScore": 8.7,
+                            "baseSeverity": "HIGH",
+                            "vectorString": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N",
+                        },
+                    ),
+                    (
+                        "cvss_v2",
+                        {"version": "2.0", "baseScore": 6.5, "vectorString": "(AV:N/AC:L/Au:S/C:P/I:P/A:P)"},
+                    ),
+                ],
+                ["CSAFPID-0001"],
+            ),
+        ],
+    )
+}
+EXTRA_NVD = {
+    cve: {"id": cve, "published": "2026-02-19T10:00:00.000", "lastModified": "2026-02-20T10:00:00.000",
+          "vulnStatus": "Analyzed", "descriptions": [{"lang": "en", "value": f"{cve} in Acme pump."}],
+          "weaknesses": [{"source": "nvd@nist.gov", "description": [{"lang": "en", "value": "CWE-798"}]}],
+          "metrics": {"cvssMetricV31": [{"cvssData": {"baseScore": 9.1}}]}}
+    for cve in ("CVE-2026-0101", "CVE-2026-0102")
+}  # fmt: skip
+
 CWE_XML = """<?xml version="1.0" encoding="UTF-8"?>
-<Weakness_Catalog xmlns="http://cwe.mitre.org/cwe-7" Name="CWE" Version="9.9" Date="2026-01-01">
+<Weakness_Catalog xmlns="http://cwe.mitre.org/cwe-8" Name="CWE" Version="9.9" Date="2026-01-01">
  <Weaknesses>
   <Weakness ID="284" Name="Improper Access Control" Abstraction="Pillar" Status="Incomplete">
    <Description>Access is not restricted.</Description>
@@ -183,6 +257,12 @@ CWE_XML = """<?xml version="1.0" encoding="UTF-8"?>
    <Related_Weaknesses><Related_Weakness Nature="ChildOf" CWE_ID="284" View_ID="1000" Ordinal="Primary"/></Related_Weaknesses>
   </Weakness>
  </Weaknesses>
+ <Groupings>
+  <Grouping ID="255" Name="Credentials Management Errors" Status="Draft">
+   <Summary>Weaknesses in this category are related to the management of credentials.</Summary>
+   <Relationships><Has_Member CWE_ID="259" View_ID="699"/></Relationships>
+  </Grouping>
+ </Groupings>
 </Weakness_Catalog>
 """
 
@@ -212,10 +292,12 @@ KEV = {
 }
 
 
-def write_raw(root: Path, commit: str = "c0ffee") -> Path:
+def write_raw(root: Path, commit: str = "c0ffee", multi_cvss: bool = False) -> Path:
+    """multi_cvss=True adds EXTRA_ADVISORY (CVSS v2.0 / v4.0 scores) and its NVD records."""
     root.mkdir(parents=True, exist_ok=True)
     files = {}
-    for rel, doc in ADVISORIES.items():
+    advisories = {**ADVISORIES, **(EXTRA_ADVISORY if multi_cvss else {})}
+    for rel, doc in advisories.items():
         p = root / "csaf" / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(json.dumps(doc))
@@ -224,7 +306,7 @@ def write_raw(root: Path, commit: str = "c0ffee") -> Path:
         json.dumps({"commit": commit, "files": files, "retrieved_at": "2026-12-08T00:00:00.000"})
     )
     (root / "nvd").mkdir(exist_ok=True)
-    for cve, rec in NVD.items():
+    for cve, rec in {**NVD, **(EXTRA_NVD if multi_cvss else {})}.items():
         (root / "nvd" / f"{cve}.json").write_text(
             json.dumps({"fetched_at": "2026-12-08T00:00:00.000", "cve": rec})
         )

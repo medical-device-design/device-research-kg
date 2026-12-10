@@ -1,0 +1,5 @@
+# Which GUDID device records is the Tendril STS 2088TC lead linked to?
+PREFIX rel: <https://bmedesign.org/device-reliability-kg/ns/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX core: <https://bmedesign.org/core/ns/>
+SELECT ?record WHERE { ?l rel:linkType "model-udidevice" ; rel:linkSubject/rel:modelNumber "2088TC" ; rel:linkObject ?o BIND(STRAFTER(STR(?o), "/udi/") AS ?record) }

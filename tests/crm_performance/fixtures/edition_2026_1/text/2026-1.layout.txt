@@ -1,0 +1,343 @@
+Cardiac Resynchronization Therapy (CRT) ICDs
+
+Zamivi Religa™ CRT-D                                                                                                    MALFUNCTIONS           MALFUNCTIONS
+                                                                                                                       W/ COMPROMISED         W/O COMPROMISED
+MODEL CD4458-40Q* (NON-BATTERY ADVISORY POPULATION)                                                                        THERAPY                 THERAPY
+
+                                                                                                                        QTY       RATE          QTY    RATE
+  US Regulatory Approval                     June 2010                         Electrical Component                      8        0.01%         36     0.05%
+  Registered US Implants                     67,398                            Electrical Interconnect                  12        0.02%          0     0.00%
+  Estimated Active US Implants              21,664                             Battery                                   4       <0.01%          4    <0.01%
+  Estimated Longevity                        (see table on page 32)            High Voltage Capacitor                    0        0.00%          0     0.00%
+  Normal Battery Depletion                  1196                               Software/Firmware                         4       <0.01%          0     0.00%
+  Max. Delivered Energy                      40 joules                         Mechanical                                0        0.00%         16     0.02%
+  Number of US Advisories (see pg. 189)      One                               Possible Early Battery Depletion          4       <0.01%         12     0.02%
+                                                                               Other                                     8        0.01%         28     0.04%
+                                                                               Total                                     40       0.06%         96     0.14%
+
+
+
+                         100%
+
+
+                         80%
+
+
+
+
+  SURVIVAL PROBABILITY
+                         60%
+
+
+                         40%
+
+
+                         20%
+
+
+                          0%
+                                0     2              4                  6                  8                  10                  12            14              16   18   20
+                                                                                                      YEARS AFTER IMPLANT
+
+
+INCLUDING NORMAL BATTERY DEPLETION
+ YEAR                                 2              4                  6                  8                      10          AT 125 MONTHS
+
+ SURVIVAL PROBABILITY               99.70%     98.76%                 92.59%             91.99%             91.43%               91.43%
+ ± 1 STANDARD ERROR                 0.04%       0.10%                 0.26%              0.28%               0.30%               0.30%
+ SAMPLE SIZE                        58,720      50,360                40,080            28,120              12,080              1,360
+
+
+EXCLUDING NORMAL BATTERY DEPLETION
+ YEAR                                 2              4                  6                  8                      10          AT 125 MONTHS
+
+ SURVIVAL PROBABILITY               99.70%     99.57%                 99.50%             99.41%             99.37%               99.37%
+ ± 1 STANDARD ERROR                 0.04%       0.06%                 0.07%              0.07%               0.08%               0.08%
+
+
+
+*DF4-LLHH connector type.
+
+SYNTHC FIXTURE NOTREALDATA SAMPLE 2026 FIRST EDITION / PAGE 15
+Cardiac Resynchronization Therapy (CRT) ICDs
+
+Zamivi Religa™ CRT-D                                                                                                       MALFUNCTIONS       MALFUNCTIONS
+                                                                                                                          W/ COMPROMISED     W/O COMPROMISED
+MODEL CD4458-40Q* (BATTERY ADVISORY POPULATION)                                                                               THERAPY             THERAPY
+
+                                                                                                                           QTY     RATE        QTY         RATE
+  US Regulatory Approval                        June 2010                         Electrical Component                     12      0.01%        34         0.04%
+  Registered US Implants                        96,999                            Electrical Interconnect                   20     0.02%         2     <0.01%
+  Estimated Active US Implants                  8,8802                            Battery                                   6     <0.01%        38         0.04%
+  Estimated Longevity                           (see table on page 32)            High Voltage Capacitor                    2     <0.01%        0          0.00%
+  Normal Battery Depletion                     2524                               Software/Firmware                         2     <0.01%        6         <0.01%
+  Max. Delivered Energy                         40 joules                         Mechanical                                0      0.00%        4      <0.01%
+  Number of US Advisories (see pgs. 189, 190)   Three                             Possible Early Battery Depletion          86     0.09%       842         0.87%
+                                                                                  Other                                    12      0.01%       14          0.01%
+                                                                                  Total                                    140     0.14%       940         0.97%
+
+
+
+                         100%
+
+
+                         80%
+
+
+
+
+  SURVIVAL PROBABILITY
+                         60%
+
+
+                         40%
+
+
+                         20%
+
+
+                          0%
+                                0     2                4                   6                  8                  10                12          14                  16   18   20
+                                                                                                         YEARS AFTER IMPLANT
+
+
+INCLUDING NORMAL BATTERY DEPLETION
+ YEAR                                 2                4                   6                  8                      10             12     AT 147 MONTHS
+
+ SURVIVAL PROBABILITY               99.21%        93.95%                 80.74%             75.53%             74.52%             74.48%      74.48%
+ ± 1 STANDARD ERROR                 0.06%             0.21%              0.36%              0.41%               0.43%             0.43%       0.43%
+ SAMPLE SIZE                        80,160         63,560                51,760            37,280              25,600              7,760        840
+
+
+EXCLUDING NORMAL BATTERY DEPLETION
+ YEAR                                 2                4                   6                  8                      10             12     AT 147 MONTHS
+
+ SURVIVAL PROBABILITY               99.42%        95.01%                 90.26%             88.73%             88.69%             88.69%      88.69%
+ ± 1 STANDARD ERROR                 0.05%             0.18%              0.27%              0.30%               0.30%             0.30%       0.30%
+
+
+
+*DF4-LLHH connector type.
+
+SYNTHC FIXTURE NOTREALDATA SAMPLE 2026 FIRST EDITION / PAGE 16
+Cardiac Resynchronization Therapy (CRT) ICDs
+US Malfunction Summary
+
+
+WITH COMPROMISED THERAPY
+
+                                                                                                                                                                  POSSIBLE EARLY
+                                                       PERCENT
+                                                                    ELECTRICAL      ELECTRICAL                      HIGH VOLTAGE     SOFTWARE/                       BATTERY
+                                                      RETURNED
+                                                                   COMPONENT      INTERCONNECT         BATTERY       CAPACITOR       FIRMWARE      MECHANICAL       DEPLETION           OTHER             TOTAL
+                                        REGISTERED       FOR
+ MODELS       FAMILY                    US IMPLANTS    ANALYSIS    QTY    RATE    QTY     RATE    QTY       RATE    QTY     RATE    QTY    RATE    QTY    RATE    QTY      RATE    QTY      RATE    QTY       RATE
+
+ CDHFA833Q    Fociloz™ HF CRT-D          315,134       1.60%        0     0.00%    0      0.00%    0        0.00%    0      0.00%    0     0.00%    0     0.00%    0       0.00%   16      <0.01%   16        <0.01%
+ CD4456-40Q   Zamivi Vugome MP™ CRT-D    160,669       3.60%       24     0.01%    30     0.02%    0        0.00%    0      0.00%    0     0.00%    3    <0.01%    0       0.00%   12      <0.01%   69         0.04%
+ CD4456-40C   Zamivi Vugome MP™ CRT-D     25,140       4.48%        4     0.02%    4      0.02%    0        0.00%    2     <0.01%    0     0.00%    0     0.00%    0       0.00%    2      <0.01%   12         0.05%
+ CD4458-40Q   Zamivi Religa™ CRT-D        67,398       5.44%        8     0.01%   12      0.02%    4       <0.01%    0      0.00%    4    <0.01%    0     0.00%     4     <0.01%    8       0.01%   40         0.06%
+ CD4458-40Q   Zamivi Religa™ CRT-D†       96,999       14.72%      12     0.01%    20     0.02%    6       <0.01%    2     <0.01%    2    <0.01%    0     0.00%    86      0.09%   12       0.01%  140         0.14%
+ CD4458-40C   Zamivi Religa™ CRT-D       10,837        6.80%        0     0.00%    0      0.00%    0        0.00%    6      0.06%    0     0.00%    0     0.00%    0       0.00%    3       0.03%    9         0.08%
+ CD4458-40C   Zamivi Religa™ CRT-D†      28,138       17.60%       30     0.11%   10      0.04%    5        0.02%    0      0.00%    0     0.00%    0     0.00%   40       0.14%   15       0.05%  100         0.36%
+ CD4482-40Q   Dadem Religa™ CRT-D        106,008       5.20%        0     0.00%    0      0.00%    0        0.00%    3     <0.01%    0     0.00%    0     0.00%    0       0.00%    3      <0.01%    6        <0.01%
+ CD4482-40Q   Dadem Religa™ CRT-D†       27,297       18.16%        2    <0.01%    4      0.01%    0        0.00%    4      0.01%    0     0.00%    0     0.00%    22      0.08%    0       0.00%   32         0.12%
+ CD4482-40C   Dadem Religa™ CRT-D        107,036        6.32%       0     0.00%    8     <0.01%    0        0.00%    0      0.00%    0     0.00%    0     0.00%    0       0.00%    4      <0.01%   12         0.01%
+ CD4482-40C   Dadem Religa™ CRT-D†       48,565       18.00%        6     0.01%    6      0.01%    0        0.00%    3     <0.01%    0     0.00%    0     0.00%    57      0.12%    0       0.00%   72         0.15%
+ CD4758-40Q   Zamivi Religa™ CRT-D†       27,923       14.32%       8     0.03%    8      0.03%    4        0.01%    0      0.00%    4     0.01%    0     0.00%    96      0.34%    4       0.01%  124         0.44%
+ CD4758-40    Zamivi Religa™ CRT-D†      16,113        15.84%       0     0.00%    5      0.03%    0        0.00%    0      0.00%    0     0.00%    0     0.00%   30       0.19%   35       0.22%   70         0.43%
+ CD4782-40Q   Dadem Religa™ CRT-D†       13,582        17.44%       0     0.00%    0      0.00%    0        0.00%    0      0.00%    3     0.02%    0     0.00%   15       0.11%    6       0.04%   24         0.18%
+ CD4782-40    Dadem Religa™ CRT-D†       33,721       16.72%       12     0.04%    2     <0.01%    2       <0.01%    0      0.00%    0     0.00%    0     0.00%    20      0.06%    2      <0.01%   38         0.11%
+ CD4716-40Q   Dadem Cidobo™ CRT-D†       49,705        14.40%      12     0.02%    0      0.00%    3       <0.01%    0      0.00%    0     0.00%    0     0.00%    51      0.10%   12       0.02%   78         0.16%
+ CD4716-40    Dadem Cidobo™ CRT-D†        5,538        15.92%       0     0.00%    0      0.00%    0        0.00%    0      0.00%    0     0.00%    0     0.00%    0       0.00%    3       0.05%    3         0.05%
+ CD4740-40Q   Gamat™ CRT-D†               62,129      16.16%        4    <0.01%    2     <0.01%   30        0.05%    34     0.05%    0     0.00%    2    <0.01%   134      0.22%   20       0.03%   226        0.36%
+ CD4740-40    Gamat™ CRT-D†              105,933       17.04%      33     0.03%   12      0.01%   30        0.03%   21      0.02%    0     0.00%    3    <0.01%    99      0.09%   33       0.03%  231         0.22%
+
+
+
+
+Definitions of malfunction categories can be found on pages 5-6.
+†Premature battery depletion advisory population.
+
+
+SYNTHC FIXTURE NOTREALDATA SAMPLE 2026 FIRST EDITION / PAGE 36
+Defibrillation Leads
+
+Tinere™ DF4
+MODEL 2077Q                                                                                                     ACUTE OBSERVATIONS
+                                                                                                              (POST IMPLANT, ≤30 DAYS)
+                                                                                                                                               CHRONIC COMPLICATIONS
+                                                                                                                                                     (>30 DAYS)
+                                                                                                                 QTY             RATE            QTY            RATE          MALFUNCTIONS                QTY         RATE
+  US Regulatory Approval                    January 2006               Cardiac Perforation                      1084          0.26%              372         0.09%            Conductor Fracture          124         0.03%
+  Registered US Implants                    412,311                    Conductor Fracture                        16          <0.01%               728        0.18%              Clavicular Crush          24      <0.01%
+  Estimated Active US Implants             184,898                     Lead Dislodgement                        2132          0.52%              4580        1.11%              In the Pocket              48      0.01%
+  Insulation                                Bopok™*                    Failure to Capture                       1276          0.31%              5208        1.26%              Intravascular              52      0.01%
+  Type and/or Fixation                      Single Coil, Active        Oversensing                               388          0.09%              4812        1.17%            Insulation Breach          1420         0.34%
+  Polarity                                  Bipolar                    Failure to Sense                           72          0.02%               448        0.11%              Lead-to-Can Contact       912         0.22%
+  Steroid                                   Yes                        Insulation Breach                          8          <0.01%              272         0.07%              Lead-to-Lead Contact      204         0.05%
+  Number of US Advisories                   None                       Abnormal Pacing Impedance                 92           0.02%              1148        0.28%              Clavicular Crush         100          0.02%
+                                                                       Abnormal Defibrillation Impedance          72          0.02%              1124        0.27%              Externalized Conductors    0          0.00%
+                                                                       Extracardiac Stimulation                  24          <0.01%               72         0.02%              Other                     204         0.05%
+                                                                       Other                                    272           0.07%               672        0.16%            Crimps, Welds & Bonds        4      <0.01%
+                                                                       Total                                     5436         1.32%             19436        4.71%            Other                       92          0.02%
+                                                                       Total Returned for Analysis              2052                             5872                         Extrinsic Factors           4836        1.17%
+                                                                                                                                                                              Total                       6476        1.57%
+
+
+
+
+                          100%
+
+
+                          80%
+
+
+
+
+   SURVIVAL PROBABILITY
+                          60%
+
+
+                          40%
+
+
+                          20%
+
+
+                           0%
+                                 0     2                          4       6                       8               10                     12                14          16                       18               20
+                                                                                                           YEARS AFTER IMPLANT
+
+
+
+
+ YEAR                                   2                         4        6                      8                    10                 12                 14          16              AT 193 MONTHS
+
+ SURVIVAL PROBABILITY                98.51%                  97.80%     96.82%               95.75%              94.63%                 93.71%             92.65%      91.56%                   90.88%
+ ± 1 STANDARD ERROR                  0.04%                   0.04%      0.05%                 0.08%               0.09%                 0.11%              0.18%       0.34%                    0.34%
+ SAMPLE SIZE                         300,200                216,520    154,100               104,740              66,780                33,960            11,320      1,840                       400
+
+
+
+*Synthetic fixture footnote.
+
+SYNTHC FIXTURE NOTREALDATA SAMPLE 2026 FIRST EDITION / PAGE 118
+Defibrillation Leads
+Survival Probability Summary
+
+
+
+
+ MODELS                FAMILY                   1 YEAR            2 YEAR   3 YEAR   4 YEAR   5 YEAR   6 YEAR   7 YEAR   8 YEAR   9 YEAR   10 YEAR
+
+ LDA743Q               Lakopete™ DF4            98.94%            98.66%   98.19%   98.03%   98.03%   97.62%   97.18%   95.88%   95.60%
+ LDA773Q               Lakopete™ DF4            98.83%            98.43%   98.16%   97.77%   97.49%   97.04%   96.60%   96.34%   96.01%   95.35%
+ LDA773                Lakopete™                98.46%            98.46%   97.84%   96.50%   95.77%   95.77%   95.30%   94.28%   94.28%
+ LDA703Q               Lakopete™ DF4            98.71%            98.40%   98.12%   97.81%   97.46%   97.05%   96.68%   96.21%   95.70%   95.34%
+ LDA703                98.25%                   97.62%            96.87%   96.29%   95.47%   94.54%   94.18%   93.09%   91.67%
+ 2023Q/2020Q           Tinere™ DF4              98.89%            98.47%   97.91%   97.04%   96.47%   95.80%   95.02%   94.36%   93.52%   93.03%
+ 2073Q/2070Q           Tinere™ DF4              98.89%            98.52%   98.18%   97.69%   97.12%   96.49%   95.75%   95.16%   94.50%   93.82%
+ 2077Q                 98.84%                   98.51%            98.20%   97.80%   97.33%   96.82%   96.30%   95.75%   95.22%   94.63%   94.84%
+ 2073/2070             Tinere™                  99.08%            98.63%   98.12%   97.52%   96.75%   95.99%   95.02%   94.11%   93.32%   92.53%
+ 2323/2320             Molof™ ST Bopok™         99.18%            98.69%   98.01%   97.01%   95.56%   94.25%   92.74%   91.24%   90.03%   87.58%
+ 2373/2370             Molof™ ST Bopok™         98.42%            97.84%   97.37%   96.63%   95.33%   93.98%   92.35%   90.93%   89.05%   88.03%
+ 2313/2310             Molof™ ST                99.26%            98.80%   98.04%   96.54%   95.07%   92.50%   89.91%   86.94%   84.61%   83.52%
+
+
+
+
+SYNTHC FIXTURE NOTREALDATA SAMPLE 2026 FIRST EDITION / PAGE 124
+Defibrillation Leads
+U.S. Malfunction Summary
+
+
+
+                                                                   CONDUCTOR      INSULATION     CRIMPS, WELDS                      EXTRINSIC
+                                                     PERCENT
+                                                                    FRACTURE        BREACH          & BONDS           OTHER          FACTORS              TOTAL
+                             REGISTERED             RETURNED
+    MODELS                   US IMPLANTS           FOR ANALYSIS    QTY    RATE    QTY    RATE    QTY     RATE    QTY      RATE    QTY     RATE     QTY        RATE
+
+    LDA743Q                       3,289                  3.68%      4     0.12%   12     0.36%    0      0.00%    0       0.00%   32      0.97%     48        1.46%
+    LDA773Q                      61,755                  4.24%      2    <0.01%   22     0.04%    0      0.00%    0       0.00%  188      0.30%    212        0.34%
+    LDA773                      1,362                    4.08%      0     0.00%    0     0.00%    0      0.00%    0       0.00%   30      2.20%    30         2.20%
+    LDA703Q                     450,696                  3.44%     45    <0.01%  195     0.04%    0      0.00%   30      <0.01%  2560     0.57%   2830        0.63%
+    LDA703                       11,374                  4.64%      0     0.00%    6     0.05%    0      0.00%    0       0.00%    46      0.40%   52         0.46%
+    2023Q/2020Q                  30,788                  5.36%     18     0.06%   66     0.21%    0      0.00%    0       0.00%   183     0.59%   267         0.87%
+    2073Q/2070Q                 612,354                  4.96%     88     0.01%   948    0.15%    4     <0.01%   80       0.01%   2160    0.35%    3280       0.54%
+    2077Q                       412,311                  4.48%    124     0.03%  1420    0.34%    4     <0.01%   92       0.02%   4836    1.17%    6476       1.57%
+    2073/2070                   257,820                  5.92%    140     0.05%  1028    0.40%    4     <0.01%   40       0.02%  1996     0.77%   3208        1.24%
+    2323/2320                    10,973                  7.60%     20     0.18%  125     1.14%    0      0.00%    0       0.00%  125      1.14%   270         2.46%
+    2373/2370                    31,745                  6.80%     70     0.22%  420     1.32%    0      0.00%    0       0.00%  1025      3.23%  1515        4.77%
+    2313/2310                     8,267                  7.76%     20     0.24%  380     4.60%    0      0.00%    5       0.06%   165     2.00%    570        6.89%
+    2333/2330                   177,917                  7.04%     78     0.04%  2121    1.19%    6     <0.01%    3      <0.01%  1047     0.59%    3255       1.83%
+
+
+
+
+Definitions of malfunction categories can be found on pages 8-9.
+
+SYNTHC FIXTURE NOTREALDATA SAMPLE 2026 FIRST EDITION / PAGE 127
+Dual-Chamber Pacemakers
+
+Mutubuna™ DR                                                                                                        MALFUNCTIONS                MALFUNCTIONS
+                                                                                                                   W/ COMPROMISED              W/O COMPROMISED
+MODEL PM7053                                                                                                           THERAPY                      THERAPY
+
+                                                                                                                    QTY       RATE               QTY    RATE
+  US Regulatory Approval                       March 2011                  Electrical Component                      0        0.00%       0       0     0.00%
+  Registered US Implants                      28,263                       Electrical Interconnect                   0        0.00%       0       0     0.00%
+  Estimated Active US Implants                10,476                       Battery                                   0        0.00%       0       0     0.00%
+  Estimated Longevity                         11.6 Years                   Software/Firmware                         0        0.00%       0       0     0.00%
+  Normal Battery Depletion                    159                          Mechanical                                0        0.00%       65     68     0.24%
+  Number of US Advisories (see pg. 193, 194)   Two                         Possible Early Battery Depletion          0        0.00%       0       0     0.00%
+                                                                           Other                                     0        0.00%       3       4     0.01%
+                                                                           Total                                     0        0.00%       69     72     0.25%
+
+
+
+
+                         100%
+
+
+                         80%
+
+
+
+
+  SURVIVAL PROBABILITY
+                         60%
+
+
+                         40%
+
+
+                         20%
+
+
+                          0%
+                                0     2                4            6                  8                  10                  12                 14              16   18   20
+                                                                                                  YEARS AFTER IMPLANT
+
+
+INCLUDING NORMAL BATTERY DEPLETION
+ YEAR                                 2                4            6                  8                      10          AT 138 MONTHS
+
+ SURVIVAL PROBABILITY               99.72%          99.54%        98.70%             95.66%             95.47%               95.47%
+ ± 1 STANDARD ERROR                 0.06%           0.07%         0.16%              0.30%               0.31%               0.31%
+ SAMPLE SIZE                       24,630          21,120        18,000             14,850              10,380              1,020
+
+
+EXCLUDING NORMAL BATTERY DEPLETION
+ YEAR                                 2                4            6                  8                      10          AT 138 MONTHS
+
+ SURVIVAL PROBABILITY               99.78%          99.72%        99.51%             98.51%             98.33%               98.33%
+ ± 1 STANDARD ERROR                 0.05%           0.06%         0.09%              0.17%               0.20%                0.20%
+
+
+
+
+SYNTHC FIXTURE NOTREALDATA SAMPLE 2026 FIRST EDITION / PAGE 131
+

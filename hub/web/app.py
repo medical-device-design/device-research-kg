@@ -9,6 +9,7 @@ query" links touch SPARQL. JSON twins: /api/search, /api/code/{code}, /api/templ
 
 from __future__ import annotations
 
+import re
 import time
 from pathlib import Path
 from urllib.parse import quote, urlencode
@@ -19,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from hub import config
+from hub.details import CYBER_MIN_CONFIDENCE
 from hub.queries import catalog
 from hub.web import charts
 from hub.web.data import SOURCES, HubData
@@ -51,7 +53,16 @@ def create_app(data_dir: str | Path | None = None) -> FastAPI:
     tpl.env.filters["num"] = (
         lambda v: "—" if v is None else (f"{v:,.0f}" if float(v).is_integer() else f"{v:,.2f}")
     )
-    tpl.env.globals.update(run_id=data.run_id, SOURCES=SOURCES, quote=quote)
+    css_version = int(
+        (HERE / "static" / "style.css").stat().st_mtime
+    )  # new CSS after a deploy, not a stale cache
+    tpl.env.globals.update(
+        run_id=data.run_id,
+        SOURCES=SOURCES,
+        quote=quote,
+        css_version=css_version,
+        CYBER_MIN_CONFIDENCE=CYBER_MIN_CONFIDENCE,
+    )
 
     @app.middleware("http")
     async def timing(request: Request, call_next):
@@ -83,9 +94,10 @@ def create_app(data_dir: str | Path | None = None) -> FastAPI:
     def search(request: Request, q: str = "", kind: str | None = None):
         res = data.search.search(q, kind=kind, limit=25)
         hits = res["hits"]
-        # Google-like "go": an exact product code jumps straight to its page
-        if hits and hits[0]["tier"] == 0 and hits[0]["kind"] == "product_code" and not kind:
-            return RedirectResponse(hits[0]["url"], status_code=302)
+        # Google-like "go": one exact identifier (product code, CVE, CWE, advisory, NCT, 510(k)) opens its page
+        exact = [h for h in hits if h["tier"] == 0]
+        if len(exact) == 1 and not kind and exact[0]["kind"] != "paper":
+            return RedirectResponse(exact[0]["url"], status_code=302)
         return tpl.TemplateResponse(request, "search.html", {"q": q, "res": res, "kind": kind})
 
     @app.get("/api/search")
@@ -111,9 +123,12 @@ def create_app(data_dir: str | Path | None = None) -> FastAPI:
             ch["canada"] = charts.bar_chart(
                 c["canada"]["series"], "Health Canada incidents per year", first_year=1998
             )
-        for k in ("payments", "cyber"):
+        for k, label in (
+            ("payments", "Research payments per year"),
+            ("cyber", "Advisories per year (candidate)"),
+        ):
             if c[k]["covered"]:
-                ch[k] = charts.bar_chart(c[k]["series"], c[k]["series_label"])
+                ch[k] = charts.bar_chart(c[k]["series"], label, first_year=c[k]["first_year"])
         return tpl.TemplateResponse(request, "code.html", {"c": c, "charts": ch})
 
     @app.get("/api/code/{code}")
@@ -144,15 +159,59 @@ def create_app(data_dir: str | Path | None = None) -> FastAPI:
             raise HTTPException(404, "paper not in the in-vitro slice")
         return tpl.TemplateResponse(request, "paper.html", {"p": p})
 
-    @app.get("/cve/{cve_id}")
-    def cve_page(cve_id: str):
-        hits = data.search.search(cve_id, kind="cve", limit=1)["hits"]
-        if not hits:
-            raise HTTPException(404, f"{cve_id} not in the cyber dataset (yet)")
-        return RedirectResponse(hits[0]["url"], status_code=302)
+    from hub.web.sources import CYBER, SourceViews
+
+    views = SourceViews(data)
+
+    def source_page(request: Request, iri: str, missing: str):
+        try:
+            v = views.view(iri)
+        except Exception as e:  # :3040 down: say so instead of a 500
+            raise HTTPException(
+                503, f"the test SPARQL endpoint (:3040) did not answer: {type(e).__name__}"
+            ) from e
+        if v is None:
+            raise HTTPException(404, missing)
+        return tpl.TemplateResponse(request, "source_entity.html", {"v": v, "iri": iri})
+
+    @app.get("/cve/{cve_id}", response_class=HTMLResponse)
+    def cve_page(request: Request, cve_id: str):
+        cve = cve_id.strip().upper()
+        if not re.fullmatch(r"CVE-\d{4}-\d{4,}", cve):
+            raise HTTPException(400, "a CVE id looks like CVE-2019-10964")
+        return source_page(
+            request, f"{CYBER}id/vulnerability/{cve}", f"{cve} is not in the medical-device advisories"
+        )
+
+    @app.get("/cwe/{cwe_id}", response_class=HTMLResponse)
+    def cwe_page(request: Request, cwe_id: str):
+        cwe = cwe_id.strip().upper()
+        if not re.fullmatch(r"CWE-\d+", cwe):
+            raise HTTPException(400, "a CWE id looks like CWE-798")
+        return source_page(
+            request, f"{CYBER}id/weakness/{cwe}", f"{cwe} is not named by any medical-device advisory"
+        )
+
+    @app.get("/advisory/{advisory_id}", response_class=HTMLResponse)
+    def advisory_page(request: Request, advisory_id: str):
+        aid = advisory_id.strip().upper()
+        if not re.fullmatch(r"ICS(MA|A)-\d{2}-\d{3}-\d{2}[A-Z]?", aid):
+            raise HTTPException(400, "an advisory id looks like ICSMA-16-279-01")
+        return source_page(
+            request, f"{CYBER}id/advisory/{aid}", f"{aid} is not in the medical-device advisories"
+        )
 
     @app.get("/entity", response_class=HTMLResponse)
     def entity_page(request: Request, iri: str):
+        if iri.startswith(
+            ("https://bmedesign.org/device-cyber-kg/", "https://bmedesign.org/open-payments-kg/")
+        ):
+            try:
+                v = views.view(iri)
+            except Exception:
+                v = None
+            if v is not None:
+                return tpl.TemplateResponse(request, "source_entity.html", {"v": v, "iri": iri})
         e = data.entity_by_iri(iri)
         if e is None:
             raise HTTPException(404, "unknown entity")

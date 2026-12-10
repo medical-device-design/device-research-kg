@@ -169,6 +169,13 @@ def test_contract_end_to_end(raw, tmp_path):
     assert all(v == 0 for v in guards["results"].values())
     nt = "".join(p.read_text() for p in (src / "out" / run.name).glob("*.nt"))
     assert "support@acme-medical.com" not in nt and "[e-mail removed]" in nt
+    # family conformance (kgctl): 0-1 score is matchScore, retrievedAt is xsd:date, void.ttl in family form
+    from common.void import problems
+
+    assert "/ns/confidence>" not in nt and "/ns/matchScore>" in nt
+    ra = [ln for ln in nt.splitlines() if "/core/ns/retrievedAt>" in ln]
+    assert ra and all(ln.endswith("XMLSchema#date> .") for ln in ra)
+    assert problems((src / "out" / run.name / "void.ttl").read_text()) == []
     assert "owl#sameAs" not in nt
     assert "<https://bmedesign.org/device-cyber-kg/id/vendor/philips>" in nt  # Phillips -> Philips
     # candidate links + review sheet + category x year table
@@ -277,7 +284,9 @@ def test_review_sample_is_stratified_blind_and_seeded(tmp_path, monkeypatch):
     assert len(sheet) == 40 and sum(r["double_review"] == "yes" for r in sheet) == 8
     assert "confidence" not in sheet[0] and "method" not in sheet[0]  # blind
     assert set(res["per_band"]) == {"0.00-0.25", "0.25-0.50", "0.50-0.75", "0.75-1.00"}
-    assert all(b["sample"] >= 5 for b in res["per_band"].values())  # every band, incl. < 0.25 (dropped)
+    assert all(
+        b["sample"] >= 5 for b in res["per_band"].values()
+    )  # every band, incl. < 0.25 (in the graph, not counted)
     big = sum(r["vendor"] == "Big" for r in sheet)
     assert big < 0.6 * 40  # round-robin over vendors damps the dominant vendor
     key = R.read(R.SAMPLE_KEY)
@@ -308,8 +317,11 @@ def test_review_sample_score_kappa_and_bands(tmp_path, monkeypatch):
     assert bands["0.75-1.00"]["precision"] == 1.0 and bands["0.00-0.25"]["precision"] == 0.0
     lo, hi = s["overall"]["wilson95"]
     assert 0 < lo < s["overall"]["precision"] < hi < 1
-    est = s["population_estimate"]["confidence>=0.25 (used by category_year)"]
-    assert est["bands_without_verdicts"] == [] and 0 < est["estimate"] < 1
+    # verdicts above are "correct" exactly when confidence >= 0.5, so the D28 cut-off keeps only correct links
+    est = s["population_estimate"]["confidence>=0.50 (used by category_year, D28)"]
+    assert est["bands_without_verdicts"] == [] and est["estimate"] == 1.0
+    old = s["population_estimate"]["confidence>=0.25 (category_year cut-off until D28)"]
+    assert old["bands_without_verdicts"] == [] and 0 < old["estimate"] < 1
     assert R.SAMPLE_SCORE.exists()
 
 
@@ -321,3 +333,51 @@ def test_cohen_kappa_known_values():
     pairs += [("wrong", "wrong")] * 15
     assert R.cohen_kappa(pairs)["kappa"] == 0.4
     assert R.cohen_kappa([])["kappa"] is None
+
+
+def test_category_year_cutoff_050_accepted_counts_rejected_never(raw, tmp_path, monkeypatch):
+    """D28: category_year counts a product -> product-code candidate when matchScore >= 0.50 or the link is
+    accepted, never when rejected. A candidate below the cut-off stays in the graph with its matchScore."""
+    assert TR.CATEGORY_YEAR_MIN_CONFIDENCE == Decimal("0.50")
+    import dataclasses
+
+    seen, orig_cy, orig_mp = {}, TR.category_year, TR.L.match_products
+
+    def spy(advs, pc, reviews, kev):
+        seen.update(advs=advs, pc=pc, kev=kev)
+        return orig_cy(advs, pc, reviews, kev)
+
+    monkeypatch.setattr(TR, "category_year", spy)
+    TR.build(raw, tmp_path / "out", tmp_path / "run", reviews={})
+    frn = next(c for c in seen["pc"] if c.target == "FRN")
+    iid = TR.item_id(TR.I.product(*frn.source_key), TR.ref_product_code("FRN"))
+
+    def codes(conf: str, reviews: dict | None = None) -> set[str]:
+        c = dataclasses.replace(frn, confidence=Decimal(conf))
+        return {r["product_code"] for r in orig_cy(seen["advs"], [c], reviews or {}, seen["kev"])}
+
+    assert codes("0.50") == {"FRN"}  # the cut-off itself counts
+    assert codes("0.49") == set() and codes("0.25") == set()  # the old 0.25-0.50 band no longer counts
+    assert codes("0.30", {iid: "accepted"}) == {"FRN"}  # a reviewed link counts whatever its score
+    assert codes("0.90", {iid: "rejected"}) == set()
+
+    # end to end: the FRN candidate scored 0.30 is still a link in the graph, but FRN leaves category_year
+    def low_frn(*a, **k):
+        return [
+            dataclasses.replace(c, confidence=Decimal("0.30")) if c.target == "FRN" else c
+            for c in orig_mp(*a, **k)
+        ]
+
+    monkeypatch.setattr(TR.L, "match_products", low_frn)
+    TR.build(raw, out := tmp_path / "out_low", tmp_path / "run_low", reviews={})
+    nt = "".join(p.read_text() for p in out.glob("*.nt"))
+    frn_iri = "<https://bmedesign.org/medical-device-kg/id/product-code/frn>"
+    link = next(ln.split(" ", 1)[0] for ln in nt.splitlines() if ln.endswith(f"/ns/linkObject> {frn_iri} ."))
+    score = f"{link} <https://bmedesign.org/device-cyber-kg/ns/matchScore> "
+    assert any(
+        ln.startswith(score) and Decimal(ln[len(score) :].split('"')[1]) == Decimal("0.30")
+        for ln in nt.splitlines()
+    )
+    with open(out / "category_year.csv", newline="") as fh:
+        cy = {r["product_code"] for r in csv.DictReader(fh)}
+    assert "FRN" not in cy and "MHX" in cy

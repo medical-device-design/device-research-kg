@@ -1,0 +1,61 @@
+item_id,stratum,n_conclusion_codes,labels_among_codes,basis,stratum_size
+F001,D14+C1902,3,device_caused;not_device_caused,D02,5
+F002,D14+C1902,1,not_device_caused,D14,5
+F003,D14+C1902,1,not_device_caused,D14,5
+F004,D14+C1902,1,not_device_caused,D14,5
+F005,D14 without C1902,2,unknown,D14;D16,11837
+F006,D14 without C1902,1,unknown,D14,11837
+F007,D14 without C1902,2,unknown,D14;D15,11837
+F008,D14 without C1902,1,unknown,D14,11837
+F009,D1102 use error,1,not_device_caused,D1102,1249
+F010,D1102 use error,2,not_device_caused,D1101;D1102,1249
+F011,D1102 use error,1,not_device_caused,D1102,1249
+F012,D1102 use error,1,not_device_caused,D1102,1249
+F013,D1108 foreseeable misuse,1,not_device_caused,D1108,68
+F014,D1108 foreseeable misuse,2,not_device_caused;unknown,D1108,68
+F015,D1108 foreseeable misuse,1,not_device_caused,D1108,68
+F016,D1108 foreseeable misuse,2,not_device_caused;unknown,D1108,68
+F017,D13 falsified device,1,device_caused,D13,9
+F018,D13 falsified device,2,device_caused;unknown,D13,9
+F019,D13 falsified device,2,device_caused;unknown,D13,9
+F020,D13 falsified device,2,device_caused;unknown,D13,9
+F021,device_caused/single,1,device_caused,D02,32753
+F022,device_caused/single,1,device_caused,D1501,32753
+F023,device_caused/single,1,device_caused,D01,32753
+F024,device_caused/single,1,device_caused,D01,32753
+F025,device_caused/single,1,device_caused,D02,32753
+F026,device_caused/multi,2,device_caused;not_device_caused,D1501,7304
+F027,device_caused/multi,2,device_caused;unknown,D03,7304
+F028,device_caused/multi,2,device_caused;not_device_caused,D01,7304
+F029,device_caused/multi,2,device_caused;unknown,D02,7304
+F030,device_caused/multi,2,device_caused;unknown,D02,7304
+F031,known_inherent_risk/single,1,known_inherent_risk,D12,5977
+F032,known_inherent_risk/single,1,known_inherent_risk,D12,5977
+F033,known_inherent_risk/single,1,known_inherent_risk,D12,5977
+F034,known_inherent_risk/single,1,known_inherent_risk,D12,5977
+F035,known_inherent_risk/single,1,known_inherent_risk,D12,5977
+F036,known_inherent_risk/multi,2,known_inherent_risk;unknown,D12,8720
+F037,known_inherent_risk/multi,2,known_inherent_risk;unknown,D12,8720
+F038,known_inherent_risk/multi,2,known_inherent_risk;unknown,D12,8720
+F039,known_inherent_risk/multi,2,known_inherent_risk;unknown,D12,8720
+F040,known_inherent_risk/multi,2,known_inherent_risk;unknown,D12,8720
+F041,not_device_caused/single,1,not_device_caused,D11,9513
+F042,not_device_caused/single,1,not_device_caused,D1102,9513
+F043,not_device_caused/single,1,not_device_caused,D1101,9513
+F044,not_device_caused/single,1,not_device_caused,D11,9513
+F045,not_device_caused/single,1,not_device_caused,D11,9513
+F046,not_device_caused/multi,2,not_device_caused;unknown,D1001,4122
+F047,not_device_caused/multi,3,not_device_caused;unknown,D11;D1101,4122
+F048,not_device_caused/multi,2,not_device_caused;unknown,D08,4122
+F049,not_device_caused/multi,3,not_device_caused;unknown,D11;D1101,4122
+F050,not_device_caused/multi,2,not_device_caused;unknown,D11,4122
+F051,unknown/single,1,unknown,D15,112256
+F052,unknown/single,1,unknown,D15,112256
+F053,unknown/single,1,unknown,D15,112256
+F054,unknown/single,1,unknown,D15,112256
+F055,unknown/single,1,unknown,D15,112256
+F056,unknown/multi,2,unknown,D14;D15,9869
+F057,unknown/multi,2,unknown,D15;D16,9869
+F058,unknown/multi,2,unknown,D15;D16,9869
+F059,unknown/multi,2,unknown,D15;D16,9869
+F060,unknown/multi,2,unknown,D15;D16,9869

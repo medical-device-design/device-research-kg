@@ -42,3 +42,10 @@ details.table{font-size:14px;margin:4px 0 8px}details.table table{max-width:360p
 textarea.sparql{width:100%;font:13px/1.4 ui-monospace,Menlo,monospace;padding:10px;background:var(--tile);color:var(--fg);border:1px solid var(--line);border-radius:8px}
 @media (max-width:640px){header.top nav{margin-left:0}h1{font-size:24px}}
 table.list td:first-child,table.list td:nth-child(2){white-space:nowrap}
+
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.tiles.small dd{font-size:20px}
+.facts td{max-width:70ch}
+.sparql pre{white-space:pre-wrap;font-size:12px}
+table.list.wraps td{white-space:normal;overflow-wrap:anywhere;min-width:10ch}table.list.wraps td.n,table.list.wraps td .badge{white-space:nowrap;overflow-wrap:normal}
+.scroll{overflow-x:auto}

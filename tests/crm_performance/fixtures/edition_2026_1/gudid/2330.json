@@ -1,0 +1,219 @@
+{
+"search_results": {
+"number_results": "42",
+"result": [
+{
+"ID": [
+{
+"deviceId": "00304040049532",
+"type": "Primary"
+}
+],
+"brandName": "Henry Schein",
+"companyName": "HENRY SCHEIN, INC.",
+"deviceIdentifier": "5ee23289-1f3e-48b4-a3ca-2886dfb695d3",
+"gmdnTerms": [
+{
+"gmdnCode": "33209",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Orthodontic pliers"
+}
+],
+"modelNumber": "1127228"
+},
+{
+"ID": [
+{
+"deviceId": "00366975004826",
+"type": "Primary"
+}
+],
+"brandName": "BENCO",
+"companyName": "BENCO DENTAL SUPPLY CO.",
+"deviceIdentifier": "82755554-7aee-47fc-8af3-70a473476d6b",
+"gmdnTerms": [
+{
+"gmdnCode": "32885",
+"gmdnCodeStatus": "Obsolete",
+"implantable": "false",
+"termName": "Wire cutter"
+}
+],
+"modelNumber": "5096-317"
+},
+{
+"ID": [
+{
+"deviceId": "00817524026733",
+"type": "Primary"
+}
+],
+"brandName": "J &amp; J INSTRUMENTS ",
+"companyName": "J &amp; J INSTRUMENTS INC",
+"deviceIdentifier": "ffef95e2-db98-4b5c-acf6-c7289e1bb5b9",
+"gmdnTerms": [
+{
+"gmdnCode": "33209",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Orthodontic pliers"
+}
+],
+"modelNumber": "29-2330"
+},
+{
+"ID": [
+{
+"deviceId": "00810132803581",
+"type": "Primary"
+}
+],
+"brandName": "House Brand Dentistry",
+"companyName": "Frontier Dental Supply Inc",
+"deviceIdentifier": "84d85063-63d2-4cd8-af20-c1783820173a",
+"gmdnTerms": [
+{
+"gmdnCode": "33209",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Orthodontic pliers"
+}
+],
+"modelNumber": "HSB-300249"
+},
+{
+"ID": [
+{
+"deviceId": "00816864020708",
+"type": "Primary"
+}
+],
+"brandName": "Applicator 2330",
+"companyName": "METTLER ELECTRONICS CORP.",
+"deviceIdentifier": "12416150-c7a9-48b4-9b08-d80b115abf41",
+"gmdnTerms": [
+{
+"gmdnCode": "40774",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Physical therapy ultrasound system applicator, hand-held"
+}
+],
+"modelNumber": "2330"
+},
+{
+"ID": [
+{
+"deviceId": "07540254001116",
+"type": "Primary"
+}
+],
+"brandName": "SRI Surgical",
+"companyName": "George Courey Inc",
+"deviceIdentifier": "d83cf246-9770-4e14-93ee-f5a75eeb2319",
+"gmdnTerms": [
+{
+"gmdnCode": "44058",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "General surgical procedure kit, non-medicated, reusable"
+}
+],
+"modelNumber": "P620500-68992"
+},
+{
+"ID": [
+{
+"deviceId": "20845357007029",
+"type": "Package"
+},
+{
+"deviceId": "10845357007022",
+"type": "Primary"
+},
+{
+"deviceId": "30845357007033",
+"type": "Package"
+}
+],
+"brandName": "KWIK-STIK\u2122",
+"companyName": "MICROBIOLOGICS INC.",
+"deviceIdentifier": "44e45248-75c7-43f2-9973-84aa5542791b",
+"gmdnTerms": [
+{
+"gmdnCode": "61331",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Multiple bacteria species culture isolate identification control IVD, kit"
+}
+],
+"modelNumber": "0343U"
+},
+{
+"ID": [
+{
+"deviceId": "J00670010",
+"type": "Primary"
+}
+],
+"brandName": "COMPONEER",
+"companyName": "Colt\u00e8ne/Whaledent AG",
+"deviceIdentifier": "ba1d3871-d968-4bcf-a731-5a3dcfeead56",
+"gmdnTerms": [
+{
+"gmdnCode": "38645",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Dental veneer, professional"
+}
+],
+"modelNumber": "2330"
+},
+{
+"ID": [
+{
+"deviceId": "00802526474804",
+"type": "Primary"
+}
+],
+"brandName": "REF 2330 EZ-4\u2122 Connector Tool",
+"companyName": "BOSTON SCIENTIFIC CORPORATION",
+"deviceIdentifier": "9a6463fc-97aa-4e5c-b3c3-671d6716c5d7",
+"gmdnTerms": [
+{
+"gmdnCode": "33500",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Pacing/defibrillation lead repair kit"
+}
+],
+"modelNumber": "2330"
+},
+{
+"ID": [
+{
+"deviceId": "20749915001651",
+"type": "Primary"
+},
+{
+"deviceId": "10749915001654",
+"type": "Unit of Use"
+}
+],
+"brandName": "Cylindrical Sponge",
+"companyName": "AMERICAN SURGICAL COMPANY, LLC",
+"deviceIdentifier": "1e77dc7f-d01f-4753-ad1e-564ccd0daf57",
+"gmdnTerms": [
+{
+"gmdnCode": "13698",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Dissection sponge"
+}
+],
+"modelNumber": "70-01"
+}
+]
+}
+}

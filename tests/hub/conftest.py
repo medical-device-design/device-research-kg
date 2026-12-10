@@ -111,13 +111,87 @@ def _details():
         ),
         "source_entities": pd.DataFrame(
             {
-                "s": ["https://bmedesign.org/device-cyber-kg/id/vulnerability/CVE-2019-10964"],
-                "type": ["https://bmedesign.org/device-cyber-kg/ns/Vulnerability"],
-                "label": ["CVE-2019-10964: insulin pump improper access control"],
-                "dataset": ["device_cyber"],
+                "s": [
+                    "https://bmedesign.org/device-cyber-kg/id/vulnerability/CVE-2019-10964",
+                    "https://bmedesign.org/device-cyber-kg/id/advisory/ICSMA-19-178-01",
+                    "https://bmedesign.org/open-payments-kg/id/study/nct/nct04580160",
+                ],
+                "type": [
+                    "https://bmedesign.org/device-cyber-kg/ns/Vulnerability",
+                    "https://bmedesign.org/device-cyber-kg/ns/Advisory",
+                    "https://bmedesign.org/open-payments-kg/ns/Study",
+                ],
+                "label": [
+                    "CVE-2019-10964: insulin pump improper access control",
+                    "ICSMA-19-178-01: Medtronic MiniMed insulin pumps",
+                    "Implant stability registry",
+                ],
+                "alias": ["CVE-2019-10964", "ICSMA-19-178-01", "NCT04580160"],
+                "dataset": ["device_cyber", "device_cyber", "open_payments"],
+            }
+        ),
+        "cyber_links": pd.DataFrame(
+            {
+                "pc": ["https://bmedesign.org/medical-device-kg/id/product-code/lzg"] * 2,
+                "product": ["https://bmedesign.org/device-cyber-kg/id/product/medtronic/minimed_508"] * 2,
+                "product_name": ["Medtronic MiniMed 508"] * 2,
+                "vendor": ["Medtronic"] * 2,
+                "confidence": ["0.5", "0.5"],
+                "method": ["brand-overlap", "brand-in-product"],
+                "status": ["unreviewed"] * 2,
+                "advisory": ["https://bmedesign.org/device-cyber-kg/id/advisory/ICSMA-19-178-01"] * 2,
+                "advisory_id": ["ICSMA-19-178-01"] * 2,
+                "advisory_title": ["ICSMA-19-178-01: Medtronic MiniMed insulin pumps"] * 2,
+                "year": ["2019"] * 2,
+            }
+        ),
+        "cyber_cves": pd.DataFrame(
+            {
+                "advisory": ["https://bmedesign.org/device-cyber-kg/id/advisory/ICSMA-19-178-01"],
+                "cve": ["CVE-2019-10964"],
+                "vuln": ["https://bmedesign.org/device-cyber-kg/id/vulnerability/CVE-2019-10964"],
+                "severity": ["HIGH"],
+                "max_cvss": ["7.1"],
+                "kev": ["0"],
+                "vendor_fix": ["0"],
+            }
+        ),
+        "op_studies": pd.DataFrame(
+            {
+                "code": ["DZE"],
+                "study": ["https://bmedesign.org/open-payments-kg/id/study/nct/nct04580160"],
+                "name": ["Implant stability registry"],
+                "nct": ["NCT04580160"],
+                "payments": ["12"],
+                "usd": ["45000.5"],
+                "first": ["2022"],
+                "last": ["2024"],
+            }
+        ),
+        "op_manufacturers": pd.DataFrame(
+            {
+                "code": ["DZE"],
+                "mfr": ["https://bmedesign.org/open-payments-kg/id/manufacturer/1"],
+                "name": ["Nobel Biocare USA"],
+                "payments": ["12"],
+                "usd": ["45000.5"],
+            }
+        ),
+        "op_products": pd.DataFrame(
+            {
+                "code": ["DZE"],
+                "product": ["https://bmedesign.org/open-payments-kg/id/product/di/1"],
+                "name": ["NobelActive implant"],
+                "payments": ["12"],
+                "usd": ["45000.5"],
             }
         ),
     }
+
+
+@pytest.fixture
+def details_frames() -> dict:
+    return _details()
 
 
 @pytest.fixture(scope="session")

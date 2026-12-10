@@ -1,0 +1,211 @@
+{
+"search_results": {
+"number_results": "20",
+"result": [
+{
+"ID": [
+{
+"deviceId": "D955BCU71201",
+"type": "Primary"
+}
+],
+"brandName": "Paul Banditt",
+"companyName": "Terlain Enterprises, Inc.",
+"deviceIdentifier": "d9d317e4-b3a9-48dc-9928-95e8e9e676f4",
+"gmdnTerms": [
+{
+"gmdnCode": "31335",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Bone curette, reusable"
+}
+],
+"modelNumber": "BCU7120  "
+},
+{
+"ID": [
+{
+"deviceId": "10878799002102",
+"type": "Package"
+},
+{
+"deviceId": "00878799002105",
+"type": "Primary"
+}
+],
+"brandName": "SURGISTAR",
+"companyName": "SURGISTAR, INC.",
+"deviceIdentifier": "81f5a7ee-ad32-4694-b9bd-3104c33a57d2",
+"gmdnTerms": [
+{
+"gmdnCode": "37445",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Manual scalpel blade, single-use"
+}
+],
+"modelNumber": "2073"
+},
+{
+"ID": [
+{
+"deviceId": "00883205015204",
+"type": "Primary"
+}
+],
+"brandName": "UniCore",
+"companyName": "ULTRADENT PRODUCTS, INC.",
+"deviceIdentifier": "68737425-b618-4d84-88ae-b2a4edb901f4",
+"gmdnTerms": [
+{
+"gmdnCode": "38609",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Root canal post, preformed"
+}
+],
+"modelNumber": "2073"
+},
+{
+"ID": [
+{
+"deviceId": "30734000671977",
+"type": "Primary"
+}
+],
+"brandName": "Bact-Trap Midi Port Angle",
+"companyName": "Pharma Systems Ps AB",
+"deviceIdentifier": "22820aaf-5bc6-42aa-a81f-9fcab89735e3",
+"gmdnTerms": [
+{
+"gmdnCode": "60837",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Microbial medical gas filter, single-use"
+}
+],
+"modelNumber": "2073"
+},
+{
+"ID": [
+{
+"deviceId": "00841536148428",
+"type": "Primary"
+}
+],
+"brandName": "Thompson",
+"companyName": "Thompson Surgical Instruments, Inc.",
+"deviceIdentifier": "fe03ba63-32df-4c31-8b1d-8d6623c46eeb",
+"gmdnTerms": [
+{
+"gmdnCode": "45181",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Surgical retraction system, reusable"
+}
+],
+"modelNumber": "2073"
+},
+{
+"ID": [
+{
+"deviceId": "G15771200",
+"type": "Primary"
+}
+],
+"brandName": "Pomee",
+"companyName": "POMEE CORPORATION",
+"deviceIdentifier": "96ab1812-e50e-402c-ae4f-b1e2a870c252",
+"gmdnTerms": [
+{
+"gmdnCode": "33209",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Orthodontic pliers"
+}
+],
+"modelNumber": "2073"
+},
+{
+"ID": [
+{
+"deviceId": "00853832007170",
+"type": "Primary"
+}
+],
+"brandName": "KwikDose Oral Dispenser",
+"companyName": "MEDSAFETY SOLUTIONS LLC",
+"deviceIdentifier": "8431f10c-5b4d-414c-ac6a-c8e111b81908",
+"gmdnTerms": [
+{
+"gmdnCode": "65823",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Non-ISO80369-3-standardized oral syringe, single-use"
+}
+],
+"modelNumber": "2073"
+},
+{
+"ID": [
+{
+"deviceId": "05414734502092",
+"type": "Primary"
+}
+],
+"brandName": "Tinere\u2122",
+"companyName": "ST. JUDE MEDICAL, INC.",
+"deviceIdentifier": "de63dbdb-b3c5-4ae0-a840-62297b44a288",
+"gmdnTerms": [
+{
+"gmdnCode": "35853",
+"gmdnCodeStatus": "Active",
+"implantable": "true",
+"termName": "Endocardial defibrillation lead"
+}
+],
+"modelNumber": "2073"
+},
+{
+"ID": [
+{
+"deviceId": "05414734502085",
+"type": "Primary"
+}
+],
+"brandName": "Tinere\u2122",
+"companyName": "ST. JUDE MEDICAL, INC.",
+"deviceIdentifier": "0067dcd1-fb14-4ad3-9c8e-01ac85df5ec9",
+"gmdnTerms": [
+{
+"gmdnCode": "35853",
+"gmdnCodeStatus": "Active",
+"implantable": "true",
+"termName": "Endocardial defibrillation lead"
+}
+],
+"modelNumber": "2073"
+},
+{
+"ID": [
+{
+"deviceId": "00628063400669",
+"type": "Primary"
+}
+],
+"brandName": "LDL Direct LS Cholesterol Reagent Kit",
+"companyName": "Sekisui Diagnostics, LLC",
+"deviceIdentifier": "5fcdb5bb-28b1-4110-abe2-b1812a3cba9a",
+"gmdnTerms": [
+{
+"gmdnCode": "53395",
+"gmdnCodeStatus": "Active",
+"implantable": "false",
+"termName": "Low density lipoprotein (LDL) cholesterol IVD, kit, spectrophotometry"
+}
+],
+"modelNumber": "2073"
+}
+]
+}
+}

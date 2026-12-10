@@ -4,8 +4,8 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
 PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
 PREFIX pc: <https://bmedesign.org/medical-device-kg/id/product-code/>
-SELECT ?hcCode ?name ?productCode ?confidence WHERE {
+SELECT ?hcCode ?name ?productCode ?matchScore WHERE {
   ?pref a hci:PreferredNameCode ; skos:notation ?hcCode ; rdfs:label ?name .
   FILTER(CONTAINS(UCASE(?name), "PUMP"))
-  OPTIONAL { ?link hci:fromPrefCode ?pref ; hci:linkStatus hci:LinkAccepted ; hci:toProductCode ?productCode ; hci:confidence ?confidence }
+  OPTIONAL { ?link hci:fromPrefCode ?pref ; hci:linkStatus hci:LinkAccepted ; hci:toProductCode ?productCode ; hci:matchScore ?matchScore }
 } ORDER BY ?hcCode LIMIT 50

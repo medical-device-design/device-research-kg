@@ -1,0 +1,15 @@
+# title: Companies paying for research on devices in a category
+# description: Applicable manufacturers reporting Open Payments research payments that name a device in this product code: distinct payments and US dollars.
+# audience: research, design
+# endpoint: local:open_payments
+# param: code product_code DZE
+# param: limit int 20
+# expect: columns=company,payments,usd; min_rows=1
+PREFIX op: <https://bmedesign.org/open-payments-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?company (COUNT(?p) AS ?payments) (SUM(?amt) AS ?usd) WHERE {
+  { SELECT DISTINCT ?m ?p ?amt WHERE {
+      ?l a op:ProductCodeLink ; op:productCode "{{code}}" ; op:linkSubject ?prod .
+      ?dm op:ofProduct ?prod ; op:inPayment ?p . ?p op:paidBy ?m ; op:amountUSD ?amt } }
+  ?m rdfs:label ?company
+} GROUP BY ?company ORDER BY DESC(?usd) LIMIT {{limit}}

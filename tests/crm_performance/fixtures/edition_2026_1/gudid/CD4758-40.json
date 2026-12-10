@@ -1,0 +1,27 @@
+{
+"search_results": {
+"number_results": "1",
+"result": [
+{
+"ID": [
+{
+"deviceId": "05414734505666",
+"type": "Primary"
+}
+],
+"brandName": "Zamivi Religa\u2122",
+"companyName": "ST. JUDE MEDICAL, INC.",
+"deviceIdentifier": "6ebcbc68-f040-423a-bf6c-c12215c085e8",
+"gmdnTerms": [
+{
+"gmdnCode": "47270",
+"gmdnCodeStatus": "Active",
+"implantable": "true",
+"termName": "Cardiac resynchronization therapy implantable defibrillator"
+}
+],
+"modelNumber": "CD4758-40"
+}
+]
+}
+}

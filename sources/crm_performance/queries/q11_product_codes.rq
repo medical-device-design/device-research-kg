@@ -1,0 +1,5 @@
+# Which FDA product codes do the report models reach, and through how many models?
+PREFIX rel: <https://bmedesign.org/device-reliability-kg/ns/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX core: <https://bmedesign.org/core/ns/>
+SELECT ?code (COUNT(DISTINCT ?m) AS ?models) WHERE { ?l rel:linkType "model-productcode" ; rel:targetLabel ?code ; rel:linkSubject ?m } GROUP BY ?code

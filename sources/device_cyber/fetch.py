@@ -222,6 +222,19 @@ def fetch_file(url: str, dest: Path, m: Manifest) -> str:
     return sha256_file(dest)
 
 
+def nothing_new(before: dict, after: dict) -> bool:
+    """Same ICSMA blobs (or same commit), no NVD record refreshed, same CWE catalog, same KEV hits."""
+    same = before.get("csaf_commit") == after.get("csaf_commit") or before.get("advisories") == after.get(
+        "advisories"
+    )
+    return (
+        same
+        and after.get("nvd_refreshed", 0) == 0
+        and before.get("cwe_sha256") == after.get("cwe_sha256")
+        and before.get("kev_cves") == after.get("kev_cves")
+    )
+
+
 def main() -> int:
     a = parse_args(__doc__)
     m = Manifest(a.run_dir, source="device_cyber", mode=a.mode)
@@ -260,6 +273,12 @@ def main() -> int:
         fetch_file(KEV_URL, raw / "kev" / "known_exploited_vulnerabilities.json", m)
         kev = json.loads((raw / "kev" / "known_exploited_vulnerabilities.json").read_text())
         after["kev_cves"] = sorted({v["cveID"] for v in kev["vulnerabilities"]} & set(cves))
+    # decide "nothing new" before the FRINK snapshot (minutes of polite SPARQL; FRINK is not in the cursor)
+    if before and a.mode == "update" and nothing_new(before, after):
+        log("nothing new upstream")
+        m.set_cursor(before=before, after=before)
+        m.save()
+        return EXIT_NOTHING_NEW
     if "frink" in STAGES:
         stats = frink.snapshot(raw / "frink", advisories)
         for k, v in stats.items():
@@ -270,21 +289,6 @@ def main() -> int:
         m.add_input(f, url=frink.FRINK)
     m.set_count("fetch_seconds", round(time.monotonic() - t0, 1))
 
-    if before and a.mode == "update":
-        same = before.get("csaf_commit") == after.get("csaf_commit") or before.get("advisories") == after.get(
-            "advisories"
-        )
-        nothing = (
-            same
-            and after.get("nvd_refreshed", 0) == 0
-            and before.get("cwe_sha256") == after.get("cwe_sha256")
-            and before.get("kev_cves") == after.get("kev_cves")
-        )
-        if nothing:
-            log("nothing new upstream")
-            m.set_cursor(before=before, after=before)
-            m.save()
-            return EXIT_NOTHING_NEW
     after.pop("csaf_changed", None)
     after.pop("nvd_refreshed", None)
     m.set_cursor(before=before or {}, after=after)

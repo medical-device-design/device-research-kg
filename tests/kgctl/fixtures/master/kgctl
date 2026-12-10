@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""Stand-in for bmedesign-kg's kgctl (tests only): `kgctl check SN --path DIR` writes a run folder with one
+L2 SHACL error and one L1 provenance warning for SN, and a registry finding, like the real tool's layout."""
+import json, sys
+from pathlib import Path
+
+a = sys.argv[1:]
+if a[:1] == ["conform"]:
+    out = Path(a[a.index("--out") + 1]); src = Path(a[a.index("--path") + 1])
+    (out / "data").mkdir(parents=True, exist_ok=True)
+    for f in (src / "data").iterdir():
+        (out / "data" / f.name).write_text(f.read_text())
+    (out / "conform_report.json").write_text(json.dumps({"graph": a[1], "fixes": {"triples_out": 1}, "notes": []}))
+    sys.exit(0)
+assert a[0] == "check", a
+sn = a[1]
+path = a[a.index("--path") + 1]
+here = Path(__file__).resolve().parent
+d = here / "runs" / f"RUN-{sn}"
+d.mkdir(parents=True, exist_ok=True)
+fs = [
+    {"check_id": "L2-SHAPES", "severity": "error", "level": "L2", "kg": sn, "message": "SHACL: core:retrievedAt must be a single xsd:date",
+     "subject": f"https://bmedesign.org/{sn}/id/thing/1", "predicate": "https://bmedesign.org/core/ns/retrievedAt", "fid": "f1"},
+    {"check_id": "L1-PROV", "severity": "warning", "level": "L1", "kg": sn, "message": "part-of-record node: parent record not in the loaded data",
+     "subject": f"https://bmedesign.org/{sn}/id/thing/2/part", "fid": "f2"},
+    {"check_id": "REG-SCHEMA", "severity": "error", "level": "L1", "kg": "device-hub", "message": "shortname must end in -kg", "fid": "f3"},
+]
+(d / "findings.jsonl").write_text("".join(json.dumps(f) + "\n" for f in fs))
+(d / "manifest.json").write_text(json.dumps({"run_id": d.name, "command": f"check {sn} --path {path}",
+    "control": {"fingerprint": "test"}, "inputs": {sn: {}}, "results": {sn: {"level": "L1", "errors": 1}}}))
+(d / "summary.md").write_text(f"# kgctl run {d.name}\n")
+print(f"| {sn} | **L1** | 1 | 1 |")
+print(f"run folder: {d}")
+sys.exit(1)

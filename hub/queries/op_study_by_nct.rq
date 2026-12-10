@@ -1,0 +1,15 @@
+# title: Industry research payments for a clinical trial (by NCT)
+# description: For a ClinicalTrials.gov trial (NCT id): the Open Payments study name, payments, US dollars, paying companies and program years.
+# audience: research, student
+# endpoint: local:open_payments
+# param: nct nct NCT04580160
+# expect: columns=study,payments,usd,companies,years; min_rows=1
+PREFIX op: <https://bmedesign.org/open-payments-kg/ns/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?study (COUNT(DISTINCT ?p) AS ?payments) (SUM(?amt) AS ?usd)
+       (GROUP_CONCAT(DISTINCT ?mname; separator="; ") AS ?companies)
+       (GROUP_CONCAT(DISTINCT STR(?y); separator=",") AS ?years) WHERE {
+  { SELECT DISTINCT ?s ?p ?amt ?y ?mname WHERE {
+      ?s op:nctId "{{nct}}" . ?p op:forStudy ?s ; op:amountUSD ?amt ; op:programYear ?y ; op:paidBy/rdfs:label ?mname } }
+  ?s rdfs:label ?study
+} GROUP BY ?study

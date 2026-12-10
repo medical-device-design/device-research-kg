@@ -1,14 +1,18 @@
-# title: Cybersecurity advisories for devices in a category
-# description: CISA medical advisories whose affected products were linked (name-based, human-reviewed) to this product code, with CVEs.
-# audience: troubleshooting, design
+# title: Cybersecurity advisories for devices in a category (candidate links)
+# description: CISA medical advisories that name a product whose name matches a device in this product code, with the number of CVEs. The product -> code links are automatic name matches that nobody has reviewed yet (candidate, match score >= 0.50 or accepted, not rejected: the same cut-off as the category_year counts): check the advisory before relying on it.
+# audience: troubleshooting, design, research
 # endpoint: local:device_cyber
 # param: code product_code FRN
-# expect: columns=advisory,title,cve; min_rows=1
+# expect: columns=advisory,title,year,cves,product,confidence,review_status; min_rows=1
 PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-SELECT DISTINCT ?advisory ?title ?cve WHERE {
-  ?ln a cyber:LinkAssertion ; cyber:linkType "product-productcode" ; cyber:linkObject {{code_iri}} ; cyber:linkSubject ?prod .
-  ?ap cyber:product ?prod ; cyber:inAdvisory ?a .
-  ?a cyber:advisoryId ?advisory ; rdfs:label ?title .
-  OPTIONAL { ?a cyber:hasVulnerability ?v . ?v cyber:cveId ?cve }
-} ORDER BY DESC(?advisory)
+SELECT ?advisory ?title ?year (COUNT(DISTINCT ?v) AS ?cves) ?product ?confidence ?review_status WHERE {
+  ?ln cyber:linkType "product-productcode" ; cyber:linkObject {{code_iri}} ; cyber:linkSubject ?p ;
+      (cyber:matchScore|cyber:confidence) ?confidence ; cyber:reviewStatus ?review_status .
+  FILTER((?confidence >= 0.5 || ?review_status = "accepted") && ?review_status != "rejected")
+  ?p rdfs:label ?product .
+  ?ap cyber:ofProduct ?p ; cyber:inAdvisory ?a .
+  ?a cyber:advisoryId ?advisory .
+  OPTIONAL { ?a cyber:title ?title } OPTIONAL { ?a cyber:advisoryYear ?year }
+  OPTIONAL { ?a cyber:hasVulnerability ?v }
+} GROUP BY ?advisory ?title ?year ?product ?confidence ?review_status ORDER BY DESC(?year) ?advisory

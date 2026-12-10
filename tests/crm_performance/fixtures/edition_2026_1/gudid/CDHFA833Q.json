@@ -1,0 +1,27 @@
+{
+"search_results": {
+"number_results": "1",
+"result": [
+{
+"ID": [
+{
+"deviceId": "05415067032010",
+"type": "Primary"
+}
+],
+"brandName": "Fociloz\u2122",
+"companyName": "ST. JUDE MEDICAL, INC.",
+"deviceIdentifier": "d0b376e9-b60e-4694-9f7c-d26059df9341",
+"gmdnTerms": [
+{
+"gmdnCode": "47270",
+"gmdnCodeStatus": "Active",
+"implantable": "true",
+"termName": "Cardiac resynchronization therapy implantable defibrillator"
+}
+],
+"modelNumber": "CDHFA833Q"
+}
+]
+}
+}

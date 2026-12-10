@@ -18,11 +18,14 @@ from pathlib import Path
 
 import pandas as pd
 from rdflib import Literal, URIRef
-from rdflib.namespace import DCTERMS, OWL, RDF, RDFS
+from rdflib.namespace import DCTERMS, OWL, RDF, RDFS, XSD
 
 from common import iri
+from common.iri import CORE
 from common.provenance import provenance_triples, retrieved_literal
 from common.rdfio import NTriplesWriter, gyear
+from common.void import CC0, void_ttl
+from hub import config
 from hub.category_year import fda
 from hub.category_year.table import Group
 
@@ -55,6 +58,38 @@ def _value(v):
 
 def build_dataset_iri(run_id: str) -> URIRef:
     return HUB.mint("build", run_id)
+
+
+HUB_TITLE = "Medical Device Hub: FDA product code x year summary"
+HUB_DESCRIPTION = (
+    "One node per FDA product code and year with FDA counts (FRINK medical-device-kg), legacy PubMed "
+    "candidate counts and the counts exported by the new source graphs. Absent value = not covered; "
+    "0 = observed zero."
+)
+
+
+def build_inputs(groups: list[Group], inputs: list[str] | None = None) -> str:
+    """``core:sourceDataset`` of the build node: what the build read, one string (core range xsd:string)."""
+    names = list(inputs) if inputs else [f"{g.label} ({g.name})" for g in groups]
+    return "; ".join(dict.fromkeys(names))
+
+
+def licence(groups: list[Group]) -> tuple[str, str | None]:
+    """(dcterms:license, dcterms:rights) for the hub's void.ttl: CC0 unless a non-CC0 source has columns."""
+    restricted = [
+        text
+        for key, text in config.NON_CC0_SOURCES.items()
+        if config.SOURCE_PREFIX.get(key) in {g.name for g in groups}
+    ]
+    if not restricted:
+        return CC0, None
+    return (
+        "Not CC0: contains counts derived from "
+        + "; ".join(restricted)
+        + ". Other columns are public-domain "
+        "or CC0 sources.",
+        "Columns with the prefix of a restricted source follow that source's terms.",
+    )
 
 
 def ontology_ttl(groups: list[Group]) -> str:
@@ -96,8 +131,19 @@ def ontology_ttl(groups: list[Group]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def write_graph(df: pd.DataFrame, groups: list[Group], out_dir: Path, run_id: str, retrieved_at: str) -> dict:
-    """Write ``hub-*.nt`` + ``ontology.ttl`` into ``out_dir``. Returns writer summary."""
+def write_graph(
+    df: pd.DataFrame,
+    groups: list[Group],
+    out_dir: Path,
+    run_id: str,
+    retrieved_at: str,
+    inputs: list[str] | None = None,
+) -> dict:
+    """Write ``hub-*.nt`` + ``ontology.ttl`` + ``void.ttl`` into ``out_dir``. Returns writer summary.
+
+    ``inputs`` names what the build read (FRINK, legacy store, each source export with its run id); it
+    becomes the build node's ``core:sourceDataset``. Every record points its ``core:sourceDataset`` at
+    the build node, and the build node carries its own provenance (kgctl L1-PROV)."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "ontology.ttl").write_text(ontology_ttl(groups), encoding="utf-8")
@@ -111,6 +157,10 @@ def write_graph(df: pd.DataFrame, groups: list[Group], out_dir: Path, run_id: st
         w.add(ds, RDF.type, NS.HubBuild)
         w.add(ds, RDFS.label, Literal(f"Hub build {run_id}"))
         w.add(ds, DCTERMS.created, retrieved_literal(when))
+        w.add(ds, CORE.sourceDataset, Literal(build_inputs(groups, inputs)))
+        w.add(ds, CORE.retrievedAt, retrieved_literal(when))
+        w.add(ds, CORE.sourceRecordId, Literal(run_id))
+        w.add(ds, CORE.sourceUrl, Literal(BUILD_SOURCE_URL, datatype=XSD.anyURI))
         for g in groups:
             for m in g.measures:
                 node = HUB.mint("measure", m.column)
@@ -145,6 +195,21 @@ def write_graph(df: pd.DataFrame, groups: list[Group], out_dir: Path, run_id: st
             w.add_all(provenance_triples(node, ds, when, f"{code}/{year}", BUILD_SOURCE_URL))
         summary = w.summary()
     summary["nodes"] = int(active.sum())
+    lic, rights = licence(groups)
+    (out_dir / "void.ttl").write_text(
+        void_ttl(
+            HUB,
+            HUB_TITLE,
+            when,
+            description=HUB_DESCRIPTION,
+            license=lic,
+            rights=rights,
+            triples=summary.get("triples"),
+            sources=[config.FRINK, BUILD_SOURCE_URL],
+        ),
+        encoding="utf-8",
+    )
+    summary["void_licence"] = lic
     return summary
 
 

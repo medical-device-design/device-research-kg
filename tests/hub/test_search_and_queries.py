@@ -99,3 +99,14 @@ def test_uninvert_fda_names():
     assert uninvert("Implant, Endosseous, Root-Form") == "Root-Form Endosseous Implant"
     assert uninvert("Oximeter") == ""
     assert uninvert("Implantable Cardioverter Defibrillator (Non-Crt), Single") == ""
+
+
+def test_search_finds_source_identifiers(hub_dir):
+    from hub.search.search import Searcher
+
+    s = Searcher(hub_dir / "hub.sqlite")
+    hit = s.search("NCT04580160")["hits"][0]
+    assert hit["kind"] == "study" and hit["key"].endswith("/nct04580160")
+    hit = s.search("ICSMA-19-178-01")["hits"][0]
+    assert hit["kind"] == "advisory" and hit["url"] == "/advisory/ICSMA-19-178-01"
+    assert s.search("CVE-2019-10964")["hits"][0]["url"] == "/cve/CVE-2019-10964"

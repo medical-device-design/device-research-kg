@@ -1,0 +1,204 @@
+{
+ "key": "hc_incidents",
+ "shortname": "hc-device-incidents-kg",
+ "generated_at": "2026-12-10T04:40:41Z",
+ "kgctl_run_id": "20261210T043931777796Z-c196a8",
+ "kgctl_command": "check hc-device-incidents-kg --path /srv/medical-device-kg/work/device-research-kg/tmp/s3-hardening-runs/kgctl_work/release/hc_incidents/sample-20261208",
+ "control": {
+  "fingerprint": "7f9761f9ccd25c50",
+  "git_commit": null,
+  "bmedkg_version": "0.1.0"
+ },
+ "inputs": {
+  "data/hc_incidents-00001.nt": "b0c2429a7b7d799655d4d3446db894685410c5027ddef801e53bb3890a38079f",
+  "data/hc_incidents-00002.nt": "ec9cfd6cdcf5bf3f6bb1e1e98b75a10f007f9a11d94b5128dd25e2c65f0ce3ad",
+  "data/hc_incidents-00003.nt": "d344753789b51e8724ddd1649f257a233f67ffb05bb544b9996500cf24ab46ae",
+  "data/hc_incidents-00004.nt": "4796377de4e07eb1fa2160d38c2b264f0e345177e4cc72d7ca135bc0dade90fb",
+  "ontology.ttl": "ac27bb132a14c82c16bedb600a78a21e300be2b9326e9985581294e7ddebd01e",
+  "void.ttl": "7f954639d4b7d2bce59253e954f65f4291a86602357769ee20d39951d188c2d6"
+ },
+ "measured_level": "L1",
+ "level_requested": "L2",
+ "gate_passed": "fail",
+ "per_level": {
+  "L1": {
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "failing_checks": []
+  },
+  "L2": {
+   "result": "fail",
+   "errors": 1,
+   "warnings": 0,
+   "failing_checks": [
+    "L2-METADATA"
+   ]
+  }
+ },
+ "checks": [
+  {
+   "check_id": "L1-SYNTAX",
+   "level": "L1",
+   "description": "Every data file parses as Turtle.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-LABEL",
+   "level": "L1",
+   "description": "Every typed record has exactly one rdfs:label; part-of-record nodes (IRI under a record IRI) need none but may not have two (PI decision Nov 21, 2026, option C).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-PROV",
+   "level": "L1",
+   "description": "Every typed record carries sourceDataset and retrievedAt (core or mapped local property); part-of-record nodes inherit them from their parent record (PI decision Nov 21, 2026, option C; warning when the parent is not in the loaded sample).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-SCRUB",
+   "level": "L1",
+   "description": "No literal contains an e-mail address (phone numbers too, if params.phone is true).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-LICENSED",
+   "level": "L1",
+   "description": "No IRI or property from a licence-restricted vocabulary (MedDRA, GMDN definitions, UMLS).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-CORE-OWNERSHIP",
+   "level": "L1",
+   "description": "A graph's ontology must not declare or redefine terms in the core namespace.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-IDFORMAT",
+   "level": "L2",
+   "description": "Every value of a core identifier property matches ids/identifiers.yaml after normalization.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-COREIDS",
+   "level": "L2",
+   "description": "Every local property that carries a shared identifier has a core equivalent present (natively or via overlay). In the identifier's authority graph the core triple sits on the owner node only (ruling 2026-11-22 item 3); a core identifier on a referencing node is an error.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-MAPPING",
+   "level": "L2",
+   "description": "Every predicate used is core, a recognized standard, or declared in the graph's ontology; mapping rows point to existing core terms.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-CANONICAL",
+   "level": "L2",
+   "description": "Identifier IRIs (PMID, NCT, DOI, FDA records ...) use the canonical template in ids/identifiers.yaml, not an alias form.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-SHAPES",
+   "level": "L2",
+   "description": "Data (with overlay) conforms to shapes/core-shapes.ttl and the graph's domain profiles.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-METADATA",
+   "level": "L2",
+   "description": "void.ttl exists with title, licence (CC0), version and snapshot date matching the registry.",
+   "result": "fail",
+   "errors": 1,
+   "warnings": 0,
+   "groups": [
+    {
+     "triage_id": "hc-licence-not-cc0",
+     "class": "b",
+     "owner": "PI decision (hc_incidents is local only)",
+     "cause": "Health Canada data is not CC0; our void.ttl says so on purpose. The family L2 rule requires CC0, so this graph cannot reach L2 as long as it is honest about its licence.",
+     "fix": "None in the data. PI decides whether hc_incidents is registered at all (it is never uploaded); if it is, an L2-METADATA exemption is needed. Never run kgctl conform for upload on it: conform writes a CC0 void.ttl.",
+     "errors": 1,
+     "warnings": 0,
+     "examples": [
+      {
+       "message": "dataset licence is not CC0 (https://creativecommons.org/publicdomain/zero/1.0/)",
+       "subject": "https://bmedesign.org/hc-device-incidents-kg/id/dataset/...",
+       "file": "void.ttl",
+       "fid": "29a3fcaba53b"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "engine_errors": [],
+ "local_only_redacted": true,
+ "registry_findings": [
+  {
+   "check_id": "REG-SCHEMA",
+   "kg": "device-hub",
+   "message": "shortname must be lowercase, hyphenated and end in -kg",
+   "count": 1
+  }
+ ],
+ "meta": {
+  "variant": "as-built",
+  "mode": "sample",
+  "run_id": "20261210T041134Z",
+  "out_dir": "/srv/medical-device-kg/work/device-research-kg/hc_incidents/out/20261210T041134Z",
+  "selected_by": "--run-id",
+  "checked_folder": "/srv/medical-device-kg/work/device-research-kg/tmp/s3-hardening-runs/kgctl_work/release/hc_incidents/sample-20261208",
+  "level_requested": "L2",
+  "exit_code": 1,
+  "seconds": 70.2,
+  "peak_rss_mb": 974,
+  "raw_outputs": "/srv/medical-device-kg/work/device-research-kg/tmp/s3-hardening-runs/kgctl_work/raw/hc_incidents/20261210T043619Z/as-built",
+  "triples": 19742834,
+  "sample": {
+   "seed": 20261208,
+   "rate": 78,
+   "target_triples": 250000,
+   "triples_in": 19742834,
+   "triples_out": 255567,
+   "records_by_hash": 13152,
+   "records_topup_only": 59,
+   "classes_missing": [],
+   "predicates_missing": [],
+   "classes": 12,
+   "predicates": 66
+  }
+ }
+}

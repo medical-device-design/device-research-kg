@@ -67,8 +67,11 @@ All 532 CVEs resolved in the NVD CVE API 2.0 (fetched 2026-12-08, cached; 0 miss
   thin for medical CVEs; CISA's CSAF is the richer record.
 * CWE: CISA and NVD agree on 411 CVEs, disagree on 108, NVD has no CWE for 20
   (`NVD-CWE-Other` / `NVD-CWE-noinfo`). Both are kept, with the source on each edge (q15).
-* 6 NVD CWE ids are not in the MITRE catalog v5.0 (CWE-16, -17, -255, -264, -310, -388: retired
-  categories). They get minimal Weakness nodes (id + label only); validate warns, not fails.
+* 6 CWE ids named only by NVD (CWE-16, -17, -255, -264, -310, -388; 34 CVEs) are **categories**, not
+  weaknesses. The first build reported them "missing from the catalog" (a step-4 warning); the real cause was a
+  parser bug: CWE 5.0 (schema v8) renamed `<Category>` to `<Grouping>` (431 entries) and `cwe.py` read only
+  `Category`. Fixed (D20): they now carry their MITRE names and status (Obsolete/Deprecated/Draft) and
+  `cyber:cweKind "Category"`. All 148 CISA-named CWEs are weaknesses and resolve.
 * CVSS v3 comparable for 509: equal 291, NVD higher 187, NVD lower 31; |diff| ≥ 2 for 65.
   CSAF scores are the primary `CvssScore` nodes / `cyber:maxCvssV3`; NVD's v3 score is kept as
   `cyber:nvdCvssV3` on the Vulnerability. 98 CVEs also carry a CVSS v4 score in NVD (not modelled).
@@ -87,7 +90,7 @@ All 532 CVEs resolved in the NVD CVE API 2.0 (fetched 2026-12-08, cached; 0 miss
   (228 vendor–labeler candidates; 150 of 193 advisories concern such a vendor). The 33 without are mostly
   software makers (see §2), plus companies absent from GUDID under that name.
 * Product → product code (D13): **312 of 616 products** get at least one candidate (843 candidates, 116
-  distinct product codes with confidence ≥ 0.25); 96 of 193 advisories reach a product code. 39 products
+  distinct product codes with confidence ≥ 0.25, the `category_year` cut-off at the time; it is 0.50 since D28); 96 of 193 advisories reach a product code. 39 products
   match GUDID brands exactly with ≤ 25 records → 163 UDI device-record candidates (D14).
 * Most frequent candidate codes (advisories): LLZ radiological image processing (DICOM/PACS) 18, MHX
   patient monitors 13, OSR pacemaker/ICD programmers 7, FRN infusion pumps 6, PHC infusion safety software 5.

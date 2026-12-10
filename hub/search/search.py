@@ -37,6 +37,7 @@ _ID_PATTERNS = [
     (re.compile(r"^CVE-\d{4}-\d{4,}$", re.I), "cve"),
     (re.compile(r"^CWE-\d+$", re.I), "cwe"),
     (re.compile(r"^NCT\d{8}$", re.I), "study"),
+    (re.compile(r"^ICS(MA|A)-\d{2}-\d{3}-\d{2}[A-Z]?$", re.I), "advisory"),
 ]
 
 
@@ -179,7 +180,7 @@ class Searcher:
     def _by_key(self, key: str, kind: str) -> list[Hit]:
         """Exact identifier lookup through the keyed side table (FTS payload columns are not indexed)."""
         base = "SELECT e.kind, e.key, e.title, e.context, e.code, e.url FROM entities e WHERE e.rowid IN "
-        if kind in ("cve", "cwe", "study"):  # new-source keys are IRIs ending in the identifier
+        if kind in ("cve", "cwe", "study", "advisory"):  # new-source keys are IRIs ending in the identifier
             sql = base + "(SELECT id FROM entity_ids WHERE kind = ? AND key LIKE ?) LIMIT 3"
             args: tuple = (kind, f"%/{key}")
         else:

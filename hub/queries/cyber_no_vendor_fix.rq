@@ -1,0 +1,11 @@
+# title: Critical or high vulnerabilities without a vendor fix
+# description: CVEs in CISA medical advisories rated CRITICAL or HIGH (CVSS v3) for which no remediation is marked as a vendor fix: only mitigations or workarounds were published.
+# audience: troubleshooting, design
+# endpoint: local:device_cyber
+# expect: columns=cve,severity,advisory,title; min_rows=1
+PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
+SELECT DISTINCT ?cve ?severity ?advisory ?title WHERE {
+  ?v cyber:cveId ?cve ; cyber:severity ?severity . FILTER(?severity IN ("CRITICAL", "HIGH"))
+  FILTER NOT EXISTS { ?r cyber:remediates ?v ; cyber:isVendorFix true }
+  ?a cyber:hasVulnerability ?v ; cyber:advisoryId ?advisory . OPTIONAL { ?a cyber:title ?title }
+} ORDER BY ?severity DESC(?advisory)

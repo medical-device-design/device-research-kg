@@ -176,3 +176,83 @@ def test_write_outputs_and_latest(drkg_root, tmp_path):
     assert s["columns"][0]["column"] == "fda_mdr_reports"
     point_latest(tmp_path / "hub", "r1")
     assert (tmp_path / "hub" / "latest" / "category_year.parquet").exists()
+
+
+def _hub_graph(out: Path) -> Graph:
+    g = Graph()
+    for p in out.glob("*.nt"):
+        g.parse(p, format="nt")
+    return g
+
+
+def test_build_node_has_provenance_and_all_dates_are_xsd_date(drkg_root, tmp_path):
+    """kgctl L1-PROV (every typed record has core:sourceDataset + core:retrievedAt) and L2-SHAPES
+    (core:retrievedAt is a single xsd:date) on the hub's own output."""
+    from rdflib.namespace import RDF, XSD
+
+    from common.iri import CORE
+
+    _, df, groups, info = build(drkg_root)
+    out = tmp_path / "out"
+    rdf.write_graph(df, groups, out, "20261208T233952Z", "2026-12-08T23:39:52Z", cy.build_inputs(info))
+    g = _hub_graph(out)
+    build_node = rdf.build_dataset_iri("20261208T233952Z")
+    src = str(g.value(build_node, CORE.sourceDataset))
+    assert "medical-device-kg on FRINK" in src and "hc_incidents run r1 (not validated)" in src
+    typed = set(g.subjects(RDF.type, None))
+    assert build_node in typed
+    lacking = [
+        s for s in typed if g.value(s, CORE.sourceDataset) is None or g.value(s, CORE.retrievedAt) is None
+    ]
+    assert lacking == []
+    for s in typed:
+        vals = list(g.objects(s, CORE.retrievedAt))
+        assert len(vals) == 1 and vals[0].datatype == XSD.date and str(vals[0]) == "2026-12-08"
+
+
+def test_hub_void_family_form_and_honest_licence(drkg_root, tmp_path):
+    from common.void import CC0, problems
+
+    _, df, groups, _ = build(drkg_root)
+    out = tmp_path / "out"
+    s = rdf.write_graph(df, groups, out, "r1", "2026-12-08T00:00:00Z")
+    void = (out / "void.ttl").read_text()
+    # the fixture includes Health Canada columns (prefix ca), which are not CC0: the hub must say so
+    assert {g.name for g in groups} >= {"ca"}
+    probs = problems(void)
+    assert s["void_licence"] != CC0 and probs and all("licence" in p for p in probs)
+    # without the Health Canada columns everything is CC0 and the void passes the family rule
+    no_ca = [g for g in groups if g.name != "ca"]
+    out2 = tmp_path / "out2"
+    rdf.write_graph(
+        df.drop(columns=[m.column for g in groups if g.name == "ca" for m in g.measures]),
+        no_ca,
+        out2,
+        "r2",
+        "2026-12-08T00:00:00Z",
+    )
+    assert problems((out2 / "void.ttl").read_text()) == []
+
+
+def test_hc_device_fault_label_columns_reach_the_hub_table(tmp_path):
+    """category_year.csv from the hc_incidents fixture build: its fault_* columns (DECISIONS D25 there)
+    appear in the hub table as ca_fault_*, and they add up to ca_incidents."""
+    from sources.hc_incidents import transform
+
+    hc = Path(__file__).parents[1] / "hc_incidents" / "fixtures"
+    transform.build(
+        hc / "extract",
+        hc / "frink" / "product_codes.tsv",
+        tmp_path / "hc_incidents" / "out" / "r1",
+        "20261208T000000Z",
+        "2026-12-08T21:24:45Z",
+    )
+    f = frames()
+    f["product_codes"] = pd.DataFrame({"code": ["DZI", "FRN", "MAF"], "name": ["a", "b", "c"]})
+    df, _, _ = cy.assemble(f, tmp_path)
+    labels = ("device_caused", "falsified_device", "known_inherent_risk", "not_device_caused", "unknown")
+    cols = [f"ca_fault_{x}" for x in labels]
+    assert set(cols) <= set(df.columns)
+    hc_rows = df[df["ca_incidents"].notna()]
+    assert len(hc_rows) and (hc_rows[cols].sum(axis=1) == hc_rows["ca_incidents"]).all()
+    assert hc_rows["ca_fault_device_caused"].sum() > 0

@@ -32,17 +32,41 @@ import iri as I  # noqa: E402
 import linking as L  # noqa: E402
 from common_args import EXIT_OK, parse_args  # noqa: E402
 
-from common.iri import CORE, ref_product_code  # noqa: E402
+from common.iri import CORE, DEVICE_CYBER, LINK_SCORE, ref_product_code  # noqa: E402
 from common.manifest import Manifest  # noqa: E402
 from common.provenance import provenance_triples  # noqa: E402
-from common.rdfio import EMAIL_RE, NTriplesWriter, gyear  # noqa: E402
+from common.rdfio import EMAIL_RE, NTriplesWriter, gyear, term_nt  # noqa: E402
+from common.void import void_ttl  # noqa: E402
+
+
+class DistinctNTriplesWriter(NTriplesWriter):
+    """Writes each triple once. NVD lists one CWE under several sources (nvd@nist.gov and the CNA), which
+    wrote 132 duplicate lines in the 2026-12-08 build; line counts must equal distinct-triple counts."""
+
+    def __init__(self, *args, **kw):
+        super().__init__(*args, **kw)
+        self._seen: set[tuple[str, str, str]] = set()
+
+    def add(self, s, p, o) -> bool:
+        if o is None:
+            return False
+        k = (str(s), str(p), term_nt(o))
+        if k in self._seen:
+            return False
+        self._seen.add(k)
+        return super().add(s, p, o)
+
 
 T = I.term
 REVIEW_FILE = Path(os.environ.get("DC_REVIEW_FILE", HERE.parents[1] / "eval" / "review" / "device_cyber.csv"))
 SAMPLE_REVIEW_FILE = Path(
     os.environ.get("DC_SAMPLE_REVIEW_FILE", HERE.parents[1] / "eval" / "review" / "device_cyber_sample.csv")
 )
-CATEGORY_YEAR_MIN_CONFIDENCE = Decimal("0.25")
+# Cut-off for counting a product -> product-code candidate in category_year.csv (D16, D28). 0.50: the blind AI
+# review of the 200-row sample gave 69% population precision at >= 0.25 and about 86% at >= 0.50. Links below
+# the cut-off stay in the graph with their matchScore; only the derived counts use it. The hub, the competency
+# queries (q01, q04, q18) and validate use the same value.
+CATEGORY_YEAR_MIN_CONFIDENCE = Decimal("0.50")
 FIRST_YEAR = 2016
 VERDICT_STATUS = {"correct": "accepted", "wrong": "rejected", "unsure": "unsure"}
 
@@ -158,7 +182,7 @@ def build(raw: Path, out_dir: Path, run_dir: Path, reviews: dict[str, str] | Non
     counts: dict = defaultdict(int)
     emitted_cpe: set = set()
 
-    with NTriplesWriter(out_dir, "device_cyber") as w:
+    with DistinctNTriplesWriter(out_dir, "device_cyber") as w:
 
         def add(s_, p_, o_):  # every plain string goes through the e-mail scrubber
             return w.add(s_, p_, scrub(o_, counts) if type(o_) is str else o_)
@@ -210,6 +234,7 @@ def build(raw: Path, out_dir: Path, run_dir: Path, reviews: dict[str, str] | Non
             add(s, T("cweId"), cid)
             add(s, T("abstraction"), c.abstraction)
             add(s, T("cweStatus"), c.status)
+            add(s, T("cweKind"), c.kind)
             add(s, T("description"), scrub(c.description, counts))
             add(s, T("usedInAdvisory"), cid in used_cwe)
             for ph, text in c.mitigations:
@@ -274,7 +299,7 @@ def build(raw: Path, out_dir: Path, run_dir: Path, reviews: dict[str, str] | Non
                 add(ap, T("versionKind"), p.version_kind)
                 add(ap, T("inAdvisory"), s)
                 if p.vendor and p.product:
-                    for cv in L.canonical_vendors(p.vendor):
+                    for cv in L.product_vendors(p.vendor, p.product):
                         add(ap, T("ofProduct"), I.product(cv, p.product))
                 prov(ap, "cisa-csaf", f"{a.id}#{p.product_id}")
                 counts["affected_products"] += 1
@@ -437,7 +462,7 @@ def build(raw: Path, out_dir: Path, run_dir: Path, reviews: dict[str, str] | Non
             add(ln, T("linkSubject"), subj)
             add(ln, T("linkObject"), obj)
             add(ln, T("method"), c.method)
-            add(ln, T("confidence"), c.confidence)
+            add(ln, T(LINK_SCORE), c.confidence)  # 0-1 score; not core:confidence (common/README.md)
             add(ln, T("evidence"), scrub(c.evidence, counts))
             add(ln, T("reviewStatus"), status)
             add(ln, T("targetLabel"), tlabel)
@@ -448,7 +473,7 @@ def build(raw: Path, out_dir: Path, run_dir: Path, reviews: dict[str, str] | Non
             counts["links_status_" + status] += 1
             if c.kind == "product-code":
                 advs_of = sorted(
-                    {a.id for a in advs for p in a.products for cv in L.canonical_vendors(p.vendor)
+                    {a.id for a in advs for p in a.products for cv in L.product_vendors(p.vendor, p.product)
                      if p.product and I.product(cv, p.product) == subj}
                 )  # fmt: skip
                 review_rows.append(
@@ -474,7 +499,6 @@ def build(raw: Path, out_dir: Path, run_dir: Path, reviews: dict[str, str] | Non
                     }
                 )
     shutil.copyfile(HERE / "ontology.ttl", out_dir / "ontology.ttl")
-    shutil.copyfile(HERE / "void.ttl", out_dir / "void.ttl")
     _write_csv(run_dir / "review_candidates.csv", review_rows)
     _write_csv(run_dir / "review_key.csv", key_rows)
     cy = category_year(advs, pc, reviews, kev)
@@ -483,6 +507,17 @@ def build(raw: Path, out_dir: Path, run_dir: Path, reviews: dict[str, str] | Non
     counts["cwe_catalog_version"] = cwe_version
     counts["csaf_commit"] = idx["commit"]
     counts["triples"] = w.triples
+    # void.ttl in the family form (common/void.py); the hand-written descriptions and subsets are merged in
+    (out_dir / "void.ttl").write_text(
+        void_ttl(
+            DEVICE_CYBER,
+            "Device cybersecurity KG (device_cyber)",
+            csaf_at,
+            triples=w.triples,
+            extra=(HERE / "void.ttl").read_text(encoding="utf-8"),
+        ),
+        encoding="utf-8",
+    )
     counts["files"] = [str(f) for f in w.files]
     counts["file_triples"] = list(w.file_triples)
     return dict(counts)
@@ -541,7 +576,9 @@ def category_year(advs, product_code_candidates, reviews, kev) -> list[dict]:
                 p.product_id
                 for p in a.products
                 if p.product
-                and any(I.product(cv, p.product) in prod_iris for cv in L.canonical_vendors(p.vendor))
+                and any(
+                    I.product(cv, p.product) in prod_iris for cv in L.product_vendors(p.vendor, p.product)
+                )
             }
             if not pids:
                 continue

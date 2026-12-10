@@ -97,6 +97,7 @@ cyber:isVendorFix a owl:DatatypeProperty ; rdfs:label "is a vendor fix (category
 cyber:cweId a owl:DatatypeProperty ; rdfs:label "CWE id" ; rdfs:domain cyber:Weakness ; rdfs:range xsd:string .
 cyber:abstraction a owl:DatatypeProperty ; rdfs:label "CWE abstraction (Pillar/Class/Base/Variant/Compound)" ; rdfs:range xsd:string .
 cyber:cweStatus a owl:DatatypeProperty ; rdfs:label "CWE status" ; rdfs:range xsd:string .
+cyber:cweKind a owl:DatatypeProperty ; rdfs:label "CWE entry kind (Weakness, or Category = a CWE 5.0 Grouping / older Category; categories are not weaknesses)" ; rdfs:range xsd:string .
 cyber:description a owl:DatatypeProperty ; rdfs:label "description" ; rdfs:range xsd:string .
 cyber:potentialMitigation a owl:DatatypeProperty ; rdfs:label "potential mitigation (CWE; 'Phase: text')" ; rdfs:range xsd:string .
 cyber:usedInAdvisory a owl:DatatypeProperty ; rdfs:label "named directly by an advisory" ; rdfs:range xsd:boolean .
@@ -125,7 +126,8 @@ cyber:linkType a owl:DatatypeProperty ; rdfs:label "link type (vendor-labeler / 
 cyber:linkSubject a owl:ObjectProperty ; rdfs:label "link subject (our node)" ; rdfs:domain cyber:LinkAssertion .
 cyber:linkObject a owl:ObjectProperty ; rdfs:label "link object (FDA graph node)" ; rdfs:domain cyber:LinkAssertion .
 cyber:method a owl:DatatypeProperty ; rdfs:label "matching method" ; rdfs:range xsd:string .
-cyber:confidence a owl:DatatypeProperty ; rdfs:label "confidence 0-1 (matcher; not a measured precision)" ; rdfs:range xsd:decimal .
+cyber:matchScore a owl:DatatypeProperty ; rdfs:label "match score 0-1 (matcher; not a measured precision)" ; rdfs:range xsd:decimal ;
+  rdfs:comment "Named confidence before 2026-12-09; renamed because core:confidence is high|medium|low. Maps to core:matchScore." .
 cyber:evidence a owl:DatatypeProperty ; rdfs:label "evidence" ; rdfs:range xsd:string .
 cyber:reviewStatus a owl:DatatypeProperty ; rdfs:label "review status (unreviewed / accepted / rejected / unsure)" ; rdfs:range xsd:string .
 cyber:targetLabel a owl:DatatypeProperty ; rdfs:label "label of the link target (snapshot from FRINK)" ; rdfs:range xsd:string .
