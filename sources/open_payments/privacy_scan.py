@@ -43,6 +43,7 @@ KEY_PREFIX = re.compile(
 )  # 'study-name:<manufacturer id>|' of a name-keyed node's record id
 ESC = re.compile(r"\\(u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8}|.)")
 SIMPLE = {"n": "\n", "t": "\t", "r": "\r", '"': '"', "\\": "\\", "b": "\b", "f": "\f", "'": "'"}
+HEX_KEY = re.compile(r"[0-9a-f]{16,64}")
 STUDY_TEXT = {OP + "studyName", LABEL, CORE + "sourceRecordId"}
 MENTION_TEXT = {OP + "productName", LABEL}
 PRODUCT_TEXT = {OP + "reportedName", LABEL}
@@ -159,23 +160,40 @@ def scan(
     for mnt, pay in men_pay.items():
         mentions_of[pay].append(mnt)
     own = {"payments_checked": 0, "texts_checked": 0, "count": 0, "by_node": Counter(), "subjects": set()}
-    sur = {"study_texts_checked": 0, "count": 0, "subjects": set()}
+    # own-row surnames, independent of the transform's matcher: a plain case-insensitive substring of every
+    # surname word of 4+ letters (3-letter words where they stand as a letter-level word), tags -> '|';
+    # no stop list. Hits explained one by one by eye are listed by key (record_trace.explained_substrings).
+    explained = T.explained_substrings()
+    sur = {
+        "study_texts_checked": 0,
+        "count": 0,
+        "payments_with_hits": 0,
+        "hits": 0,
+        "explained_hits": Counter(),
+        "subjects": set(),
+    }
     for rid, people in raw["people_by_record"].items():
         pay = pay_rid.get(rid)
         if pay is None:
             continue
         rx = T.person_regex(people)
-        srx = T.surname_regex(people, stop)
-        own_words = T.surname_words(p[2] for p in people) - stop
+        own_words = T.own_surname_words(p[2] for p in people)
+        bad = False
         for t in texts.get(pay_study.get(pay), ()):
+            if HEX_KEY.fullmatch(t):
+                continue  # a name-keyed study's record id is a keyed hash (D28), not text
             sur["study_texts_checked"] += 1
-            # D24 (c) one-word rule: a one-word study name ('Lum001') may not be an own surname word either,
-            # even where the whole-word match does not see it
-            lone = T.lone_word(t) if t in names_of_study.get(pay_study.get(pay), ()) else None
-            if T.names_surname(t, srx) or (lone is not None and lone in own_words):
-                sur["count"] += 1
-                if len(sur["subjects"]) < max_subjects:
-                    sur["subjects"].add(pay_study[pay])
+            for w, run in T.own_surname_substrings(t, own_words):
+                sur["hits"] += 1
+                key = T.substring_key(w, run)
+                if key in explained:
+                    sur["explained_hits"][key] += 1
+                else:
+                    sur["count"] += 1
+                    bad = True
+                    if len(sur["subjects"]) < max_subjects:
+                        sur["subjects"].add(pay_study[pay])
+        sur["payments_with_hits"] += bad
         nodes = (
             [pay_study.get(pay)]
             + mentions_of.get(pay, [])

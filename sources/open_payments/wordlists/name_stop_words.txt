@@ -31,3 +31,13 @@ wagner
 brian
 june
 grossman
+# fifth check (build 20261210T094533Z): still cut where they are not a person; own-row surnames beat this list
+dua
+ast
+aras
+ver
+ven
+mali
+dev
+ganz
+kirschner

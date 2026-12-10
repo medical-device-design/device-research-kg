@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import csv
 import gzip
+import hashlib
 import json
 import random
 import re
@@ -178,13 +179,15 @@ def company_words(names) -> frozenset[str]:
 
 
 def surname_regex(people, stop: frozenset[str] = frozenset()) -> re.Pattern | None:
-    """Over norm_words() text: a whole surname, or one of its words of SURNAME_MIN+ letters that is not
-    a particle nor a company word in ``stop`` (what must not be left in a study name, D24)."""
+    """Over norm_words() text: a whole surname (also written without spaces, 'delacruz'), or one of its words
+    of SURNAME_MIN+ letters that is not a particle nor a word in ``stop`` (what a '[PI]' may stand for, D24).
+    Own-row and group surnames are built with no stop list: they always go."""
     alts = set()
     for _first, _mid, last in people:
         words = norm_words(last).split()
         if len(words) > 1:
             alts.add(re.escape(" ".join(words)))
+            alts.add(re.escape("".join(words)))
         alts.update(
             re.escape(w) for w in words if len(w) >= SURNAME_MIN and w not in PARTICLES and w not in stop
         )
@@ -285,16 +288,37 @@ def redaction_pairs(texts, raw_groups: dict[str, set[str]], stop: frozenset[str]
                 continue
             m = rx.fullmatch(r_text)
             if m:
-                listed = {w for x in names for w in norm_words(x).split()} - stop
-                gone |= {w for g in m.groups() for w in norm_words(g).split()} & listed
+                listed = set(own_surname_words(names)) - stop
+                gone |= {w for g in m.groups() for w in level_words(g)} & listed
         if not gone:
             continue
         for v, twin in norm.items():
             if v == u or (lit and lit not in v):
                 continue
             m = rx.fullmatch(v)
-            if m and any(set(norm_words(m.group(i + 1)).split()) & gone for i in pi_groups):
+            if m and any(level_words(m.group(i + 1)) & gone for i in pi_groups):
                 out.append((orig, twin))
+    return out
+
+
+def level_words(s: str | None) -> set[str]:
+    """Case-folded letter-level words: letter runs ('_' and digits split them) and their camelCase parts
+    ('UMMCSmithDE' -> ummcsmithde, ummc, smith, de). The twin check reads removed words at this level
+    (a \\w+ split read 'smith2021' or 'ummc_smith_de' as one word and never matched the surname)."""
+    out = set()
+    for m in LETTER_RUN.finditer(s or ""):
+        run = m.group(0)
+        out.add(run.casefold())
+        cut = (
+            [0]
+            + [
+                k
+                for k in range(1, len(run))
+                if run[k].isupper() and (run[k - 1].islower() or (k + 1 < len(run) and run[k + 1].islower()))
+            ]
+            + [len(run)]
+        )
+        out.update(run[a:b].casefold() for a, b in zip(cut, cut[1:], strict=False))
     return out
 
 
@@ -425,6 +449,89 @@ def listed_surnames_in(text: str | None, surnames: frozenset[str], stop: frozens
         if len(w) >= SURNAME_MIN and w in surnames and w not in stop:
             if caps_text if tok.isupper() else tok[0].isupper():
                 out.append(w)
+        elif (
+            tok.endswith("s")
+            and tok[:-1].casefold() in surnames
+            and tok[:-1].casefold() not in stop
+            and tok[0].isupper()
+            and len(tok) > SURNAME_MIN
+            and re.search(r"(?i)(?:^|[^a-z])(?:dr|drs|prof)\.?\s+$", text[: m.start()])
+        ):
+            out.append(tok[:-1].casefold())  # 'Dr. <surname>s': a possessive with no apostrophe
+    # a code-like name (no spaces, a lower -> upper step, ends in a modality: 'MGH<Surname>CardioClinicalMR'):
+    # its Title-case camelCase parts of 4+ letters are words too
+    if re.fullmatch(r"\S*[a-z][A-Z]\S*(?:CT|MR|CR|AT|AX|PET)", text):
+        for part in re.findall(r"[A-Z][a-z]{3,}", text):
+            w = part.casefold()
+            if w in surnames and w not in stop and w not in out:
+                out.append(w)
+    return out
+
+
+OWN_SUBSTRING_MIN = 4  # own-row surname words this long are looked for as plain substrings
+TAG_TEXT = re.compile(r"\[(?:PI|investigator)\]")
+
+
+def own_surname_words(last_names) -> frozenset[str]:
+    """Case-folded words (SURNAME_MIN+ letters, no particle) of these surnames, and a multi-word surname
+    written without spaces ('De La Cruz' -> 'delacruz')."""
+    out = set()
+    for x in last_names:
+        ws = LETTER_RUN.findall((x or "").casefold())
+        out.update(w for w in ws if len(w) >= SURNAME_MIN and w not in PARTICLES)
+        if len(ws) > 1:
+            out.add("".join(ws))
+    return frozenset(out)
+
+
+def _word_bounds(t: str, i: int, j: int) -> bool:
+    """t[i:j] is a word at the letter level: non-letters ('_', digits, spaces) or a lower -> upper step on
+    both sides, or an 's' after it with no letter next (a possessive written without an apostrophe)."""
+    left = i == 0 or not t[i - 1].isalpha() or (t[i].isupper() and t[i - 1].islower())
+    left = left or (i + 1 < len(t) and t[i].isupper() and t[i - 1].isupper() and t[i + 1].islower())
+    right = j >= len(t) or not t[j].isalpha() or (t[j].isupper() and t[j - 1].islower())
+    right = right or (t[j] in "sS" and (j + 1 >= len(t) or not t[j + 1].isalpha()))
+    return left and right
+
+
+def own_surname_substrings(text: str | None, words: frozenset[str]) -> list[tuple[str, str]]:
+    """D24, independent of the transform's matcher (fifth check): each own-row surname word of
+    OWN_SUBSTRING_MIN+ letters found ANYWHERE in the text as a case-insensitive substring, after each tag
+    is replaced by '|' (so tags never join letters); a 3-letter word only where it stands as a word at
+    the letter level ('Lum001', 'UMMC_Lum_CT'). Returns (word, the letter run it sits in), case-folded."""
+    if not text or not words:
+        return []
+    t = TAG_TEXT.sub("|", text)
+    low = t.casefold()
+    if len(low) != len(t):  # a character whose case-folding changes length: compare on the folded text
+        t = low
+    runs = [(m.start(), m.end()) for m in LETTER_RUN.finditer(low)]
+    out = []
+    for w in sorted(words):
+        for m in re.finditer(re.escape(w), low):
+            if len(w) < OWN_SUBSTRING_MIN and not _word_bounds(t, m.start(), m.end()):
+                continue
+            a, b = next(((a, b) for a, b in runs if a <= m.start() < b), (m.start(), m.end()))
+            out.append((w, low[a:b]))
+    return out
+
+
+def substring_key(word: str, run: str) -> str:
+    """Key of an explained own-row substring hit (wordlists/own_surname_substrings_ok.txt): no name is
+    written, only sha256('<surname word>|<letter run>')[:16]."""
+    return hashlib.sha256(f"{word}|{run}".encode()).hexdigest()[:16]
+
+
+def explained_substrings() -> dict[str, str]:
+    """{key: reason}: own-row surname substrings checked by eye and explained one by one (a surname inside
+    an ordinary longer word, such as a 4-letter surname inside a disease name)."""
+    f = DATA / "own_surname_substrings_ok.txt"
+    out = {}
+    if f.exists():
+        for line in f.read_text(encoding="utf-8").splitlines():
+            if line.strip() and not line.lstrip().startswith("#"):
+                key, _, reason = line.partition("\t")
+                out[key.strip()] = reason.strip()
     return out
 
 
@@ -650,8 +757,11 @@ def compare(samples: list[dict], graph: dict, linked: dict, ck: Checker) -> None
         for n in vals(linked.get(st[0]) if len(st) == 1 else None, "studyName"):
             if names_person(n["value"], e["people"]):
                 ck.eq(rid, "no own recipient / PI name in the study's names", False, True)
-            if names_surname(n["value"], e["surnames"]):
-                ck.eq(rid, "no own recipient / PI surname in the study's names", False, True)
+            if any(
+                substring_key(w, run) not in e.get("explained", {})
+                for w, run in own_surname_substrings(n["value"], e.get("own_words", frozenset()))
+            ):
+                ck.eq(rid, "no own recipient / PI surname in the study's names (letter level)", False, True)
         want_rti = e["nct_raw"] if (e["nct_raw"] and not e["nct"]) else None
         ck.eq(
             rid,
@@ -759,12 +869,15 @@ def run_trace(
     )
     rows = [r for _, r in picked]
     samples = [expected(r) for r in rows]
+    explained = explained_substrings()
     for r, e in zip(rows, samples, strict=True):  # D24 (b): own row + same NCT + same study text
         names = set(groups.get("text", {}).get(study_text_key(r.get("Name_of_Study")), ()))
         names |= groups.get("nct", {}).get(e["nct"], set()) if e["nct"] else set()
-        e["surnames"] = surname_regex(row_people(r), stop)
-        e["study_surnames"] = surname_regex([("", "", x) for x in names], stop)
+        e["surnames"] = surname_regex(row_people(r))  # own and group surnames beat every stop list
+        e["study_surnames"] = surname_regex([("", "", x) for x in names])
+        e["own_words"] = own_surname_words(p[2] for p in row_people(r))
         e["first_names"], e["stop"], e["any_surname"] = first, stop, any_surname
+        e["explained"] = explained
     del groups
     iris = [e["iri"] for e in samples] + [m["iri"] for e in samples for m in e["mentions"]]
     graph = describe(bindings, iris)

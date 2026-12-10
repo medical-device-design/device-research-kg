@@ -15,6 +15,7 @@ hash of its raw study text (``study_text_key``) to find its group.
 
 from __future__ import annotations
 
+import functools
 import gzip
 import hashlib
 import re
@@ -254,10 +255,15 @@ FIRST_BEFORE_TAG = re.compile(
 )  # 'Ron [PI]', 'Sze-[PI]'
 
 
-def redact_first_names(text: str, first_names: set[str], stop: frozenset[str] | set[str] = frozenset()):
+def redact_first_names(
+    text: str,
+    first_names: set[str],
+    stop: frozenset[str] | set[str] = frozenset(),
+    removed: set[str] | None = None,
+):
     """A word directly before '[PI]' that is a listed first name somewhere in the data (and not a company
     word) is part of the redacted name: 'Ron [PI], MD' -> '[PI], MD', and a hyphen-joined one too:
-    'Jean-Pierre [PI]' -> '[PI]' (D24). Returns (text, words removed)."""
+    'Jean-Pierre [PI]' -> '[PI]' (D24). Returns (text, words removed); ``removed`` collects them."""
     if not text or SURNAME_TAG not in text:
         return text, 0
     n = 0
@@ -267,6 +273,8 @@ def redact_first_names(text: str, first_names: set[str], stop: frozenset[str] | 
         w = m.group(1).casefold()
         if w in first_names and w not in stop:
             n += 1
+            if removed is not None:
+                removed.add(w)
             return ""
         return m.group(0)
 
@@ -299,8 +307,113 @@ def company_stop_words(names: Iterable[str]) -> set[str]:
 
 DATA_DIR = Path(__file__).resolve().parent / "wordlists"
 NAME_TOKEN = re.compile(r"[^\W\d_]+")  # letters only: 'O\'Brien' -> 'O', 'Brien'
+TAG_RE = re.compile(r"\[(?:PI|investigator)\]")
 
 
+def _seg_left(text: str, i: int) -> bool:
+    """Letter-level start of a word at text[i]: after a non-letter ('_', digit, space, punctuation) or at
+    a camelCase step ('NYUM|Smith', 'De|Smith', 'F|Smith')."""
+    if i == 0 or not text[i - 1].isalpha():
+        return True
+    return text[i].isupper() and (text[i - 1].islower() or (i + 1 < len(text) and text[i + 1].islower()))
+
+
+def _seg_right(text: str, j: int) -> bool:
+    """Letter-level end of a word before text[j]: a non-letter, a camelCase step ('Smith|DE', 'Smith|MD',
+    'Smith|Chest') or a possessive 's' with no apostrophe ('Smith|s P-IDE')."""
+    if j >= len(text) or not text[j].isalpha():
+        return True
+    if text[j].isupper() and text[j - 1].islower():
+        return True
+    return text[j] in "sS" and (j + 1 >= len(text) or not text[j + 1].isalpha())
+
+
+def letter_segments(text: str) -> list[tuple[int, int]]:
+    """(start, end) of the letter-level words of a text: letter runs split at camelCase steps
+    ('UMMCSmithDEClinicalCT' -> UMMC, Smith, DE, Clinical, CT); '_' and digits split too."""
+    out = []
+    for m in NAME_TOKEN.finditer(text):
+        a, b = m.span()
+        cut = [a] + [k for k in range(a + 1, b) if _seg_left(text, k)] + [b]
+        out += list(zip(cut, cut[1:], strict=False))
+    return out
+
+
+def letter_words(text: str) -> set[str]:
+    """Case-folded letter-level words of a text (camelCase segments and whole letter runs), tags aside."""
+    t = TAG_RE.sub(" ", text or "")
+    return {t[a:b].casefold() for a, b in letter_segments(t)} | {w.casefold() for w in NAME_TOKEN.findall(t)}
+
+
+CAPS_INSIDE_MIN = 4  # an own surname this long inside an all-capitals stretch of a non-English run goes
+LONG_INSIDE_MIN = 6  # an own surname this long goes anywhere inside a non-English run ('CCF<Surname>mmr...')
+
+
+def surname_spans(
+    text: str, words: Iterable[str], plain_words: frozenset[str] | set[str] = frozenset()
+) -> list[tuple[int, int]]:
+    """D24 (b) at the letter level: spans where one of ``words`` (case-folded surname words) stands at
+    letter-level word bounds (_seg_left / _seg_right), case-insensitive: 'UMMC_Smith_DE', 'Smith2021',
+    'UMMCSmithDEClinicalCT', 'Dr. SmithMD', 'FSmithH_5C', 'Emory_DeSmith', 'Dr. Smiths P-IDE'; and, for
+    words of CAPS_INSIDE_MIN+ letters written in capitals (LONG_INSIDE_MIN+ letters: any case) anywhere
+    inside a letter run that is not an ordinary word in ``plain_words`` ('CCFSMITHMMRClinicalMR', 'FSMITH':
+    no case step to split on). Not
+    inside a word otherwise ('Smithson', 'Blacksmith', 'PRESSURE' with 'press') and not inside a tag.
+    Longest word first at each position."""
+    ws = sorted({w for w in words if w}, key=len, reverse=True)
+    if not text or not ws:
+        return []
+    rx = re.compile("|".join(re.escape(w) for w in ws), re.I)
+    tags = [m.span() for m in TAG_RE.finditer(text)]
+    runs = [m.span() for m in NAME_TOKEN.finditer(text)]
+
+    def caps_inside(i: int, j: int) -> bool:
+        if j - i < CAPS_INSIDE_MIN or (j - i < LONG_INSIDE_MIN and not text[i:j].isupper()):
+            return False
+        a, b = next(((a, b) for a, b in runs if a <= i < b), (i, j))
+        return text[a:b].casefold() not in plain_words
+
+    out: list[tuple[int, int]] = []
+    pos = 0
+    while (m := rx.search(text, pos)) is not None:
+        i = m.start()
+        hit = None
+        if not any(a <= i < b for a, b in tags):
+            for w in ws:
+                j = i + len(w)
+                if text[i:j].casefold() == w and (
+                    (_seg_left(text, i) and _seg_right(text, j)) or caps_inside(i, j)
+                ):
+                    hit = (i, j)
+                    break
+        if hit:
+            out.append(hit)
+            pos = hit[1]
+        else:
+            pos = i + 1
+    return out
+
+
+def redact_surname_words(
+    text: str,
+    words: Iterable[str],
+    removed: set[str] | None = None,
+    plain_words: frozenset[str] | set[str] = frozenset(),
+) -> tuple[str, int]:
+    """Replace each letter-level occurrence of ``words`` (surname_spans) by '[PI]'."""
+    spans = surname_spans(text, words, plain_words)
+    if not spans:
+        return text, 0
+    out, pos = [], 0
+    for a, b in spans:
+        out += [text[pos:a], SURNAME_TAG]
+        if removed is not None:
+            removed.add(text[a:b].casefold())
+        pos = b
+    return clean_text("".join(out) + text[pos:]), len(spans)
+
+
+@functools.lru_cache(maxsize=1)
 def english_words() -> frozenset[str]:
     """D24 (c): lower-case English words (SCOWL via Debian wamerican, wordlists/README.md)."""
     with gzip.open(DATA_DIR / "english_words.txt.gz", "rt", encoding="utf-8") as fh:
@@ -357,8 +470,44 @@ def redact_any_surnames(
         return tok
 
     out = NAME_TOKEN.sub(lambda m: m.group(0) if _in_tag(m) else rep(m), text)
+    # fifth check: 'Dr. <surname>s' (a possessive with no apostrophe) after a title
+    out = TITLE_POSSESSIVE.sub(lambda m: _possessive(m, surnames, stop, gone), out)
+    # fifth check: in a code-like name ('MGH<Surname>CardioClinicalMR': site, PI, topic, modality, no
+    # spaces) a Title-case camelCase part is a word too; elsewhere such parts are product names ('MagLev')
+    if CODE_NAME.fullmatch(out):
+        out = _code_parts(out, surnames, stop, gone)
     n = out.count(SURNAME_TAG) - text.count(SURNAME_TAG)
     return (clean_text(out), n, gone) if n else (text, 0, set())
+
+
+TITLE_POSSESSIVE = re.compile(r"(?<![^\W\d_])((?:dr|drs|prof)\.?\s+)([A-Z][a-z]{2,})s(?![^\W\d_])", re.I)
+CODE_NAME = re.compile(r"[^\s]*[a-z][A-Z][^\s]*(?:CT|MR|CR|AT|AX|PET)")  # no spaces, a case step, modality
+
+
+def _possessive(m: re.Match, surnames, stop, gone: set[str]) -> str:
+    w = m.group(2).casefold()
+    if len(w) >= MIN_SURNAME_WORD and w in surnames and w not in stop and m.group(2)[0].isupper():
+        gone.add(w)
+        return m.group(1) + SURNAME_TAG + "s"
+    return m.group(0)
+
+
+def _code_parts(text: str, surnames, stop, gone: set[str]) -> str:
+    out, pos = [], 0
+    for a, b in letter_segments(text):
+        w = text[a:b]
+        if (
+            len(w) >= CAPS_INSIDE_MIN
+            and w[0].isupper()
+            and w[1:].islower()
+            and w.casefold() in surnames
+            and w.casefold() not in stop
+            and not (a > 0 and text[a - 1] == "[")
+        ):
+            out += [text[pos:a], SURNAME_TAG]
+            gone.add(w.casefold())
+            pos = b
+    return "".join(out) + text[pos:]
 
 
 def _in_tag(m: re.Match) -> bool:
@@ -384,7 +533,8 @@ class StudySurnames:
         self.any_rows = self.any_words = 0
         self._stop: frozenset[str] | None = None
         self._name_stop: frozenset[str] | None = None
-        self._memo: dict[frozenset, re.Pattern | None] = {}
+        self._memo: dict[frozenset, tuple] = {}
+        self.plain_words: frozenset[str] = english_words()  # runs that are ordinary words are not split
 
     def add_row(self, row: dict) -> None:
         """Every device row (raw dict with NAME_COLUMNS, Name_of_Study, NCT and manufacturer name)."""
@@ -430,36 +580,51 @@ class StudySurnames:
         # a text / NCT whose rows list nobody has no group (add_row skips rows without people)
         names = frozenset(self.by_text.get(text_key, set()) | (self.by_nct.get(nct, set()) if nct else set()))
         if names not in self._memo:
-            self._memo[names] = surname_pattern([("", "", x) for x in names], self.stop) if names else None
-        before = text
+            # the group's own surnames beat every stop list (company, place, English, hand-kept)
+            self._memo[names] = (
+                (surname_pattern([("", "", x) for x in names]), self._own_words(names))
+                if names
+                else (None, ())
+            )
+        whole, own = self._memo[names]
+        removed: set[str] = set()
         lone = lone_word(text)
-        text, n = redact_surnames(text, self._memo[names])
+        before = text
+        text, n = redact_surnames(text, whole)  # whole multi-word surnames first ('Van Der Zzberg')
+        if n:
+            gone = letter_words(before) - letter_words(text)
+            removed |= {w for x in names for w in NAME_TOKEN.findall(x.casefold())} & gone
+        # then each surname word at the letter level: '_', digits, camelCase, possessive 's', glued 'MD'
+        text, k = redact_surname_words(text, own, removed, self.plain_words)
+        n += k
         if lone is None:
-            text, m, _ = redact_any_surnames(text, self.all_surnames, self.name_stop)
+            text, m, gone = redact_any_surnames(text, self.all_surnames, self.name_stop)
+            removed |= gone
         else:
-            # one-word study name: never cut to nothing by (c); only a surname word of its own text / NCT
-            # group goes, also where (b)'s whole-word match does not see it ('Lum001')
-            text, m, _ = redact_any_surnames(text, self._own_words(names), self.stop, any_shape=True)
+            m = 0  # one-word study name: never cut to nothing by (c); own-group words went above
         if m:
             self.any_rows += 1
             self.any_words += m
             n += m
-        text, f = redact_first_names(text, self.first_names, self.stop)
-        removed = set() if text == before else _wordset(before) - _wordset(text)
+        text, f = redact_first_names(text, self.first_names, self.stop, removed)
         return text, n, f, removed
 
     def _own_words(self, names: frozenset[str]) -> frozenset[str]:
-        """Surname words (MIN_SURNAME_WORD+ letters, no particle, no company word) of these surnames."""
-        return frozenset(
-            w
-            for x in names
-            for w in NAME_TOKEN.findall(x.casefold())
-            if len(w) >= MIN_SURNAME_WORD and w not in SURNAME_PARTICLES and w not in self.stop
-        )
+        """Surname words (MIN_SURNAME_WORD+ letters, no particle) of these surnames, and a multi-word
+        surname written without spaces ('De La Cruz' -> 'delacruz'). No stop list: own surnames always go."""
+        out = set()
+        for x in names:
+            ws = NAME_TOKEN.findall(x.casefold())
+            out.update(w for w in ws if len(w) >= MIN_SURNAME_WORD and w not in SURNAME_PARTICLES)
+            if len(ws) > 1:
+                out.add("".join(ws))
+        return frozenset(out)
 
 
 def _wordset(text: str) -> set[str]:
-    return set(re.findall(r"\w+", text.casefold()))
+    """Letter-level words (letter_words): '_', digits and camelCase steps split words, so the twin rule
+    sees 'Smith' in 'UMMC_Smith_DE_Clinical_CT' or 'Smith2021' (a \\w+ split recorded the whole run)."""
+    return letter_words(text)
 
 
 TAG_SLOT = r"([^\[\]]{1,80}?)"  # what one '[PI]' stands for in another text (no other tag inside)
@@ -504,9 +669,11 @@ def close_twins(removed: dict[str, set[str]], texts: Iterable[str]) -> dict[str,
                 # follows stays ('MDA AT <surname> C00237724' -> 'MDA AT [PI] C00237724', not 'MDA AT [PI]')
                 out, pos, gone = [], 0, set()
                 for i in hit:
-                    ends = [
-                        x.end() for x in re.finditer(r"\w+", m.group(i)) if x.group(0).casefold() in words
+                    g = m.group(i)
+                    ends = [b for a, b in letter_segments(g) if g[a:b].casefold() in words] + [
+                        x.end() for x in NAME_TOKEN.finditer(g) if x.group(0).casefold() in words
                     ]
+                    ends = [max(ends)]
                     cut = m.start(i) + ends[-1]
                     gone |= _wordset(u[m.start(i) : cut])
                     out += [u[pos : m.start(i)], SURNAME_TAG]

@@ -400,6 +400,10 @@ MUTATIONS: dict[str, tuple[Edit, list[str]]] = {
         sub(None, "studyName", f'"{STUDY_INITIAL_REDACTED}"', f'"{FAKE_LAST.title()}001"'),
         ["no study name keeps a surname of its own payment's recipient or PIs", "record-level trace"],
     ),
+    "own_surname_glued_in_capitals": (  # fifth check: a substring the \\w-bounded checks did not see
+        sub(None, "studyName", f'"{STUDY_INITIAL_REDACTED}"', f'"UMMC{FAKE_LAST.upper()}DECLINICALCT"'),
+        ["no study name keeps a surname of its own payment's recipient or PIs", "record-level trace"],
+    ),
     "study_node_merges_two_original_names": (  # third re-check: the IRI came from the redacted name
         repoint_study("1000000102", like="1000000101"),
         ["no name-keyed study node combines payments whose original study names differ"],
