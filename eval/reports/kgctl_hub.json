@@ -1,0 +1,188 @@
+{
+ "key": "hub",
+ "shortname": "device-hub",
+ "generated_at": "2026-12-09T23:38:42Z",
+ "kgctl_run_id": "20261209T232804083919Z-b6f046",
+ "kgctl_command": "check device-hub --path /srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/release/hub/full",
+ "control": {
+  "fingerprint": "7f9761f9ccd25c50",
+  "git_commit": null,
+  "bmedkg_version": "0.1.0"
+ },
+ "inputs": {
+  "data/hub-00001.nt": "3e2ca2f27ec7c33d1ca1293227f04a3ebd5e451aea60c572495ff1179451a090",
+  "ontology.ttl": "2be6c29d37ae2ca5c5df635b9090a49d21fdd0971ef681cb286817b47e6eb493",
+  "void.ttl": "5aa9c61e9ad8e41a12ede01ce38df53a9e358ed86658f09a7d29767cded81bd1"
+ },
+ "measured_level": "L1",
+ "level_requested": "L2",
+ "gate_passed": "fail",
+ "per_level": {
+  "L1": {
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "failing_checks": []
+  },
+  "L2": {
+   "result": "fail",
+   "errors": 1,
+   "warnings": 0,
+   "failing_checks": [
+    "L2-METADATA"
+   ]
+  }
+ },
+ "checks": [
+  {
+   "check_id": "L1-SYNTAX",
+   "level": "L1",
+   "description": "Every data file parses as Turtle.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-LABEL",
+   "level": "L1",
+   "description": "Every typed record has exactly one rdfs:label; part-of-record nodes (IRI under a record IRI) need none but may not have two (PI decision Nov 21, 2026, option C).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-PROV",
+   "level": "L1",
+   "description": "Every typed record carries sourceDataset and retrievedAt (core or mapped local property); part-of-record nodes inherit them from their parent record (PI decision Nov 21, 2026, option C; warning when the parent is not in the loaded sample).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-SCRUB",
+   "level": "L1",
+   "description": "No literal contains an e-mail address (phone numbers too, if params.phone is true).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-LICENSED",
+   "level": "L1",
+   "description": "No IRI or property from a licence-restricted vocabulary (MedDRA, GMDN definitions, UMLS).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-CORE-OWNERSHIP",
+   "level": "L1",
+   "description": "A graph's ontology must not declare or redefine terms in the core namespace.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-IDFORMAT",
+   "level": "L2",
+   "description": "Every value of a core identifier property matches ids/identifiers.yaml after normalization.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-COREIDS",
+   "level": "L2",
+   "description": "Every local property that carries a shared identifier has a core equivalent present (natively or via overlay). In the identifier's authority graph the core triple sits on the owner node only (ruling 2026-11-22 item 3); a core identifier on a referencing node is an error.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-MAPPING",
+   "level": "L2",
+   "description": "Every predicate used is core, a recognized standard, or declared in the graph's ontology; mapping rows point to existing core terms.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-CANONICAL",
+   "level": "L2",
+   "description": "Identifier IRIs (PMID, NCT, DOI, FDA records ...) use the canonical template in ids/identifiers.yaml, not an alias form.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-SHAPES",
+   "level": "L2",
+   "description": "Data (with overlay) conforms to shapes/core-shapes.ttl and the graph's domain profiles.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-METADATA",
+   "level": "L2",
+   "description": "void.ttl exists with title, licence (CC0), version and snapshot date matching the registry.",
+   "result": "fail",
+   "errors": 1,
+   "warnings": 0,
+   "groups": [
+    {
+     "triage_id": "hub-licence-not-cc0",
+     "class": "b",
+     "owner": "PI decision (hub columns derived from non-CC0 sources)",
+     "cause": "The hub table includes counts derived from Health Canada incident data (columns ca_*), which is not CC0; the hub's void.ttl says so instead of claiming CC0.",
+     "fix": "None in the data. Follows the hc_incidents licence decision: drop the ca_* columns from the published hub, or the PI grants an exemption / accepts the derived counts as CC0.",
+     "errors": 1,
+     "warnings": 0,
+     "examples": [
+      {
+       "message": "dataset licence is not CC0 (https://creativecommons.org/publicdomain/zero/1.0/)",
+       "subject": "https://bmedesign.org/device-hub/id/dataset/device_hub",
+       "file": "void.ttl",
+       "fid": "db5cc89ad270"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "engine_errors": [],
+ "local_only_redacted": false,
+ "registry_findings": [
+  {
+   "check_id": "REG-SCHEMA",
+   "kg": "device-hub",
+   "message": "shortname must be lowercase, hyphenated and end in -kg",
+   "count": 1
+  }
+ ],
+ "meta": {
+  "variant": "as-built",
+  "mode": "full",
+  "run_id": "20261209T221659Z",
+  "out_dir": "/srv/medical-device-kg/work/device-research-kg/hub/out/20261209T221659Z",
+  "selected_by": "latest",
+  "checked_folder": "/srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/release/hub/full",
+  "level_requested": "L2",
+  "exit_code": 1,
+  "seconds": 638.5,
+  "peak_rss_mb": 7602,
+  "raw_outputs": "/srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/raw/hub/20261209T232802Z/as-built",
+  "triples": 2459328
+ }
+}

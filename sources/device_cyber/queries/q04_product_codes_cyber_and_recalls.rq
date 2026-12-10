@@ -7,7 +7,7 @@ PREFIX ex: <https://bmedesign.org/medical-device-kg/ns/>
 SELECT ?pc ?codeLabel ?advisories ?recalls ?softwareOrCyberRecalls WHERE {
   { SELECT ?pc (SAMPLE(?tl) AS ?codeLabel) (COUNT(DISTINCT ?a) AS ?advisories) WHERE {
       ?l cyber:linkType "product-productcode" ; cyber:linkSubject ?p ; cyber:linkObject ?pc ;
-         cyber:confidence ?c ; cyber:reviewStatus ?st ; cyber:targetLabel ?tl .
+         cyber:matchScore ?c ; cyber:reviewStatus ?st ; cyber:targetLabel ?tl .
       FILTER(?c >= 0.25 && ?st != "rejected")
       ?ap cyber:ofProduct ?p ; cyber:inAdvisory ?a .
     } GROUP BY ?pc }

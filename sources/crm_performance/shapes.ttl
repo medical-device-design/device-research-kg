@@ -13,7 +13,7 @@ rs:RecordShape a sh:NodeShape ;
                  rel:ClinicalObservationCount , rel:SurvivalPoint , rel:LongevityEstimate , rel:FailureMode ,
                  rel:ClinicalCategory , rel:HarmonisedClass , rel:DeviceType , rel:LinkAssertion , rel:AttributeCitation ;
   sh:property [ sh:path core:sourceRecordId ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
-  sh:property [ sh:path core:retrievedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+  sh:property [ sh:path core:retrievedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:date ] ;
   sh:property [ sh:path core:sourceDataset ; sh:minCount 1 ; sh:nodeKind sh:IRI ] ;
   sh:property [ sh:path core:sourceUrl ; sh:maxCount 1 ; sh:datatype xsd:anyURI ] .
 
@@ -132,6 +132,6 @@ rs:LinkShape a sh:NodeShape ;
   sh:property [ sh:path rel:linkObject ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
                 sh:pattern "^https://bmedesign\\.org/medical-device-kg/id/(udi/[0-9a-f-]{36}|product-code/[a-z]{3})$" ] ;
   sh:property [ sh:path rel:method ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "exact-model" "exact-catalog" "printed-designation" "lead-length" "via-gudid" ) ] ;
-  sh:property [ sh:path rel:confidence ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxInclusive 1 ] ;
+  sh:property [ sh:path rel:matchScore ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxInclusive 1 ] ;
   sh:property [ sh:path rel:evidence ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 10 ] ;
   sh:property [ sh:path rel:reviewStatus ; sh:minCount 1 ; sh:maxCount 1 ] .

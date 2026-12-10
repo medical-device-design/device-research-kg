@@ -34,11 +34,12 @@ SELECT ?code ?y (COUNT(?i) AS ?incidents) (SUM(?death) AS ?deaths) (SUM(?inj) AS
   BIND(IF(BOUND(?sev) && ?sev = hci:SeverityPotentialDeathInjury, 1, 0) AS ?pot)
   BIND(IF(BOUND(?rl) && ?rl = true, 1, 0) AS ?rec)
 } GROUP BY ?code ?y"""
+# link score: cyber:matchScore, or cyber:confidence in builds before the rename (common/README.md)
 CY = """PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
 SELECT ?code ?y (COUNT(DISTINCT ?adv) AS ?advisories) (COUNT(DISTINCT ?cve) AS ?cves)
        (COUNT(DISTINCT ?kev) AS ?kevs) WHERE {
   ?l a cyber:LinkAssertion ; cyber:linkType "product-productcode" ; cyber:linkSubject ?product ;
-     cyber:linkObject ?c ; cyber:confidence ?conf ; cyber:reviewStatus ?st .
+     cyber:linkObject ?c ; (cyber:matchScore|cyber:confidence) ?conf ; cyber:reviewStatus ?st .
   FILTER((?conf >= 0.25 || ?st = "accepted") && ?st != "rejected")
   BIND(UCASE(REPLACE(STR(?c), "^.*/", "")) AS ?code)
   ?ap cyber:ofProduct ?product ; cyber:inAdvisory ?adv . ?adv cyber:advisoryYear ?y .

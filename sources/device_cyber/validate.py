@@ -150,7 +150,7 @@ def graph_integrity(sel) -> list[tuple[int, str, bool, dict]]:
 
 CY_Q = {
     "links": """SELECT ?p ?code ?conf ?m ?st WHERE { ?l cyber:linkType "product-productcode" ; cyber:linkSubject ?p ;
-                cyber:linkObject ?code ; cyber:confidence ?conf ; cyber:method ?m ; cyber:reviewStatus ?st }""",
+                cyber:linkObject ?code ; cyber:matchScore ?conf ; cyber:method ?m ; cyber:reviewStatus ?st }""",
     "ap": """SELECT ?a ?y ?ap ?p WHERE { ?a cyber:advisoryYear ?y ; cyber:hasAffectedProduct ?ap .
              ?ap cyber:ofProduct ?p }""",
     "years": "SELECT ?y WHERE { ?a a cyber:Advisory ; cyber:advisoryYear ?y }",
@@ -674,7 +674,7 @@ def main() -> int:
     )[0]["n"]
     prod = sel(
         PFX
-        + 'SELECT (COUNT(DISTINCT ?s) AS ?n) WHERE { ?l cyber:linkType "product-productcode" ; cyber:linkSubject ?s ; cyber:confidence ?c FILTER(?c >= 0.25) }'
+        + 'SELECT (COUNT(DISTINCT ?s) AS ?n) WHERE { ?l cyber:linkType "product-productcode" ; cyber:linkSubject ?s ; cyber:matchScore ?c FILTER(?c >= 0.25) }'
     )[0]["n"]
     n_v = "vendors with >= 1 FDA labeler candidate (>= 90% of previous run)"
     rep.check(4, n_v, int(vend) >= floor(prev, n_v, "vendors_linked"),

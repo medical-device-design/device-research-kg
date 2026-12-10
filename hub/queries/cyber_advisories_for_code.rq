@@ -8,7 +8,7 @@ PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 SELECT ?advisory ?title ?year (COUNT(DISTINCT ?v) AS ?cves) ?product ?confidence ?review_status WHERE {
   ?ln cyber:linkType "product-productcode" ; cyber:linkObject {{code_iri}} ; cyber:linkSubject ?p ;
-      cyber:confidence ?confidence ; cyber:reviewStatus ?review_status .
+      (cyber:matchScore|cyber:confidence) ?confidence ; cyber:reviewStatus ?review_status .
   FILTER(?confidence >= 0.25 && ?review_status != "rejected")
   ?p rdfs:label ?product .
   ?ap cyber:ofProduct ?p ; cyber:inAdvisory ?a .

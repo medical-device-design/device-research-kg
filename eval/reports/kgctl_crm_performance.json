@@ -1,0 +1,188 @@
+{
+ "key": "crm_performance",
+ "shortname": "device-reliability-kg",
+ "generated_at": "2026-12-10T00:27:36Z",
+ "kgctl_run_id": "20261210T001733725478Z-43fb58",
+ "kgctl_command": "check device-reliability-kg --path /srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/release/crm_performance/full",
+ "control": {
+  "fingerprint": "7f9761f9ccd25c50",
+  "git_commit": null,
+  "bmedkg_version": "0.1.0"
+ },
+ "inputs": {
+  "data/crm_performance-00001.nt": "dac1d76e1fde7646f929376374558d40c1fedea4e95f698e4ea9280554feec9e",
+  "ontology.ttl": "c8d7d797c1bc747a5d2b0055285c8cef8337eeb7e32c0f1c351a9954733597a1",
+  "void.ttl": "baaa4bb40ea5ef6c617470ea5125de4247c41992fcdcb4dfc7852f5c7b84c228"
+ },
+ "measured_level": "L1",
+ "level_requested": "L2",
+ "gate_passed": "fail",
+ "per_level": {
+  "L1": {
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "failing_checks": []
+  },
+  "L2": {
+   "result": "fail",
+   "errors": 1,
+   "warnings": 0,
+   "failing_checks": [
+    "L2-METADATA"
+   ]
+  }
+ },
+ "checks": [
+  {
+   "check_id": "L1-SYNTAX",
+   "level": "L1",
+   "description": "Every data file parses as Turtle.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-LABEL",
+   "level": "L1",
+   "description": "Every typed record has exactly one rdfs:label; part-of-record nodes (IRI under a record IRI) need none but may not have two (PI decision Nov 21, 2026, option C).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-PROV",
+   "level": "L1",
+   "description": "Every typed record carries sourceDataset and retrievedAt (core or mapped local property); part-of-record nodes inherit them from their parent record (PI decision Nov 21, 2026, option C; warning when the parent is not in the loaded sample).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-SCRUB",
+   "level": "L1",
+   "description": "No literal contains an e-mail address (phone numbers too, if params.phone is true).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-LICENSED",
+   "level": "L1",
+   "description": "No IRI or property from a licence-restricted vocabulary (MedDRA, GMDN definitions, UMLS).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-CORE-OWNERSHIP",
+   "level": "L1",
+   "description": "A graph's ontology must not declare or redefine terms in the core namespace.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-IDFORMAT",
+   "level": "L2",
+   "description": "Every value of a core identifier property matches ids/identifiers.yaml after normalization.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-COREIDS",
+   "level": "L2",
+   "description": "Every local property that carries a shared identifier has a core equivalent present (natively or via overlay). In the identifier's authority graph the core triple sits on the owner node only (ruling 2026-11-22 item 3); a core identifier on a referencing node is an error.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-MAPPING",
+   "level": "L2",
+   "description": "Every predicate used is core, a recognized standard, or declared in the graph's ontology; mapping rows point to existing core terms.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-CANONICAL",
+   "level": "L2",
+   "description": "Identifier IRIs (PMID, NCT, DOI, FDA records ...) use the canonical template in ids/identifiers.yaml, not an alias form.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-SHAPES",
+   "level": "L2",
+   "description": "Data (with overlay) conforms to shapes/core-shapes.ttl and the graph's domain profiles.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-METADATA",
+   "level": "L2",
+   "description": "void.ttl exists with title, licence (CC0), version and snapshot date matching the registry.",
+   "result": "fail",
+   "errors": 1,
+   "warnings": 0,
+   "groups": [
+    {
+     "triage_id": "crm-licence-not-cc0",
+     "class": "b",
+     "owner": "PI decision (licence of facts extracted from an All Rights Reserved report)",
+     "cause": "crm_performance publishes facts (numbers, model numbers, dates) extracted from the Abbott CRM Product Performance Report, (c) Abbott, All Rights Reserved. Its void.ttl does not claim CC0 for them; the family L2 rule requires the CC0 IRI.",
+     "fix": "None in the data. The PI decides whether these facts may be released under CC0 (then void.ttl states CC0 with the Abbott rights note) or the graph gets an L2-METADATA exemption.",
+     "errors": 1,
+     "warnings": 0,
+     "examples": [
+      {
+       "message": "dataset licence is not CC0 (https://creativecommons.org/publicdomain/zero/1.0/)",
+       "subject": "https://bmedesign.org/device-reliability-kg/id/dataset/crm_performance",
+       "file": "void.ttl",
+       "fid": "9d5e57466982"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "engine_errors": [],
+ "local_only_redacted": false,
+ "registry_findings": [
+  {
+   "check_id": "REG-SCHEMA",
+   "kg": "device-hub",
+   "message": "shortname must be lowercase, hyphenated and end in -kg",
+   "count": 1
+  }
+ ],
+ "meta": {
+  "variant": "as-built",
+  "mode": "full",
+  "run_id": "20261210T000811Z",
+  "out_dir": "/srv/medical-device-kg/work/device-research-kg/crm_performance/out/20261210T000811Z",
+  "selected_by": "latest",
+  "checked_folder": "/srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/release/crm_performance/full",
+  "level_requested": "L2",
+  "exit_code": 1,
+  "seconds": 602.7,
+  "peak_rss_mb": 7893,
+  "raw_outputs": "/srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/raw/crm_performance/20261210T001733Z/as-built",
+  "triples": 2166640
+ }
+}

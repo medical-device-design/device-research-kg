@@ -10,7 +10,7 @@ SELECT ?advisoryId ?product ?cve ?severity ?fixCategory (SAMPLE(?fixUrl) AS ?url
   ?v cyber:affects ?ap .
   FILTER(REGEX(?pname, "infusion|pump", "i") || EXISTS {
     ?l cyber:linkSubject ?p ; cyber:linkType "product-productcode" ; cyber:targetLabel ?tl ;
-       cyber:confidence ?c ; cyber:reviewStatus ?st .
+       cyber:matchScore ?c ; cyber:reviewStatus ?st .
     FILTER(?c >= 0.25 && ?st != "rejected" && REGEX(?tl, "Pump, Infusion", "i")) })
   OPTIONAL { ?r cyber:remediates ?v ; cyber:inAdvisory ?a ; cyber:category ?fixCategory . OPTIONAL { ?r cyber:url ?fixUrl } }
 }
