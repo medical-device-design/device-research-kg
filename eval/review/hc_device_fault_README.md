@@ -55,7 +55,7 @@ Not wired in yet (existing review files are unchanged). In `eval/review/team/tea
     ),
 # QUESTIONS
     "Canada device fault": "verdict: given the conclusion code(s) and findings, is the derived label right? "
-    "(device_caused > known_inherent_risk > not_device_caused > unknown when there are several codes)",
+    "(device_caused > falsified_device > known_inherent_risk > not_device_caused > unknown when there are several codes)",
 # load_items(): add to the returned dict
         "Canada device fault": read_csv(review / "hc_device_fault.csv"),
 ```

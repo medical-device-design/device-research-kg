@@ -44,9 +44,10 @@ TAB "Canada device fault": is the derived label right for these investigation co
 - Read the conclusion code(s) and finding code(s). The label means:
   device_caused = the cause was traced to the device (design, component, manufacturing, labelling, software, or end of life).
   not_device_caused = the cause was traced elsewhere (user, patient, other device), or no device problem was confirmed (D14 together with finding C1902).
+  falsified_device = D13, a counterfeit: the device was not made by the manufacturer it names, so it is neither a fault of that manufacturer's device nor a cause traced elsewhere.
   known_inherent_risk = D12, a known risk of the device that is not a malfunction.
   unknown = cause not established, investigation pending, no fitting code, or D14 without C1902.
-- With several codes: device_caused beats known_inherent_risk, which beats not_device_caused, which beats unknown.
+- With several codes: device_caused beats falsified_device, which beats known_inherent_risk, which beats not_device_caused, which beats unknown.
 - yes = the label follows from the codes. no = it doesn't (say which label it should be). Write in notes if you disagree with the rule itself rather than this row.
 
 WHEN DONE: save the file, keeping the name review_<YourName>.xlsx, and send it back to Prabhjot. Opening it in Google Sheets is fine: download it again as .xlsx before sending.
