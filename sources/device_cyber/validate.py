@@ -672,14 +672,17 @@ def main() -> int:
         PFX
         + 'SELECT (COUNT(DISTINCT ?s) AS ?n) WHERE { ?l cyber:linkType "vendor-labeler" ; cyber:linkSubject ?s }'
     )[0]["n"]
+    cut = f"{TR.CATEGORY_YEAR_MIN_CONFIDENCE:.2f}"  # the category_year cut-off (D28); the name carries it, so a change
+    # of cut-off starts a new floor history instead of failing against the old cut-off's count
     prod = sel(
         PFX
-        + 'SELECT (COUNT(DISTINCT ?s) AS ?n) WHERE { ?l cyber:linkType "product-productcode" ; cyber:linkSubject ?s ; cyber:matchScore ?c FILTER(?c >= 0.25) }'
+        + 'SELECT (COUNT(DISTINCT ?s) AS ?n) WHERE { ?l cyber:linkType "product-productcode" ; cyber:linkSubject ?s ; '
+        + f"cyber:matchScore ?c FILTER(?c >= {cut}) }}"
     )[0]["n"]
     n_v = "vendors with >= 1 FDA labeler candidate (>= 90% of previous run)"
     rep.check(4, n_v, int(vend) >= floor(prev, n_v, "vendors_linked"),
               vendors_linked=int(vend), vendors=rm["vendors"], rate=round(int(vend) / rm["vendors"], 3))  # fmt: skip
-    n_p = "products with >= 1 product-code candidate, confidence >= 0.25 (>= 90% of previous run)"
+    n_p = f"products with >= 1 product-code candidate, confidence >= {cut} (>= 90% of previous run)"
     rep.check(4, n_p, int(prod) >= floor(prev, n_p, "products_linked"),
               products_linked=int(prod), products=rm["products"], rate=round(int(prod) / rm["products"], 3))  # fmt: skip
     multi = " ".join(f"<{I.product(vn, pn)}>" for vn, pn in sorted(L.MULTI_DEVICE_PRODUCTS))

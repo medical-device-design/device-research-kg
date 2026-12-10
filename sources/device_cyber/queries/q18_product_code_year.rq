@@ -1,4 +1,4 @@
-# Q18 Product code x year: advisories and CVEs for FDA code FRN (Pump, Infusion), via candidate links (conf >= 0.25).
+# Q18 Product code x year: advisories and CVEs for FDA code FRN (Pump, Infusion), via candidate links (matchScore >= 0.50 or accepted, not rejected: the category_year cut-off, D28).
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
@@ -6,7 +6,7 @@ PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
 SELECT ?year (COUNT(DISTINCT ?a) AS ?advisories) (COUNT(DISTINCT ?v) AS ?cves) (MAX(?s) AS ?maxCvss) WHERE {
   ?l cyber:linkType "product-productcode" ; cyber:linkObject <https://bmedesign.org/medical-device-kg/id/product-code/frn> ;
      cyber:linkSubject ?p ; cyber:matchScore ?c ; cyber:reviewStatus ?st .
-  FILTER(?c >= 0.25 && ?st != "rejected")
+  FILTER((?c >= 0.5 || ?st = "accepted") && ?st != "rejected")
   ?ap cyber:ofProduct ?p ; cyber:inAdvisory ?a . ?a cyber:advisoryYear ?year ; cyber:hasVulnerability ?v .
   ?v cyber:affects ?ap . OPTIONAL { ?v cyber:maxCvssV3 ?s }
 }

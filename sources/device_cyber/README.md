@@ -70,8 +70,12 @@ Env: `NVD_API_KEY` (optional, faster), `DC_NVD_MAX_AGE_DAYS` (default 7).
 ## Outputs for the hub
 `out/<run>/category_year.csv` — product code × advisory year: advisories, CVEs, CVEs with vendor fix (+share),
 max CVSS v3 (`max_cvss`), critical/high CVEs, known-exploited CVEs, and the link confidence/method/review status behind
-the code. Only codes with a candidate link (confidence ≥ 0.25 or accepted) appear; they get a row for every
-year 2016…last (0 = observed zero). Absent code = not covered, **not** zero.
+the code. Only codes with a candidate link (matchScore ≥ 0.50 or accepted, not rejected) appear; they get a row
+for every year 2016…last (0 = observed zero). Absent code = not covered, **not** zero. The cut-off was 0.25
+until the blind AI review of the 200-row sample (D28): population-weighted precision is 69% (95% CI 62–77%) at
+≥ 0.25 and about 86% at ≥ 0.50 (band precision 0.25–0.50: 38%, 25–53%; 0.50–0.75: 85%, 73–92%; 0.75–1.00: 96%,
+80–99%). Every candidate stays in the graph with its `matchScore`; only the counts use the cut-off, and the
+hub, q01/q04/q18 and validate use the same one.
 
 ## What the tests tell us / what they do not
 They show the graph is well-formed, complete with respect to the raw files, and that identifiers and link
