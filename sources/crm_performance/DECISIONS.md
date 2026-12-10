@@ -186,3 +186,10 @@ detail page headings and the contents print "5157M/S" and "5357M/S" (every editi
 the model number of the St. Jude GUDID records. These two models are linked with method
 `printed-designation` (0.90), citing the pages. There is no general suffix rule: the report prints 7120 and
 7120Q, or 1688T and 1688TC, as different models.
+
+**D24 Family conformance (kgctl L2).** The 0-1 link score is `rel:matchScore`, not `rel:confidence` (the master
+reads a local `confidence` as `core:confidence`, which is high/medium/low; a 0-1 score is what `core:matchScore`
+means; the CSV column keeps the name `confidence`). `core:retrievedAt` is `xsd:date` (common/provenance.py).
+`void.ttl` is written by `common/void.py` (title, `owl:versionInfo`, `dcterms:issued`) with this folder's
+`void.ttl` merged in. Its licence says what it is: facts from an All Rights Reserved report, **not** CC0, until
+the PI decides whether such facts can be released under CC0 (kgctl L2-METADATA reports it until then).

@@ -4,7 +4,7 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
 PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
 SELECT ?vendor (COUNT(?l) AS ?labelers) (MAX(?c) AS ?maxConfidence) (SAMPLE(?evidence) AS ?exampleEvidence) WHERE {
-  ?l cyber:linkType "vendor-labeler" ; cyber:linkSubject ?ven ; cyber:confidence ?c ; cyber:evidence ?evidence .
+  ?l cyber:linkType "vendor-labeler" ; cyber:linkSubject ?ven ; cyber:matchScore ?c ; cyber:evidence ?evidence .
   ?ven rdfs:label ?vendor .
 }
 GROUP BY ?vendor

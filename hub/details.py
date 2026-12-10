@@ -129,13 +129,15 @@ def q_source_entities(classes: list[str], dataset: str | None = None) -> str:
 
 
 CYBER_MIN_CONFIDENCE = 0.25  # the source's own cut-off for its category_year export (sources/device_cyber)
+# The link score is read as cyber:matchScore or, from builds before the rename, cyber:confidence (the local
+# name collided with core:confidence, which is high|medium|low; see common/README.md "Renamed properties").
 
 Q_CYBER_LINKS = (
     SRC_PFX
     + """SELECT ?pc ?product ?product_name ?vendor ?confidence ?method ?status ?advisory ?advisory_id
        ?advisory_title ?year WHERE {
   ?l cyber:linkType "product-productcode" ; cyber:linkSubject ?product ; cyber:linkObject ?pc ;
-     cyber:confidence ?confidence ; cyber:reviewStatus ?status .
+     (cyber:matchScore|cyber:confidence) ?confidence ; cyber:reviewStatus ?status .
   FILTER(?confidence >= MIN_CONF && ?status != "rejected")
   OPTIONAL { ?l cyber:method ?method }
   OPTIONAL { ?product rdfs:label ?product_name }

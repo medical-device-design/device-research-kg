@@ -169,6 +169,13 @@ def test_contract_end_to_end(raw, tmp_path):
     assert all(v == 0 for v in guards["results"].values())
     nt = "".join(p.read_text() for p in (src / "out" / run.name).glob("*.nt"))
     assert "support@acme-medical.com" not in nt and "[e-mail removed]" in nt
+    # family conformance (kgctl): 0-1 score is matchScore, retrievedAt is xsd:date, void.ttl in family form
+    from common.void import problems
+
+    assert "/ns/confidence>" not in nt and "/ns/matchScore>" in nt
+    ra = [ln for ln in nt.splitlines() if "/core/ns/retrievedAt>" in ln]
+    assert ra and all(ln.endswith("XMLSchema#date> .") for ln in ra)
+    assert problems((src / "out" / run.name / "void.ttl").read_text()) == []
     assert "owl#sameAs" not in nt
     assert "<https://bmedesign.org/device-cyber-kg/id/vendor/philips>" in nt  # Phillips -> Philips
     # candidate links + review sheet + category x year table

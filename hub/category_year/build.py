@@ -98,6 +98,17 @@ def column_doc(groups) -> list[dict]:
     ]
 
 
+def build_inputs(info: dict) -> list[str]:
+    """What this build read, for the build node's core:sourceDataset (one entry per input)."""
+    out = [f"medical-device-kg on FRINK ({config.FRINK})", f"legacy PubMed candidates ({config.LEGACY})"]
+    for s in info.get("sources", []):
+        if s.get("status") != "ok":
+            continue
+        run = Path(s["path"]).parent.name
+        out.append(f"{s['key']} run {run}" + ("" if s.get("validated") else " (not validated)"))
+    return out
+
+
 def write_outputs(df, groups, info, dim, out_dir: Path, run_id: str, rdf_out: bool = True) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
     df.to_parquet(out_dir / "category_year.parquet", index=False)
@@ -114,7 +125,7 @@ def write_outputs(df, groups, info, dim, out_dir: Path, run_id: str, rdf_out: bo
         **info,
     }
     if rdf_out:
-        summary["rdf"] = rdf.write_graph(df, groups, out_dir, run_id, summary["built_at"])
+        summary["rdf"] = rdf.write_graph(df, groups, out_dir, run_id, summary["built_at"], build_inputs(info))
     write_json_atomic(out_dir / "category_year.json", summary)
     return summary
 

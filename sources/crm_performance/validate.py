@@ -64,7 +64,7 @@ INT_PROPS = ("quantity", "registeredUsImplants", "estimatedActiveUsImplants", "w
              "numberOfUsAdvisories", "acuteReturnedForAnalysis", "chronicReturnedForAnalysis", "sampleSize",
              "monthsAfterImplant", "sourcePage", "printedPage", "quantityInOtherPrinting", "otherPrintingPage")  # fmt: skip
 DEC_PROPS = ("ratePercent", "rateBelowPercent", "survivalPercent", "standardErrorPercent", "longevityYears",
-             "estimatedLongevityYears", "percentReturnedUs", "percentReturnedWorldwide", "confidence",
+             "estimatedLongevityYears", "percentReturnedUs", "percentReturnedWorldwide", "matchScore",
              "maxDeliveredEnergyJoules")  # fmt: skip
 
 
@@ -95,7 +95,7 @@ GUARDS = {
       && ?p != rdf:type) FILTER NOT EXISTS {{ ?o ?q ?x }} }}""",
     "link_missing_endpoint": PFX
     + """SELECT (COUNT(DISTINCT ?l) AS ?n) WHERE { ?l a rel:LinkAssertion FILTER NOT EXISTS {
-      ?l rel:linkSubject ?s ; rel:linkObject ?o ; rel:method ?m ; rel:confidence ?c ; rel:evidence ?e } }""",
+      ?l rel:linkSubject ?s ; rel:linkObject ?o ; rel:method ?m ; rel:matchScore ?c ; rel:evidence ?e } }""",
     "zero_written_for_not_reported": PFX
     + """SELECT (COUNT(*) AS ?n) WHERE { ?c rel:reportStatus ?s FILTER(?s != "reported") ?c rel:quantity ?q }""",
     "reported_count_without_quantity": PFX
