@@ -115,8 +115,8 @@ def test_rows_sharing_a_study_text_are_redacted_alike():
 
 
 def test_company_words_are_never_redacted_as_surnames():
-    """'Abbott Vascular / XIENCE' became '[PI] Vascular / XIENCE' because a PI is named Abbott: the first
-    word of every company that pays for device research is never a '[PI]' for a surname listed on OTHER
+    """A company's own word in a study name became '[PI]' because a listed surname is the same word: the
+    first word of every company that pays for device research is never a '[PI]' for a surname listed on OTHER
     rows (D24 (c)). Fifth check: a surname of the row's own people (or its text / NCT group) beats every
     stop list, the company words included, so there it goes; a full name always goes."""
     pi = _person("Zzabbot Vascular / XIENCE", "Zzann", "Zzabbot")
@@ -384,6 +384,14 @@ def test_any_listed_surname_in_code_names_and_possessives():
     assert red("MagZzsmith Technology in MCS therapy") == "MagZzsmith Technology in MCS therapy"
     assert red("SRC-300401-ZzsmithViewBenchmark") == "SRC-300401-ZzsmithViewBenchmark"  # no modality end
     assert red("Zzsmiths trial") == "Zzsmiths trial"  # no title before it: not read as a possessive
+    # a code name has no spaces, but the one-word rule does not keep it: the pipeline reads its parts too
+    assert (
+        R.lone_word("MGHZzsmithCardioClinicalMR") is None
+        and T.lone_word("MGHZzsmithCardioClinicalMR") is None
+    )
+    assert R.lone_word("WAVEWRITER") == "wavewriter" and T.lone_word("WAVEWRITER") == "wavewriter"
+    other = _person("MGHZzkurtCardioClinicalMR", "Zzbob", "Zzelse")
+    assert _redacted(other, _person("Unrelated", "Zzann", "Zzkurt")) == "MGH[PI]CardioClinicalMR"
     for text in ["MGHZzsmithCardioClinicalMR", "Dr. Zzsmiths P-IDE for a branch device"]:
         assert T.listed_surnames_in(text, frozenset(sur), frozenset(stop)) == ["zzsmith"], text
     assert T.listed_surnames_in("MagZzsmith Technology", frozenset(sur), frozenset(stop)) == []

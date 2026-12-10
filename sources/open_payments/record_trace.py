@@ -401,11 +401,15 @@ def original_study_norm(text: str | None) -> str:
     return "" if not t or npi_shaped(t) else " ".join(re.sub(r"[\W_]+", " ", t).casefold().split())
 
 
+CODE_NAME_RE = re.compile(r"\S*[a-z][A-Z]\S*(?:CT|MR|CR|AT|AX|PET)")  # no spaces, a case step, a modality
+
+
 def lone_word(text: str | None) -> str | None:
     """D24 (c) one-word rule restated: a study name with no tag and exactly one word (letter run) is kept by
     the any-listed-surname rule; returns that word case-folded (None otherwise). Only a surname of the
-    payment's own people may not be that word (privacy_scan, own-row surname check)."""
-    if not text or "[" in text:
+    payment's own people may not be that word (privacy_scan, own-row surname check). A code-like name
+    ('MGH<Surname>CardioClinicalMR', CODE_NAME_RE) is not one word: its camelCase parts are read by (c)."""
+    if not text or "[" in text or CODE_NAME_RE.fullmatch(text):
         return None
     words = LETTER_RUN.findall(text)
     return words[0].casefold() if len(words) == 1 else None
@@ -460,7 +464,7 @@ def listed_surnames_in(text: str | None, surnames: frozenset[str], stop: frozens
             out.append(tok[:-1].casefold())  # 'Dr. <surname>s': a possessive with no apostrophe
     # a code-like name (no spaces, a lower -> upper step, ends in a modality: 'MGH<Surname>CardioClinicalMR'):
     # its Title-case camelCase parts of 4+ letters are words too
-    if re.fullmatch(r"\S*[a-z][A-Z]\S*(?:CT|MR|CR|AT|AX|PET)", text):
+    if CODE_NAME_RE.fullmatch(text):
         for part in re.findall(r"[A-Z][a-z]{3,}", text):
             w = part.casefold()
             if w in surnames and w not in stop and w not in out:

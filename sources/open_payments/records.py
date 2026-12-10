@@ -439,8 +439,10 @@ def _upper_text(text: str) -> bool:
 
 def lone_word(text: str | None) -> str | None:
     """D24 (c) one-word rule: the single word (letters only) of a study name that has no tag and exactly one
-    word ('SOLIS', 'Luna', 'Lum001'), case-folded; None otherwise."""
-    if not text or "[" in text:
+    word ('SOLIS', 'Luna', 'Lum001'), case-folded; None otherwise. A code-like name (CODE_NAME:
+    'MGH<Surname>CardioClinicalMR', no spaces, a case step, a modality at the end) is not one word: (c)
+    reads its camelCase parts, which never cuts it to nothing (fifth check)."""
+    if not text or "[" in text or CODE_NAME.fullmatch(text):
         return None
     words = NAME_TOKEN.findall(text)
     return words[0].casefold() if len(words) == 1 else None
