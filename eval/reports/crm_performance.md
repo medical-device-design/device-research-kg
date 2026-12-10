@@ -2,11 +2,25 @@
 
 Source: Abbott CRM Product Performance Reports, editions 2017-2 … 2026-1 (18 of the 41 listed).
 
-VM run `20261209T094512Z` (current, loaded):
-- `scripts/run.sh crm_performance full` under `heavy.lock`, git `828be36`;
-- 41 downloads, two renderings, lookups, transform, validation and load (about 7.5 min once it holds the lock);
-- loaded into :3040 dataset `crm_performance` (2,166,962 triples incl. ontology + VoID; 2,166,640 N-Triples);
-- 19/19 competency queries and the 25-cell spot check below pass on :3040.
+VM run `20261210T050041Z` (current, loaded):
+- `scripts/run.sh crm_performance full` under `heavy.lock`, git `713a187` (main with PR #21, plus the
+  last-year-column fix below);
+- loaded into :3040 dataset `crm_performance` (2,166,717 triples incl. ontology + VoID; 2,166,388 N-Triples);
+- validation 61 passed, 1 pending review, 0 failed; both record traces pass (100 seeded facts; all 109,113
+  printed facts of 14 kinds, 0 failing);
+- determinism: two more transforms of the run's raw dir give the same sorted N-Triples (sha256 `90e45bb9…1f687c`);
+- kgctl (own work and report dirs): as built L1 (L2-METADATA: licence not CC0, the PI decision already recorded
+  for run `20261210T000811Z`); after `kgctl conform` L2, all checks pass.
+
+Against the previous load, run `20261210T000811Z` (PR #21, the conformance fixes): 2,166,640 → 2,166,388
+N-Triples. The 252 removed triples are exactly the 18 `/y11` survival points listed in "Value under the last
+year header is not year 11"; none are added. `category_year.csv` and `links.csv` are identical,
+`ml_features.csv` differs only in `max_months_reported` (132 → 120 on 12 model-editions) and `void.ttl` only in
+`void:triples`.
+
+Before that, run `20261209T094512Z` (git `828be36`): 41 downloads, two renderings, lookups, transform,
+validation and load (about 7.5 min once it holds the lock); 19/19 competency queries and the 25-cell spot check
+below passed on :3040.
 
 It follows run `20261209T085645Z` (git `f8b7ab2`): the same facts, before the ML roles and the other-printing
 annotation described in "Counts printed differently on two pages" below.
@@ -87,8 +101,9 @@ renderings confirm that position (pdfplumber: 99.92 % at x 144 under FAMILY at 1
 | 2025-1 p165 | PM1210 | INCLUDING | 99.19% | 99.19% | yes | 99.19% |
 | 2025-1 p165 | PM1240 | INCLUDING | 97.64% | 97.64% | yes | 97.49% |
 
-Effect (local build of the fix): 18 survival points removed (252 triples), nothing added; `ml_features.csv`
-changes only in `max_months_reported` (132 → 120 on 12 model-editions); `category_year.csv` unchanged. The
+Effect (local build of the fix, confirmed by VM run `20261210T050041Z` against run `20261210T000811Z`): 18
+survival points removed (252 triples), nothing added; `ml_features.csv` changes only in `max_months_reported`
+(132 → 120 on 12 model-editions); `category_year.csv` and `links.csv` unchanged. The
 review sheet keeps C53 as sampled: its "wrong" verdict is this finding.
 
 ## Counts printed differently on two pages
