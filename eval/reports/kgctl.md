@@ -8,7 +8,7 @@ Root-cause classes: **a** real defect in our output, **b** provisional-registrat
 |---|---|---|---|---|---|---|---|---|
 | open-payments-kg | as built | 20261208T222611Z | sample 361,438 of 18,766,903 triples (seed 20261208) | **L1** | pass | fail | 0 / 28742 | 0 |
 | open-payments-kg | after kgctl conform | 20261208T222611Z | sample 361,438 of 18,766,903 triples (seed 20261208) | **L1** | pass | fail | 0 / 6 | 0 |
-| hc-device-incidents-kg | as built | 20261209T215405Z | sample 255,567 of 19,742,836 triples (seed 20261208) | **L1** | pass | fail | 0 / 2 | 0 |
+| hc-device-incidents-kg | as built | 20261210T041134Z | sample 255,567 of 19,742,834 triples (seed 20261208) | **L1** | pass | fail | 0 / 1 | 0 |
 | hc-device-incidents-kg | after kgctl conform | 20261209T215405Z | sample 255,567 of 19,742,836 triples (seed 20261208) | **L1** | pass | fail | 0 / 1 | 0 |
 | device-cyber-kg | as built | 20261209T214619Z | full (119,746 triples) | **L2** | pass | pass | 0 / 0 | 0 |
 | device-cyber-kg | after kgctl conform | 20261209T214619Z | full (119,746 triples) | **L2** | pass | pass | 0 / 0 | 0 |
@@ -81,7 +81,7 @@ Registry findings in this run (about the registry copy, not this graph's data):
 
 ## hc-device-incidents-kg (`hc_incidents`), as built
 
-kgctl run `20261209T232543392973Z-dd438b`, control fingerprint `7f9761f9ccd25c50`; our run `20261209T215405Z`; kgctl exit 1, 69.0 s, peak RSS 974 MB. Examples are redacted (local-only data).
+kgctl run `20261210T043931777796Z-c196a8`, control fingerprint `7f9761f9ccd25c50`; our run `20261210T041134Z`; kgctl exit 1, 70.2 s, peak RSS 974 MB. Examples are redacted (local-only data).
 
 | level | check | result | errors | warnings | root cause: class, count |
 |---|---|---|---|---|---|
@@ -92,16 +92,15 @@ kgctl run `20261209T232543392973Z-dd438b`, control fingerprint `7f9761f9ccd25c50
 | L1 | L1-LICENSED | pass | 0 | 0 | - |
 | L1 | L1-CORE-OWNERSHIP | pass | 0 | 0 | - |
 | L2 | L2-IDFORMAT | pass | 0 | 0 | - |
-| L2 | L2-COREIDS | fail | 1 | 0 | `confidence-name-collision` (a): 1 |
+| L2 | L2-COREIDS | pass | 0 | 0 | - |
 | L2 | L2-MAPPING | pass | 0 | 0 | - |
 | L2 | L2-CANONICAL | pass | 0 | 0 | - |
 | L2 | L2-SHAPES | pass | 0 | 0 | - |
-| L2 | L2-METADATA | fail | 1 | 0 | `void-no-dcterms-title` (a): 1 |
+| L2 | L2-METADATA | fail | 1 | 0 | `hc-licence-not-cc0` (b): 1 |
 
 Root causes:
 
-- **L2-COREIDS / `confidence-name-collision`** (real defect in our output, 1 errors, 0 warnings; owner: source that emits <ns>confidence (link nodes)): Our link nodes carry a local `confidence` property with a numeric score (0-1). kgctl treats any local property named like a core provenance property as needing a mapping, but core:confidence is the family's high|medium|low label, so mapping ours to it would then fail core:ConfidenceShape. Fix: Rename the numeric score (e.g. <ns>matchScore, which is what core:matchScore means: a 0-1 score) or also emit core:confidence high|medium|low with core:extractionMethod. Alternatively ask the PI to record the suggested mapping as rejected (kgctl accept --exclude). Example: predicate `https://bmedesign.org/hc-device-incidents-kg/ns/confidence`, file `data/hc_incidents-00001.nt`
-- **L2-METADATA / `void-no-dcterms-title`** (real defect in our output, 1 errors, 0 warnings; owner: the source's void.ttl writer): Our void.ttl names the dataset with rdfs:label only; the family rule reads dcterms:title, dcterms:license (CC0, https IRI), owl:versionInfo matching the registry and dcterms:issued or dcterms:modified. Fix: Write void.ttl the family way (bmedkg.commons.void_ttl): dcterms:title, dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/>, owl:versionInfo "v0.0.1", dcterms:issued "YYYY-MM-DD"^^xsd:date on the main dataset. Example: file `void.ttl`
+- **L2-METADATA / `hc-licence-not-cc0`** (provisional-registration artifact, 1 errors, 0 warnings; owner: PI decision (hc_incidents is local only)): Health Canada data is not CC0; our void.ttl says so on purpose. The family L2 rule requires CC0, so this graph cannot reach L2 as long as it is honest about its licence. Fix: None in the data. PI decides whether hc_incidents is registered at all (it is never uploaded); if it is, an L2-METADATA exemption is needed. Never run kgctl conform for upload on it: conform writes a CC0 void.ttl. Example: subject `https://bmedesign.org/hc-device-incidents-kg/id/dataset/...`, file `void.ttl`
 
 Registry findings in this run (about the registry copy, not this graph's data):
 

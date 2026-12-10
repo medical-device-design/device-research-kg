@@ -2,11 +2,25 @@
 
 Source: Abbott CRM Product Performance Reports, editions 2017-2 … 2026-1 (18 of the 41 listed).
 
-VM run `20261209T094512Z` (current, loaded):
-- `scripts/run.sh crm_performance full` under `heavy.lock`, git `828be36`;
-- 41 downloads, two renderings, lookups, transform, validation and load (about 7.5 min once it holds the lock);
-- loaded into :3040 dataset `crm_performance` (2,166,962 triples incl. ontology + VoID; 2,166,640 N-Triples);
-- 19/19 competency queries and the 25-cell spot check below pass on :3040.
+VM run `20261210T050041Z` (current, loaded):
+- `scripts/run.sh crm_performance full` under `heavy.lock`, git `713a187` (main with PR #21, plus the
+  last-year-column fix below);
+- loaded into :3040 dataset `crm_performance` (2,166,717 triples incl. ontology + VoID; 2,166,388 N-Triples);
+- validation 61 passed, 1 pending review, 0 failed; both record traces pass (100 seeded facts; all 109,113
+  printed facts of 14 kinds, 0 failing);
+- determinism: two more transforms of the run's raw dir give the same sorted N-Triples (sha256 `90e45bb9…1f687c`);
+- kgctl (own work and report dirs): as built L1 (L2-METADATA: licence not CC0, the PI decision already recorded
+  for run `20261210T000811Z`); after `kgctl conform` L2, all checks pass.
+
+Against the previous load, run `20261210T000811Z` (PR #21, the conformance fixes): 2,166,640 → 2,166,388
+N-Triples. The 252 removed triples are exactly the 18 `/y11` survival points listed in "Value under the last
+year header is not year 11"; none are added. `category_year.csv` and `links.csv` are identical,
+`ml_features.csv` differs only in `max_months_reported` (132 → 120 on 12 model-editions) and `void.ttl` only in
+`void:triples`.
+
+Before that, run `20261209T094512Z` (git `828be36`): 41 downloads, two renderings, lookups, transform,
+validation and load (about 7.5 min once it holds the lock); 19/19 competency queries and the 25-cell spot check
+below passed on :3040.
 
 It follows run `20261209T085645Z` (git `f8b7ab2`): the same facts, before the ML roles and the other-printing
 annotation described in "Counts printed differently on two pages" below.
@@ -42,6 +56,55 @@ possible if that column is year 2, confirming D19; the 2025-2 p145 EXCLUDING tab
 INCLUDING table, while the detail page prints a different EXCLUDING curve (5810: 99.93 / 99.11 vs 99.74 / 88.31).
 In the graph: no EXCLUDING summary point cites 2025-2 p145, no observation of 2535T exists, and 2023-1 has one
 observation of 2425T (registered 7,981).
+
+## Value under the last year header is not year 11 (review item C53)
+
+A blind review of the review sheet marked C53 wrong: 2025-1 p165, 5610 INCLUDING, "survival at 11 years" 66.77 %,
+printed under "10 YEAR" in a table with year headers 1 to 10 and a further 99.92 % in the FAMILY column. Both
+renderings confirm that position (pdfplumber: 99.92 % at x 144 under FAMILY at 145; 66.77 % at x 713 under
+"10 YEAR" at 711). The proposed explanation, every value of the row one year off, does not hold:
+
+- **Years 1 to 10 were right.** Read with the FAMILY value as year 1 (D19), the 25 rows of 2024-1 p156 and
+  2025-1 p165 match the same models in the previous and next editions (mean absolute difference 0.00 to 0.24
+  points per row); read by the header labels they do not (0.004 to 3.55). The 2025-1 FAMILY values of 5626 /
+  5620 / 5610 (99.92 / 99.86 / 99.92) are their printed 1-year values in 2024-1 and 2024-2 (5626 and 5620 also
+  in 2025-2 and 2026-1, which no longer list 5610).
+- **The value under the last year header was wrong.** In the 18 of those rows that fill every column (11 values
+  for 10 headers) it equals the previous edition's 10-year value, 18 of 18; no edition prints an 11-year summary
+  value. It had been loaded as an 11-year point (5 of them rising above year 10 and excused as a source quirk).
+  It is now listed in `assembly_anomalies.csv` (`survival_stale_last_year_column`) and not loaded (D19).
+- **No other row.** An independent scan of the layout text of all 41 editions (302 summary and 4,605 detail
+  survival tables) finds a value under a non-year column or more values than year columns only on these 25 rows
+  (and the two detail rows whose interval labels are printed twice, D6, which neither extractor reads).
+- **Guarded.** The positional trace fails a summary survival value whose year lies beyond the table's last
+  "N YEAR" header; on the graph of run `20261209T094512Z` it fails exactly the 18 points. Regression and
+  mutation tests use a fixture row printed the same way.
+
+| Edition / page | Model | Table | Dropped "y11" | Previous edition y10 | Equal | Kept y10 |
+|---|---|---|---|---|---|---|
+| 2024-1 p156 | 5810 | EXCLUDING | 95.68% | 95.68% | yes | 95.68% |
+| 2024-1 p156 | 5816 | EXCLUDING | 98.65% | 98.65% | yes | 98.64% |
+| 2024-1 p156 | 5820 | EXCLUDING | 98.57% | 98.57% | yes | 98.57% |
+| 2024-1 p156 | 5826 | EXCLUDING | 99.01% | 99.01% | yes | 99.01% |
+| 2024-1 p156 | PM2110 | EXCLUDING | 99.90% | 99.90% | yes | 99.90% |
+| 2024-1 p156 | PM2210 | EXCLUDING | 99.69% | 99.69% | yes | 99.69% |
+| 2025-1 p165 | 5610 | EXCLUDING | 97.84% | 97.84% | yes | 97.80% |
+| 2025-1 p165 | 5620 | EXCLUDING | 99.52% | 99.52% | yes | 99.52% |
+| 2025-1 p165 | 5626 | EXCLUDING | 99.71% | 99.71% | yes | 99.71% |
+| 2025-1 p165 | PM1110 | EXCLUDING | 99.92% | 99.92% | yes | 99.92% |
+| 2025-1 p165 | PM1210 | EXCLUDING | 99.70% | 99.70% | yes | 99.71% |
+| 2025-1 p165 | PM1240 | EXCLUDING | 98.41% | 98.41% | yes | 98.28% |
+| 2025-1 p165 | 5610 | INCLUDING | 66.77% | 66.77% | yes | 66.30% |
+| 2025-1 p165 | 5620 | INCLUDING | 93.35% | 93.35% | yes | 93.36% |
+| 2025-1 p165 | 5626 | INCLUDING | 98.88% | 98.88% | yes | 98.89% |
+| 2025-1 p165 | PM1110 | INCLUDING | 99.54% | 99.54% | yes | 99.55% |
+| 2025-1 p165 | PM1210 | INCLUDING | 99.19% | 99.19% | yes | 99.19% |
+| 2025-1 p165 | PM1240 | INCLUDING | 97.64% | 97.64% | yes | 97.49% |
+
+Effect (local build of the fix, confirmed by VM run `20261210T050041Z` against run `20261210T000811Z`): 18
+survival points removed (252 triples), nothing added; `ml_features.csv` changes only in `max_months_reported`
+(132 → 120 on 12 model-editions); `category_year.csv` and `links.csv` unchanged. The
+review sheet keeps C53 as sampled: its "wrong" verdict is this finding.
 
 ## Counts printed differently on two pages
 A US malfunction count printed on the detail page and in a summary table with different values keeps the

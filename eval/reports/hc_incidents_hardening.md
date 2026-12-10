@@ -285,7 +285,10 @@ the failures. An unmutated build must pass.
 | implausible year (0202) | same guard, trace |
 | unknown code assigned to an incident | guard `dangling_code_assignment`, reconciliation, trace |
 | malformed IMDRF notation (Z0401) | guard `imdrf_notation_malformed`, trace |
-| accepted link with confidence 0.3 | guard `accepted_link_confidence_below_0_6` |
+| accepted link with match score 0.3 | guard `accepted_link_match_score_below_0_6` (named `accepted_link_confidence_below_0_6` before the matchScore rename, DECISIONS D26) |
+| `void.ttl` licence rewritten to CC0 (what `kgctl conform` writes) | `void.ttl in the family form` (D26) |
+| `void.ttl` without `owl:versionInfo` / without `dcterms:issued` | `void.ttl in the family form` (D26) |
+| `void.ttl` dataset IRI differs from the build node's `core:sourceDataset` | `void.ttl in the family form` (D26) |
 | link from a Q–Z (Health Canada own-letter) code accepted | guards `accepted_link_from_hc_own_letter_code` and `accepted_link_not_agree_or_partial`, link-set check |
 | `owl:sameAs` | guard `owl_same_as_used` |
 | missing provenance (`sourceRecordId`) | guard `record_without_provenance`, trace |

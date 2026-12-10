@@ -1,21 +1,21 @@
 {
  "key": "hc_incidents",
  "shortname": "hc-device-incidents-kg",
- "generated_at": "2026-12-09T23:26:52Z",
- "kgctl_run_id": "20261209T232543392973Z-dd438b",
- "kgctl_command": "check hc-device-incidents-kg --path /srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/release/hc_incidents/sample-20261208",
+ "generated_at": "2026-12-10T04:40:41Z",
+ "kgctl_run_id": "20261210T043931777796Z-c196a8",
+ "kgctl_command": "check hc-device-incidents-kg --path /srv/medical-device-kg/work/device-research-kg/tmp/s3-hardening-runs/kgctl_work/release/hc_incidents/sample-20261208",
  "control": {
   "fingerprint": "7f9761f9ccd25c50",
   "git_commit": null,
   "bmedkg_version": "0.1.0"
  },
  "inputs": {
-  "data/hc_incidents-00001.nt": "b25d6472d2d23b8bb296241d60719cf98287e178858895326faf15ae60fb739e",
-  "data/hc_incidents-00002.nt": "a940384fea4f097cacbb856491c33f79a359d80a4f71e42e8f0c1cfc4315100d",
-  "data/hc_incidents-00003.nt": "741587eb13f6cace216752b43636bc042ab2c829cee2fb864385ff3e17666463",
-  "data/hc_incidents-00004.nt": "8c757ae19fb1b1fc6e38b7c6cd3ee6520037158470beb14f512e6593f5deab82",
-  "ontology.ttl": "79b634cff38ee168ea47ec31e7bd7120ad7b4f9a4fb1fe53dcc21090b858cc82",
-  "void.ttl": "0259f6ffb85122b9924b39d4d58b19ca4e7622756b14ca7040f837fac3ac2df4"
+  "data/hc_incidents-00001.nt": "b0c2429a7b7d799655d4d3446db894685410c5027ddef801e53bb3890a38079f",
+  "data/hc_incidents-00002.nt": "ec9cfd6cdcf5bf3f6bb1e1e98b75a10f007f9a11d94b5128dd25e2c65f0ce3ad",
+  "data/hc_incidents-00003.nt": "d344753789b51e8724ddd1649f257a233f67ffb05bb544b9996500cf24ab46ae",
+  "data/hc_incidents-00004.nt": "4796377de4e07eb1fa2160d38c2b264f0e345177e4cc72d7ca135bc0dade90fb",
+  "ontology.ttl": "ac27bb132a14c82c16bedb600a78a21e300be2b9326e9985581294e7ddebd01e",
+  "void.ttl": "7f954639d4b7d2bce59253e954f65f4291a86602357769ee20d39951d188c2d6"
  },
  "measured_level": "L1",
  "level_requested": "L2",
@@ -29,10 +29,9 @@
   },
   "L2": {
    "result": "fail",
-   "errors": 2,
+   "errors": 1,
    "warnings": 0,
    "failing_checks": [
-    "L2-COREIDS",
     "L2-METADATA"
    ]
   }
@@ -105,28 +104,10 @@
    "check_id": "L2-COREIDS",
    "level": "L2",
    "description": "Every local property that carries a shared identifier has a core equivalent present (natively or via overlay). In the identifier's authority graph the core triple sits on the owner node only (ruling 2026-11-22 item 3); a core identifier on a referencing node is an error.",
-   "result": "fail",
-   "errors": 1,
+   "result": "pass",
+   "errors": 0,
    "warnings": 0,
-   "groups": [
-    {
-     "triage_id": "confidence-name-collision",
-     "class": "a",
-     "owner": "source that emits <ns>confidence (link nodes)",
-     "cause": "Our link nodes carry a local `confidence` property with a numeric score (0-1). kgctl treats any local property named like a core provenance property as needing a mapping, but core:confidence is the family's high|medium|low label, so mapping ours to it would then fail core:ConfidenceShape.",
-     "fix": "Rename the numeric score (e.g. <ns>matchScore, which is what core:matchScore means: a 0-1 score) or also emit core:confidence high|medium|low with core:extractionMethod. Alternatively ask the PI to record the suggested mapping as rejected (kgctl accept --exclude).",
-     "errors": 1,
-     "warnings": 0,
-     "examples": [
-      {
-       "message": "local provenance property has a core equivalent (core:confidence) but no mapping",
-       "predicate": "https://bmedesign.org/hc-device-incidents-kg/ns/confidence",
-       "file": "data/hc_incidents-00001.nt",
-       "fid": "71f30a41ab98"
-      }
-     ]
-    }
-   ]
+   "groups": []
   },
   {
    "check_id": "L2-MAPPING",
@@ -164,18 +145,19 @@
    "warnings": 0,
    "groups": [
     {
-     "triage_id": "void-no-dcterms-title",
-     "class": "a",
-     "owner": "the source's void.ttl writer",
-     "cause": "Our void.ttl names the dataset with rdfs:label only; the family rule reads dcterms:title, dcterms:license (CC0, https IRI), owl:versionInfo matching the registry and dcterms:issued or dcterms:modified.",
-     "fix": "Write void.ttl the family way (bmedkg.commons.void_ttl): dcterms:title, dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/>, owl:versionInfo \"v0.0.1\", dcterms:issued \"YYYY-MM-DD\"^^xsd:date on the main dataset.",
+     "triage_id": "hc-licence-not-cc0",
+     "class": "b",
+     "owner": "PI decision (hc_incidents is local only)",
+     "cause": "Health Canada data is not CC0; our void.ttl says so on purpose. The family L2 rule requires CC0, so this graph cannot reach L2 as long as it is honest about its licence.",
+     "fix": "None in the data. PI decides whether hc_incidents is registered at all (it is never uploaded); if it is, an L2-METADATA exemption is needed. Never run kgctl conform for upload on it: conform writes a CC0 void.ttl.",
      "errors": 1,
      "warnings": 0,
      "examples": [
       {
-       "message": "no dataset with dcterms:title in void.ttl",
+       "message": "dataset licence is not CC0 (https://creativecommons.org/publicdomain/zero/1.0/)",
+       "subject": "https://bmedesign.org/hc-device-incidents-kg/id/dataset/...",
        "file": "void.ttl",
-       "fid": "dbc85d1872a2"
+       "fid": "29a3fcaba53b"
       }
      ]
     }
@@ -195,21 +177,21 @@
  "meta": {
   "variant": "as-built",
   "mode": "sample",
-  "run_id": "20261209T215405Z",
-  "out_dir": "/srv/medical-device-kg/work/device-research-kg/hc_incidents/out/20261209T215405Z",
-  "selected_by": "latest",
-  "checked_folder": "/srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/release/hc_incidents/sample-20261208",
+  "run_id": "20261210T041134Z",
+  "out_dir": "/srv/medical-device-kg/work/device-research-kg/hc_incidents/out/20261210T041134Z",
+  "selected_by": "--run-id",
+  "checked_folder": "/srv/medical-device-kg/work/device-research-kg/tmp/s3-hardening-runs/kgctl_work/release/hc_incidents/sample-20261208",
   "level_requested": "L2",
   "exit_code": 1,
-  "seconds": 69.0,
+  "seconds": 70.2,
   "peak_rss_mb": 974,
-  "raw_outputs": "/srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/raw/hc_incidents/20261209T232344Z/as-built",
-  "triples": 19742836,
+  "raw_outputs": "/srv/medical-device-kg/work/device-research-kg/tmp/s3-hardening-runs/kgctl_work/raw/hc_incidents/20261210T043619Z/as-built",
+  "triples": 19742834,
   "sample": {
    "seed": 20261208,
    "rate": 78,
    "target_triples": 250000,
-   "triples_in": 19742836,
+   "triples_in": 19742834,
    "triples_out": 255567,
    "records_by_hash": 13152,
    "records_topup_only": 59,

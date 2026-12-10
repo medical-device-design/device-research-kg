@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import importlib.util
 import sys
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -152,3 +153,15 @@ def test_floor():
     prev = {"CPE 2.3 match strings": {"checked": 2091}}
     assert v.floor(prev, "CPE 2.3 match strings", "checked") == 1881
     assert v.floor({}, "CPE 2.3 match strings", "checked") == 1
+
+
+def test_category_year_floor_restarts_when_the_cutoff_changes():
+    """D28: the 90% row floor holds between runs with the same cut-off (fails on: 1,045 rows after 1,276 at the same
+    cut-off) and restarts at 1 when the cut-off changed or the previous run did not record one (pre-D28 runs)."""
+    v = _validate_mod()
+    name = v.CATEGORY_YEAR_CHECK
+    same = {name: {"rows_csv": 1276, "min_confidence": "0.50"}}
+    assert v.category_year_floor(same, Decimal("0.50")) == 1148 > 1045  # a 1,045-row build would fail
+    assert v.category_year_floor({name: {"rows_csv": 1276, "min_confidence": "0.25"}}, Decimal("0.50")) == 1
+    assert v.category_year_floor({name: {"rows_csv": 1276}}, Decimal("0.50")) == 1  # pre-D28 run
+    assert v.category_year_floor({}, Decimal("0.50")) == 1

@@ -20,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from hub import config
+from hub.details import CYBER_MIN_CONFIDENCE
 from hub.queries import catalog
 from hub.web import charts
 from hub.web.data import SOURCES, HubData
@@ -55,7 +56,13 @@ def create_app(data_dir: str | Path | None = None) -> FastAPI:
     css_version = int(
         (HERE / "static" / "style.css").stat().st_mtime
     )  # new CSS after a deploy, not a stale cache
-    tpl.env.globals.update(run_id=data.run_id, SOURCES=SOURCES, quote=quote, css_version=css_version)
+    tpl.env.globals.update(
+        run_id=data.run_id,
+        SOURCES=SOURCES,
+        quote=quote,
+        css_version=css_version,
+        CYBER_MIN_CONFIDENCE=CYBER_MIN_CONFIDENCE,
+    )
 
     @app.middleware("http")
     async def timing(request: Request, call_next):

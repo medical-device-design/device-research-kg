@@ -1,5 +1,5 @@
 {
- "_note": "Competency answers of run 20261209T140000Z; validate.py requires them to match exactly on this extract and lists differences for review on a new one. Refresh with checks/snapshot.py.",
+ "_note": "Competency answers of run 20261209T170000Z; validate.py requires them to match exactly on this extract and lists differences for review on a new one. Refresh with checks/snapshot.py.",
  "_extract_sha256": "b727ebf7dac21ef114bb00b8cb433a1dc2634387fa7a8e8c8e0f6a2a260c098b",
  "q01_top_device_problems_for_product_code.rq": {
   "rows": 10,
@@ -122,11 +122,11 @@
   "rows": 11,
   "first_row": {
    "links": "1331",
-   "meanConfidence": "0.95",
+   "meanMatchScore": "0.95",
    "rule": "agree/panel-agree",
-   "status": "accepted (confidence >= 0.6)"
+   "status": "accepted (match score >= 0.6)"
   },
-  "rows_sha256": "3ba794572a25133e62397e809478b425f95e59e7439efd8bf68b27427cd83697"
+  "rows_sha256": "77d08904f03dd3a47220596d0af16024c44829fb41d8fadd2aa7f8caaa7e1567"
  },
  "q15_recall_linked_by_product_code.rq": {
   "rows": 10,
@@ -162,7 +162,7 @@
    "hcCode": "73VJB",
    "name": "PUMP, INFUSION, PATIENT CONTROLLED ANALGESIA"
   },
-  "rows_sha256": "2135e30a6d7609850c7393b3af87b038817ed7978a9bc74305105807afdec377"
+  "rows_sha256": "1eee02d07ab7186e0b2c24823374f4dbb60d7e46c25aab36ca9f9f59cf8048b8"
  },
  "q20_incident_card.rq": {
   "rows": 23,
@@ -170,7 +170,7 @@
    "value": "1998-07-06",
    "what": "awarenessDate"
   },
-  "rows_sha256": "8bc3c381b1d6aeefe7a6df13c1b3d66f09e65bd8f3d61c7d720bb50f996982f8"
+  "rows_sha256": "db04f350f0a37ec50a169d559a1fe9984ca522c7675af0da01ba5de10d6bbe79"
  },
  "q21_device_fault_label_distribution.rq": {
   "rows": 31,
@@ -179,7 +179,7 @@
    "label": "device_caused",
    "reason": "design"
   },
-  "rows_sha256": "78be9c93842c2cfd6d51dfd311289dec042649dde06292fb1198eadfc3a35f27"
+  "rows_sha256": "9b677a39026068c5e95f26ee86f74991eaaf15d4652766a780bcb755dbbdb4eb"
  },
  "q22_device_fault_labels_for_product_code.rq": {
   "rows": 4,

@@ -1,4 +1,4 @@
-# Q4 FDA product codes that have cyber advisories (candidate links, conf >= 0.25, not rejected) AND FDA recalls; recalls come from the legacy FDA store via SERVICE (run on :3040 on the VM only).
+# Q4 FDA product codes that have cyber advisories (candidate links, matchScore >= 0.50 or accepted, not rejected: the category_year cut-off, D28) AND FDA recalls; recalls come from the legacy FDA store via SERVICE (run on :3040 on the VM only).
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
@@ -8,7 +8,7 @@ SELECT ?pc ?codeLabel ?advisories ?recalls ?softwareOrCyberRecalls WHERE {
   { SELECT ?pc (SAMPLE(?tl) AS ?codeLabel) (COUNT(DISTINCT ?a) AS ?advisories) WHERE {
       ?l cyber:linkType "product-productcode" ; cyber:linkSubject ?p ; cyber:linkObject ?pc ;
          cyber:matchScore ?c ; cyber:reviewStatus ?st ; cyber:targetLabel ?tl .
-      FILTER(?c >= 0.25 && ?st != "rejected")
+      FILTER((?c >= 0.5 || ?st = "accepted") && ?st != "rejected")
       ?ap cyber:ofProduct ?p ; cyber:inAdvisory ?a .
     } GROUP BY ?pc }
   SERVICE <http://localhost:3031/mdkg-integrated/sparql> {

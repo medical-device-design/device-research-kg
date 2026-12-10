@@ -84,6 +84,8 @@ def test_category_page_cyber_candidates_and_payments(client):
     assert r.status_code == 200
     assert "candidate (unreviewed)" in r.text
     assert "/advisory/ICSMA-19-178-01" in r.text
+    # the source line states the cut-off the links were filtered with (device_cyber D28), not a stale literal
+    assert "name matching (confidence ≥ 0.50 or accepted, not rejected)" in r.text and "0.25" not in r.text
     r = client.get("/code/DZE")
     assert "Implant stability registry" in r.text
     assert "NCT04580160" in r.text

@@ -8,7 +8,11 @@ product codes in the FRINK medical-device KG.
 
 > **Local only.** The publisher's terms ask only that the data be "appropriately referenced", but the team
 > has not cleared redistribution. Do not upload this graph to FRINK or lakeFS. `void.ttl` carries the
-> attribution and interpretation caveats; it is not CC0.
+> attribution and interpretation caveats; it is not CC0. It is written in the family form by `common/void.py`
+> (title, `owl:versionInfo`, `dcterms:issued`), so kgctl L2-METADATA reports only the licence, which is a PI
+> decision (DECISIONS D20, D26). Never use a `kgctl conform` copy of this graph: conform rewrites the licence to CC0.
+> kgctl on build 20261210T041134Z (seeded sample of 255,567 triples): L1 passes; at L2 the only finding is
+> L2-METADATA "licence is not CC0" (`eval/reports/kgctl_hc_incidents.json`).
 
 ## Run it
 
@@ -56,7 +60,7 @@ Results and limits: `eval/reports/hc_incidents_hardening.md`. Each check reads t
 | `category_year.csv` exact recount, zero-vs-absent, flags | `validate.py` step 3; CLI | `python -m sources.hc_incidents.checks.recount --extract <raw>/extract --out-dir <out>` |
 | Determinism: two transforms with different `PYTHONHASHSEED` give the same sorted N-Triples hash | CI (fixture); CLI at full scale | `flock $DRKG_ROOT/heavy.lock python -m sources.hc_incidents.checks.determinism --extract <raw>/extract --fda <raw>/frink/product_codes.tsv --work <dir>` |
 | Update path through `run.sh` (unchanged, same bytes, changed, corrupted, truncated) | CI (fixture); `vm-corrupted` at full scale | `python -m sources.hc_incidents.checks.update_path vm-corrupted --extract ... --fda ... --cursor ... --work <dir>` |
-| Validator mutation suite (44 defect kinds) | CI | `pytest tests/hc_incidents/test_hardening.py` |
+| Validator mutation suite (48 defect kinds) | CI | `pytest tests/hc_incidents/test_hardening.py` |
 | Device-fault label: mapping covers every conclusion code; graph, `incidents.csv` and `category_year.csv` equal a separate SQL implementation on the raw files; graph-internal re-derivation | `validate.py` step 3; CLI | `python -m sources.hc_incidents.checks.fault_sql --extract <raw>/extract [--mapping <csv>]` |
 | Raw side of the reconciliation, recounted at validation time | `validate.py` step 3 | `checks/rawcounts.py` (library) |
 | Competency snapshot: every answer must equal `queries/expected.json` on the snapshot's extract | `validate.py` step 6 | refresh after review: `python -m sources.hc_incidents.checks.snapshot --run-dir <runs/ID> --extract <raw/ID>/extract` |
@@ -83,8 +87,10 @@ The design is described in `DECISIONS.md`, and `ontology.ttl` holds every class 
   (`skos:broader`), and retired codes point to their replacement. Codes that are missing from the table get
   stub concepts.
 - `hci:PreferredNameCode` → `hci:ProductCodeLink` → FDA product code (`common.iri.ref_product_code`, `.../medical-device-kg/id/product-code/<code>`):
-  each link carries a confidence, the evidence and `hci:linkStatus` (Accepted or Rejected). Only Accepted
-  links have confidence ≥ 0.6. The graph never uses `owl:sameAs`.
+  each link carries a match score (`hci:matchScore`, 0-1; called `hci:confidence` before 2026-12-09, renamed
+  because kgctl reads a local `confidence` as `core:confidence`, which is high/medium/low), the evidence and
+  `hci:linkStatus` (Accepted or Rejected). Only Accepted links have a match score ≥ 0.6. The graph never uses
+  `owl:sameAs`.
 - `out/<run>/category_year.csv`: one row per linked FDA product code × year, giving incidents, deaths,
   injuries, recall-linked reports, investigation-conclusion mix and incidents per device-fault label
   (`fault_*`), with zero-filled years. The hub shows it (`ca_*` columns).
@@ -93,13 +99,14 @@ The design is described in `DECISIONS.md`, and `ontology.ttl` holds every class 
 
 ## Device-fault label ("did the device fail?")
 
-Every incident has exactly one `hci:deviceFaultLabel`: `device_caused`, `not_device_caused`,
-`known_inherent_risk` (IMDRF D12, kept separate) or `unknown`, with `hci:deviceFaultReason` and
+Every incident has exactly one `hci:deviceFaultLabel`: `device_caused`, `falsified_device` (IMDRF D13, a
+counterfeit, kept separate), `not_device_caused`, `known_inherent_risk` (IMDRF D12, kept separate) or
+`unknown`, with `hci:deviceFaultReason` and
 `hci:deviceFaultBasis` (the conclusion code(s) that decided it). It is derived from the investigation
 conclusion codes (IMDRF Annex D) by `mappings/device_fault_label.csv` (all 46 conclusion codes in Health
 Canada's code table; 44 of them have an NCI Thesaurus concept and FDA definition, retired D1401/D1402 and
 the legacy term 5005 have none) and a precedence rule
-(`device_caused` > `known_inherent_risk` > `not_device_caused` > `unknown`); incidents without a conclusion code
+(`device_caused` > `falsified_device` > `known_inherent_risk` > `not_device_caused` > `unknown`); incidents without a conclusion code
 are `unknown` with reason `no_conclusion`. The raw codes stay in the graph unchanged.
 
 **Honesty note.** The label reflects the manufacturer's or Health Canada's investigation conclusion, not
@@ -109,11 +116,20 @@ coding is limited by the terminology. Do not read `not_device_caused` as "the de
 have no usable conclusion. Each mapping row was checked against the FDA/IMDRF definition of its code: the
 mapping file carries the NCI Thesaurus concept (e.g. D14 = C91894, C1902 = C206572) and the FDA definition
 verbatim, fetched from the NCI EVS REST API (NCIt concepts with an `IMDRF:<code>` cross-reference) on
-2026-12-09; 44 of 46 codes are in NCIt (retired D1401/D1402 and the legacy term 5005 are not). Three rows
-are contested and under human review: D1102 use error and D1108 reasonably foreseeable misuse
-(`not_device_caused`, though both can stem from device design) and D13 falsified device (`device_caused`,
-though the genuine device did not fail); see DECISIONS D25. `end_of_life` (D1105, wear-out) is
-`device_caused`; filter on the reason to leave it out.
+2026-12-09; 44 of 46 codes are in NCIt (retired D1401/D1402 and the legacy term 5005 are not). Two rows
+are arguable and stay as they are: D1102 use error and D1108 reasonably foreseeable misuse are
+`not_device_caused`, following the IMDRF hierarchy (both sit under D11 "cause traced to user"), but both can
+stem from device design: misuse that is *reasonably foreseeable* is arguably something the design should
+prevent. Read `not_device_caused` with reason `user` with that in mind (DECISIONS D25). `end_of_life`
+(D1105, wear-out) is `device_caused`; filter on the reason to leave it out.
+
+**D13 "Falsified Device"** (NCIt C139475: "Devices that deliberately and/or fraudulently misrepresent
+their identity, composition or source") is a counterfeit, so it is neither a fault of the manufacturer the
+report names nor an exoneration. It has its own label `falsified_device`, ranked just below
+`device_caused` (DECISIONS D27; a blind review found 3 of 4 D13 records saying the device was not made by
+the reporting manufacturer). 9 incidents carry D13: 8 are `falsified_device`, 1 has a `device_caused` code
+as well. D06 environment ("exposure to environmental conditions outside the expected range") and D08
+training ("inadequate training") are `not_device_caused`, as their NCIt definitions say.
 
 **D14 "No Problem Detected"** means, per its FDA definition, "Either it was not confirmed that there was a
 problem with the device, or it was confirmed that there was no problem with the device". It is therefore
@@ -122,12 +138,13 @@ C19 "No Device Problem Found" (not reproduced) or with no finding it is `unknown
 `no_problem_confirmed_or_not_reproduced`. Only 5 of the 11,842 incidents with D14 carry C1902 (9,665 carry
 C19 alone). D14 with D15 or D16 is `unknown` unless another code decides (2,580 of 2,937 such incidents).
 
-Label distribution (extract of 2026-07-31, build 20261209T143300Z, loaded into :3040; details in
+Label distribution (extract of 2026-07-31, build 20261210T041134Z, commit f0d08a4, loaded into :3040; details in
 `eval/reports/hc_incidents_device_fault.md`):
 
 | Label | Incidents | Share of all 327,430 | Share of the 190,514 with a conclusion code |
 |---|---:|---:|---:|
-| `device_caused` | 40,057 | 12.2% | 21.0% |
+| `device_caused` | 40,049 | 12.2% | 21.0% |
+| `falsified_device` (D13) | 8 | <0.01% | <0.01% |
 | `known_inherent_risk` | 14,697 | 4.5% | 7.7% |
 | `not_device_caused` | 13,635 | 4.2% | 7.2% |
 | `unknown` | 259,041 | **79.1%** | **64.1%** (122,125) |
@@ -135,17 +152,18 @@ Label distribution (extract of 2026-07-31, build 20261209T143300Z, loaded into :
 | of which `cause_not_established` (D15) | 109,045 | 33.3% | 57.2% |
 | of which `conclusion_pending` (D16) | 11,327 | 3.5% | 5.9% |
 | of which `no_problem_confirmed_or_not_reproduced` (D14 without C1902) | 10,830 | 3.3% | 5.7% |
-| **definite label** (`device_caused` + `not_device_caused`) | **53,692** | 16.4% | 28.2% |
+| **definite label** (`device_caused` + `not_device_caused`) | **53,684** | 16.4% | 28.2% |
 
 **Four in five incidents are `unknown`**: 42% have no conclusion code at all and most of the rest say the
 cause was not established. What a model can be trained on is the **53,692 incidents with a definite
-label** (40,057 `device_caused`, 13,635 `not_device_caused`; 302 of the former are `end_of_life`); keep
-`known_inherent_risk` apart. Reasons (an incident can have several): design 16,200, component 13,847,
+label** (40,049 `device_caused`, 13,635 `not_device_caused`; 302 of the former are `end_of_life`); keep
+`known_inherent_risk` and `falsified_device` apart. Reasons (an incident can have several): design 16,200, component 13,847,
 manufacturing 6,944 (device caused); user 8,938 (not device caused). 30,015 incidents have several
 conclusion codes and so go through the precedence rule.
 
 Effect of the D14 rule and the D1105 / D21 changes (same extract; before = first mapping, as in the first
-build of this label, 20261209T115647Z):
+build of this label, 20261209T115647Z; "after" is before the D13 change, which then moved 8 incidents from
+`device_caused` 40,057 to `falsified_device`, definite 53,692 → 53,684):
 
 | Label | Before | After | Change |
 |---|---:|---:|---:|

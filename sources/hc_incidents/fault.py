@@ -4,7 +4,7 @@
 (IMDRF Annex D codes, ``hci:investigationConclusion``). The raw codes stay untouched; the label is an
 added layer:
 
-* ``mappings/device_fault_label.csv`` maps every conclusion code used in the data to one of four labels
+* ``mappings/device_fault_label.csv`` maps every conclusion code used in the data to one of five labels
   and a short reason. The key is the assigned code's IMDRF code (so retired D1401/D1402 keep their own
   meaning instead of their replacement's); a code without an IMDRF code (a retired Health Canada legacy
   term) is keyed on its Health Canada code id. A row may name a ``requires_finding`` (an IMDRF finding code,
@@ -12,6 +12,7 @@ added layer:
   a condition applies. Used once: D14 "No Problem Detected" is ``not_device_caused`` only with C1902 "Device
   Problem Excluded"; without it D14 is ``unknown`` (its definition also covers "problem not confirmed");
 * precedence for incidents with several conclusion codes: any ``device_caused`` code wins, else
+  ``falsified_device`` (D13, a counterfeit: not a fault of the named device, not exonerating either), else
   ``known_inherent_risk``, else ``not_device_caused``, else ``unknown``. Every code of the winning label is
   kept as the basis, and the reason lists their distinct reasons;
 * an incident without any conclusion code is ``unknown`` with reason ``no_conclusion`` and no basis.
@@ -29,9 +30,10 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 MAPPING = HERE / "mappings" / "device_fault_label.csv"
-PRECEDENCE = ("device_caused", "known_inherent_risk", "not_device_caused", "unknown")
+PRECEDENCE = ("device_caused", "falsified_device", "known_inherent_risk", "not_device_caused", "unknown")
 CONCEPT = {  # label -> ontology concept (local name in hci:)
     "device_caused": "FaultDeviceCaused",
+    "falsified_device": "FaultFalsifiedDevice",
     "known_inherent_risk": "FaultKnownInherentRisk",
     "not_device_caused": "FaultNotDeviceCaused",
     "unknown": "FaultUnknown",

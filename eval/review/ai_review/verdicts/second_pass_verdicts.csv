@@ -1,0 +1,113 @@
+tab,item,verdict,payment_ok,device_ok,trial_ok,notes,evidence
+Canada links,L037,yes,,,,,names and panel prefix agree
+Canada links,L099,yes,,,,,names and panel prefix agree
+Canada links,L091,yes,,,,,names and panel prefix agree
+Canada links,L048,yes,,,,,names and panel prefix agree
+Canada links,L054,yes,,,,,names and panel prefix agree
+Canada links,L095,yes,,,,,names and panel prefix agree
+Canada links,L036,yes,,,,,names and panel prefix agree
+Canada links,L082,yes,,,,,names and panel prefix agree
+Canada links,L079,yes,,,,,names and panel prefix agree
+Canada links,L043,yes,,,,,names and panel prefix agree
+Canada links,L088,yes,,,,,names and panel prefix agree
+Canada links,L004,yes,,,,,names and panel prefix agree
+Canada links,L096,yes,,,,,names and panel prefix agree
+Canada links,L025,yes,,,,,names and panel prefix agree
+Canada links,L094,yes,,,,,names and panel prefix agree
+Canada links,L030,yes,,,,,names and panel prefix agree
+Canada links,L032,yes,,,,,names and panel prefix agree
+Canada links,L070,no,,,,"Canadian ""Filter, air"" is a general hospital air filter; FDA QVW is a hyperpolarized MR imaging agent delivery system. Different devices.",
+Canada links,L021,no,,,,"Nurse call system vs FDA RIO ""LED toys and entertainment products"". Different devices.",
+Canada links,L031,yes,,,,Ureteral splint and ureteral stent: same device type; FDA FAD is the old splint/stent code.,
+Canada incidents,I017,yes,,,,,"Matched in Health Canada MDI data via rest.hres.ca/mdi/mdi_search by incident_id: receipt date, severity, incident type, device and problem codes agree"
+Canada incidents,I012,yes,,,,,"Matched in Health Canada MDI data via rest.hres.ca/mdi/mdi_search by incident_id: receipt date, severity, incident type, device and problem codes agree"
+Canada incidents,I048,yes,,,,,"Matched in Health Canada MDI data via rest.hres.ca/mdi/mdi_search by incident_id: receipt date, severity, incident type, device and problem codes agree"
+Canada incidents,I028,yes,,,,,"Matched in Health Canada MDI data via rest.hres.ca/mdi/mdi_search by incident_id: receipt date, severity, incident type, device and problem codes agree"
+Canada incidents,I046,yes,,,,,"Matched in Health Canada MDI data via rest.hres.ca/mdi/mdi_search by incident_id: receipt date, severity, incident type, device and problem codes agree"
+Canada incidents,I041,yes,,,,,"Matched in Health Canada MDI data via rest.hres.ca/mdi/mdi_search by incident_id: receipt date, severity, incident type, device and problem codes agree"
+Canada incidents,I003,yes,,,,,"Matched in Health Canada MDI data via rest.hres.ca/mdi/mdi_search by incident_id: receipt date, severity, incident type, device and problem codes agree"
+Canada incidents,I018,yes,,,,,"Matched in Health Canada MDI data via rest.hres.ca/mdi/mdi_search by incident_id: receipt date, severity, incident type, device and problem codes agree"
+Canada incidents,I037,yes,,,,,"Matched in Health Canada MDI data via rest.hres.ca/mdi/mdi_search by incident_id: receipt date, severity, incident type, device and problem codes agree"
+Canada incidents,I026,yes,,,,,"Matched in Health Canada MDI data via rest.hres.ca/mdi/mdi_search by incident_id: receipt date, severity, incident type, device and problem codes agree"
+Canada device fault,F005,yes,,,,,codes checked against Health Canada record for the incident; label follows from priority order
+Canada device fault,F008,yes,,,,,codes checked against Health Canada record for the incident; label follows from priority order
+Canada device fault,F041,yes,,,,,codes checked against Health Canada record for the incident; label follows from priority order
+Canada device fault,F055,yes,,,,,codes checked against Health Canada record for the incident; label follows from priority order
+Canada device fault,F011,yes,,,,,codes checked against Health Canada record for the incident; label follows from priority order
+Canada device fault,F016,yes,,,,,codes checked against Health Canada record for the incident; label follows from priority order
+Canada device fault,F015,yes,,,,,codes checked against Health Canada record for the incident; label follows from priority order
+Canada device fault,F014,yes,,,,,codes checked against Health Canada record for the incident; label follows from priority order
+Canada device fault,F030,yes,,,,,codes checked against Health Canada record for the incident; label follows from priority order
+Canada device fault,F007,yes,,,,,codes checked against Health Canada record for the incident; label follows from priority order
+Canada device fault,F018,unsure,,,,"D13 Falsified Device is not in the listed device-caused causes (design, component, manufacturing, labelling, software, end of life); a falsified/counterfeit device is arguably traced to a third party rather than the manufacturer design. Label device_caused is defensible only if falsified = device problem; could be not_device_caused or unknown. Rule question, not row error.",
+Canada device fault,F017,unsure,,,,"D13 Falsified Device is not in the listed device-caused causes (design, component, manufacturing, labelling, software, end of life); a falsified/counterfeit device is arguably traced to a third party rather than the manufacturer design. Label device_caused is defensible only if falsified = device problem; could be not_device_caused or unknown. Rule question, not row error.",
+Abbott numbers,C23,yes,,,,,pdftotext of PDF page: p142 model CD1357-40C with compromised therapy Other qty = 0
+Abbott numbers,C37,yes,,,,,pdftotext of PDF page: 5142 excluding depletion 8-year 99.77%
+Abbott numbers,C60,yes,,,,,pdftotext of PDF page: CDHFA500Q w/o compromised Electrical Interconnect qty 0
+Abbott numbers,C30,yes,,,,,pdftotext of PDF page: PM3242 w/o compromised Electrical Interconnect qty 0
+Abbott numbers,C09,yes,,,,,pdftotext of PDF page: CD2257-40 w/ compromised Electrical Interconnect rate 0.00%
+Abbott numbers,C20,yes,,,,,pdftotext of PDF page: V-243 w/o compromised Software/Firmware rate 0.00%
+Abbott numbers,C47,yes,,,,,pdftotext of PDF page: 1699T/1699TC 8-year standard error 0.10%
+Abbott numbers,C49,yes,,,,,pdftotext of PDF page: CD2231-40 w/o compromised High Voltage Capacitor rate 0.02%
+Abbott numbers,C40,yes,,,,,pdftotext of PDF page: 1156T 4-year standard error 0.08%
+Abbott numbers,C36,yes,,,,,pdftotext of PDF page: CD3257-40 excluding depletion 5-year survival 97.70%
+Abbott numbers,C33,no,,,,"Printed Other rate for PM3242 without compromised therapy is 0.00% (Mechanical 7, 0.04%); Other qty 0.",2017-2 pdf page 73
+Abbott numbers,C56,no,,,,Printed High Voltage Capacitor rate for CD2211-36Q without compromised therapy is 0.00% (Battery 7 0.09%; Software 21 0.26%). 0.40% is not printed in that row.,2019-2 pdf page 131
+Abbott device links,L38,yes,,,,,"AccessGUDID API lookup: company St. Jude Medical, model/catalog matches (L04 is 1688TC-40 length variant)"
+Abbott device links,L13,yes,,,,,"AccessGUDID API lookup: company St. Jude Medical, model/catalog matches (L04 is 1688TC-40 length variant)"
+Abbott device links,L18,yes,,,,,"AccessGUDID API lookup: company St. Jude Medical, model/catalog matches (L04 is 1688TC-40 length variant)"
+Abbott device links,L34,yes,,,,,"AccessGUDID API lookup: company St. Jude Medical, model/catalog matches (L04 is 1688TC-40 length variant)"
+Abbott device links,L30,yes,,,,,"AccessGUDID API lookup: company St. Jude Medical, model/catalog matches (L04 is 1688TC-40 length variant)"
+Abbott device links,L21,yes,,,,,"AccessGUDID API lookup: company St. Jude Medical, model/catalog matches (L04 is 1688TC-40 length variant)"
+Abbott device links,L22,yes,,,,,"AccessGUDID API lookup: company St. Jude Medical, model/catalog matches (L04 is 1688TC-40 length variant)"
+Abbott device links,L04,yes,,,,,"AccessGUDID API lookup: company St. Jude Medical, model/catalog matches (L04 is 1688TC-40 length variant)"
+Cybersecurity,ce37b1d73f9d,no,,,,"MyCareLink Patient Monitor is a home remote-monitoring communicator, not an implantable pulse generator (NVZ).",advisory product vs FDA code name
+Cybersecurity,a6dbf7eebf49,unsure,,,,Central monitor is a physiological monitor but it likely does arrhythmia analysis; code says without arrhythmia detection. Cannot confirm.,advisory product vs FDA code name
+Cybersecurity,3b7b713f5438,yes,,,,,advisory product vs FDA code name
+Cybersecurity,dbec041c85f4,no,,,,"Alaris GS is an infusion pump/syringe system, not an IV fluid transfer set (LHI).",advisory product vs FDA code name
+Cybersecurity,3f3b699ec3d7,yes,,,,,advisory product vs FDA code name
+Cybersecurity,cf4af2299f4b,yes,,,,Optima XR640 digital radiography system; flat-panel imager code plausible.,advisory product vs FDA code name
+Cybersecurity,1fb74287fbce,no,,,,"Discovery NM/CT 850 is a nuclear medicine SPECT/CT, not an interventional fluoroscopic X-ray system.",advisory product vs FDA code name
+Cybersecurity,66d1ca4fa87c,yes,,,,,advisory product vs FDA code name
+Cybersecurity,3904bf905891,yes,,,,ExactaMix compounder = liquid medication dispenser.,advisory product vs FDA code name
+Cybersecurity,ba14d4c75bbb,no,,,,Central monitor is not an amplifier/signal conditioner (DRQ).,advisory product vs FDA code name
+Cybersecurity,e20cfd1363e4,unsure,,,,Pyxis SupplyRoller is a supply dispensing cabinet; code BRY is anesthesia cabinet/table/tray. Not confirmed.,advisory product vs FDA code name
+Cybersecurity,1d9f2ea35a96,yes,,,,Kardia ECG app is OTC ECG software.,advisory product vs FDA code name
+Cybersecurity,900aab1ac402,no,,,,"Advisory is the MiniMed 508 insulin pump, not a drug dose calculator (NDC).",advisory product vs FDA code name
+Cybersecurity,0e0b22996585,yes,,,,,advisory product vs FDA code name
+Cybersecurity,5edac66e06df,no,,,,"ZOLL ePCR iOS is a patient-care reporting mobile app, not a CRT medical display (DXJ).",advisory product vs FDA code name
+Cybersecurity,659e54e4be10,no,,,,"CADD-Solis Medication Safety Software is a PC application, not an infusion pump (FRN).",advisory product vs FDA code name
+Cybersecurity,778c858b6fe5,yes,,,,,advisory product vs FDA code name
+Cybersecurity,fda945288521,no,,,,Paradigm insulin pumps are not drug dose calculators (NDC).,advisory product vs FDA code name
+Cybersecurity,335239d6d0b3,yes,,,,CT system.,advisory product vs FDA code name
+Cybersecurity,1306e7e61a34,no,,,,"MiniMed 508 pump is an insulin pump, not a CGM secondary display (PJT).",advisory product vs FDA code name
+Cybersecurity,acebc21bd1c9,no,,,,"CADD-Solis Medication Safety Software is a PC application, not a PCA pump (MEA).",advisory product vs FDA code name
+Cybersecurity,5fef796b7524,no,,,,"Optima CT680 is a CT scanner, not a flat-panel X-ray imager (MQB).",advisory product vs FDA code name
+Cybersecurity,ea05a1b9becc,yes,,,,Central monitor networks physiological monitors.,advisory product vs FDA code name
+Cybersecurity,3e2edacec2cd,no,,,,"Alaris CC is an infusion pump system, not an IV fluid transfer set (LHI).",advisory product vs FDA code name
+Cybersecurity,8679df273cf5,yes,,,,Centricity PACS image processing.,advisory product vs FDA code name
+Cybersecurity,cbb13bc71d68,no,,,,"CADD-Solis Medication Safety Software is a PC application, not a pump accessory (MRZ).",advisory product vs FDA code name
+Cybersecurity,8cc8afa9dee2,yes,,,,Hamilton-T1 ventilator.,advisory product vs FDA code name
+Cybersecurity,99f20ce4512e,no,,,,"Pyxis Inventory Connect is inventory software, not an anesthesia cabinet (BRY).",advisory product vs FDA code name
+Cybersecurity,73030e575029,unsure,,,,Pyxis StockStation is a supply cabinet; BRY is anesthesia cabinet/table/tray. Not confirmed.,advisory product vs FDA code name
+Cybersecurity,efb2e635c466,yes,,,,PET/CT emission tomography.,advisory product vs FDA code name
+Cybersecurity,68ed0cfff2c9,unsure,,,,"Advisory covers Maximo II CRT-D and ICD; LWS is non-CRT ICD, so only part of the product matches.",advisory product vs FDA code name
+Cybersecurity,92061c10b2fa,no,,,,"Centricity DMS is a document management system, not a laparoscope (GCJ).",advisory product vs FDA code name
+Cybersecurity,9d67b5bd420a,yes,,,,PIC iX central station with arrhythmia alarms.,advisory product vs FDA code name
+Cybersecurity,ad2604427bb5,yes,,,,Syringe infusion pump.,advisory product vs FDA code name
+Cybersecurity,c25894500437,yes,,,,BD Alaris Calculation Services is infusion safety software; GUDID lists it.,advisory product vs FDA code name
+Cybersecurity,ca7871e79394,no,,,,"CARESCAPE B850 is a patient monitor, not an airway pressure monitor (CAP).",advisory product vs FDA code name
+Cybersecurity,f8ac06127846,yes,,,,CT system.,advisory product vs FDA code name
+Cybersecurity,e0ea7d5fea1b,unsure,,,,Pyxis Rapid Rx is a pharmacy workflow product; BRY is anesthesia cabinet/table/tray. Not confirmed.,advisory product vs FDA code name
+Cybersecurity,1593074b37b4,unsure,,,,Spectrum IQ LVP is an infusion pump (FRN); PHC infusion safety software is plausible only for companion software. Cannot confirm.,advisory product vs FDA code name
+Cybersecurity,516c983300b5,no,,,,"Pyxis Med Link is medication management software, not an anesthesia cabinet (BRY).",advisory product vs FDA code name
+Open Payments,OP-28,,yes,yes,n/a,,"CMS Open Payments API record matched manufacturer, amount and date; GUDID IN.PACT Admiral by Medtronic, code ONU"
+Open Payments,OP-17,,yes,yes,n/a,,"CMS Open Payments API record matched manufacturer, amount and date; GUDID Alliance shoulder prosthesis KWS/KWT"
+Open Payments,OP-27,,yes,yes,n/a,,"CMS Open Payments API record matched manufacturer, amount and date; GUDID CardioMEMS, code MOM; study name matches GUIDE-HF"
+Open Payments,OP-18,,yes,yes,yes,,"CMS Open Payments API record matched manufacturer, amount and date; GUDID Dexcom G6 Transmitter QBJ; NCT03566693 Dexcom MOBILE study matches"
+Open Payments,OP-16,,yes,n/a,n/a,,"CMS Open Payments API record matched manufacturer, amount and date"
+Open Payments,OP-50,,yes,yes,n/a,"GUDID record lists TORUS Stent Graft System under PQ Bypass, Inc. (DETOUR) not Endologix; accepted as same device line, code QWM matches.","CMS Open Payments API record matched manufacturer, amount and date"
+Open Payments,OP-41,,yes,yes,n/a,CMS record itself pairs Dragonfly device with study SHIELD II (an Abiomed Impella study); odd but the row matches CMS.,"CMS Open Payments API record matched manufacturer, amount and date; GUDID Dragonfly OpStar, code DQO"
+Open Payments,OP-10,,yes,n/a,n/a,,"CMS Open Payments API record matched manufacturer, amount and date"
+Open Payments,OP-29,,yes,yes,n/a,,"CMS Open Payments API record matched manufacturer, amount and date; GUDID AcrySof IQ ReSTOR, code MFK"
+Open Payments,OP-37,,yes,yes,n/a,,"CMS Open Payments API record matched manufacturer, amount and date; GUDID Foresee Home, code HPT"

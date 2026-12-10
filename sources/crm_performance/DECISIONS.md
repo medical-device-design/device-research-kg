@@ -162,6 +162,17 @@ survival table and read it as year 1, the rest as years 2 …; the row is listed
 `extraction/assembly_anomalies.csv` (`survival_y1_in_family_column`). Before, 25 rows had every year shifted by
 one (e.g. 5620 2025-1 year 1 read as 99.94%, printed 99.97%). The positional trace (D18) now checks each
 survival value under its own YEAR column, so a shift of this kind fails validation (mutation test).
+The column under the last year header ("10 YEAR") is not year 11. Where such a row fills it (18 of the 25
+rows: 11 values for 10 headers), it reprints the previous edition's 10-year value, equal to it in 18 of 18 rows
+(2025-1 5610 INCLUDING: 66.77% = 2024-2 y10; the row's own y10, under "9 YEAR", is 66.30%), and no other edition
+prints an 11-year summary value. Rows that stop earlier leave it blank (PM1160, PM1272). The value is kept out
+of the curve and listed in `assembly_anomalies.csv` (`survival_stale_last_year_column`); before, it was loaded
+as an 11-year point (18 points, 5 of them rising above y10 and excused in `source_anomalies.csv` as a
+Kaplan-Meier artefact, now removed). Header reading checked against the neighbouring editions on all 25 rows:
+mean absolute difference 0.00-0.24 points with the FAMILY value as year 1, 0.004-3.55 with the header labels.
+The positional trace fails a summary survival value whose year lies beyond the table's last "N YEAR" header,
+and an independent scan of the layout text of all 41 editions (302 summary and 4,605 detail survival tables)
+finds no other row with a value under a non-year column or more values than year columns.
 
 **D20 A survival table that reprints another** (2025-2 p145): the table headed EXCLUDING NORMAL BATTERY
 DEPLETION repeats the INCLUDING table of the same page cell for cell (the detail pages and 2025-1 print
