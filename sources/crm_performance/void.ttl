@@ -10,7 +10,7 @@
 # transform.py merges this file into void.ttl via common/void.py, which adds the fields the family rule reads
 # (dcterms:title, licence, owl:versionInfo, dcterms:issued, void:triples).
 
-<https://bmedesign.org/device-reliability-kg/id/dataset/crm-performance> a void:Dataset ;
+<https://bmedesign.org/device-reliability-kg/id/dataset/crm_performance> a void:Dataset ;
   rdfs:label "Abbott CRM Product Performance Reports: extracted facts (device-reliability-kg)" ;
   dcterms:description "Facts extracted from the Abbott Cardiac Rhythm Management Product Performance Reports (editions 2017 Second Edition onward): per model and edition the registered and estimated active US implants, malfunction counts and rates by category (with/without compromised therapy, US and worldwide), lead acute/chronic observations, survival estimates with standard error and sample size, and longevity estimates; plus candidate links from models to GUDID device records and FDA product codes in the FRINK medical-device-kg." ;
   dcterms:publisher "Abbott (report); extraction by the device-research-kg project" ;
