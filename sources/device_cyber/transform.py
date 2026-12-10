@@ -62,7 +62,11 @@ REVIEW_FILE = Path(os.environ.get("DC_REVIEW_FILE", HERE.parents[1] / "eval" / "
 SAMPLE_REVIEW_FILE = Path(
     os.environ.get("DC_SAMPLE_REVIEW_FILE", HERE.parents[1] / "eval" / "review" / "device_cyber_sample.csv")
 )
-CATEGORY_YEAR_MIN_CONFIDENCE = Decimal("0.25")
+# Cut-off for counting a product -> product-code candidate in category_year.csv (D16, D28). 0.50: the blind AI
+# review of the 200-row sample gave 69% population precision at >= 0.25 and about 86% at >= 0.50. Links below
+# the cut-off stay in the graph with their matchScore; only the derived counts use it. The hub, the competency
+# queries (q01, q04, q18) and validate use the same value.
+CATEGORY_YEAR_MIN_CONFIDENCE = Decimal("0.50")
 FIRST_YEAR = 2016
 VERDICT_STATUS = {"correct": "accepted", "wrong": "rejected", "unsure": "unsure"}
 

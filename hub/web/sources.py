@@ -14,6 +14,7 @@ from urllib.parse import quote
 
 from common.sparql import SparqlClient
 from hub import config
+from hub.details import CYBER_MIN_CONFIDENCE
 
 CYBER = "https://bmedesign.org/device-cyber-kg/"
 OP = "https://bmedesign.org/open-payments-kg/"
@@ -186,7 +187,7 @@ class SourceViews:
             ],
             CANDIDATE_NOTE,
             CANDIDATE,
-            dataset="hub.sqlite (from device_cyber, confidence ≥ 0.25, not rejected)",
+            dataset=f"hub.sqlite (from device_cyber, confidence ≥ {CYBER_MIN_CONFIDENCE:.2f} or accepted, not rejected)",
         )
 
     def vulnerability(self, iri: str) -> View:

@@ -6,7 +6,8 @@
   device_cyber_key.csv   the blind key: item_id -> method, confidence, evidence (do not open while reviewing)
   device_cyber_sample.csv      the 200-row review sample the team fills first (DECISIONS D18): stratified by
                          confidence band, spread over vendors, seeded; includes candidates below the 0.25
-                         cut-off that the pipeline drops, unmarked. Rows with double_review=yes get a second,
+                         cut-off of the time (0.50 since D28), unmarked. Those stay in the graph with their
+                         matchScore; only category_year.csv and the hub's counts leave them out. Rows with double_review=yes get a second,
                          independent verdict in verdict_2/reviewer_2; disagreements are settled in `adjudicated`.
   device_cyber_sample_key.csv  item_id -> band, method, confidence, inclusion probability, evidence
 
@@ -218,7 +219,8 @@ def score(sample: bool = False) -> dict:
         out["population_by_band"] = dict(sorted(pop.items()))
         out["population_estimate"] = {
             "all_candidates": weighted_estimate(decided, pop, 0.0),
-            "confidence>=0.25 (used by category_year)": weighted_estimate(decided, pop, 0.25),
+            "confidence>=0.25 (category_year cut-off until D28)": weighted_estimate(decided, pop, 0.25),
+            "confidence>=0.50 (used by category_year, D28)": weighted_estimate(decided, pop, 0.5),
         }
         out["agreement"] = {
             **cohen_kappa(double),

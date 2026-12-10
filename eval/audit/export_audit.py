@@ -5,8 +5,10 @@ the definitions in each source's README / DECISIONS) and compared exactly."""
 from __future__ import annotations
 
 import csv
+import re
 from collections import defaultdict
 from decimal import Decimal
+from pathlib import Path
 
 from auditlib import DRKG_ROOT, Sparql, Tallies
 
@@ -40,12 +42,28 @@ SELECT ?code ?y (COUNT(DISTINCT ?adv) AS ?advisories) (COUNT(DISTINCT ?cve) AS ?
        (COUNT(DISTINCT ?kev) AS ?kevs) WHERE {
   ?l a cyber:LinkAssertion ; cyber:linkType "product-productcode" ; cyber:linkSubject ?product ;
      cyber:linkObject ?c ; (cyber:matchScore|cyber:confidence) ?conf ; cyber:reviewStatus ?st .
-  FILTER((?conf >= 0.25 || ?st = "accepted") && ?st != "rejected")
+  FILTER((?conf >= MIN_CONF || ?st = "accepted") && ?st != "rejected")
   BIND(UCASE(REPLACE(STR(?c), "^.*/", "")) AS ?code)
   ?ap cyber:ofProduct ?product ; cyber:inAdvisory ?adv . ?adv cyber:advisoryYear ?y .
   OPTIONAL { ?v cyber:affects ?ap ; cyber:cveId ?cve .
              OPTIONAL { ?v cyber:knownExploited true . BIND(?v AS ?kev) } }
 } GROUP BY ?code ?y"""
+
+
+TRANSFORM = Path(__file__).resolve().parents[2] / "sources" / "device_cyber" / "transform.py"
+
+
+def cyber_min_confidence(transform: Path = TRANSFORM) -> Decimal:
+    """device_cyber's category_year cut-off (D28), read from the transform's source text rather than copied as a
+    literal: the audit does not import pipeline modules, but must count the same links as the CSV it checks."""
+    m = re.search(r'^CATEGORY_YEAR_MIN_CONFIDENCE = Decimal\("([0-9.]+)"\)', transform.read_text(), re.M)
+    if not m:
+        raise RuntimeError(f"{transform}: CATEGORY_YEAR_MIN_CONFIDENCE = Decimal(...) not found")
+    return Decimal(m.group(1))
+
+
+def cyber_query(transform: Path = TRANSFORM) -> str:
+    return CY.replace("MIN_CONF", str(cyber_min_confidence(transform)))
 
 
 def _csv(source: str) -> tuple[str, list[dict]]:
@@ -119,7 +137,7 @@ def run(base: str) -> dict:
     # device_cyber
     path, rows = _csv("device_cyber")
     sp = Sparql(f"{base}/device_cyber/sparql")
-    g = {(r["code"], r["y"][:4]): r for r in sp.select(CY)}
+    g = {(r["code"], r["y"][:4]): r for r in sp.select(cyber_query())}
     n = _cmp(
         t,
         "device_cyber",

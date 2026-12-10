@@ -90,7 +90,7 @@ All 532 CVEs resolved in the NVD CVE API 2.0 (fetched 2026-12-08, cached; 0 miss
   (228 vendor–labeler candidates; 150 of 193 advisories concern such a vendor). The 33 without are mostly
   software makers (see §2), plus companies absent from GUDID under that name.
 * Product → product code (D13): **312 of 616 products** get at least one candidate (843 candidates, 116
-  distinct product codes with confidence ≥ 0.25); 96 of 193 advisories reach a product code. 39 products
+  distinct product codes with confidence ≥ 0.25, the `category_year` cut-off at the time; it is 0.50 since D28); 96 of 193 advisories reach a product code. 39 products
   match GUDID brands exactly with ≤ 25 records → 163 UDI device-record candidates (D14).
 * Most frequent candidate codes (advisories): LLZ radiological image processing (DICOM/PACS) 18, MHX
   patient monitors 13, OSR pacemaker/ICD programmers 7, FRN infusion pumps 6, PHC infusion safety software 5.
