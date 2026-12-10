@@ -12,3 +12,22 @@ cooper
 angle
 nam
 sah
+# Fourth independent check, over-redaction (eval/reports/open_payments_hardening.md §12; one reason each in
+# DECISIONS.md D24): study / product labels, eponyms, a month, an institution, a code fragment, a typo.
+solis
+lal
+mac
+sur
+barrett
+crawford
+brady
+luna
+vega
+evans
+brostrom
+ross
+ehlers
+wagner
+brian
+june
+grossman

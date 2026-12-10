@@ -324,11 +324,23 @@ def _upper_text(text: str) -> bool:
     return bool(letters) and sum(c.isupper() for c in letters) >= 0.8 * len(letters)
 
 
-def redact_any_surnames(text: str, surnames: frozenset[str] | set[str], stop: frozenset[str] | set[str]):
+def lone_word(text: str | None) -> str | None:
+    """D24 (c) one-word rule: the single word (letters only) of a study name that has no tag and exactly one
+    word ('SOLIS', 'Luna', 'Lum001'), case-folded; None otherwise."""
+    if not text or "[" in text:
+        return None
+    words = NAME_TOKEN.findall(text)
+    return words[0].casefold() if len(words) == 1 else None
+
+
+def redact_any_surnames(
+    text: str, surnames: frozenset[str] | set[str], stop: frozenset[str] | set[str], any_shape: bool = False
+):
     """D24 (c): a word that is the surname (or a surname word, MIN_SURNAME_WORD+ letters, no particle) of
     ANY recipient / PI listed on a device row becomes '[PI]' in a study name when it is written like a name
     (capitalised; an all-capitals word only in an all-capitals text, elsewhere it is an acronym such as
-    'NAM') and is not a stop word (company, teaching hospital / city, English, hand-kept).
+    'NAM') and is not a stop word (company, teaching hospital / city, English, hand-kept). ``any_shape``:
+    every case counts (the one-word rule's own-group surnames, StudySurnames.redact).
     Returns (text, words replaced, the replaced words case-folded)."""
     if not text:
         return text, 0, set()
@@ -338,7 +350,7 @@ def redact_any_surnames(text: str, surnames: frozenset[str] | set[str], stop: fr
     def rep(m: re.Match) -> str:
         tok = m.group(0)
         w = tok.casefold()
-        shaped = up if tok.isupper() else tok[0].isupper()
+        shaped = any_shape or (up if tok.isupper() else tok[0].isupper())
         if shaped and len(w) >= MIN_SURNAME_WORD and w in surnames and w not in stop:
             gone.add(w)
             return SURNAME_TAG
@@ -420,8 +432,14 @@ class StudySurnames:
         if names not in self._memo:
             self._memo[names] = surname_pattern([("", "", x) for x in names], self.stop) if names else None
         before = text
+        lone = lone_word(text)
         text, n = redact_surnames(text, self._memo[names])
-        text, m, _ = redact_any_surnames(text, self.all_surnames, self.name_stop)
+        if lone is None:
+            text, m, _ = redact_any_surnames(text, self.all_surnames, self.name_stop)
+        else:
+            # one-word study name: never cut to nothing by (c); only a surname word of its own text / NCT
+            # group goes, also where (b)'s whole-word match does not see it ('Lum001')
+            text, m, _ = redact_any_surnames(text, self._own_words(names), self.stop, any_shape=True)
         if m:
             self.any_rows += 1
             self.any_words += m
@@ -429,6 +447,15 @@ class StudySurnames:
         text, f = redact_first_names(text, self.first_names, self.stop)
         removed = set() if text == before else _wordset(before) - _wordset(text)
         return text, n, f, removed
+
+    def _own_words(self, names: frozenset[str]) -> frozenset[str]:
+        """Surname words (MIN_SURNAME_WORD+ letters, no particle, no company word) of these surnames."""
+        return frozenset(
+            w
+            for x in names
+            for w in NAME_TOKEN.findall(x.casefold())
+            if len(w) >= MIN_SURNAME_WORD and w not in SURNAME_PARTICLES and w not in self.stop
+        )
 
 
 def _wordset(text: str) -> set[str]:

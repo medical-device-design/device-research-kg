@@ -94,6 +94,7 @@ def scan(
     men_prod: dict[str, str] = {}
     texts: dict[str, list[str]] = defaultdict(list)  # study / mention / product IRI -> its free text
     study_names: dict[str, set[str]] = defaultdict(set)  # op:studyName text -> study IRIs
+    names_of_study: dict[str, list[str]] = defaultdict(list)  # study IRI -> its op:studyName texts
     lines = lit_lines = 0
 
     def hit(k, s, p):
@@ -142,6 +143,7 @@ def scan(
                     texts[s].append(KEY_PREFIX.sub("", text) if p == CORE + "sourceRecordId" else text)
                     if p == OP + "studyName":
                         study_names[text].add(s)
+                        names_of_study[s].append(text)
                 found = memo.get(o_lit)
                 if found is None:
                     found = ()
@@ -164,9 +166,13 @@ def scan(
             continue
         rx = T.person_regex(people)
         srx = T.surname_regex(people, stop)
+        own_words = T.surname_words(p[2] for p in people) - stop
         for t in texts.get(pay_study.get(pay), ()):
             sur["study_texts_checked"] += 1
-            if T.names_surname(t, srx):
+            # D24 (c) one-word rule: a one-word study name ('Lum001') may not be an own surname word either,
+            # even where the whole-word match does not see it
+            lone = T.lone_word(t) if t in names_of_study.get(pay_study.get(pay), ()) else None
+            if T.names_surname(t, srx) or (lone is not None and lone in own_words):
                 sur["count"] += 1
                 if len(sur["subjects"]) < max_subjects:
                     sur["subjects"].add(pay_study[pay])
@@ -188,9 +194,20 @@ def scan(
     twin_iris = sorted({i for _t, twin in pairs for i in study_names[twin]})
     # D24 (c): no study name keeps a word that is ANY listed surname written like a name (stop words aside)
     surnames = raw.get("surname_words", frozenset())
-    anyn = {"study_names_checked": 0, "count": 0, "subjects": set(), "kept_as_stop_words": 0}
+    anyn = {
+        "study_names_checked": 0,
+        "count": 0,
+        "subjects": set(),
+        "kept_as_stop_words": 0,
+        "one_word_names_kept": 0,
+    }
     for text, iris in study_names.items():
         anyn["study_names_checked"] += 1
+        if T.lone_word(text) is not None:
+            # one-word rule: never cut to nothing; the own-row surname check above still covers it
+            if T.listed_surnames_in(text, surnames, name_stop):
+                anyn["one_word_names_kept"] += 1
+            continue
         if T.listed_surnames_in(text, surnames, name_stop):
             anyn["count"] += 1
             anyn["subjects"].update(sorted(iris)[: max(0, max_subjects - len(anyn["subjects"]))])

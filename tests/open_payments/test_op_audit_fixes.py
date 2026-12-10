@@ -169,6 +169,75 @@ def test_any_listed_surname_is_redacted_where_written_like_a_name():
     assert R.place_words(["UC Zzdavis Medical Center", "Sacramento"]) >= {"zzdavis", "medical", "sacramento"}
 
 
+def test_one_word_study_name_is_not_cut_to_nothing():
+    """Fourth check, over-redaction: (c) turned five one-word study names into just '[PI]' (230 payments) and
+    cut labels, eponyms, a month and an institution out of 3,000+ payments. A one-word study name now keeps
+    its word unless it is a surname of its own text / NCT group (also joined to digits, 'Lum001', which the
+    whole-word rule (b) does not see); the label words are hand-kept stop words."""
+    assert [R.lone_word(t) for t in ("SOLIS", "Zzlum001", "Luna, Karma", "[PI]", "WAVEWRITER-SOLIS", "")] == [
+        "solis",
+        "zzlum",
+        None,
+        None,
+        None,
+        None,
+    ]
+    g = R.StudySurnames()
+    g.add_row(_person("Unrelated", "Zzann", "Zzsolis"))  # a surname listed on another row only
+    for text, first, last, want in [
+        ("ZZSOLIS", "Zzbob", "Zzelse", "ZZSOLIS"),  # one word, another row's surname: kept
+        ("Zzsolis", "Zzbob", "Zzelse", "Zzsolis"),
+        ("WAVEWRITER ZZSOLIS", "Zzbob", "Zzelse", "WAVEWRITER [PI]"),  # two words: (c) as before
+        ("Zzlum001", "Zzcy", "Zzlum", "[PI]001"),  # one word, own surname joined to digits: redacted
+        ("zzlum", "Zzcy", "Zzlum", "[PI]"),  # one word, own surname, any case
+    ]:
+        g.add_row(_person(text, first, last))
+        p = R.parse_payment(_person(text, first, last))
+        assert g.redact(p.study_name, p.study_text_key, p.nct)[0] == want, text
+    stop = R.curated_stop_words()
+    assert {"solis", "barrett", "crawford", "brady", "lal", "june", "grossman", "mac"} <= stop
+    sur = {"solis", "barrett", "zzkurt"}
+    assert R.redact_any_surnames("WAVEWRITER SOLIS", sur, stop)[0] == "WAVEWRITER SOLIS"
+    assert (
+        R.redact_any_surnames("Refractory Barrett's Esophagus", sur, stop)[0]
+        == "Refractory Barrett's Esophagus"
+    )
+
+
+def test_privacy_scan_one_word_rule(tmp_path, monkeypatch):
+    """The validator restates the one-word rule: a one-word study name that is a listed surname of someone
+    else passes the any-listed-surname check (counted as kept), but one that is a surname of the payment's
+    own people fails the own-row surname check, also when joined to digits; two words fail as before."""
+    _isolated(monkeypatch)
+    PS = load_module("privacy_scan")
+    op, core, idp = PS.OP, PS.CORE, PS.ID
+    pay, st = f"<{idp}payment/1>", f"<{idp}study/name/x>"
+
+    def scan(study_name: str) -> dict:
+        nt = tmp_path / "g.nt"
+        nt.write_text(
+            f'{pay} <{core}sourceRecordId> "1" .\n{pay} <{op}forStudy> {st} .\n'
+            f'{st} <{op}studyName> "{study_name}" .\n'
+        )
+        raw = {
+            "npis": set(),
+            "full_names": set(),
+            "streets": set(),
+            "people_by_record": {"1": [("Ann", "", "Zzlum")]},
+            "study_text_surnames": {},
+            "surname_words": frozenset({"zzlum", "zzsolis"}),
+        }
+        res = PS.scan([nt], raw)
+        return res["own_row_surnames_in_study_names"]["count"], res["any_listed_surname_in_study_names"]
+
+    own, anyn = scan("ZZSOLIS")
+    assert (own, anyn["count"], anyn["one_word_names_kept"]) == (0, 0, 1)
+    own, anyn = scan("WAVEWRITER ZZSOLIS")
+    assert (own, anyn["count"]) == (0, 1)
+    assert scan("Zzlum001")[0] == 1  # the whole-word match alone does not see it
+    assert scan("ZZLUM")[0] == 1
+
+
 def test_study_iri_is_a_salted_hash_of_the_original_study_text(tmp_path, monkeypatch):
     """D28, third check: the study IRI was built from the REDACTED name, so studies of different PIs that
     read alike after '[PI]' became one node. Now: manufacturer + original text (case and spacing ignored),

@@ -396,6 +396,10 @@ MUTATIONS: dict[str, tuple[Edit, list[str]]] = {
         add(f'<{ID}study/name/zzother> <{NS}studyName> "Pump registry {FAKE_LAST.title()} site" .'),
         ["no study name keeps a word that is any listed recipient / PI surname written like a name"],
     ),
+    "one_word_study_name_is_own_surname": (  # fourth check: the one-word rule keeps only others' surnames
+        sub(None, "studyName", f'"{STUDY_INITIAL_REDACTED}"', f'"{FAKE_LAST.title()}001"'),
+        ["no study name keeps a surname of its own payment's recipient or PIs", "record-level trace"],
+    ),
     "study_node_merges_two_original_names": (  # third re-check: the IRI came from the redacted name
         repoint_study("1000000102", like="1000000101"),
         ["no name-keyed study node combines payments whose original study names differ"],

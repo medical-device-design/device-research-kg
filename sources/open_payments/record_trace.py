@@ -377,6 +377,16 @@ def original_study_norm(text: str | None) -> str:
     return "" if not t or npi_shaped(t) else " ".join(re.sub(r"[\W_]+", " ", t).casefold().split())
 
 
+def lone_word(text: str | None) -> str | None:
+    """D24 (c) one-word rule restated: a study name with no tag and exactly one word (letter run) is kept by
+    the any-listed-surname rule; returns that word case-folded (None otherwise). Only a surname of the
+    payment's own people may not be that word (privacy_scan, own-row surname check)."""
+    if not text or "[" in text:
+        return None
+    words = LETTER_RUN.findall(text)
+    return words[0].casefold() if len(words) == 1 else None
+
+
 def surname_words(last_names) -> frozenset[str]:
     """Every word (SURNAME_MIN+ letters, no particle) of the given surnames, case-folded."""
     return frozenset(
