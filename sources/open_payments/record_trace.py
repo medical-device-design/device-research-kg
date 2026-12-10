@@ -292,7 +292,7 @@ def redacted_matches(
         return False
     for t, g in zip(parts[1::2], m.groups(), strict=True):
         if t == REDACTED:
-            if g.strip() not in degree_runs and (rx is None or not rx.fullmatch(norm_words(g))):
+            if " ".join(g.split()) not in degree_runs and (rx is None or not rx.fullmatch(norm_words(g))):
                 return False
         elif srx is None or not _surname_group(g, srx, first_names, stop, any_surname, near_words):
             return False
@@ -480,26 +480,90 @@ def english_set() -> frozenset[str]:
         return frozenset(x.strip() for x in fh if x.strip())
 
 
-_NAME_WORD = r"(?:[A-Z][a-z]+(?:[-'][A-Z][a-z]+)?|[A-Z]\.?)"
-DEGREE_RUN = re.compile(
-    rf"(?<![\w\]\-/])((?:{_NAME_WORD}\s+){{1,2}}{_NAME_WORD}),?\s+(?:MD|M\.D\.|DO|PhD|RN)\b"
-)
-TITLE_RUN = re.compile(rf"(?<![\w\-/])Drs?\.?\s+((?:{_NAME_WORD}\s+){{1,2}}{_NAME_WORD})(?![\w\-])")
+DEGREE_FORMS = ("MD", "M.D.", "DO", "PhD", "RN")
+LOWER_PARTICLES = ("de", "la", "del", "della", "der", "den", "van", "von", "da", "di", "du", "le", "dos")
+
+
+def _cap_or_particle(tok: str) -> str:
+    """'W' a capitalised word (each '-' / "'" part Title case), a word in capitals or an initial ('J', 'J.');
+    'P' a lower-case name particle; '' anything else (restated with str methods, not the transform's regex)."""
+    if tok in LOWER_PARTICLES:
+        return "P"
+    core = tok[:-1] if tok.endswith(".") and len(tok) == 2 else tok
+    if len(core) == 1:
+        return "W" if core.isalpha() and core.isupper() else ""
+    if core.isalpha() and core.isupper():
+        return "W"
+    parts = core.replace("'", "-").split("-")
+    if not all(parts) or not all(x.isalpha() for x in parts):
+        return ""
+    head_ok = _title_part(parts[0]) or (len(parts) > 1 and len(parts[0]) == 1 and parts[0].isupper())
+    return "W" if head_ok and all(_title_part(x) for x in parts[1:]) else ""
+
+
+def _title_part(x: str) -> bool:
+    """'Smith' or two such joined ('McDonald'): an upper-case letter, then lower case, at most one more step."""
+    ups = [k for k, c in enumerate(x) if c.isupper()]
+    if not ups or ups[0] != 0 or len(ups) > 2:
+        return False
+    cuts = ups + [len(x)]
+    return all(b - a >= 2 and x[a + 1 : b].islower() for a, b in zip(cuts, cuts[1:], strict=False))
+
+
+def _person_like(words: list[str], first_names, english) -> bool:
+    if not words or _cap_or_particle(words[0]) != "W" or _cap_or_particle(words[-1]) != "W":
+        return False
+    head = words[0].rstrip(".").lower()
+    return len(head) == 1 or head in first_names or head not in english
 
 
 def degree_names(text: str | None, first_names, english) -> list[str]:
-    """Sixth check restated: runs of 2-3 capitalised words right before 'MD' / 'M.D.' / 'DO' / 'PhD' / 'RN'
-    or right after 'Dr.' / 'Drs.' whose first word is a listed first name or no English word: a person's
-    full name, listed or not. Returns the runs (memory only; callers count them)."""
-    if not text:
-        return []
-    out = []
-    for rx in (DEGREE_RUN, TITLE_RUN):
-        for m in rx.finditer(text):
-            w0 = m.group(1).split()[0].casefold().rstrip(".")
-            if len(w0) <= 1 or w0 in first_names or w0 not in english:
-                out.append(m.group(1))
-    return out
+    """Sixth check restated independently: full names (listed or not) a study name keeps right before a
+    degree ('MD', 'M.D.', 'DO', 'PhD', 'RN': 2-3 capitalised words, any start, the longest that looks like
+    a person) or after 'Dr.' / 'Drs.' (up to 4 tokens, trailing English words that are no listed first name
+    dropped). A word 'looks like a person' first when it is a listed first name, an initial or no English
+    word. Returns the names, words joined by one space (memory only)."""
+    words = (text or "").split()
+    found: list[str] = []
+    for i, w in enumerate(words):
+        if w.rstrip(",;:)") in DEGREE_FORMS:
+            tail: list[str] = []
+            for back in range(1, 6):
+                if i - back < 0:
+                    break
+                t = words[i - back]
+                if back == 1 and t.endswith(","):
+                    t = t[:-1]
+                if t.endswith(",") or not _cap_or_particle(t):
+                    break
+                tail = [t] + tail
+            for start in range(len(tail)):
+                cand = tail[start:]
+                caps = [x for x in cand if _cap_or_particle(x) == "W"]
+                if 2 <= len(caps) <= 3 and _person_like(cand, first_names, english):
+                    found.append(" ".join(cand))
+                    break
+        elif w in ("Dr", "Dr.", "Drs", "Drs."):
+            after: list[str] = []
+            for t in words[i + 1 : i + 5]:
+                last = t.endswith(",")
+                t = t.rstrip(",;:")
+                if not _cap_or_particle(t):
+                    break
+                after.append(t)
+                if last:
+                    break
+            while after and (
+                _cap_or_particle(after[-1]) == "P"
+                or (after[-1].lower() in english and after[-1].lower() not in first_names)
+            ):
+                after.pop()
+            if after and (
+                _person_like(after, first_names, english)
+                or any(_cap_or_particle(x) == "W" and x.lower() not in english for x in after)
+            ):
+                found.append(" ".join(after))
+    return found
 
 
 def name_stop_words(company_names, place_names) -> frozenset[str]:
@@ -599,7 +663,7 @@ def own_surname_substrings(text: str | None, words: frozenset[str]) -> list[tupl
     return out
 
 
-OWN_FUZZY_MIN = 6  # own-row surname words this long are also looked for one edit away (sixth check)
+OWN_FUZZY_MIN = 5  # own-row surname words this long are also looked for one edit away (sixth check)
 
 
 def _one_edit(a: str, b: str) -> bool:

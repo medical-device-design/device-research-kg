@@ -8,3 +8,5 @@ c9a26adeadf76155	4-letter surname at the start of an English word, Title case ('
 841f0d5535bc9d44	4-letter surname inside an English word, Title case ('ex[S]ing')
 f84039869ddc89c8	4-letter surname at the start of a medical term, Title case ('[S]snasal', transnasal)
 a8dae68fa412fb6d	6-letter English medical word one letter from a 6-letter own surname, in a PFO-closure device study title (sixth check, one edit)
+b2b7c946f6682be1	5-letter English word one letter from a 5-letter own surname; written in 243 study names (32 times in lower case), a prefix word ('[S] center', '[S]-<Word>')
+a2e45a3281a1f73e	5-letter English word one letter from a 5-letter own surname, in a contraception-device title ('... System for Permanent [S] Control'); not a listed surname or first name

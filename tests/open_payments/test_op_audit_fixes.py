@@ -414,8 +414,18 @@ def test_own_surname_one_edit_away_is_redacted():
         _redacted(_person("Site ZzqovinterZzbergCardioClinicalMR", "Zzann", "Zzqavinter Zzberg"))
         == "Site [PI][PI]CardioClinicalMR"
     )
-    # 5-letter surname: exact only; an English word one edit away is the word ('charter', not 'Carter')
-    assert _redacted(_person("Zzsma trial", "Zzann", "Zzsmi")) == "Zzsma trial"
+    # 5 letters (third verification: 'MGH P*g*el Neurosurgery', 'S***ck / UTSouthwestern'): one edit too
+    assert (
+        _redacted(_person("MGH Zzpxl Neurosurgery Clinical AT", "Zzann", "Zzpel"))
+        == "MGH [PI] Neurosurgery Clinical AT"
+    )
+    assert (
+        _redacted(_person("Zzqok / Site Dallas registry", "Zzann", "Zzqock")) == "[PI] / Site Dallas registry"
+    )
+    assert T.own_surname_near("Zzqok / Site", T.own_surname_words(["Zzqock"])) == [("zzqock", "zzqok")]
+    assert T.own_surname_near("MGH Zzpxl", T.own_surname_words(["Zzpel"])) == [("zzpel", "zzpxl")]
+    # 4-letter surname: exact only; an English word one edit away is the word ('charter', not 'Carter')
+    assert _redacted(_person("Zzsx trial", "Zzann", "Zzsm")) == "Zzsx trial"
     assert (
         _redacted(_person("Charter school device study", "Zzann", "Carter")) == "Charter school device study"
     )
@@ -437,14 +447,36 @@ def test_full_name_before_a_degree_or_after_dr_is_redacted():
         _redacted(_person("Dr. Zzann Zzlast cardiac trial", "Zzbob", "Zzelse"))
         == "Dr. [investigator] cardiac trial"
     )
+    # every start is tried; all-capitals names, particles, O' / hyphen / Mc forms; trailing English kept
+    listed = ("Zzbob", "Zzelse")
+    for text, want in [
+        ("Protocol Matthew Zzlast MD", "Protocol [investigator] MD"),
+        ("Registry Zzjohn Zzlast, MD", "Registry [investigator], MD"),
+        ("Device Study Zzmaria Zzlast MD", "Device Study [investigator] MD"),
+        ("ZZSMITH ZZJOHN MD", "[investigator] MD"),
+        ("Dr. Zzmaria de la Zzcruz", "Dr. [investigator]"),
+        ("Dr. Zzlast Trial", "Dr. [investigator] Trial"),
+        ("Study by O'Zzbrien Zzlast MD", "Study by [investigator] MD"),
+        ("J. Zzlast MD", "[investigator] MD"),
+        ("Zzann Smith-Zzjones, M.D., trial", "[investigator], M.D., trial"),
+        ("Dr. McZzdonald study", "Dr. [investigator] study"),
+    ]:
+        assert _redacted(_person(text, *listed)) == want, text
     for kept in [
         "AutoDx-DR Prospective Clinical Validation Study",
         "Advanced Imaging PhD program",
         "Dr. Smith",
+        "PHASE III RN",
+        "Study Do Not Use",
     ]:
         assert _redacted(_person(kept, "Zzbob", "Zzelse")) == kept, kept
     fn, en = frozenset({"zzmatt"}), T.english_set()
     assert T.degree_names("A trial by Zzmatt Q Zzfeld, MD", fn, en) == ["Zzmatt Q Zzfeld"]
+    assert T.degree_names("Registry Zzmatt Zzfeld, MD", fn, en) == ["Zzmatt Zzfeld"]
+    assert T.degree_names("ZZFELD ZZMATT MD", fn, en) == ["ZZFELD ZZMATT"]
+    assert T.degree_names("Dr. Zzfeld Trial", fn, en) == ["Zzfeld"]
+    assert T.degree_names("Dr. Zzmatt de la Zzfeld", fn, en) == ["Zzmatt de la Zzfeld"]
+    assert T.degree_names("Dr. Smith", fn, en) == []
     assert T.degree_names("AutoDx-DR Prospective Clinical Validation Study", fn, en) == []
     assert T.degree_names("a trial by [investigator] MD", fn, en) == []
 

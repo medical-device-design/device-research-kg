@@ -446,9 +446,86 @@ def surname_spans(
     return out
 
 
-_NAME_W = r"(?:[A-Z][a-z]+(?:[-'][A-Z][a-z]+)?|[A-Z]\.?)"
-DEGREE_NAME = re.compile(rf"(?<![\w\]\-/])((?:{_NAME_W}\s+){{1,2}}{_NAME_W}),?\s+(?:MD|M\.D\.|DO|PhD|RN)\b")
-TITLE_NAME = re.compile(rf"(?<![\w\-/])(?:Drs?\.?)\s+((?:{_NAME_W}\s+){{1,2}}{_NAME_W})(?![\w\-])")
+DEGREES = frozenset({"md", "m.d.", "do", "phd", "rn"})
+TITLE_WORDS = frozenset({"Dr", "Dr.", "Drs", "Drs."})
+NAME_PARTICLES = frozenset(
+    {"de", "la", "del", "della", "der", "den", "van", "von", "da", "di", "du", "le", "dos"}
+)
+_TITLE = r"[A-Z][a-z]+(?:[A-Z][a-z]+)?"  # 'Smith', 'McDonald'
+_CAP_WORD = re.compile(rf"(?:{_TITLE}|[A-Z](?=['-]))(?:[-']{_TITLE})*|[A-Z]{{2,}}|[A-Z]\.?")
+
+
+def _name_token(tok: str) -> str | None:
+    """'Kind' of a token in a name run: 'w' a capitalised word / all-capitals word / initial, 'p' a lower-case
+    name particle ('de', 'van'); None otherwise. Trailing ',' is the caller's."""
+    if _CAP_WORD.fullmatch(tok):
+        return "w"
+    return "p" if tok in NAME_PARTICLES else None
+
+
+def _is_name(words: list[str], first_names, plain_words) -> bool:
+    """A run of name tokens is a person's name when its first word is a listed first name, an initial or no
+    English word (degree / title rule, sixth check)."""
+    if not words or _name_token(words[0]) != "w" or _name_token(words[-1]) != "w":
+        return False
+    w0 = words[0].rstrip(".").casefold()
+    return len(w0) == 1 or w0 in first_names or w0 not in plain_words
+
+
+def degree_title_spans(text: str, first_names, plain_words) -> list[tuple[int, int]]:
+    """Sixth check (B): character spans of full names, listed or not.
+    * before a degree ('MD', 'M.D.', 'DO', 'PhD', 'RN'): the longest run of 2-3 name words (particles aside)
+      ending right before it whose first word is a listed first name, an initial or no English word; every
+      start is tried, so leading ordinary words stay ('Registry John Zzlast, MD' -> 'Registry [..], MD');
+    * after the title 'Dr.' / 'Drs.': up to 4 name tokens, trailing English words that are no listed first
+      name trimmed ('Dr. Zzlast Trial' keeps 'Trial'), one name word or more left that is a name.
+    All-capitals words count ('ZZSMITH JOHN MD'); tags never do."""
+    toks = [(m.start(), m.end(), m.group(0)) for m in re.finditer(r"\S+", text or "")]
+    out: list[tuple[int, int]] = []
+    for k, (_a, _b, tok) in enumerate(toks):
+        bare = tok.rstrip(",;:)").casefold()
+        if bare in DEGREES and tok[:2] in ("MD", "M.", "DO", "Ph", "RN"):
+            run: list[int] = []
+            for j in range(k - 1, max(-1, k - 6), -1):
+                t = toks[j][2]
+                if j == k - 1 and t.endswith(","):
+                    t = t[:-1]
+                elif t.endswith(","):
+                    break
+                if _name_token(t) is None:
+                    break
+                run.insert(0, j)
+            for s0 in range(len(run)):
+                idx = run[s0:]
+                words = [toks[j][2].rstrip(",") for j in idx]
+                if 2 <= sum(_name_token(w) == "w" for w in words) <= 3 and _is_name(
+                    words, first_names, plain_words
+                ):
+                    out.append((toks[idx[0]][0], toks[idx[-1]][0] + len(words[-1])))
+                    break
+        elif tok in TITLE_WORDS:
+            run = []
+            for j in range(k + 1, min(len(toks), k + 5)):
+                t = toks[j][2]
+                stop = t.endswith(",")
+                t = t.rstrip(",;:")
+                if _name_token(t) is None:
+                    break
+                run.append((j, t))
+                if stop:
+                    break
+            while run and (
+                _name_token(run[-1][1]) == "p"
+                or (run[-1][1].casefold() in plain_words and run[-1][1].casefold() not in first_names)
+            ):
+                run.pop()
+            words = [t for _j, t in run]
+            if words and (
+                _is_name(words, first_names, plain_words)
+                or any(_name_token(w) == "w" and w.casefold() not in plain_words for w in words)
+            ):
+                out.append((toks[run[0][0]][0], toks[run[-1][0]][0] + len(words[-1])))
+    return out
 
 
 def redact_degree_names(
@@ -457,33 +534,23 @@ def redact_degree_names(
     plain_words: frozenset[str] | set[str],
     removed: set[str] | None = None,
 ) -> tuple[str, int]:
-    """Sixth check: a run of 2-3 capitalised words (or initials) right before a medical degree ('MD', 'M.D.',
-    'DO', 'PhD', 'RN') or right after the title 'Dr.' / 'Drs.' is a person's full name, listed or not, and
-    becomes '[investigator]'. Only when its first word is a listed first name or no English word: 'AutoDx-DR
-    Prospective Clinical Validation' stays (an all-capitals 'DR' inside a product, then ordinary words)."""
+    """Sixth check (B): each degree_title_spans name becomes '[investigator]'."""
     if not text or not (
         "MD" in text or "M.D." in text or "DO" in text or "PhD" in text or "RN" in text or "Dr" in text
     ):
         return text, 0
-    n = 0
-
-    def rep(m: re.Match) -> str:
-        nonlocal n
-        words = m.group(1).split()
-        w0 = words[0].casefold().rstrip(".")
-        if len(w0) > 1 and w0 not in first_names and w0 in plain_words:
-            return m.group(0)
-        n += 1
+    spans = degree_title_spans(text, first_names, plain_words)
+    if not spans:
+        return text, 0
+    out = text
+    for a, b in sorted(spans, reverse=True):
         if removed is not None:
-            removed.update(w.casefold().rstrip(".") for w in words if len(w.rstrip(".")) > 1)
-        a, b = m.span(1)
-        return m.group(0)[: a - m.start()] + REDACTED + m.group(0)[b - m.start() :]
-
-    out = TITLE_NAME.sub(rep, DEGREE_NAME.sub(rep, text))
-    return (clean_text(out), n) if n else (text, 0)
+            removed.update(w.casefold().rstrip(".") for w in NAME_TOKEN.findall(out[a:b]) if len(w) > 1)
+        out = out[:a] + REDACTED + out[b:]
+    return clean_text(out), len(spans)
 
 
-FUZZY_MIN = 6  # an own / group surname word this long also matches a word one edit away (sixth check)
+FUZZY_MIN = 5  # an own / group surname word this long also matches a word one edit away (sixth check)
 
 
 def one_edit(a: str, b: str) -> bool:
