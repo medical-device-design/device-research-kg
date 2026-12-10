@@ -1,0 +1,210 @@
+"""Whole-graph personal-data scan (validate.py step 4), one streaming pass over the N-Triples.
+
+Adapted from the independent audit's op_audit.privacy_scan (eval/audit, PR #17), which found the 78
+study names with an investigator's name that led to D24. Personal values come from raw_scan.scan()
+(memory only). Only counts and subject IRIs are returned, never the values.
+
+* NPIs: every 10-digit token anywhere in a line (IRIs included) is looked up in the raw NPI set. A token
+  that is also the line's own CMS Record_ID (same 10-digit space) is counted separately, not as a hit.
+* Full names ('first last', 'last, first' of every covered recipient / PI of a device row) and street
+  addresses: case-folded word n-grams of every literal are looked up in the raw sets.
+* Own row: every study name / label / record id, product name, mention label and product reportedName
+  reachable from a payment is checked against THAT payment's own people (first [middle] last,
+  last first, title [+ first or initial] + surname), so a full name inside longer text is caught too;
+  study texts are also checked for any of that payment's own surnames (D24: they must read '[PI]'),
+  company words (first word of a manufacturer / GPO name) excepted.
+* Pairs: no study name with '[PI]' / '[investigator]' may have a twin study name that differs only by a
+  listed surname where the tag is (the twin would show whose name was removed, D24 (b)).
+"""
+
+from __future__ import annotations
+
+import re
+import time
+from collections import Counter, defaultdict
+from pathlib import Path
+
+import record_trace as T  # noqa: N812
+
+ID = "https://bmedesign.org/open-payments-kg/id/"
+OP = "https://bmedesign.org/open-payments-kg/ns/"
+CORE = "https://bmedesign.org/core/ns/"
+LABEL = "http://www.w3.org/2000/01/rdf-schema#label"
+LINE = re.compile(r'^<([^>]*)>\s+<([^>]*)>\s+(?:<([^>]*)>|"((?:[^"\\]|\\.)*)")')
+TEN = re.compile(r"(?<!\d)\d{10}(?!\d)")
+RECORD_IRI = re.compile(r"/id/(?:payment|device-mention)/(\d+)")
+KEY_PREFIX = re.compile(
+    r"^[a-z]+-name:[^|]*\|"
+)  # 'study-name:<manufacturer id>|' of a name-keyed node's record id
+ESC = re.compile(r"\\(u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8}|.)")
+SIMPLE = {"n": "\n", "t": "\t", "r": "\r", '"': '"', "\\": "\\", "b": "\b", "f": "\f", "'": "'"}
+STUDY_TEXT = {OP + "studyName", LABEL, CORE + "sourceRecordId"}
+MENTION_TEXT = {OP + "productName", LABEL}
+PRODUCT_TEXT = {OP + "reportedName", LABEL}
+
+
+def unescape(lit: str) -> str:
+    def f(m):
+        x = m.group(1)
+        return chr(int(x[1:], 16)) if x[0] in "uU" and len(x) > 1 else SIMPLE.get(x, x)
+
+    return ESC.sub(f, lit) if "\\" in lit else lit
+
+
+def _ngrams(text: str, n: int) -> set[str]:
+    w = text.split()
+    return {" ".join(w[i : i + k]) for k in range(1, n + 1) for i in range(len(w) - k + 1)}
+
+
+def literal_grams(text: str, n: int) -> set[str]:
+    """Case-folded word n-grams, with and without punctuation ('Last, First' and 'First Last')."""
+    text = T.clean(text)
+    g = (
+        _ngrams(text, n)
+        | _ngrams(re.sub(r"[^\w,&'.-]+", " ", text), n)
+        | _ngrams(re.sub(r"[^\w]+", " ", text), n)
+    )
+    return {x.casefold() for x in g}
+
+
+def scan(nt_files: list[Path], raw: dict, max_subjects: int = 50, stop: frozenset[str] = frozenset()) -> dict:
+    t0 = time.monotonic()
+    npis = raw["npis"]
+    sets = {"full_name": raw["full_names"], "street_address": raw["streets"]}
+    top_n = min(max((len(v.split()) for vs in sets.values() for v in vs), default=1), 12)
+    hits = {k: {"count": 0, "by_predicate": Counter(), "subjects": set()} for k in [*sets, "npi"]}
+    npi_eq_record = 0
+    memo: dict[str, tuple] = {}
+    pay_rid: dict[str, str] = {}
+    pay_study: dict[str, str] = {}
+    men_pay: dict[str, str] = {}
+    men_prod: dict[str, str] = {}
+    texts: dict[str, list[str]] = defaultdict(list)  # study / mention / product IRI -> its free text
+    study_names: dict[str, set[str]] = defaultdict(set)  # op:studyName text -> study IRIs
+    lines = lit_lines = 0
+
+    def hit(k, s, p):
+        h = hits[k]
+        h["count"] += 1
+        h["by_predicate"][p.rsplit("/", 1)[-1].rsplit("#", 1)[-1]] += 1
+        if len(h["subjects"]) < max_subjects:
+            h["subjects"].add(s)
+
+    for f in nt_files:
+        with open(f, encoding="utf-8", errors="replace") as fh:
+            for ln in fh:
+                lines += 1
+                toks = {t for t in TEN.findall(ln) if t in npis} if npis else ()
+                m = LINE.match(ln)
+                if not m:
+                    continue
+                s, p, o_iri, o_lit = m.groups()
+                if toks:
+                    if (
+                        toks
+                        - set(RECORD_IRI.findall(ln))
+                        - ({o_lit} if p == CORE + "sourceRecordId" else set())
+                    ):
+                        hit("npi", s, p)
+                    else:
+                        npi_eq_record += 1
+                if o_iri is not None:
+                    if p == OP + "forStudy":
+                        pay_study[s] = o_iri
+                    elif p == OP + "inPayment":
+                        men_pay[s] = o_iri
+                    elif p == OP + "ofProduct":
+                        men_prod[s] = o_iri
+                    continue
+                lit_lines += 1
+                text = unescape(o_lit)
+                if p == CORE + "sourceRecordId" and s.startswith(ID + "payment/"):
+                    pay_rid[text] = s
+                if (
+                    (s.startswith(ID + "study/") and p in STUDY_TEXT)
+                    or (s.startswith(ID + "device-mention/") and p in MENTION_TEXT)
+                    or (s.startswith(ID + "product/") and p in PRODUCT_TEXT)
+                ):
+                    # the fixed 'study-name:<id>|' prefix is not free text ('name' can be a surname word)
+                    texts[s].append(KEY_PREFIX.sub("", text) if p == CORE + "sourceRecordId" else text)
+                    if p == OP + "studyName":
+                        study_names[text].add(s)
+                found = memo.get(o_lit)
+                if found is None:
+                    found = ()
+                    if any(c.isalpha() for c in text):
+                        g = literal_grams(text, top_n)
+                        found = tuple(k for k, vs in sets.items() if not g.isdisjoint(vs))
+                    if len(memo) < 3_000_000:
+                        memo[o_lit] = found
+                for k in found:
+                    hit(k, s, p)
+    # own row: each payment's own people vs every free text reachable from it
+    mentions_of: dict[str, list[str]] = defaultdict(list)
+    for mnt, pay in men_pay.items():
+        mentions_of[pay].append(mnt)
+    own = {"payments_checked": 0, "texts_checked": 0, "count": 0, "by_node": Counter(), "subjects": set()}
+    sur = {"study_texts_checked": 0, "count": 0, "subjects": set()}
+    for rid, people in raw["people_by_record"].items():
+        pay = pay_rid.get(rid)
+        if pay is None:
+            continue
+        rx = T.person_regex(people)
+        srx = T.surname_regex(people, stop)
+        for t in texts.get(pay_study.get(pay), ()):
+            sur["study_texts_checked"] += 1
+            if T.names_surname(t, srx):
+                sur["count"] += 1
+                if len(sur["subjects"]) < max_subjects:
+                    sur["subjects"].add(pay_study[pay])
+        nodes = (
+            [pay_study.get(pay)]
+            + mentions_of.get(pay, [])
+            + [men_prod.get(x) for x in mentions_of.get(pay, [])]
+        )
+        own["payments_checked"] += 1
+        for node in {n for n in nodes if n}:
+            for t in texts.get(node, ()):
+                own["texts_checked"] += 1
+                if T.names_person(t, rx):
+                    own["count"] += 1
+                    own["by_node"][node[len(ID) :].split("/", 1)[0]] += 1
+                    if len(own["subjects"]) < max_subjects:
+                        own["subjects"].add(node)
+    pairs = T.redaction_pairs(study_names, raw["study_text_surnames"], stop)
+    twin_iris = sorted({i for _t, twin in pairs for i in study_names[twin]})
+    out = {
+        "lines": lines,
+        "literal_lines": lit_lines,
+        "distinct_values": {"npi": len(npis), **{k: len(v) for k, v in sets.items()}},
+        "npi_equal_to_record_id": npi_eq_record,
+        "hits": {
+            k: {
+                "count": h["count"],
+                "by_predicate": dict(h["by_predicate"]),
+                "subjects": sorted(h["subjects"]),
+            }
+            for k, h in hits.items()
+        },
+        "own_row_names": {
+            **{k: own[k] for k in ("payments_checked", "texts_checked", "count")},
+            "by_node": dict(own["by_node"]),
+            "subjects": sorted(own["subjects"]),
+        },
+        "own_row_surnames_in_study_names": {**sur, "subjects": sorted(sur["subjects"])},
+        "redacted_unredacted_study_name_pairs": {
+            "study_names_checked": len(study_names),
+            "with_tag": sum(1 for t in study_names if "[PI]" in t or "[investigator]" in t),
+            "company_words_never_redacted": len(stop),
+            "count": len(pairs),
+            "subjects": twin_iris[:max_subjects],
+        },
+        "seconds": round(time.monotonic() - t0, 1),
+    }
+    out["ok"] = (
+        out["own_row_names"]["count"] == 0
+        and sur["count"] == 0
+        and not pairs
+        and all(h["count"] == 0 for h in out["hits"].values())
+    )
+    return out
