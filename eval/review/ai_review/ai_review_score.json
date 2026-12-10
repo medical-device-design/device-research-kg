@@ -1,0 +1,459 @@
+{
+  "items": 560,
+  "counts": {
+    "Canada links": {
+      "no": 17,
+      "unsure": 3,
+      "yes": 80
+    },
+    "Canada incidents": {
+      "no": 2,
+      "yes": 48
+    },
+    "Open Payments": {
+      "payment_ok": {
+        "yes": 50
+      },
+      "device_ok": {
+        "n/a": 14,
+        "unsure": 2,
+        "yes": 34
+      },
+      "trial_ok": {
+        "n/a": 44,
+        "yes": 6
+      }
+    },
+    "Cybersecurity": {
+      "no": 85,
+      "unsure": 18,
+      "yes": 97
+    },
+    "Abbott numbers": {
+      "no": 8,
+      "unsure": 1,
+      "yes": 51
+    },
+    "Abbott device links": {
+      "yes": 40
+    },
+    "Canada device fault": {
+      "no": 4,
+      "unsure": 1,
+      "yes": 55
+    }
+  },
+  "Canada links": {
+    "accepted_links_precision": {
+      "n": 80,
+      "correct": 78,
+      "precision": 0.975,
+      "wilson95_low": 0.9134,
+      "wilson95_high": 0.9931
+    },
+    "rejected_candidates_judged_no": {
+      "n": 20,
+      "correct": 17,
+      "precision": 0.85,
+      "wilson95_low": 0.6396,
+      "wilson95_high": 0.9476
+    }
+  },
+  "Canada incidents": {
+    "record_matches_health_canada": {
+      "n": 50,
+      "correct": 48,
+      "precision": 0.96,
+      "wilson95_low": 0.8654,
+      "wilson95_high": 0.989
+    }
+  },
+  "Open Payments": {
+    "payment_ok": {
+      "n": 50,
+      "correct": 50,
+      "precision": 1.0,
+      "wilson95_low": 0.9287,
+      "wilson95_high": 1.0
+    },
+    "device_ok": {
+      "n": 36,
+      "correct": 34,
+      "precision": 0.9444444444444444,
+      "wilson95_low": 0.8186,
+      "wilson95_high": 0.9846
+    },
+    "trial_ok": {
+      "n": 6,
+      "correct": 6,
+      "precision": 1.0,
+      "wilson95_low": 0.6097,
+      "wilson95_high": 1.0
+    }
+  },
+  "Abbott numbers": {
+    "decoys_caught": {
+      "n": 8,
+      "correct": 8,
+      "precision": 1.0,
+      "wilson95_low": 0.6756,
+      "wilson95_high": 1.0
+    },
+    "real_cells_confirmed": {
+      "n": 52,
+      "correct": 51,
+      "precision": 0.9807692307692307,
+      "wilson95_low": 0.8988,
+      "wilson95_high": 0.9966
+    },
+    "real_cells_judged_wrong": []
+  },
+  "Abbott device links": {
+    "links_correct": {
+      "n": 40,
+      "correct": 40,
+      "precision": 1.0,
+      "wilson95_low": 0.9124,
+      "wilson95_high": 1.0
+    }
+  },
+  "Canada device fault": {
+    "labels_correct": {
+      "n": 60,
+      "correct": 55,
+      "precision": 0.9166666666666666,
+      "wilson95_low": 0.8193,
+      "wilson95_high": 0.9639
+    },
+    "by_stratum": {
+      "D1102 use error": {
+        "n": 4,
+        "correct": 4,
+        "precision": 1.0,
+        "wilson95_low": 0.5101,
+        "wilson95_high": 1.0
+      },
+      "D1108 foreseeable misuse": {
+        "n": 4,
+        "correct": 4,
+        "precision": 1.0,
+        "wilson95_low": 0.5101,
+        "wilson95_high": 1.0
+      },
+      "D13 falsified device": {
+        "n": 4,
+        "correct": 0,
+        "precision": 0.0,
+        "wilson95_low": 0.0,
+        "wilson95_high": 0.4899
+      },
+      "D14 without C1902": {
+        "n": 4,
+        "correct": 4,
+        "precision": 1.0,
+        "wilson95_low": 0.5101,
+        "wilson95_high": 1.0
+      },
+      "D14+C1902": {
+        "n": 3,
+        "correct": 3,
+        "precision": 1.0,
+        "wilson95_low": 0.4385,
+        "wilson95_high": 1.0
+      },
+      "device_caused/multi": {
+        "n": 5,
+        "correct": 5,
+        "precision": 1.0,
+        "wilson95_low": 0.5655,
+        "wilson95_high": 1.0
+      },
+      "device_caused/single": {
+        "n": 5,
+        "correct": 5,
+        "precision": 1.0,
+        "wilson95_low": 0.5655,
+        "wilson95_high": 1.0
+      },
+      "known_inherent_risk/multi": {
+        "n": 5,
+        "correct": 5,
+        "precision": 1.0,
+        "wilson95_low": 0.5655,
+        "wilson95_high": 1.0
+      },
+      "known_inherent_risk/single": {
+        "n": 5,
+        "correct": 5,
+        "precision": 1.0,
+        "wilson95_low": 0.5655,
+        "wilson95_high": 1.0
+      },
+      "not_device_caused/multi": {
+        "n": 5,
+        "correct": 5,
+        "precision": 1.0,
+        "wilson95_low": 0.5655,
+        "wilson95_high": 1.0
+      },
+      "not_device_caused/single": {
+        "n": 5,
+        "correct": 5,
+        "precision": 1.0,
+        "wilson95_low": 0.5655,
+        "wilson95_high": 1.0
+      },
+      "unknown/multi": {
+        "n": 5,
+        "correct": 5,
+        "precision": 1.0,
+        "wilson95_low": 0.5655,
+        "wilson95_high": 1.0
+      },
+      "unknown/single": {
+        "n": 5,
+        "correct": 5,
+        "precision": 1.0,
+        "wilson95_low": 0.5655,
+        "wilson95_high": 1.0
+      }
+    },
+    "weighted_all_incidents": 1.0,
+    "judged_wrong": [
+      "F017",
+      "F018",
+      "F019",
+      "F020"
+    ]
+  },
+  "Cybersecurity": {
+    "reviewed": 200,
+    "unsure": 29,
+    "overall": {
+      "n": 171,
+      "correct": 92,
+      "precision": 0.538,
+      "wilson95": [
+        0.4633,
+        0.6111
+      ]
+    },
+    "by_confidence_band": {
+      "0.00-0.25": {
+        "n": 52,
+        "correct": 8,
+        "precision": 0.1538,
+        "wilson95": [
+          0.0801,
+          0.2752
+        ]
+      },
+      "0.25-0.50": {
+        "n": 42,
+        "correct": 16,
+        "precision": 0.381,
+        "wilson95": [
+          0.25,
+          0.5319
+        ]
+      },
+      "0.50-0.75": {
+        "n": 53,
+        "correct": 45,
+        "precision": 0.8491,
+        "wilson95": [
+          0.7295,
+          0.9215
+        ]
+      },
+      "0.75-1.00": {
+        "n": 24,
+        "correct": 23,
+        "precision": 0.9583,
+        "wilson95": [
+          0.7976,
+          0.9926
+        ]
+      }
+    },
+    "population_by_band": {
+      "0.00-0.25": 262,
+      "0.25-0.50": 206,
+      "0.50-0.75": 330,
+      "0.75-1.00": 45
+    },
+    "population_estimate": {
+      "all_candidates": {
+        "estimate": 0.5244,
+        "ci95": [
+          0.4639,
+          0.5849
+        ],
+        "bands_without_verdicts": []
+      },
+      "confidence>=0.25 (used by category_year)": {
+        "estimate": 0.6915,
+        "ci95": [
+          0.6157,
+          0.7674
+        ],
+        "bands_without_verdicts": []
+      },
+      "confidence>=0.50 (category_year after D28)": {
+        "estimate": 0.8622,
+        "bands": [
+          "0.50-0.75",
+          "0.75-1.00"
+        ]
+      }
+    },
+    "agreement": {
+      "n": 40,
+      "observed_agreement": 0.7,
+      "kappa": 0.4844,
+      "kappa_correct_vs_wrong_only": 0.6972,
+      "disagreements_not_adjudicated": 12
+    }
+  },
+  "agreement": {
+    "Canada links": {
+      "agree": 20,
+      "n": 20,
+      "rate": 1.0
+    },
+    "Canada incidents": {
+      "agree": 10,
+      "n": 10,
+      "rate": 1.0
+    },
+    "Canada device fault": {
+      "agree": 10,
+      "n": 12,
+      "rate": 0.8333
+    },
+    "Abbott numbers": {
+      "agree": 12,
+      "n": 12,
+      "rate": 1.0
+    },
+    "Abbott device links": {
+      "agree": 8,
+      "n": 8,
+      "rate": 1.0
+    },
+    "Cybersecurity": {
+      "agree": 28,
+      "n": 40,
+      "rate": 0.7
+    },
+    "Open Payments": {
+      "agree": 30,
+      "n": 30,
+      "rate": 1.0
+    },
+    "all": {
+      "agree": 118,
+      "n": 132
+    }
+  },
+  "disagreements": [
+    {
+      "tab": "Canada device fault",
+      "item": "F018",
+      "col": "verdict",
+      "r1": "no",
+      "r2": "unsure"
+    },
+    {
+      "tab": "Canada device fault",
+      "item": "F017",
+      "col": "verdict",
+      "r1": "no",
+      "r2": "unsure"
+    },
+    {
+      "tab": "Cybersecurity",
+      "item": "a6dbf7eebf49",
+      "col": "verdict",
+      "r1": "no",
+      "r2": "unsure"
+    },
+    {
+      "tab": "Cybersecurity",
+      "item": "3904bf905891",
+      "col": "verdict",
+      "r1": "no",
+      "r2": "yes"
+    },
+    {
+      "tab": "Cybersecurity",
+      "item": "e20cfd1363e4",
+      "col": "verdict",
+      "r1": "no",
+      "r2": "unsure"
+    },
+    {
+      "tab": "Cybersecurity",
+      "item": "5edac66e06df",
+      "col": "verdict",
+      "r1": "yes",
+      "r2": "no"
+    },
+    {
+      "tab": "Cybersecurity",
+      "item": "335239d6d0b3",
+      "col": "verdict",
+      "r1": "no",
+      "r2": "yes"
+    },
+    {
+      "tab": "Cybersecurity",
+      "item": "ea05a1b9becc",
+      "col": "verdict",
+      "r1": "unsure",
+      "r2": "yes"
+    },
+    {
+      "tab": "Cybersecurity",
+      "item": "cbb13bc71d68",
+      "col": "verdict",
+      "r1": "yes",
+      "r2": "no"
+    },
+    {
+      "tab": "Cybersecurity",
+      "item": "73030e575029",
+      "col": "verdict",
+      "r1": "no",
+      "r2": "unsure"
+    },
+    {
+      "tab": "Cybersecurity",
+      "item": "68ed0cfff2c9",
+      "col": "verdict",
+      "r1": "yes",
+      "r2": "unsure"
+    },
+    {
+      "tab": "Cybersecurity",
+      "item": "ca7871e79394",
+      "col": "verdict",
+      "r1": "yes",
+      "r2": "no"
+    },
+    {
+      "tab": "Cybersecurity",
+      "item": "e0ea7d5fea1b",
+      "col": "verdict",
+      "r1": "no",
+      "r2": "unsure"
+    },
+    {
+      "tab": "Cybersecurity",
+      "item": "1593074b37b4",
+      "col": "verdict",
+      "r1": "yes",
+      "r2": "unsure"
+    }
+  ]
+}
