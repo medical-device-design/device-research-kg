@@ -420,6 +420,17 @@ def floor(prev: dict, name: str, key: str) -> int:
     return max(1, int(FLOOR_SHARE * old)) if isinstance(old, int | float) else 1
 
 
+CATEGORY_YEAR_CHECK = "category_year.csv = every row recomputed from the graph by SPARQL"
+
+
+def category_year_floor(prev: dict, cut: Decimal) -> int:
+    """Row floor for category_year.csv: 90% of the previous run's rows when it used the same cut-off, else 1.
+    A deliberate change of cut-off (D28: 0.25 -> 0.50) drops rows by design, so it starts a new floor history;
+    runs before D28 did not record their cut-off and count as a different one."""
+    same = (prev.get(CATEGORY_YEAR_CHECK) or {}).get("min_confidence") == f"{cut:.2f}"
+    return floor(prev, CATEGORY_YEAR_CHECK, "rows_csv") if same else 1
+
+
 class DcReport(v.ValidationReport):
     """common.ValidationReport plus a 'pending' check status: work that cannot happen inside validate (the
     team's review, step 5; q04, which federates to :3031 and runs on :3040 after the load, step 6). A pending
@@ -578,9 +589,9 @@ def main() -> int:
     cy = category_year_diff(
         a.out_dir / "category_year.csv", sel, TR.CATEGORY_YEAR_MIN_CONFIDENCE, TR.FIRST_YEAR
     )
-    rep.check(3, "category_year.csv = every row recomputed from the graph by SPARQL", cy["differences"] == 0
-              and cy["rows_csv"] >= floor(prev, "category_year.csv = every row recomputed from the graph by SPARQL",
-                                          "rows_csv"), **cy)  # fmt: skip
+    cy_floor = category_year_floor(prev, TR.CATEGORY_YEAR_MIN_CONFIDENCE)
+    rep.check(3, CATEGORY_YEAR_CHECK, cy["differences"] == 0 and cy["rows_csv"] >= cy_floor,
+              min_confidence=f"{TR.CATEGORY_YEAR_MIN_CONFIDENCE:.2f}", rows_floor=cy_floor, **cy)  # fmt: skip
     rep.check(3, "every product node reached from an affected product; none merges raw product names that differ in letters or digits ('+' = 'plus')",
               not tr["product_merges"] and not tr["product_nodes_not_reached"]
               and tr["product_nodes_traced"] == tr["product_nodes_in_graph"],
