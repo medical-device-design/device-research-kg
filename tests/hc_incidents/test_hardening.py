@@ -864,7 +864,9 @@ def test_mapping_covers_every_conclusion_code_of_the_fixture_and_cites_imdrf():
     assert [r["imdrf_code"] for r in m if r["label"] == "falsified_device"] == ["D13"]
     assert fault.PRECEDENCE[:2] == ("device_caused", "falsified_device")
     # D06 environment and D08 training: not_device_caused, as their NCIt definitions say
-    assert {r["imdrf_code"]: (r["label"], r["nci_concept"]) for r in m if r["imdrf_code"] in ("D06", "D08")} == {
+    assert {
+        r["imdrf_code"]: (r["label"], r["nci_concept"]) for r in m if r["imdrf_code"] in ("D06", "D08")
+    } == {
         "D06": ("not_device_caused", "C139473"),
         "D08": ("not_device_caused", "C91889"),
     }
