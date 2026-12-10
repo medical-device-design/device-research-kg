@@ -7,6 +7,7 @@ blank node, owl:sameAs, label conflict, mixed datatypes, union-count drift).
 
 from __future__ import annotations
 
+import itertools
 import json
 from decimal import Decimal
 
@@ -473,6 +474,78 @@ def test_cyber_cutoff_is_read_from_the_source_and_applied_with_accepted_and_reje
     assert got == {f"urn:p{i}" for i, k in enumerate(cases) if cases[k]}
 
 
+def _cyber_links_graph(cases):
+    from rdflib import Graph
+
+    ttl = ["@prefix cyber: <https://bmedesign.org/device-cyber-kg/ns/> ."]
+    for i, (score, st) in enumerate(cases):
+        ttl.append(
+            f"""<urn:l{i}> a cyber:LinkAssertion ; cyber:linkType "product-productcode" ; cyber:linkSubject <urn:p{i}> ;
+  cyber:linkObject <https://bmedesign.org/medical-device-kg/id/product-code/fmf> ; cyber:reviewStatus "{st}" ;
+  cyber:matchScore {score} ."""
+        )
+    return Graph().parse(data="\n".join(ttl), format="turtle")
+
+
+def test_cyber_cutoff_follows_a_changed_transform(tmp_path):
+    """If transform.CATEGORY_YEAR_MIN_CONFIDENCE changes again, the oracle rule and the question SPARQL move with
+    it (fails on: a copied literal in decisions / questions / oracle)."""
+    from eval.integration import decisions
+    from eval.integration.questions import PFX, cy_prod
+
+    other = tmp_path / "transform.py"
+    other.write_text('from decimal import Decimal\nCATEGORY_YEAR_MIN_CONFIDENCE = Decimal("0.70")\n')
+    cut = decisions.cyber_min_confidence(other)
+    assert cut == Decimal("0.70")
+    cases = [(Decimal("0.60"), "unreviewed"), (Decimal("0.70"), "unreviewed"), (Decimal("0.10"), "accepted")]
+    g = _cyber_links_graph(cases)
+    for c, want in ((cut, {"urn:p1", "urn:p2"}), (Decimal("0.50"), {"urn:p0", "urn:p1", "urn:p2"})):
+        got = {str(r.cprod) for r in g.query(PFX + f"SELECT ?cprod WHERE {{ {cy_prod(c)} }}")}
+        assert got == want
+        assert {
+            f"urn:p{i}" for i, (sc, st) in enumerate(cases) if decisions.cyber_link_counts(sc, st, c)
+        } == want
+
+
+def test_suite_hub_and_source_use_one_cyber_cutoff():
+    """The hub (hub/details.py) keeps its own copy; the suite reads the source. All three must agree, or the hub
+    recount (C9.hub_vs_raw.device_cyber) would fail on the VM instead of here."""
+    from eval.integration import decisions
+    from hub import details
+
+    src = decisions.module_constant(decisions.CYBER_TRANSFORM, "CATEGORY_YEAR_MIN_CONFIDENCE")
+    assert decisions.CYBER_MIN_CONFIDENCE == src == Decimal(str(details.CYBER_MIN_CONFIDENCE))
+
+
+def test_no_cyber_cutoff_literal_in_the_suite():
+    """No score threshold is written into eval/integration: no float or Decimal("0.x") in [0.05, 1) and no
+    ``>= 0.x`` comparison in a query string (fails on: the pre-D28 ``0.25`` literals)."""
+    import ast
+    import re
+
+    from eval.integration.decisions import REPO
+
+    cmp = re.compile(r"[<>]=?\s*0\.\d")
+    found = []
+    for path in sorted((REPO / "eval" / "integration").glob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Constant) and isinstance(node.value, float) and 0.05 <= node.value < 1:
+                found.append((path.name, node.lineno, node.value))
+            elif isinstance(node, ast.Constant) and isinstance(node.value, str) and cmp.search(node.value):
+                found.append((path.name, node.lineno, cmp.search(node.value).group()))
+            elif (
+                isinstance(node, ast.Call)
+                and getattr(node.func, "id", "") == "Decimal"
+                and node.args
+                and isinstance(node.args[0], ast.Constant)
+                and isinstance(node.args[0].value, str)
+                and re.fullmatch(r"0\.\d+", node.args[0].value)
+                and Decimal(node.args[0].value) >= Decimal("0.05")
+            ):
+                found.append((path.name, node.lineno, node.args[0].value))
+    assert not found, found
+
+
 def hc_raw(tmp_path, mapping_rows, assign, labels=None):
     """Minimal hc raw index for Oracle.hc_fault: three incidents, a code table and a mapping."""
     from eval.integration.oracle import Oracle
@@ -525,29 +598,43 @@ def test_hc_fault_conditional_row_replaces_the_unconditional_one(tmp_path):
     assert o.hc_fault.to_dict() == {"1": "not_device_caused", "2": "device_caused", "3": "unknown"}
 
 
-def test_hc_fault_new_label_follows_the_source_precedence(tmp_path):
-    """A label added upstream (e.g. falsified_device) is ranked by fault.PRECEDENCE, and a mapping label that
-    the precedence does not know is an error, not a silent 'unknown'."""
+NEW_LABEL = "zz_label_not_in_precedence"  # stands for a label added upstream after this checkout
+
+
+def test_hc_fault_labels_rank_as_the_source_precedence(tmp_path):
+    """Every label in fault.PRECEDENCE (falsified_device included since the hc D13 fix) is used and ranked in
+    that order: an incident with two labelled codes gets the higher one."""
     from eval.integration.decisions import FAULT_LABELS
 
-    labels = ("falsified_device", *FAULT_LABELS)
-    rows = [*D14_ROWS, ("D99", "12", "", "falsified_device", "falsified")]
-    o = hc_raw(tmp_path, rows, [("1", "12"), ("1", "11"), ("2", "10")], labels=labels)
-    assert o.hc_fault.to_dict() == {"1": "falsified_device", "2": "unknown", "3": "unknown"}
-    o = hc_raw(tmp_path / "b", rows, [("1", "12")])
-    if "falsified_device" not in FAULT_LABELS:
-        with pytest.raises(ValueError, match="falsified_device"):
-            o.hc_fault  # noqa: B018
+    assert len(FAULT_LABELS) >= 2 and FAULT_LABELS[-1] == "unknown"
+    for i, (hi, lo) in enumerate(itertools.pairwise(FAULT_LABELS)):
+        rows = [("D01", "11", "", hi, "hi"), ("D99", "12", "", lo, "lo")]
+        o = hc_raw(tmp_path / str(i), rows, [("1", "11"), ("1", "12"), ("2", "12")])
+        assert o.hc_fault.to_dict() == {"1": hi, "2": lo, "3": "unknown"}, (hi, lo)
+
+
+def test_hc_fault_unknown_label_is_an_error_until_the_precedence_has_it(tmp_path):
+    """A mapping label the precedence does not know is an error, not a silent 'unknown'; once the precedence
+    lists it, it is ranked from there."""
+    from eval.integration.decisions import FAULT_LABELS
+
+    assert NEW_LABEL not in FAULT_LABELS
+    rows = [*D14_ROWS, ("D99", "12", "", NEW_LABEL, "new")]
+    o = hc_raw(tmp_path / "a", rows, [("1", "12")])
+    with pytest.raises(ValueError, match=NEW_LABEL):
+        o.hc_fault  # noqa: B018
+    o = hc_raw(
+        tmp_path / "b", rows, [("1", "12"), ("1", "11"), ("2", "10")], labels=(NEW_LABEL, *FAULT_LABELS)
+    )
+    assert o.hc_fault.to_dict() == {"1": NEW_LABEL, "2": "unknown", "3": "unknown"}
 
 
 def test_fault_columns_follow_the_label_set():
     from eval.integration.decisions import FAULT_LABELS
 
     assert checks_hub.FAULT_COLS == tuple(f"ca_fault_{x}" for x in FAULT_LABELS)
-    extra = fault_hub().assign(ca_fault_falsified_device=["0", ""])
-    if "falsified_device" not in FAULT_LABELS:  # hub has a label the checkout does not know
-        c = checks_hub.fault_columns_add_up(extra)
-        assert c.status == FAIL and c.counts["unexpected_in_hub"] == ["ca_fault_falsified_device"]
+    c = checks_hub.fault_columns_add_up(fault_hub().assign(**{f"ca_fault_{NEW_LABEL}": ["0", ""]}))
+    assert c.status == FAIL and c.counts["unexpected_in_hub"] == [f"ca_fault_{NEW_LABEL}"]
 
 
 def test_column_totals_count_booleans_as_one():

@@ -42,9 +42,16 @@ HC_INC = """?hl a hci:ProductCodeLink ; hci:linkStatus hci:LinkAccepted ; hci:fr
   ?idv hci:prefNameCode ?pref ; hci:incident ?inc ."""
 OP_PAY = """?ol a op:ProductCodeLink ; op:linkSubject ?prod ; op:linkObject ?pc .
   ?m op:ofProduct ?prod ; op:inPayment ?pay ."""
-CY_PROD = """?cl a cyber:LinkAssertion ; cyber:linkType "product-productcode" ; cyber:linkSubject ?cprod ; cyber:linkObject ?pc ;
+
+
+def cy_prod(cutoff: Decimal = CYBER_MIN_CONFIDENCE) -> str:
+    """device_cyber candidate product -> product-code links that count (D16, D28; ``decisions.cyber_link_counts``)."""
+    return """?cl a cyber:LinkAssertion ; cyber:linkType "product-productcode" ; cyber:linkSubject ?cprod ; cyber:linkObject ?pc ;
       cyber:reviewStatus ?st ; (cyber:matchScore|cyber:confidence) ?conf .
-  FILTER((?conf >= CUT || ?st = "accepted") && ?st != "rejected")""".replace("CUT", str(CYBER_MIN_CONFIDENCE))
+  FILTER((?conf >= CUT || ?st = "accepted") && ?st != "rejected")""".replace("CUT", str(cutoff))
+
+
+CY_PROD = cy_prod()
 # device_cyber's category_year rule (D16, D28): cut-off = sources/device_cyber transform.CATEGORY_YEAR_MIN_CONFIDENCE
 CY_ADV = (
     CY_PROD

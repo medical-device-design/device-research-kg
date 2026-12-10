@@ -44,16 +44,21 @@ def module_constant(path: Path, name: str):
     raise LookupError(f"{name} not found in {path}")
 
 
-CYBER_MIN_CONFIDENCE: Decimal = Decimal(str(module_constant(CYBER_TRANSFORM, "CATEGORY_YEAR_MIN_CONFIDENCE")))
+def cyber_min_confidence(transform: Path = CYBER_TRANSFORM) -> Decimal:
+    """device_cyber's category_year cut-off as written in ``transform.py`` (no copy kept here)."""
+    return Decimal(str(module_constant(transform, "CATEGORY_YEAR_MIN_CONFIDENCE")))
 
 
-def cyber_link_counts(confidence: Decimal, status: str) -> bool:
+CYBER_MIN_CONFIDENCE: Decimal = cyber_min_confidence()
+
+
+def cyber_link_counts(confidence: Decimal, status: str, cutoff: Decimal | None = None) -> bool:
     """device_cyber's category_year rule (D16, D28): a rejected link never counts; an accepted one always
-    does; any other counts when its score reaches the cut-off."""
+    does; any other counts when its score reaches the cut-off (default: the source's, ``CYBER_MIN_CONFIDENCE``)."""
     status = (status or "unreviewed").strip().lower()
     if status == "rejected":
         return False
-    return status == "accepted" or confidence >= CYBER_MIN_CONFIDENCE
+    return status == "accepted" or confidence >= (CYBER_MIN_CONFIDENCE if cutoff is None else cutoff)
 
 
 def _fault_labels() -> tuple[str, ...]:

@@ -17,12 +17,11 @@ from pathlib import Path
 
 import pandas as pd
 
-from eval.integration.decisions import CYBER_MIN_CONFIDENCE, FAULT_LABELS, cyber_link_counts
+from eval.integration.decisions import FAULT_LABELS, cyber_link_counts
 from eval.integration.rawindex import to_decimal
 
 FIRST_HC_YEAR = 1998
 CYBER_FIRST_YEAR = 2016
-CYBER_MIN_CONF = CYBER_MIN_CONFIDENCE  # device_cyber transform.CATEGORY_YEAR_MIN_CONFIDENCE (decisions.py)
 EX = "https://bmedesign.org/medical-device-kg/ns/"
 PC = "https://bmedesign.org/medical-device-kg/id/product-code/"
 MDKG_UDI = "https://bmedesign.org/medical-device-kg/id/udi/"
