@@ -216,6 +216,20 @@ def test_twin_rule_redacts_a_text_that_shows_what_a_tag_removed():
     assert T.redaction_pairs(["MDA 2021 AT [PI]", "MDA 2021 AT Zzother", "Other"], raw) == []
 
 
+def test_twin_rule_needs_a_word_outside_the_tags():
+    """A study name that is only tags ('[PI]', '[investigator] - [PI]') has no twin: no text ties another
+    study name to it, and its wildcard would match every short name (fourth rebuild: 8 studies named
+    '[PI]' made 13 false pairs and would have cut whole titles). Both the transform rule and the
+    validator's pair check skip it; an anchored text is still caught (the check can fail)."""
+    texts = {"[PI]", "[investigator] - [PI]", "Zzlastx Pump Registry", "MDA AT [PI]", "MDA AT Zzlastx"}
+    removed = {"[PI]": {"zzlastx"}, "[investigator] - [PI]": {"zzlastx"}}
+    assert R.close_twins(removed, texts) == {}
+    raw = {"zzlastx": {"Zzlastx"}, "mda at zzlastx": {"Zzlastx"}, "zzon - zzlastx": {"Zzlastx"}}
+    assert T.redaction_pairs(sorted(texts - {"MDA AT [PI]"}), raw) == []
+    assert R.close_twins({**removed, "MDA AT [PI]": {"zzlastx"}}, texts) == {"MDA AT Zzlastx": "MDA AT [PI]"}
+    assert T.redaction_pairs(sorted(texts), raw) == [("MDA AT [PI]", "MDA AT Zzlastx")]
+
+
 def test_surname_rule_bounds():
     """Surname words under 3 letters and name particles are not redacted on their own; a multi-word
     surname is replaced whole; product names keep surnames (the rule is for study names)."""

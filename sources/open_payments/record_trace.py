@@ -251,7 +251,9 @@ def redaction_pairs(texts, raw_groups: dict[str, set[str]], stop: frozenset[str]
     filled-in part holds a surname listed on R's rows or its NCT's rows (raw_groups, study_text_key ->
     surnames). A twin is any OTHER study text that T's wildcards also match and that still has one of
     those removed words where the tag is: it shows whose name the tag hides. Case-folded, spaces
-    collapsed. (Twins holding a different person's surname are not pairs: they reveal nothing about T.)"""
+    collapsed. (Twins holding a different person's surname are not pairs: they reveal nothing about T.)
+    A text with no word outside its tags ('[PI]') has no twins: no context ties another text to it
+    (the transform's twin rule skips it too)."""
     norm: dict[str, str] = {}
     for t in texts:
         norm.setdefault(" ".join((t or "").casefold().split()), t)
@@ -260,6 +262,8 @@ def redaction_pairs(texts, raw_groups: dict[str, set[str]], stop: frozenset[str]
         if "[pi]" not in u:
             continue
         bits = re.split(r"(\[pi\]|\[investigator\])", u)
+        if not any(re.search(r"\w", x) for x in bits[::2]):  # only tags: nothing ties a twin to it
+            continue
         # '[pi]' -> a name; '[investigator]' -> itself (other study names) or a full name (raw texts)
         rx = re.compile(
             "".join(

@@ -438,11 +438,19 @@ def _wordset(text: str) -> set[str]:
 TAG_SLOT = r"([^\[\]]{1,80}?)"  # what one '[PI]' stands for in another text (no other tag inside)
 
 
+def anchored(literal_parts: Iterable[str]) -> bool:
+    """D24 (b): a tagged text can have a twin only if some word stands outside its tags ('[PI]' and
+    '[investigator]' are tags, not words)."""
+    return any(re.search(r"\w", re.sub(r"\[(?:PI|investigator)\]", "", x, flags=re.I)) for x in literal_parts)
+
+
 def close_twins(removed: dict[str, set[str]], texts: Iterable[str]) -> dict[str, str]:
     """D24 (b) twin rule: a study text that reads like a '[PI]' text except that where the tag is it
     still has one of the words that tag removed ('MDA AT [PI]' and 'MDA AT <first> <surname>', from rows
     listing different people) would show whose name was removed; that part becomes '[PI]' too.
     ``removed``: {redacted text: case-folded words its tags removed}. Repeats until nothing changes.
+    A text with no word outside its tags ('[PI]', '[PI] - [PI]') has no twin: nothing ties another text to
+    it, and its wildcard would match every short study name (fourth rebuild: 8 studies named '[PI]').
     Returns {text: its redacted form} for the texts that change."""
     removed = {t: set(w) for t, w in removed.items()}
     current = set(texts)
@@ -453,6 +461,8 @@ def close_twins(removed: dict[str, set[str]], texts: Iterable[str]) -> dict[str,
             if t not in current:
                 continue
             parts = t.split(SURNAME_TAG)
+            if not anchored(parts):
+                continue
             rx = re.compile(TAG_SLOT.join(re.escape(x) for x in parts), re.I)
             lit = max(parts, key=len).casefold()
             words = removed[t]
