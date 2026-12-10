@@ -27,7 +27,7 @@ hci:ImdrfCode a owl:Class ; rdfs:subClassOf skos:Concept ; rdfs:label "Patient /
 hci:PreferredNameCode a owl:Class ; rdfs:label "Health Canada preferred-name code" ;
   rdfs:comment "Five-character device-group code: 2-digit FDA review panel + 3 letters, harmonised with FDA product codes where feasible." .
 hci:ProductCodeLink a owl:Class ; rdfs:label "Product-code link assertion" ;
-  rdfs:comment "Name-checked candidate link from a Health Canada preferred-name code to an FDA product code, with method, confidence and evidence. Only links with linkStatus LinkAccepted should be used as joins." .
+  rdfs:comment "Name-checked candidate link from a Health Canada preferred-name code to an FDA product code, with method, matchScore and evidence. Only links with linkStatus LinkAccepted should be used as joins." .
 hci:IncidentType a owl:Class ; rdfs:label "Incident report type" .
 hci:HazardSeverity a owl:Class ; rdfs:label "Hazard severity" .
 hci:CodeType a owl:Class ; rdfs:label "Code type" .
@@ -93,7 +93,8 @@ hci:matchClass a owl:DatatypeProperty ; rdfs:label "product-code match class" ; 
 hci:fromPrefCode a owl:ObjectProperty ; rdfs:label "from preferred-name code" ; rdfs:domain hci:ProductCodeLink ; rdfs:range hci:PreferredNameCode .
 hci:toProductCode a owl:ObjectProperty ; rdfs:label "to FDA product code" ; rdfs:domain hci:ProductCodeLink ; rdfs:range ex:ProductCode .
 hci:method a owl:DatatypeProperty ; rdfs:label "link method" ; rdfs:range xsd:string .
-hci:confidence a owl:DatatypeProperty ; rdfs:label "confidence (0-1)" ; rdfs:range xsd:decimal .
+hci:matchScore a owl:DatatypeProperty ; rdfs:label "match score (0-1)" ; rdfs:range xsd:decimal ;
+  rdfs:comment "Named confidence before 2026-12-09; renamed because core:confidence is high|medium|low. Maps to core:matchScore." .
 hci:nameSimilarity a owl:DatatypeProperty ; rdfs:label "name similarity (0-1)" ; rdfs:range xsd:decimal .
 hci:evidence a owl:DatatypeProperty ; rdfs:label "evidence" ; rdfs:range xsd:string .
 hci:matchRule a owl:DatatypeProperty ; rdfs:label "match rule" ; rdfs:range xsd:string .
@@ -150,5 +151,5 @@ hci:RoleMarketAuthorizationHolder a hci:CompanyRole ; rdfs:label "Market authori
 hci:RoleOther a hci:CompanyRole ; rdfs:label "Other" .
 hci:RoleUnknown a hci:CompanyRole ; rdfs:label "Unknown" .
 
-hci:LinkAccepted a hci:LinkStatus ; rdfs:label "accepted (confidence >= 0.6)" .
+hci:LinkAccepted a hci:LinkStatus ; rdfs:label "accepted (match score >= 0.6)" .
 hci:LinkRejected a hci:LinkStatus ; rdfs:label "rejected candidate (collision, unverifiable or possible rename)" .

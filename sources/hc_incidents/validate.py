@@ -24,7 +24,9 @@ from common_args import EXIT_FAILED, EXIT_OK, parse_args  # noqa: E402
 
 from common import validate as v  # noqa: E402
 from common.ids import is_product_code  # noqa: E402
+from common.iri import HC_INCIDENTS  # noqa: E402
 from common.manifest import Manifest, write_json_atomic  # noqa: E402
+from common.void import CC0, dataset_iri, problems  # noqa: E402
 from sources.hc_incidents.checks import rawread  # noqa: E402
 from sources.hc_incidents.extract import CODE_TYPES, INCIDENT_TYPES, ROLES, SEVERITIES  # noqa: E402
 
@@ -63,9 +65,9 @@ GUARDS = {
     "accepted_link_not_agree_or_partial": P
     + """SELECT (COUNT(*) AS ?n) WHERE { ?l hci:linkStatus hci:LinkAccepted ;
         hci:matchClass ?c FILTER(?c NOT IN ("agree", "partial")) }""",
-    "accepted_link_confidence_below_0_6": P
+    "accepted_link_match_score_below_0_6": P
     + """SELECT (COUNT(*) AS ?n) WHERE { ?l hci:linkStatus hci:LinkAccepted ;
-        hci:confidence ?c FILTER(?c < 0.6) }""",
+        hci:matchScore ?c FILTER(?c < 0.6) }""",
     "accepted_link_from_hc_own_letter_code": P
     + """SELECT (COUNT(*) AS ?n) WHERE { ?l hci:linkStatus hci:LinkAccepted ;
         hci:fromPrefCode/skos:notation ?n0 FILTER(REGEX(?n0, "^[0-9]{2}[Q-Z]")) }""",
@@ -169,10 +171,10 @@ GUARDS = {
         FILTER(NOT EXISTS { ?r hci:incident ?i . ?i a hci:Incident }
                || NOT EXISTS { ?r hci:company ?c . ?c a hci:Company }
                || NOT EXISTS { ?r hci:role ?x }) }""",
-    "link_missing_endpoint_status_or_confidence": P
+    "link_missing_endpoint_status_or_match_score": P
     + """SELECT (COUNT(*) AS ?n) WHERE { ?l a hci:ProductCodeLink
         FILTER NOT EXISTS { ?l hci:fromPrefCode ?p ; hci:toProductCode ?t ; hci:linkStatus ?s ;
-                            hci:confidence ?c } }""",
+                            hci:matchScore ?c } }""",
     "product_code_iri_malformed": P
     + """SELECT (COUNT(*) AS ?n) WHERE { ?l hci:toProductCode ?pc
         FILTER(!REGEX(STR(?pc), "^https://bmedesign[.]org/medical-device-kg/id/product-code/[a-z]{3}$")) }""",
@@ -560,6 +562,36 @@ def shacl_sample(nts: list[Path], dest: Path, every: int = 997) -> Path:
     return dest
 
 
+# Our licence document (DECISIONS D20): not CC0. A void.ttl claiming CC0 (as `kgctl conform` writes) must fail.
+HC_LICENCE = "https://bmedesign.org/hc-device-incidents-kg/id/licence/health-canada-mdi-terms-of-use"
+
+
+def void_check(void_path: Path, store, build_iri: str) -> dict:
+    """void.ttl in the family form (common/void.py, kgctl L2-METADATA) apart from the licence, which stays our
+    Health Canada terms document (a PI decision, reported as the one expected finding); its titled dataset is
+    common.void.dataset_iri(HC_INCIDENTS), and the build node in the graph points at that same IRI."""
+    from rdflib import Graph, URIRef
+    from rdflib.namespace import DCTERMS
+
+    g = Graph().parse(void_path, format="turtle")
+    expected = str(dataset_iri(HC_INCIDENTS))
+    found = problems(g)
+    licence_finding = [p_ for p_ in found if p_.endswith(f"licence is not {CC0}")]
+    other = [p_ for p_ in found if p_ not in licence_finding]
+    titled = sorted(str(s_) for s_ in g.subjects(DCTERMS.title, None))
+    licences = sorted(str(o) for o in g.objects(URIRef(expected), DCTERMS.license))
+    rows = store.select(P + f"SELECT DISTINCT ?d WHERE {{ <{build_iri}> core:sourceDataset ?d }}")
+    points_at = sorted({r_["d"] for r_ in rows})
+    return {
+        "ok": not other and titled == [expected] and licences == [HC_LICENCE] and points_at == [expected],
+        "problems_other_than_licence": other,
+        "licence_finding_pi_decision": licence_finding,
+        "titled_datasets": titled,
+        "licence": licences,
+        "build_node_source_dataset": points_at,
+    }
+
+
 def make_store(run_dir: Path, files: list[Path]):
     """Temporary TDB2 store (Jena); without Jena, an in-memory rdflib store for fixture-sized graphs."""
     from sources.hc_incidents.localtdb import LocalTDB, RdflibStore, jena_available
@@ -839,6 +871,15 @@ def run_validation(
     store = store_factory(files) if store_factory else make_store(run_dir, files)
     timings["store_load"] = round(time.monotonic() - t0, 1)
     try:
+        # 1 void.ttl (needs the store: the build node's core:sourceDataset must be void.ttl's dataset)
+        vd = void_check(out_dir / "void.ttl", store, str(hiri.dataset(run_id)))
+        rep.check(
+            1,
+            "void.ttl in the family form (title, owl:versionInfo, dcterms:issued; licence = our Health Canada "
+            "terms document, not CC0); its dataset IRI is the one the build node's core:sourceDataset names",
+            vd.pop("ok"),
+            **vd,
+        )
         # 3 reconciliation: raw side recounted now with the csv-module reader (checks/rawcounts.py)
         t0 = time.monotonic()
         rawc = rcn_.raw_counts(extract, out_dir / "pref_code_links.csv", fault_mapping)
@@ -1097,7 +1138,7 @@ def _finish(rep: v.ValidationReport, run_dir: Path, timings: dict) -> v.Validati
             "taken at validation time from the raw .dsv files with the csv module (not the transform's "
             "statistics), also per year; every repeated (incident, device) pair keeps all its trade names.",
             "No accepted product-code link comes from a collision, a Health Canada own-letter (Q-Z) code or a "
-            "confidence below 0.6; every accepted FDA target exists on FRINK; no dangling or orphan nodes.",
+            "match score below 0.6; every accepted FDA target exists on FRINK; no dangling or orphan nodes.",
             "Five competency answers computed by SPARQL equal answers computed from the raw files with the "
             "csv-module reader; every competency answer equals the committed snapshot when the extract is "
             "the snapshot's (on a new extract the differences are listed for review).",

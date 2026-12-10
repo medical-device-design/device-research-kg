@@ -1,7 +1,7 @@
 """Hardening checks for hc_incidents (eval/reports/hc_incidents_hardening.md), on the fixture extract.
 
 Every check here is also shown to FAIL on a deliberately broken input:
-* mutation suite: 44 defect kinds injected into a built fixture output -> validate.py must fail;
+* mutation suite: 48 defect kinds injected into a built fixture output -> validate.py must fail;
 * record trace, category_year recount, determinism, run-directory ordering, update path.
 """
 
@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from rdflib import URIRef
 
 from common.iri import HC_INCIDENTS as HC
 from sources.hc_incidents import fault, transform
@@ -58,6 +59,7 @@ def _validate(
     extract_after=None,
     build_mapping=None,
     mapping=None,
+    void=None,
 ):
     """Copy the fixture build, apply one mutation, run validate.run_validation offline.
 
@@ -82,6 +84,8 @@ def _validate(
         f.write_text("".join(nt(f.read_text(encoding="utf-8").splitlines(keepends=True))), encoding="utf-8")
     if table:
         table(out / "category_year.csv")
+    if void:
+        void(out / "void.ttl")
     if extract_after:  # the graph came from a different extract than the one validated against
         extract_after(raw / "extract")
     run.mkdir(parents=True)
@@ -206,6 +210,43 @@ def drop_line(text: str):
     return f
 
 
+def edit_void(fn):
+    """void.ttl parsed, edited by ``fn(graph)`` and written back (Turtle layout is rdflib's, so no text edits)."""
+
+    def f(path: Path) -> None:
+        from rdflib import Graph
+
+        g = Graph().parse(path, format="turtle")
+        fn(g)
+        path.write_text(g.serialize(format="turtle"), encoding="utf-8")
+
+    return f
+
+
+def _void_set(pred: str, value):
+    def fn(g):
+        ds = URIRef(str(transform.VOID_DATASET))
+        g.remove((ds, URIRef(pred), None))
+        if value is not None:
+            g.add((ds, URIRef(pred), value))
+
+    return fn
+
+
+def _void_rename(new: str):
+    def fn(g):
+        old = URIRef(str(transform.VOID_DATASET))
+        for s_, p_, o_ in list(g.triples((old, None, None))):
+            g.remove((s_, p_, o_))
+            g.add((URIRef(new), p_, o_))
+
+    return fn
+
+
+DCT = "http://purl.org/dc/terms/"
+VOID_CHECK = "void.ttl in the family form"
+
+
 def edit_mapping(fn):
     """A device-fault mapping edited by ``fn(rows) -> rows``, written to the given path."""
 
@@ -281,9 +322,26 @@ MUTATIONS = {
         },
         ["guard:imdrf_notation_malformed", "record-level trace"],
     ),
-    "accepted_link_confidence_below_0_6": (
-        {"nt": on_link("frn", _n("confidence"), r'"[0-9.]+"', '"0.3"')},
-        ["guard:accepted_link_confidence_below_0_6"],
+    "accepted_link_match_score_below_0_6": (
+        {"nt": on_link("frn", _n("matchScore"), r'"[0-9.]+"', '"0.3"')},
+        ["guard:accepted_link_match_score_below_0_6"],
+    ),
+    # void.ttl (kgctl L2-METADATA): family fields present, our licence kept, same dataset IRI as the build node
+    "void_claims_cc0": (  # what `kgctl conform` writes: must never pass for this graph
+        {"void": edit_void(_void_set(DCT + "license", URIRef(hv.CC0)))},
+        [VOID_CHECK],
+    ),
+    "void_without_version": (
+        {"void": edit_void(_void_set("http://www.w3.org/2002/07/owl#versionInfo", None))},
+        [VOID_CHECK],
+    ),
+    "void_without_issued": (
+        {"void": edit_void(_void_set(DCT + "issued", None))},
+        [VOID_CHECK],
+    ),
+    "void_dataset_iri_not_the_build_nodes": (  # the IRI void.ttl used before the family form
+        {"void": edit_void(_void_rename(HC.ID + "void/hc-device-incidents-kg"))},
+        [VOID_CHECK],
     ),
     "accepted_link_from_q_z_letter_code": (
         {"nt": on_link("qkq", _n("linkStatus"), "LinkRejected", "LinkAccepted")},
@@ -470,6 +528,23 @@ MUTATIONS = {
         [FAULT_RAW, FAULT_INTERNAL, "raw counts", "record-level trace"],
     ),
 }
+
+
+def test_family_conformance_on_fixture_build(base):
+    """kgctl L2: the 0-1 link score is hci:matchScore (not a local 'confidence', which kgctl reads as
+    core:confidence high|medium|low); void.ttl is in the family form and its only finding is the licence (a PI
+    decision); its dataset is the one the build node names with core:sourceDataset."""
+    from common.void import CC0, problems
+
+    out = base / "out"
+    nt = "".join(f.read_text(encoding="utf-8") for f in sorted(out.glob("*.nt")))
+    assert "/ns/confidence>" not in nt and _n("matchScore") in nt
+    assert problems((out / "void.ttl").read_text(encoding="utf-8")) == [
+        f"{transform.VOID_DATASET}: licence is not {CC0}"
+    ]
+    assert str(transform.VOID_DATASET) == HC.ID + "dataset/hc_device_incidents_kg"
+    build = _i(f"dataset/{RUN_ID.lower()}")
+    assert f"{build} <https://bmedesign.org/core/ns/sourceDataset> <{transform.VOID_DATASET}> ." in nt
 
 
 def test_unmutated_fixture_build_passes(base, tmp_path):

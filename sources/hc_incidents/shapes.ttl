@@ -82,7 +82,7 @@ hcs:LinkShape a sh:NodeShape ;
   sh:property [ sh:path hci:toProductCode ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
                 sh:pattern "^https://bmedesign.org/medical-device-kg/id/product-code/[a-z]{3}$" ] ;
   sh:property [ sh:path hci:method ; sh:minCount 1 ; sh:maxCount 1 ; sh:hasValue "pref-code-suffix+name-check" ] ;
-  sh:property [ sh:path hci:confidence ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ;
+  sh:property [ sh:path hci:matchScore ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ;
                 sh:minInclusive 0 ; sh:maxInclusive 1 ] ;
   sh:property [ sh:path hci:evidence ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
   sh:property [ sh:path hci:linkStatus ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( hci:LinkAccepted hci:LinkRejected ) ] .
@@ -92,4 +92,4 @@ hcs:AcceptedLinkShape a sh:NodeShape ;
   sh:targetClass hci:ProductCodeLink ;
   sh:or ( [ sh:property [ sh:path hci:linkStatus ; sh:hasValue hci:LinkRejected ] ]
           [ sh:property [ sh:path hci:matchClass ; sh:in ( "agree" "partial" ) ] ;
-            sh:property [ sh:path hci:confidence ; sh:minInclusive 0.6 ] ] ) .
+            sh:property [ sh:path hci:matchScore ; sh:minInclusive 0.6 ] ] ) .

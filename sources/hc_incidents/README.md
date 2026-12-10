@@ -8,7 +8,9 @@ product codes in the FRINK medical-device KG.
 
 > **Local only.** The publisher's terms ask only that the data be "appropriately referenced", but the team
 > has not cleared redistribution. Do not upload this graph to FRINK or lakeFS. `void.ttl` carries the
-> attribution and interpretation caveats; it is not CC0.
+> attribution and interpretation caveats; it is not CC0. It is written in the family form by `common/void.py`
+> (title, `owl:versionInfo`, `dcterms:issued`), so kgctl L2-METADATA reports only the licence, which is a PI
+> decision (DECISIONS D20, D26). Never use a `kgctl conform` copy of this graph: conform rewrites the licence to CC0.
 
 ## Run it
 
@@ -56,7 +58,7 @@ Results and limits: `eval/reports/hc_incidents_hardening.md`. Each check reads t
 | `category_year.csv` exact recount, zero-vs-absent, flags | `validate.py` step 3; CLI | `python -m sources.hc_incidents.checks.recount --extract <raw>/extract --out-dir <out>` |
 | Determinism: two transforms with different `PYTHONHASHSEED` give the same sorted N-Triples hash | CI (fixture); CLI at full scale | `flock $DRKG_ROOT/heavy.lock python -m sources.hc_incidents.checks.determinism --extract <raw>/extract --fda <raw>/frink/product_codes.tsv --work <dir>` |
 | Update path through `run.sh` (unchanged, same bytes, changed, corrupted, truncated) | CI (fixture); `vm-corrupted` at full scale | `python -m sources.hc_incidents.checks.update_path vm-corrupted --extract ... --fda ... --cursor ... --work <dir>` |
-| Validator mutation suite (44 defect kinds) | CI | `pytest tests/hc_incidents/test_hardening.py` |
+| Validator mutation suite (48 defect kinds) | CI | `pytest tests/hc_incidents/test_hardening.py` |
 | Device-fault label: mapping covers every conclusion code; graph, `incidents.csv` and `category_year.csv` equal a separate SQL implementation on the raw files; graph-internal re-derivation | `validate.py` step 3; CLI | `python -m sources.hc_incidents.checks.fault_sql --extract <raw>/extract [--mapping <csv>]` |
 | Raw side of the reconciliation, recounted at validation time | `validate.py` step 3 | `checks/rawcounts.py` (library) |
 | Competency snapshot: every answer must equal `queries/expected.json` on the snapshot's extract | `validate.py` step 6 | refresh after review: `python -m sources.hc_incidents.checks.snapshot --run-dir <runs/ID> --extract <raw/ID>/extract` |
@@ -83,8 +85,10 @@ The design is described in `DECISIONS.md`, and `ontology.ttl` holds every class 
   (`skos:broader`), and retired codes point to their replacement. Codes that are missing from the table get
   stub concepts.
 - `hci:PreferredNameCode` → `hci:ProductCodeLink` → FDA product code (`common.iri.ref_product_code`, `.../medical-device-kg/id/product-code/<code>`):
-  each link carries a confidence, the evidence and `hci:linkStatus` (Accepted or Rejected). Only Accepted
-  links have confidence ≥ 0.6. The graph never uses `owl:sameAs`.
+  each link carries a match score (`hci:matchScore`, 0-1; called `hci:confidence` before 2026-12-09, renamed
+  because kgctl reads a local `confidence` as `core:confidence`, which is high/medium/low), the evidence and
+  `hci:linkStatus` (Accepted or Rejected). Only Accepted links have a match score ≥ 0.6. The graph never uses
+  `owl:sameAs`.
 - `out/<run>/category_year.csv`: one row per linked FDA product code × year, giving incidents, deaths,
   injuries, recall-linked reports, investigation-conclusion mix and incidents per device-fault label
   (`fault_*`), with zero-filled years. The hub shows it (`ca_*` columns).
