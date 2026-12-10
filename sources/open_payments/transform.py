@@ -97,7 +97,13 @@ def people_index(
             raw_dir / e["file"],
             usecols=R.NAME_COLUMNS
             + types
-            + ["ClinicalTrials_Gov_Identifier", "Name_of_Study", mfr_col, "Teaching_Hospital_Name"],
+            + [
+                "Record_ID",
+                "ClinicalTrials_Gov_Identifier",
+                "Name_of_Study",
+                mfr_col,
+                "Teaching_Hospital_Name",
+            ],
             dtype=str,
             keep_default_na=False,
             chunksize=200_000,
@@ -176,7 +182,7 @@ def main() -> int:
     removed: dict[str, set[str]] = {}
     for p in payments:
         p.study_name, p.surnames_redacted, p.first_names_redacted, gone = groups.redact(
-            p.study_name, p.study_text_key, p.nct
+            p.study_name, p.study_text_key, p.nct, p.record_id, p.manufacturer_name
         )
         if gone:
             removed.setdefault(p.study_name, set()).update(gone)

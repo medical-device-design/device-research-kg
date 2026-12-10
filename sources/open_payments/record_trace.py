@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import functools
 import gzip
 import hashlib
 import json
@@ -198,12 +199,42 @@ def surname_regex(people, stop: frozenset[str] = frozenset()) -> re.Pattern | No
     )
 
 
+def payer_name_words(payer: str | None) -> frozenset[str]:
+    """Sixth check restated: the paying company's name words (COMPANY_MIN+ letters, case-folded)."""
+    return frozenset(w for w in LETTER_RUN.findall((payer or "").casefold()) if len(w) >= COMPANY_MIN)
+
+
+def mask_payer_name(text: str | None, payer: str | None) -> str | None:
+    """The payer's first name word (4+ letters) where the text writes it as a company name - followed right
+    away by a capitalised English word or the payer's next name word ('<Word> Vascular') - replaced by '|':
+    it is the company on every row the payer pays, never a person (sixth check, restated)."""
+    ws = LETTER_RUN.findall((payer or "").casefold())
+    if not text or not ws or len(ws[0]) < 4:
+        return text
+    nxt, english = (ws[1] if len(ws) > 1 else None), english_set()
+
+    def rep(m: re.Match) -> str:
+        w1 = m.group(2)
+        return (
+            "|" + m.group(0)[len(m.group(1)) :]
+            if w1[0].isupper() and w1.casefold() in english | {nxt}
+            else m.group(0)
+        )
+
+    return re.sub(rf"(?i)(?<![^\W\d_])({re.escape(ws[0])})[\s\-/]+([^\W\d_]+)", rep, text)
+
+
 def names_surname(text: str | None, srx: re.Pattern | None) -> bool:
     return bool(text and srx and srx.search(norm_words(text)))
 
 
 def _surname_group(
-    g: str, srx: re.Pattern | None, first_names, stop, any_surname: frozenset[str] = frozenset()
+    g: str,
+    srx: re.Pattern | None,
+    first_names,
+    stop,
+    any_surname: frozenset[str] = frozenset(),
+    near_words: frozenset[str] = frozenset(),
 ) -> bool:
     """What one '[PI]' replaced: a surname of the row's text / NCT group (srx), optionally preceded by
     listed first names (D24); or - the twin rule - a surname listed anywhere in the data (any_surname:
@@ -212,7 +243,8 @@ def _surname_group(
     while len(words) > 1 and words[0] in first_names and words[0] not in stop:
         words = words[1:]
     rest = " ".join(words)
-    return bool((srx and srx.fullmatch(rest)) or (rest in any_surname and rest not in stop))
+    near = " " not in rest and any(len(w) >= OWN_FUZZY_MIN and _one_edit(rest, w) for w in near_words)
+    return bool((srx and srx.fullmatch(rest)) or (rest in any_surname and rest not in stop) or near)
 
 
 def redacted_matches(
@@ -223,10 +255,14 @@ def redacted_matches(
     first_names: frozenset[str] | set[str] = frozenset(),
     stop: frozenset[str] = frozenset(),
     any_surname: frozenset[str] = frozenset(),
+    near_words: frozenset[str] = frozenset(),
+    degree_runs: frozenset[str] = frozenset(),
 ) -> bool:
     """The graph's free text equals the raw text with these people (and only them) replaced: full names
     by '[investigator]', and - in study names (srx given) - surnames, with any listed first name right
-    before them, by '[PI]'; no full name (nor, with srx, surname) of them is left."""
+    before them, by '[PI]'; no full name (nor, with srx, surname) of them is left. Sixth check: a '[PI]' may
+    also stand for a word one edit away from a group surname word (near_words), an '[investigator]' for
+    a full name before a degree / after 'Dr.' (degree_runs, from degree_names on the raw text)."""
     if graph is None or raw is None:
         return graph == raw
     if names_person(graph, rx) or names_surname(graph, srx):
@@ -241,9 +277,9 @@ def redacted_matches(
         return False
     for t, g in zip(parts[1::2], m.groups(), strict=True):
         if t == REDACTED:
-            if rx is None or not rx.fullmatch(norm_words(g)):
+            if g.strip() not in degree_runs and (rx is None or not rx.fullmatch(norm_words(g))):
                 return False
-        elif srx is None or not _surname_group(g, srx, first_names, stop, any_surname):
+        elif srx is None or not _surname_group(g, srx, first_names, stop, any_surname, near_words):
             return False
     return True
 
@@ -422,11 +458,39 @@ def surname_words(last_names) -> frozenset[str]:
     ) - frozenset(PARTICLES)
 
 
+@functools.lru_cache(maxsize=1)
+def english_set() -> frozenset[str]:
+    """The English word list (wordlists/english_words.txt.gz), lower case."""
+    with gzip.open(DATA / "english_words.txt.gz", "rt", encoding="utf-8") as fh:
+        return frozenset(x.strip() for x in fh if x.strip())
+
+
+_NAME_WORD = r"(?:[A-Z][a-z]+(?:[-'][A-Z][a-z]+)?|[A-Z]\.?)"
+DEGREE_RUN = re.compile(
+    rf"(?<![\w\]\-/])((?:{_NAME_WORD}\s+){{1,2}}{_NAME_WORD}),?\s+(?:MD|M\.D\.|DO|PhD|RN)\b"
+)
+TITLE_RUN = re.compile(rf"(?<![\w\-/])Drs?\.?\s+((?:{_NAME_WORD}\s+){{1,2}}{_NAME_WORD})(?![\w\-])")
+
+
+def degree_names(text: str | None, first_names, english) -> list[str]:
+    """Sixth check restated: runs of 2-3 capitalised words right before 'MD' / 'M.D.' / 'DO' / 'PhD' / 'RN'
+    or right after 'Dr.' / 'Drs.' whose first word is a listed first name or no English word: a person's
+    full name, listed or not. Returns the runs (memory only; callers count them)."""
+    if not text:
+        return []
+    out = []
+    for rx in (DEGREE_RUN, TITLE_RUN):
+        for m in rx.finditer(text):
+            w0 = m.group(1).split()[0].casefold().rstrip(".")
+            if len(w0) <= 1 or w0 in first_names or w0 not in english:
+                out.append(m.group(1))
+    return out
+
+
 def name_stop_words(company_names, place_names) -> frozenset[str]:
     """D24 (c) restated: company first words, every word of teaching-hospital names / cities, the English
     list and the hand-kept list (wordlists/) - the words a listed surname may still be in a study name."""
-    with gzip.open(DATA / "english_words.txt.gz", "rt", encoding="utf-8") as fh:
-        english = {x.strip() for x in fh if x.strip()}
+    english = english_set()
     kept = {
         x.strip().casefold()
         for x in (DATA / "name_stop_words.txt").read_text(encoding="utf-8").splitlines()
@@ -518,6 +582,38 @@ def own_surname_substrings(text: str | None, words: frozenset[str]) -> list[tupl
             a, b = next(((a, b) for a, b in runs if a <= m.start() < b), (m.start(), m.end()))
             out.append((w, low[a:b]))
     return out
+
+
+OWN_FUZZY_MIN = 6  # own-row surname words this long are also looked for one edit away (sixth check)
+
+
+def _one_edit(a: str, b: str) -> bool:
+    """Levenshtein distance exactly 1 (restated here, not imported from records)."""
+    if a == b or abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) > len(b):
+        a, b = b, a
+    for i in range(len(a)):
+        if a[i] != b[i]:
+            return a[i + 1 :] == b[i + 1 :] if len(a) == len(b) else a[i:] == b[i + 1 :]
+    return True  # b is a with one letter added at the end
+
+
+def own_surname_near(text: str | None, words: frozenset[str]) -> list[tuple[str, str]]:
+    """Sixth check, independent of the transform: letter-level words of the text (level_words, tags read
+    as '|', no stop list) one edit away from an own-row surname word of OWN_FUZZY_MIN+ letters. Returns
+    (surname word, the text's word), case-folded."""
+    long_words = [w for w in words if len(w) >= OWN_FUZZY_MIN]
+    if not text or not long_words:
+        return []
+    units = level_words(TAG_TEXT.sub("|", text))
+    return [
+        (w, u)
+        for u in sorted(units)
+        if len(u) >= OWN_FUZZY_MIN - 1
+        for w in long_words
+        if w not in u and _one_edit(u, w)  # a word holding the surname is own_surname_substrings' hit
+    ]
 
 
 def substring_key(word: str, run: str) -> str:
@@ -754,16 +850,22 @@ def compare(samples: list[dict], graph: dict, linked: dict, ck: Checker) -> None
             srx = e.get("study_surnames") or e["surnames"]
             fn, stop = e.get("first_names", frozenset()), e.get("stop", frozenset())
             anys = e.get("any_surname", frozenset())
-            ok = any(redacted_matches(n, e["study"], e["people"], srx, fn, stop, anys) for n in names) or (
-                len(names) >= NAME_CAP
-            )
+            pay = e.get("payer")
+            raw_s = mask_payer_name(e["study"], pay)
+            near, deg = e.get("group_words", frozenset()), frozenset(degree_names(raw_s, fn, english_set()))
+            ok = any(
+                redacted_matches(mask_payer_name(n, pay), raw_s, e["people"], srx, fn, stop, anys, near, deg)
+                for n in names
+            ) or (len(names) >= NAME_CAP)
             ck.eq(rid, "study name kept on the study node (own people redacted)", ok, True)
         for n in vals(linked.get(st[0]) if len(st) == 1 else None, "studyName"):
             if names_person(n["value"], e["people"]):
                 ck.eq(rid, "no own recipient / PI name in the study's names", False, True)
+            v = mask_payer_name(n["value"], e.get("payer"))
             if any(
                 substring_key(w, run) not in e.get("explained", {})
-                for w, run in own_surname_substrings(n["value"], e.get("own_words", frozenset()))
+                for w, run in own_surname_substrings(v, e.get("own_words", frozenset()))
+                + own_surname_near(v, e.get("own_words", frozenset()))
             ):
                 ck.eq(rid, "no own recipient / PI surname in the study's names (letter level)", False, True)
         want_rti = e["nct_raw"] if (e["nct_raw"] and not e["nct"]) else None
@@ -878,8 +980,12 @@ def run_trace(
         names = set(groups.get("text", {}).get(study_text_key(r.get("Name_of_Study")), ()))
         names |= groups.get("nct", {}).get(e["nct"], set()) if e["nct"] else set()
         e["surnames"] = surname_regex(row_people(r))  # own and group surnames beat every stop list
-        e["study_surnames"] = surname_regex([("", "", x) for x in names])
         e["own_words"] = own_surname_words(p[2] for p in row_people(r))
+        e["payer"] = r.get(MFR_NAME)
+        # sixth check: the payer's name words are a '[PI]' only for the row's own people
+        exempt = payer_name_words(e["payer"]) - e["own_words"]
+        e["study_surnames"] = surname_regex([("", "", x) for x in names], exempt)
+        e["group_words"] = own_surname_words(names | {p[2] for p in row_people(r)})
         e["first_names"], e["stop"], e["any_surname"] = first, stop, any_surname
         e["explained"] = explained
     del groups

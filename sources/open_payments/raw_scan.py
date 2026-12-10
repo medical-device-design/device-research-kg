@@ -53,6 +53,7 @@ def scan(raw_files: dict[str, Path], keep_people: bool = True) -> dict:
     full_names: set[str] = set()
     streets: set[str] = set()
     people_by_record: dict[str, list[tuple[str, str, str]]] = {}
+    payer_by_record: dict[str, str] = {}  # rows with people: the paying company (sixth check)
     text_last: dict[str, set[str]] = {}  # study text -> surnames listed on its device rows
     nct_last: dict[str, set[str]] = {}
     text_ncts: dict[str, set[str]] = {}
@@ -155,6 +156,8 @@ def scan(raw_files: dict[str, Path], keep_people: bool = True) -> dict:
                         full_names.add(f"{last}, {first}".casefold())
                 if keep_people and people and names_here:
                     people_by_record[r[c_rid].strip()] = people
+                    if c_mfr_name is not None:
+                        payer_by_record[r[c_rid].strip()] = r[c_mfr_name]
                 if keep_people and (key := T.study_text_key(r[c_study])):
                     text_last.setdefault(key, set()).update(p[2] for p in people)
                     if nct:
@@ -181,7 +184,17 @@ def scan(raw_files: dict[str, Path], keep_people: bool = True) -> dict:
         "full_names": full_names,
         "streets": streets,
         "people_by_record": people_by_record,
+        "payer_by_record": payer_by_record,
         "surname_words": T.surname_words(last_names) if keep_people else frozenset(),
+        "first_name_words": frozenset(
+            w
+            for ps in people_by_record.values()
+            for p in ps
+            for w in T.LETTER_RUN.findall(p[0].casefold())
+            if len(w) >= 2
+        )
+        if keep_people
+        else frozenset(),
         "hospital_names": hospital_names,
         "study_original_by_record": original_by_record,
         # every device-row study text (normalised) -> surnames listed on rows with that text or its NCT

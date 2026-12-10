@@ -404,6 +404,16 @@ MUTATIONS: dict[str, tuple[Edit, list[str]]] = {
         sub(None, "studyName", f'"{STUDY_INITIAL_REDACTED}"', f'"UMMC{FAKE_LAST.upper()}DECLINICALCT"'),
         ["no study name keeps a surname of its own payment's recipient or PIs", "record-level trace"],
     ),
+    "own_surname_one_letter_off": (  # sixth check: a misspelt own surname (a misspelt surname before '/Performance ...')
+        sub(
+            None, "studyName", f'"{STUDY_INITIAL_REDACTED}"', f'"{FAKE_LAST[:4]}x{FAKE_LAST[5:]}/Performance"'
+        ),
+        ["no study name keeps a surname of its own payment's recipient or PIs", "record-level trace"],
+    ),
+    "unlisted_full_name_before_degree": (  # sixth check: '... MD and <first> <middle> <last> MD'
+        sub(None, "studyName", f'"{STUDY_INITIAL_REDACTED}"', '"Study by Zzqmatt Zzqpaul Zzqfeld MD"'),
+        ["no study name keeps a word that is any listed recipient / PI surname"],
+    ),
     "study_node_merges_two_original_names": (  # third re-check: the IRI came from the redacted name
         repoint_study("1000000102", like="1000000101"),
         ["no name-keyed study node combines payments whose original study names differ"],

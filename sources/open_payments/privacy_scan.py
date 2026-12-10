@@ -183,7 +183,8 @@ def scan(
             if HEX_KEY.fullmatch(t):
                 continue  # a name-keyed study's record id is a keyed hash (D28), not text
             sur["study_texts_checked"] += 1
-            for w, run in T.own_surname_substrings(t, own_words):
+            v = T.mask_payer_name(t, raw.get("payer_by_record", {}).get(rid))  # '<Company> Vascular' is no PI
+            for w, run in T.own_surname_substrings(v, own_words) + T.own_surname_near(v, own_words):
                 sur["hits"] += 1
                 key = T.substring_key(w, run)
                 if key in explained:
@@ -218,9 +219,16 @@ def scan(
         "subjects": set(),
         "kept_as_stop_words": 0,
         "one_word_names_kept": 0,
+        "degree_or_title_names": 0,
     }
+    first_names, english = raw.get("first_name_words", frozenset()), T.english_set()
     for text, iris in study_names.items():
         anyn["study_names_checked"] += 1
+        if T.degree_names(text, first_names, english):  # sixth check: a full name before 'MD' / after 'Dr.'
+            anyn["degree_or_title_names"] += 1
+            anyn["count"] += 1
+            anyn["subjects"].update(sorted(iris)[: max(0, max_subjects - len(anyn["subjects"]))])
+            continue
         if T.lone_word(text) is not None:
             # one-word rule: never cut to nothing; the own-row surname check above still covers it
             if T.listed_surnames_in(text, surnames, name_stop):

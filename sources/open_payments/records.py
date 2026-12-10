@@ -292,10 +292,40 @@ def study_text_key(text: str | None) -> str:
     return hashlib.sha1(t.encode("utf-8")).hexdigest()[:20] if t else ""
 
 
+PAYER_MARK = "\ue000"  # stands in for a protected payer word while a study name is redacted
+
+
+def payer_words(payer: str | None) -> frozenset[str]:
+    """Sixth check: the paying manufacturer / GPO's own name words (MIN_COMPANY_WORD+ letters, case-folded)."""
+    return frozenset(w for w in NAME_TOKEN.findall((payer or "").casefold()) if len(w) >= MIN_COMPANY_WORD)
+
+
+def protect_payer(text: str, payer: str | None, plain_words) -> tuple[str, list[str]]:
+    """Sixth check: the payer's first name word (4+ letters) where the text writes it as a company name -
+    followed right away by a capitalised English word or by the payer's next name word ('<Word> Vascular /
+    XIENCE' paid by '<Word> Laboratories') - is the company on every row the payer pays, its own PIs' rows
+    included. Returns the text with each such word replaced by PAYER_MARK, and the words in order."""
+    ws = NAME_TOKEN.findall((payer or "").casefold())
+    if not text or not ws or len(ws[0]) < 4 or ws[0] not in text.casefold():
+        return text, []
+    nxt = ws[1] if len(ws) > 1 else None
+    kept: list[str] = []
+
+    def rep(m: re.Match) -> str:
+        w1 = m.group(2)
+        if w1[0].isupper() and (w1.casefold() in plain_words or w1.casefold() == nxt):
+            kept.append(m.group(1))
+            return PAYER_MARK + m.group(0)[len(m.group(1)) :]
+        return m.group(0)
+
+    rx = rf"(?i)(?<![^\W\d_])({re.escape(ws[0])})[\s\-/]+([^\W\d_]+)"
+    return re.sub(rx, rep, text), kept
+
+
 def company_stop_words(names: Iterable[str]) -> set[str]:
     """D24: words never redacted as a surname - the first word (MIN_COMPANY_WORD+ letters) of every
-    applicable manufacturer / GPO name that pays for device research in the data, so 'Abbott Vascular /
-    XIENCE' keeps 'Abbott' even when a PI is named Abbott. (Not the ~4,500 names of the reporting-entity
+    applicable manufacturer / GPO name that pays for device research in the data, so a company's name in a
+    study name stays even when a listed surname is the same word. (Not the ~4,500 names of the reporting-entity
     profile: their first words include PI surnames used as surnames in other companies' study names.)"""
     out = set()
     for name in names:
@@ -394,14 +424,97 @@ def surname_spans(
     return out
 
 
+_NAME_W = r"(?:[A-Z][a-z]+(?:[-'][A-Z][a-z]+)?|[A-Z]\.?)"
+DEGREE_NAME = re.compile(rf"(?<![\w\]\-/])((?:{_NAME_W}\s+){{1,2}}{_NAME_W}),?\s+(?:MD|M\.D\.|DO|PhD|RN)\b")
+TITLE_NAME = re.compile(rf"(?<![\w\-/])(?:Drs?\.?)\s+((?:{_NAME_W}\s+){{1,2}}{_NAME_W})(?![\w\-])")
+
+
+def redact_degree_names(
+    text: str,
+    first_names: Iterable[str],
+    plain_words: frozenset[str] | set[str],
+    removed: set[str] | None = None,
+) -> tuple[str, int]:
+    """Sixth check: a run of 2-3 capitalised words (or initials) right before a medical degree ('MD', 'M.D.',
+    'DO', 'PhD', 'RN') or right after the title 'Dr.' / 'Drs.' is a person's full name, listed or not, and
+    becomes '[investigator]'. Only when its first word is a listed first name or no English word: 'AutoDx-DR
+    Prospective Clinical Validation' stays (an all-capitals 'DR' inside a product, then ordinary words)."""
+    if not text or not (
+        "MD" in text or "M.D." in text or "DO" in text or "PhD" in text or "RN" in text or "Dr" in text
+    ):
+        return text, 0
+    n = 0
+
+    def rep(m: re.Match) -> str:
+        nonlocal n
+        words = m.group(1).split()
+        w0 = words[0].casefold().rstrip(".")
+        if len(w0) > 1 and w0 not in first_names and w0 in plain_words:
+            return m.group(0)
+        n += 1
+        if removed is not None:
+            removed.update(w.casefold().rstrip(".") for w in words if len(w.rstrip(".")) > 1)
+        a, b = m.span(1)
+        return m.group(0)[: a - m.start()] + REDACTED + m.group(0)[b - m.start() :]
+
+    out = TITLE_NAME.sub(rep, DEGREE_NAME.sub(rep, text))
+    return (clean_text(out), n) if n else (text, 0)
+
+
+FUZZY_MIN = 6  # an own / group surname word this long also matches a word one edit away (sixth check)
+
+
+def one_edit(a: str, b: str) -> bool:
+    """a and b differ by exactly one inserted, deleted or replaced letter (Levenshtein distance 1)."""
+    if a == b or abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) > len(b):
+        a, b = b, a
+    i = 0
+    while i < len(a) and a[i] == b[i]:
+        i += 1
+    return a[i + 1 :] == b[i + 1 :] if len(a) == len(b) else a[i:] == b[i + 1 :]
+
+
+def fuzzy_spans(
+    text: str, words: Iterable[str], plain_words: frozenset[str] | set[str] = frozenset()
+) -> list[tuple[int, int]]:
+    """Sixth check: letter-level words (letter runs and their camelCase parts, as surname_spans splits
+    them) one edit away from a surname word of FUZZY_MIN+ letters ('Zzqartinsen' for a PI listed as
+    'Zzqortinsen'), unless the word is an ordinary English word in ``plain_words``. Tags are never matched."""
+    ws = [w for w in {w for w in words if w} if len(w) >= FUZZY_MIN]
+    if not text or not ws:
+        return []
+    tags = [m.span() for m in TAG_RE.finditer(text)]
+    cands = sorted(
+        set(letter_segments(text)) | {m.span() for m in NAME_TOKEN.finditer(text)},
+        key=lambda s: (s[0], -s[1]),
+    )
+    out: list[tuple[int, int]] = []
+    for a, b in cands:
+        u = text[a:b].casefold()
+        if b - a < FUZZY_MIN - 1 or u in plain_words or any(x <= a < y for x, y in tags):
+            continue
+        if any(a < y and x < b for x, y in out):
+            continue
+        if any(one_edit(u, w) for w in ws):
+            out.append((a, b))
+    return out
+
+
 def redact_surname_words(
     text: str,
     words: Iterable[str],
     removed: set[str] | None = None,
     plain_words: frozenset[str] | set[str] = frozenset(),
 ) -> tuple[str, int]:
-    """Replace each letter-level occurrence of ``words`` (surname_spans) by '[PI]'."""
+    """Replace each letter-level occurrence of ``words`` (surname_spans), and each word one edit away from
+    a word of FUZZY_MIN+ letters (fuzzy_spans), by '[PI]'."""
     spans = surname_spans(text, words, plain_words)
+    spans += [
+        f for f in fuzzy_spans(text, words, plain_words) if not any(f[0] < y and x < f[1] for x, y in spans)
+    ]
+    spans.sort()
     if not spans:
         return text, 0
     out, pos = [], 0
@@ -537,6 +650,8 @@ class StudySurnames:
         self._name_stop: frozenset[str] | None = None
         self._memo: dict[frozenset, tuple] = {}
         self.plain_words: frozenset[str] = english_words()  # runs that are ordinary words are not split
+        self.own_by_record: dict[str, frozenset[str]] = {}  # sixth check: the row's own surname words
+        self._done: dict[tuple, tuple] = {}  # redact() results
 
     def add_row(self, row: dict) -> None:
         """Every device row (raw dict with NAME_COLUMNS, Name_of_Study, NCT and manufacturer name)."""
@@ -547,6 +662,9 @@ class StudySurnames:
         if not people:
             return
         last = {p[2] for p in people}
+        rid = (row.get("Record_ID") or "").strip()
+        if rid:
+            self.own_by_record[rid] = self._own_words(frozenset(last))
         self.first_names.update(w for p in people for w in re.findall(r"\w+", p[0].casefold()) if len(w) >= 2)
         self.all_surnames.update(
             w
@@ -574,21 +692,50 @@ class StudySurnames:
             self._name_stop = self.stop | frozenset(self.extra_stop)
         return self._name_stop
 
-    def redact(self, text: str, text_key: str, nct: str | None) -> tuple[str, int, int, set[str]]:
+    def redact(
+        self,
+        text: str,
+        text_key: str,
+        nct: str | None,
+        record_id: str | None = None,
+        payer: str | None = None,
+    ) -> tuple[str, int, int, set[str]]:
         """(study name, surnames replaced by '[PI]' - own text / NCT group, then any listed surname,
-        D24 (b), (c) - first names removed, the removed words case-folded)."""
+        D24 (b), (c) - first names removed, the removed words case-folded). Sixth check: the paying
+        company's own name words (``payer``) are never a group or other-row surname, only one of the row's
+        own people (``record_id``); written as a company name ('<Word> Vascular', protect_payer) the payer's
+        first word always stays."""
         if not text:
             return text, 0, 0, set()
         # a text / NCT whose rows list nobody has no group (add_row skips rows without people)
         names = frozenset(self.by_text.get(text_key, set()) | (self.by_nct.get(nct, set()) if nct else set()))
-        if names not in self._memo:
-            # the group's own surnames beat every stop list (company, place, English, hand-kept)
-            self._memo[names] = (
-                (surname_pattern([("", "", x) for x in names]), self._own_words(names))
+        exempt = payer_words(payer) - self.own_by_record.get((record_id or "").strip(), frozenset())
+        # one result per (text, group, exempt words, payer's first two words): texts repeat on many rows
+        key = (text, names, exempt, tuple(NAME_TOKEN.findall((payer or "").casefold())[:2]))
+        if key not in self._done:
+            rows, words = self.any_rows, self.any_words
+            out = self._redact(text, names, exempt, payer)
+            self._done[key] = (out, self.any_rows - rows, self.any_words - words)
+        else:
+            out, dr, dw = self._done[key]
+            self.any_rows += dr
+            self.any_words += dw
+        t, n, f, removed = out
+        return t, n, f, set(removed)
+
+    def _redact(
+        self, text: str, names: frozenset[str], exempt: frozenset[str], payer: str | None
+    ) -> tuple[str, int, int, set[str]]:
+        if (names, exempt) not in self._memo:
+            # the group's own surnames beat every stop list (company, place, English, hand-kept); the payer's
+            # name words only for the row's own people
+            self._memo[names, exempt] = (
+                (surname_pattern([("", "", x) for x in names], exempt), self._own_words(names) - exempt)
                 if names
                 else (None, ())
             )
-        whole, own = self._memo[names]
+        whole, own = self._memo[names, exempt]
+        text, kept = protect_payer(text, payer, self.plain_words)
         removed: set[str] = set()
         lone = lone_word(text)
         before = text
@@ -600,7 +747,7 @@ class StudySurnames:
         text, k = redact_surname_words(text, own, removed, self.plain_words)
         n += k
         if lone is None:
-            text, m, gone = redact_any_surnames(text, self.all_surnames, self.name_stop)
+            text, m, gone = redact_any_surnames(text, self.all_surnames, self.name_stop | exempt)
             removed |= gone
         else:
             m = 0  # one-word study name: never cut to nothing by (c); own-group words went above
@@ -609,7 +756,10 @@ class StudySurnames:
             self.any_words += m
             n += m
         text, f = redact_first_names(text, self.first_names, self.stop, removed)
-        return text, n, f, removed
+        text, d = redact_degree_names(text, self.first_names, self.plain_words, removed)
+        for w in kept:
+            text = text.replace(PAYER_MARK, w, 1)
+        return text, n + d, f, removed
 
     def _own_words(self, names: frozenset[str]) -> frozenset[str]:
         """Surname words (MIN_SURNAME_WORD+ letters, no particle) of these surnames, and a multi-word

@@ -1058,7 +1058,7 @@ def main() -> int:
         )
         rep.check(
             4,
-            "no study name keeps a surname of its own payment's recipient or PIs: plain substring of every surname word of 4+ letters, independent of the transform, no stop list; explained hits listed by key (D24: '[PI]')",
+            "no study name keeps a surname of its own payment's recipient or PIs: plain substring of every surname word of 4+ letters and any word one edit away from one of 6+ letters, independent of the transform, no stop list; explained hits listed by key (D24: '[PI]')",
             priv["own_row_surnames_in_study_names"]["count"] == 0
             and priv["own_row_surnames_in_study_names"]["study_texts_checked"] > 0,
             **priv["own_row_surnames_in_study_names"],
@@ -1074,7 +1074,7 @@ def main() -> int:
         )
         rep.check(
             4,
-            "no study name keeps a word that is any listed recipient / PI surname written like a name, stop words aside (D24 (c))",
+            "no study name keeps a word that is any listed recipient / PI surname written like a name, stop words aside (D24 (c)), nor a full name before 'MD' / 'PhD' / 'RN' / 'DO' or after 'Dr.' (sixth check)",
             priv["any_listed_surname_in_study_names"]["count"] == 0
             and priv["any_listed_surname_in_study_names"]["study_names_checked"] > 0
             and priv["any_listed_surname_in_study_names"]["surname_words"] > 0,
