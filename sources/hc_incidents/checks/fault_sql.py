@@ -8,7 +8,7 @@ the two implementations to agree on every incident, so a bug in either shows up 
 The rule, restated: conclusion codes (code type "Manufacturer Investigation Conclusion") are mapped by
 their IMDRF code, or by their Health Canada code id when they have none; a mapping row with a
 ``requires_finding`` C-code is used instead of the code's plain row when the incident also has that finding
-code (code type "Manufacturer Investigation Findings"); device_caused beats known_inherent_risk beats
+code (code type "Manufacturer Investigation Findings"); device_caused beats falsified_device beats known_inherent_risk beats
 not_device_caused beats unknown; the basis is every code with the winning label; the reason is their distinct reasons, sorted and
 joined with ';'; an incident without a conclusion code is unknown / no_conclusion with no basis.
 
@@ -33,7 +33,7 @@ if str(ROOT) not in sys.path:
 from sources.hc_incidents.checks import rawread  # noqa: E402
 
 DEFAULT_MAPPING = Path(__file__).resolve().parents[1] / "mappings" / "device_fault_label.csv"
-LABELS = ("device_caused", "known_inherent_risk", "not_device_caused", "unknown")
+LABELS = ("device_caused", "falsified_device", "known_inherent_risk", "not_device_caused", "unknown")
 
 SAME_CODE = (
     "((a.imdrf <> '' AND {m}.imdrf = a.imdrf) OR (a.imdrf = '' AND {m}.imdrf = '' AND {m}.hcid = a.code))"
@@ -41,8 +41,9 @@ SAME_CODE = (
 FINDING_MET = "EXISTS (SELECT 1 FROM f WHERE f.iid = a.iid AND f.imdrf = {m}.cond)"
 RANKED = f"""
 SELECT a.iid, a.code, m.label, m.reason,
-       CASE m.label WHEN 'device_caused' THEN 1 WHEN 'known_inherent_risk' THEN 2
-                    WHEN 'not_device_caused' THEN 3 WHEN 'unknown' THEN 4 END AS rk
+       CASE m.label WHEN 'device_caused' THEN 1 WHEN 'falsified_device' THEN 2
+                    WHEN 'known_inherent_risk' THEN 3 WHEN 'not_device_caused' THEN 4
+                    WHEN 'unknown' THEN 5 END AS rk
 FROM (SELECT DISTINCT iid, code, imdrf FROM a) AS a
 JOIN m ON {SAME_CODE.format(m="m")}
       AND ((m.cond <> '' AND {FINDING_MET.format(m="m")})

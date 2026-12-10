@@ -1,7 +1,7 @@
 """Build the human-review sheet for the derived device-fault label (hc_incidents DECISIONS D25).
 
 Question per item: given the investigation conclusion code(s) (and finding codes) recorded for the incident,
-is the derived label (device_caused / known_inherent_risk / not_device_caused / unknown) right?
+is the derived label (device_caused / falsified_device / known_inherent_risk / not_device_caused / unknown) right?
 
 Writes
   eval/review/hc_device_fault.csv      what reviewers fill in: incident, every conclusion code and finding code
@@ -15,7 +15,9 @@ Sample (seed 20261209), 60 incidents:
     targeted), 4 each: D14 with finding C1902 (not_device_caused),
     D14 without C1902 (unknown), D1102 use error, D1108 reasonably foreseeable misuse, D13 falsified device;
   * 40 stratified items, label x (one conclusion code / several), 5 per stratum, drawn from the incidents not
-    already picked. Within "several", incidents whose codes map to more than one label come first, so the
+    already picked (the committed sheet was drawn with four labels, before falsified_device, DECISIONS D27;
+    rebuilt now, the falsified_device strata add at most a few items: only 8 incidents carry that label, and the
+    targeted D13 items are drawn first). Within "several", incidents whose codes map to more than one label come first, so the
     precedence rule is what reviewers judge.
 Incidents without any conclusion code (unknown / no_conclusion) are left out: nothing to judge.
 
@@ -38,7 +40,7 @@ sys.path.insert(0, str(ROOT))
 from sources.hc_incidents.checks import fault_sql, rawread  # noqa: E402
 
 SEED = 20261209
-LABELS = ("device_caused", "known_inherent_risk", "not_device_caused", "unknown")
+LABELS = ("device_caused", "falsified_device", "known_inherent_risk", "not_device_caused", "unknown")
 PER_STRATUM = 5
 TARGETED = (  # (stratum name, IMDRF conclusion code, finding condition: True = needs C1902, False = without)
     ("D14+C1902", "D14", True),
@@ -51,9 +53,10 @@ PER_TARGET = 4
 QUESTION = (
     "Given the conclusion code(s) and findings, is the label right? device_caused = cause traced to the device "
     "(design, component, manufacturing, labelling, software, end of life); not_device_caused = cause traced "
-    "elsewhere, or no device problem confirmed (D14 with finding C1902); known_inherent_risk = IMDRF D12; "
+    "elsewhere, or no device problem confirmed (D14 with finding C1902); falsified_device = IMDRF D13, a "
+    "counterfeit (not made by the manufacturer it names); known_inherent_risk = IMDRF D12; "
     "unknown = cause not established / pending / no fitting code, or D14 without C1902. With several codes, "
-    "device_caused > known_inherent_risk > not_device_caused > unknown. (yes / no / unsure)"
+    "device_caused > falsified_device > known_inherent_risk > not_device_caused > unknown. (yes / no / unsure)"
 )
 SHEET_COLS = [
     "item_id",
