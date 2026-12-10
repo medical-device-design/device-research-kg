@@ -403,7 +403,7 @@ def test_any_listed_surname_in_code_names_and_possessives():
 
 def test_own_surname_one_edit_away_is_redacted():
     """Sixth check (A): a misspelt own-row surname (one letter off, before '/Performance of ...', 20 payments) stayed. An own /
-    group surname word of 6+ letters now also matches a letter-level word one edit away; each part of a
+    group surname word of 5+ letters (6+ before the third verification) now also matches a letter-level word one edit away; each part of a
     multi-word surname counts on its own; an English word one edit away stays; the independent check finds
     the same words."""
     own = _person("Zzqartinsen/Performance of a device", "Zzann", "Zzqortinsen")

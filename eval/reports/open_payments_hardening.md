@@ -13,9 +13,13 @@ Builds:
 * `20261209T203151Z`: the rebuild for the third independent check (§10), clean checkout of `546ac7d`.
 * `20261210T055712Z`: the rebuild for the fourth independent check (§11: D28, D24 (c), D29), clean checkout
   of `450e5e5`. It over-redacted study names (§11).
-* `20261210T094533Z`: **now loaded** (18,770,219 triples on :3040). The rebuild with the over-redaction fix
-  (§12: D24 (c) one-word rule, 17 hand-kept words), clean checkout of `f63e3c7`. Later commits change
-  Markdown only.
+* `20261210T094533Z`: the rebuild with the over-redaction fix (§12: D24 (c) one-word rule, 17 hand-kept
+  words), clean checkout of `f63e3c7`.
+* `20261210T143936Z`, `20261210T170646Z`: the rebuilds for the fifth and sixth independent checks (§13), clean
+  checkouts of `d6375a3` and `b3ecdca`.
+* `20261210T192927Z`: **now loaded** (18,770,219 triples on :3040). The rebuild for the third verification of
+  the sixth check (§13: misspelt surnames from 5 letters, degree / title names at every start), clean checkout
+  of `beb6d67`. Later commits change Markdown, one check label and a test docstring only.
 
 Every check below is automated (CI on fixtures and/or a `validate.py` step on every real build) and has been
 shown to **fail** on deliberately broken input.
@@ -610,6 +614,117 @@ kept by design; one more study-name text now shows one).
 | `raw_changed` (PY2021 without every 100th device row: 965 of 96,525) | **ok**: run `20261210T111345Z` validated with q01 = expected from its own raw (95,560 payments / $447,884,292.79), `load` skipped; latest, cursor (restored) and :3040 unchanged |
 | `nothing_new` | **ok**: fetch "nothing new"; latest, cursor, :3040 unchanged |
 | `corrupt` (PY2025 cut to 465,979 of 931,959 records) | **ok**: run `20261210T115043Z` failed validation (reconciliation, connections, competency queries, record trace), not loaded; latest, cursor, :3040 unchanged |
+
+## 13. Fifth and sixth independent checks (PR #26), before → after
+
+**Corrections to §11 / §12.** (1) The "278" study-name texts with `[PI]` given in a message for `094533Z` was a
+triple count; the distinct count is **272**, as in the §12 table. (2) §12 put the over-redaction left in
+`094533Z` at 51 payments (4 words); the fifth check's recount is **71 payments**. A further 11 payments are
+institutions named after a person, still redacted on purpose; with them the verifier counted 82. All 71 are
+given back in `20261210T192927Z` (below).
+
+**What changed** (each part has a test that fails with the part removed; all in DECISIONS D24):
+* fifth check (`6816c5a`, `d6375a3`): own-row surnames matched letter by letter (camelCase glue, `_`, digits, a
+  glued `MD` / initial / particle, a possessive `s`); own and group surnames beat every stop list; an
+  independent own-row check in `validate.py` / `privacy_scan.py` (plain substring of every own surname word of
+  4+ letters, no stop list, separate from the redactor, hits explained one by one by key in
+  `wordlists/own_surname_substrings_ok.txt`); `Dr. <surname>s` and code-like names on other rows; 9 hand-kept
+  words (DUA, AST, ARAS, Ver, Ven, Mali, Dev, Ganz, Kirschner);
+* sixth check (`b99b827`, `b3ecdca`): (A) an own / group surname word also matches a word one edit away;
+  (B) a full name, listed or not, before `MD` / `M.D.` / `DO` / `PhD` / `RN` or after `Dr.` becomes
+  `[investigator]`; (D) the paying company's name words are never a group or other-row surname, and on its own
+  rows the payer's first word stays only in the company-name form (next payer word, or a division word listed
+  by hash in `wordlists/payer_name_forms_ok.txt`: one entry, `<word> Vascular`);
+* third verification of the sixth check (`beb6d67`): (A) from **5** letters (was 6) in the redactor and the
+  validator; (B) every start position is tried, words in capitals, particles (`de la`), `O'` / hyphen / `Mc`
+  forms count, trailing English words after `Dr.` are kept (`Dr. <last> Trial`); the validator's degree check
+  is written independently (string methods, not the redactor's regex). 0 cases of the new (B) forms in this
+  data; tests only.
+
+**Leaks and over-redaction by build** (payments; "now" is the loaded build):
+
+| Case | `094533Z` | `143936Z` | `170646Z` | **`192927Z` (now)** |
+|---|---|---|---|---|
+| own-row surname glued in a code / `_` / digits (letter level) | 32 | 0 | 0 | **0** |
+| possessive / code-name leaks (cross-row) | 3 / 3 | 0 / 0 | 0 / 0 | **0 / 0** |
+| (A) own-row surname misspelt, 6+ letters | 23 | 23 | 0 | **0** |
+| (A) own-row surname misspelt, 5 letters | 2 | 2 | 2 | **0** |
+| (B) unlisted full name before a degree | 2 | 2 | 0 | **0** |
+| (C) 2-letter surname glued into a code | 1 | 1 | 1 | **1**, documented gap |
+| (D) paying company's word cut | 0 | 195 | 0 | **0** |
+| over-redaction of §12 (corrected count) | 71 | 0 | 0 | **0** |
+
+Old vs new study name per payment, `094533Z` → `192927Z` (446,951 payments in both): **135 change**; **71**
+have fewer tags (16 texts: all the over-redaction above given back) and **64** more (35 texts: the leak rows
+above; a payment can fall in two rows). `170646Z` → `192927Z`: exactly **2 payments** change, both one more
+`[PI]`: the two 5-letter misspellings (masked: `MGH [S] Neurosurgery Clinical AT`, `[S] / UTSouthwestern [N] /
+Evaluation of SEDLine EEG monitoring …`). No other text changes, so no new over-redaction. Study-name texts
+with `[PI]`: 289 → 290.
+
+**Spot-check by eye** (30 random payments of the 135, seed 20, unknown words masked as `[N]`, output kept on
+the VM): **17 newly redacted, all correct** (own-row surnames in name positions: `CCF[PI][N]`, `BWH [PI][N]`,
+`UMMC[PI]Liver [N]`, `NYU[PI][N] [N]`, `HUP[PI][N]`, `SM [PI][PI] [N] Clinical AT`, `[PI]/Performance of [N]
+[N]00057 …` ×5, the (B) text `… [investigator] MD and [investigator] MD`); **13 given back** (`[N] Data
+Collection Study` ×7, `AMI00x AKI/AST-1xx` ×2, `NG3DEV`, `Clinical Evaluation of the [N] CG4+ Cartridge …` ×2,
+`[N]2022-023 - UC [N]`). 0 over-redacted, 0 unclear.
+
+**Validator on `20261210T192927Z`** (all required steps pass):
+
+| Check | Result |
+|---|---|
+| own-row surname, independent (4+ letters as substring; one edit from 5+ letters) | **0** payments with an unexplained hit; 328 hits in 1,049,022 study texts, all from the 9 listed keys; payer-form allowance on 4 texts (2 payments) |
+| own-row name in study / product / mention text | **0** (3,854,173 texts, 441,735 payments) |
+| any listed surname written like a name / full name before a degree or after `Dr.` | **0 / 0** (91 words in 89 rows replaced by the cross-row rule; 10 one-word names kept) |
+| redacted / unredacted twin pairs | **0** (11,191 names, 438 with a tag) |
+| D28 (name-keyed node with different original names) | **0** (10,279 nodes, 363,887 payments) |
+| whole-graph scan: NPI / full name / street address | **0 / 0 / 0** (18,769,926 lines) |
+| record trace (2,000 rows) | 85,662 field checks, **0** problems |
+| SHACL | **0** violations |
+
+The own-row check's label in this build's `validation.json` still said "6+ letters"; the check ran at 5 (the two
+5-letter keys are among its explained hits). The label is fixed in the code after the build (text only).
+
+**Link sets** (`192927Z` vs `170646Z`): `op:ProductCodeLink` 2,940, same IRIs; `op:udiIdentifier` 442,531;
+`op:PublicationLink` 1,049; study nodes 11,010 / 10,279 name-keyed / 731 NCT, **0** payments regrouped, all
+10,279 name-keyed IRIs unchanged; review sheet `eval/review/open_payments.csv` **0 of 50 items change**.
+
+**Determinism** (`192927Z`, stage cache empty, all years re-parsed, 736 s): **8/8 files byte-identical**,
+sorted N-Triples identical (sha256 `d4e4fedd…1e050cf2e`, 18,769,926 lines).
+
+**kgctl** (`--run-id 20261210T192927Z --conform`, sample 361,512 of 18,769,926 triples, seed 20261208):
+**L1** as built and after conform; L2 errors **4** both times, the same 3 `local-id-property-unmapped` (b) and
+1 `nih-pattern-false-positive` (c), both PI-owned; the other L2 checks pass.
+
+**Audit re-run** (`run_audit.py --op` on `192927Z`, graph not reloaded during the run): device rows per year ==
+live CMS API (0 difference, 5 years); reverse sample 100/100; 25 of 27 fields exact on all applicable rows.
+`study_name` **292/297** (was 291/297): each of the 5 is the graph text equal to the live text with one tag in
+place of words (checked by pattern). `teaching_hospital_id` 0/63 as before (multi-valued; set membership
+63/63). FRINK identifier, device, DI and product codes 200/200; live AccessGUDID found 200/200, product codes
+198/200 (upstream, as before); the 41 unresolved DIs are absent from FRINK and live GUDID 41/41. Privacy scan:
+`npi` 0, `full_name` 0, `street_address` 0; `npi_equal_to_record_id` 109 (provenance); non-covered entity
+(organisation) names 614 (kept by design, as in §12).
+
+**Update drills.** The one-year rebuild ran at `beb6d67` and built this build: only `research-2025` fetched,
+6 datasets reused, validated and loaded; :3040 18,770,219 → 18,770,219 triples; Q01 identical for all 5 years;
+**ok**. The other three ran at `b3ecdca` against `20261210T170646Z`:
+
+| Drill | Result |
+|---|---|
+| `raw_changed` (PY2021 without every 100th device row: 965 of 96,525) | **ok**: run `20261210T182352Z` validated with q01 = expected from its own raw (95,560 payments / $447,884,292.79), `load` skipped; cursor restored from backup; latest and :3040 unchanged |
+| `nothing_new` | **ok**: run `20261210T185831Z`, fetch "nothing new" (6 s); latest, cursor, :3040 unchanged |
+| `corrupt` (PY2025 cut to 465,979 of 931,959 records) | **ok**: run `20261210T185909Z` failed validation (7 checks: q20, PDI → GUDID resolution, product-code reach, publication links, CMS API row count 24,988 vs 93,708, record trace, truncation guard), not loaded; cursor, latest and :3040 unchanged |
+
+Why `b3ecdca` stands for `beb6d67` here: the drills test the update path (fetch, cursor, validation gate,
+`latest`, the load switch and rollback). From `b3ecdca` to `beb6d67` only `records.py` and `record_trace.py`
+(study-name redaction and its independent check), one wordlist, tests and DECISIONS changed; none of the
+update-path code. The one-year drill exercised that path again at `beb6d67` itself.
+
+**Known gaps** (DECISIONS D24): (1) a single surname of a person listed on **no** device row (for example a
+site code with a PI's surname, where the PI is no recipient or listed PI of any row) has nothing to match; the
+third verification's heuristic estimate is **about 26–34 payments** in site-code slots, and the true count is
+unknowable without a name dictionary. (2) (C) a 2-letter surname glued into a code on a row that lists no
+people: 1 payment. (3) Payer exemption: a one-word payer never protects its word on its own rows, and a division
+word not on the list is not protected (a new one needs a line in `payer_name_forms_ok.txt` after a check by eye).
 
 ## Reproduce
 
