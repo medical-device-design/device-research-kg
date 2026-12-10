@@ -2,8 +2,8 @@
 
 The PI's master control repository (bmedesign-kg, private) has one gate before any lakeFS upload:
 `python kgctl check <graph> --path <release folder or sample>`. A graph must measure **L1** for lakeFS
-`develop` and **L2** for `main`. This page says what those levels check, how we run the gate on our four
-graphs without touching the master control, what it found, and what the PI has to decide.
+`develop` and **L2** for `main`. This page says what those levels check, how we run the gate on our five
+graphs without touching the master control, what it found, what we fixed, and what the PI has to decide.
 
 Latest results: [`eval/reports/kgctl.md`](../eval/reports/kgctl.md) (generated). Root-cause rules:
 [`eval/reports/kgctl_triage.json`](../eval/reports/kgctl_triage.json).
@@ -71,18 +71,19 @@ scripts/kgctl_check.sh <key>|all [--level L1|L2] [--mode auto|full|sample] [--ru
    rdflib and pyyaml; nothing is installed into it).
 2. **Temporary master copy.** kgctl refuses graphs that are not in `registry/kgs.yaml`, and it writes run folders
    inside its own tree. The script copies `/srv/medical-device-kg/master/bmedesign-kg` to
-   `$DRKG_ROOT/tmp/kgctl-gate/master` and appends the four provisional entries from
+   `$DRKG_ROOT/tmp/kgctl-gate/master` and appends the five provisional entries from
    [`scripts/kgctl_registry_provisional.yaml`](../scripts/kgctl_registry_provisional.yaml) (shortnames
-   `open-payments-kg`, `hc-device-incidents-kg`, `device-cyber-kg`, `device-hub`; owner and developer `roche`,
-   developer `prabhjot`; namespace `https://bmedesign.org/<shortname>/`; status in-development; `current_release`
-   v0.0.1; profiles `[organization]` for the three source graphs; build host hofstra-vm only). Nothing else in the copy
+   `open-payments-kg`, `hc-device-incidents-kg`, `device-cyber-kg`, `device-reliability-kg` (crm_performance),
+   `device-hub`; owner and developer `roche`, developer `prabhjot`; namespace `https://bmedesign.org/<shortname>/`;
+   status in-development; `current_release` v0.0.1; profiles `[organization]` for open_payments, hc_incidents and
+   device_cyber, none for crm_performance; build host hofstra-vm only). Nothing else in the copy
    changes: no mapping files, no `check_params` exemptions. The master checkout is only read.
 3. **Run discovery.** For each source: `$DRKG_ROOT/<key>/latest` (what Fuseki :3040 serves; `runs/<id>` for sources,
    `out/<id>` for the hub) if `runs/<id>/validation.json` says `passed: true` and the manifest's validate/checks step is
    ok; otherwise the newest run that passed. `--run-id` pins one run.
 4. **Release folder.** `data/*.nt` symlinks to `out/<id>/*.nt`, plus `ontology.ttl` and `void.ttl` (no copies).
 5. **Full or sample.** kgctl holds the whole graph in rdflib several times over: device_cyber (120k triples) peaked at
-   0.6 GB and the hub (2.3M) 6.9 GB. open_payments and hc_incidents (18.8M each)
+   0.5 GB, crm_performance (2.2M) 7.9 GB and the hub (2.5M) 7.6 GB. open_payments (18.8M) and hc_incidents (19.7M)
    cannot be loaded on the 19 GB VM, so `--mode auto` checks them on a **seeded, record-consistent random sample**:
    - record root `<ns>id/<type>/<key>`, the master's own rule (`bmedkg.conform.root_of`, used by its
      `reference/sample_release.py`), so a record keeps its label, provenance and parts;
@@ -103,16 +104,40 @@ scripts/kgctl_check.sh <key>|all [--level L1|L2] [--mode auto|full|sample] [--ru
 
 `scripts/run.sh <key> full|update --kgctl` (or `DRKG_KGCTL=1`) runs the gate at L1 right after validate, as an
 informational step; `DRKG_KGCTL=strict` makes it block the load. It is off by default until the PI accepts our
-namespaces.
+namespaces. Checked end to end on 2026-12-09 (`run.sh device_cyber full --no-load --kgctl` in a scratch root: exit 0,
+manifest step `kgctl` ok, measured L2).
 
 Tests: `tests/kgctl/` (run discovery on fixture run trees, sampler determinism and class coverage, registry copy,
 report parsing, redaction, and the whole shell script against a stand-in kgctl). No VM needed.
 
-## 3. Results (2026-12-09, provisional registry, master control fingerprint 8f3111fc3816491a)
+## 3. Results
 
 Measured level per graph. "As built" is our output as Fuseki :3040 serves it; "after conform" is the same folder after
 `kgctl conform` (what the family pipeline would upload). Error counts are kgctl findings (one per failing focus node
-for SHACL, one per property for COREIDS). Registry findings are not counted here (section 4, R1).
+for SHACL, one per property for COREIDS). Registry findings are not counted here (only `device-hub`'s name, B2).
+
+### After the fixes on `fix/conformance` (2026-12-09/10, master control fingerprint 7f9761f9ccd25c50)
+
+| graph | run checked | checked | as built | L2 errors as built | after conform | L2 errors after conform | kgctl cost (one check) |
+|---|---|---|---|---|---|---|---|
+| device_cyber | 20261209T214619Z | full, 119,746 triples | **L2** | 0 | **L2** | 0 | 32 s, 0.5 GB |
+| crm_performance | 20261210T000811Z | full, 2,166,640 | **L1** | 1: licence (PI decision, B4) | **L2** | 0 | 10 min, 7.9 GB |
+| hub | 20261209T221659Z | full, 2,459,328 | **L1** | 1: licence (PI decision, B5) | **L2** | 0 | 10.6 min, 7.6 GB |
+| hc_incidents (local only) | 20261209T215405Z | sample 255,567 of 19,742,836 (seed 20261208) | **L1** | 2: `hci:confidence`, void form (A6, A2; on S3's branch) | **L1** | 1: `hci:confidence` | 69 s, 1.0 GB |
+| open_payments | 20261208T222611Z (**not rebuilt**, old fingerprint 8f3111fc3816491a) | sample 361,438 of 18,766,903 | **L1** | 28,742 | **L1** | 6 | 2 min, 1.8 GB |
+
+open_payments was not rebuilt for this branch on purpose: its remaining items (A2, A6, A7) and its rebuild are done
+together with its last privacy fix, after this branch merges. Its row is the old run, kept so that `kgctl.md` shows
+all five graphs. Its A1 (`retrievedAt` datatype) is fixed in `common/provenance.py` and its shapes on this branch
+and disappears with that rebuild.
+
+Every run checked here passed our own validation first and is the run :3040 serves (`latest`). On :3040 every
+`core:retrievedAt` is now `xsd:date` (device_cyber 8,821 values, hc_incidents 1,392,093, hub 89,585);
+device_cyber has 1,234 `cyber:matchScore` and 0 `cyber:confidence`; crm_performance's `void.ttl` has exactly one
+top dataset (`<https://bmedesign.org/device-reliability-kg/id/dataset/crm_performance>`, with title, description,
+rights and 20 subsets).
+
+### Before (PR #20, 2026-12-09, master control fingerprint 8f3111fc3816491a)
 
 | graph | run checked | checked | as built | L1 | L2 errors | after conform | L2 errors after conform |
 |---|---|---|---|---|---|---|---|
@@ -121,177 +146,140 @@ for SHACL, one per property for COREIDS). Registry findings are not counted here
 | device_cyber | 20261209T044923Z | full, 119,994 | **L1** | pass | 8,853 | **L1** | 1 |
 | hub | 20261208T233952Z | full, 2,326,495 | **L0** | fail (1) | 89,580 | **L0** | 0 (L1: 1) |
 
-No graph reaches L2. Two graphs miss L1, each because of one or two typed "meta" nodes without provenance (A3, A4).
-After conform the hub has no L2 error left, so fixing A4 alone would put the conformed hub at L2 (the registry
-shortname, B2, is reported separately).
-Cost: device_cyber 37 s / 0.6 GB; open_payments sample 2 min / 1.8 GB; hc_incidents sample 1.4 min / 1.2 GB;
-hub 2.3M triples 11 to 15 min / 6.9 GB. The full open_payments and hc_incidents graphs (18.8M each) would need
-roughly 60 to 90 GB in kgctl's in-memory model.
+crm_performance was not in the gate then. Summary of the change: device_cyber L1 → **L2**; hub L0 → L1 as built
+(only the licence) and L0 → **L2** after conform; hc_incidents L0 → L1; crm_performance new, L1 as built (only the
+licence) and **L2** after conform.
 
 **Do the samples stand for the whole graph?** Every finding below is per class or per property, not per record,
 except the SHACL counts, which scale with the sample. The sampler keeps every class and every predicate (none
-missing). Cross-checks:
+missing; hc_incidents now 12 classes and 66 predicates). Cross-checks from the earlier runs:
 
 | check | open_payments | hc_incidents |
 |---|---|---|
-| seed 20261208 (above) | L1; COREIDS 5, SHAPES 28,735 + 1, METADATA 1 | L0; PROV 2, COREIDS 1, SHAPES 18,560, METADATA 1 |
-| seed 7, newest build (20261209T060621Z / 20261209T054015Z) | L1; COREIDS 5, SHAPES 28,586 + 1, METADATA 1 | L0; PROV 2, COREIDS 1, SHAPES 18,536, METADATA 1 |
+| seed 20261208 | L1; COREIDS 5, SHAPES 28,735 + 1, METADATA 1 | L0; PROV 2, COREIDS 1, SHAPES 18,560, METADATA 1 |
+| seed 7, newer build (20261209T060621Z / 20261209T054015Z) | L1; COREIDS 5, SHAPES 28,586 + 1, METADATA 1 | L0; PROV 2, COREIDS 1, SHAPES 18,536, METADATA 1 |
 | PI sampler, 1 record in 100 (`reference/sample_release.py`) | L1; COREIDS **4** (no `nctId`), SHAPES 10,393 + 1, METADATA 1 | **L1**; COREIDS 1, SHAPES 13,929, METADATA 1 (**no L1-PROV**) |
 
-The two seeds agree on every check and cause. The PI's 1% sampler misses whatever lives on only a few records: it
-never picks hc_incidents' single dataset node or scheme node, so it reports **L1 for a graph that is L0**, and it
-misses `nctId` in open_payments. That is why our sampler adds the lowest-hash records of every class and predicate.
-We also grepped the newest builds (open_payments 20261209T031501Z, hc_incidents 20261209T054015Z, device_cyber
-20261209T044923Z): every defect below is still present.
+The two seeds agree on every check and cause. The PI's 1% sampler misses whatever lives on only a few records (C5).
 
-## 4. Findings and root causes
+## 4. Findings, split by who acts
 
-Classes: **(a)** real defect in our output, **(b)** artifact of the provisional registration, **(c)** kgctl
-limitation. Rule ids are in [`eval/reports/kgctl_triage.json`](../eval/reports/kgctl_triage.json).
+Rule ids are in [`eval/reports/kgctl_triage.json`](../eval/reports/kgctl_triage.json); the report classes are
+**(a)** our bug, **(b)** PI decision (or a provisional-registration artifact), **(c)** kgctl limitation.
 
-### (a) Real defects
+**Count of open "our bug" findings in this branch's scope (device_cyber, crm_performance, hub): 0.** The two left in
+hc_incidents (A2, A6) are on S3's branch; the ones left in open_payments (A2, A6, A7) are done with its next
+rebuild after this branch merges. Both are listed below so nothing is lost.
 
-**A1. `core:retrievedAt` is `xsd:dateTime`; the family rule is `xsd:date`** (L2-SHAPES, all four graphs; every
-record fails, one finding per record: open_payments 28,735 in the sample, hc_incidents 18,560 in the sample,
-device_cyber 8,851, hub 89,579 = 89,533 product-code-year records + 46 measures).
-- Rule: `shapes/core-shapes.ttl` lines 7-10 in bmedesign-kg, `core:ProvenanceDatatypeShape`:
-  `sh:targetSubjectsOf core:retrievedAt ; sh:property [ sh:path core:retrievedAt ; sh:datatype xsd:date ;
-  sh:maxCount 1 ]`, message "core:retrievedAt must be a single xsd:date". The same datatype is the declared range
-  in `core/core.ttl` line 51 (`core:retrievedAt a owl:DatatypeProperty ; rdfs:range xsd:date`), and the master's own
-  writer `bmedkg/commons.py` line 71 (`prov()`) writes `xsd:date`.
-- Ours: `common/provenance.py` `retrieved_literal()` (line 17-26) writes `"2026-12-08T22:26:12Z"^^xsd:dateTime`;
-  `provenance_triples()` (line 44) uses it for every record in all three sources and in
-  `hub/category_year/rdf.py`. One more writer does not go through it: `sources/hc_incidents/transform.py` line 121
-  writes the dataset node's `core:retrievedAt` as `xsd:dateTime` directly, so a fix in `common/` alone leaves that one.
-- Family practice: medical-device-kg on FRINK has no `core:retrievedAt`; it uses its local
-  `https://bmedesign.org/medical-device-kg/ns/retrievedAt`, and all 20,000 values we sampled are `xsd:date`
-  (e.g. `"2026-10-10"^^xsd:date`). The master maps it with a `date` transform
-  (`mappings/medical-device-kg.sssom.tsv` line 8). fda-compliance-kg and fda-substance-kg (v0.0.1) carry no
-  retrievedAt yet. So the family uses `xsd:date` everywhere it uses the property.
-- Fix (coordinator owns): write `xsd:date` (the UTC day). The exact time stays in `manifest.json`. `kgctl conform`
-  truncates to a date, which is why this disappears after conform.
+### 4.1 Our bugs
 
-**A2. `void.ttl` is not in the family form** (L2-METADATA; kgctl stops at the first problem, so it reports only
-"no dataset with dcterms:title" or "void.ttl is missing"). Rule: `bmedkg/checks/void_metadata.py` lines 4-22.
-Expected form is what `bmedkg.commons.void_ttl` (`bmedkg/commons.py` line 78) writes:
+| id | finding (check) | device_cyber | crm_performance | hub | hc_incidents | open_payments |
+|---|---|---|---|---|---|---|
+| A1 | `core:retrievedAt` was `xsd:dateTime`; the family rule is a single `xsd:date` (L2-SHAPES) | fixed | fixed | fixed | fixed | fixed in code; needs rebuild |
+| A2 | `void.ttl` not in the family form (L2-METADATA) | fixed (`common/void.py`) | fixed (`common/void.py`) | fixed (A5) | **open (S3)** | **open (S2)** |
+| A3 | typed dataset and scheme nodes without provenance (L1-PROV) | - | - | - | fixed (#22) | - |
+| A4 | hub build node without provenance (L1-PROV) | - | - | fixed | - | - |
+| A5 | hub had no `void.ttl` (L2-METADATA) | - | - | fixed | - | - |
+| A6 | local `confidence` (numeric score) collides with `core:confidence` (L2-COREIDS) | fixed: `cyber:matchScore` | fixed: `rel:matchScore` | - | **open (S3)** | **open (S2)** |
+| A7 | Manufacturer/TeachingHospital not typed `core:Organization` (L2-SHAPES, profile) | - | - | - | - | **open (S2)** |
 
-```
-<https://bmedesign.org/<sn>/id/dataset/<sn>> a void:Dataset ;
-    dcterms:title "..." ;
-    dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/> ;
-    owl:versionInfo "v0.0.1" ;                     # = registry current_release (or next_release)
-    dcterms:issued "YYYY-MM-DD"^^xsd:date .        # or dcterms:modified
-```
+What changed:
+- **A1.** `common/provenance.py` `retrieved_literal()` writes the UTC day as `xsd:date`; the exact time stays in
+  `manifest.json`. All shapes files now require `xsd:date`. Rule: master `shapes/core-shapes.ttl`
+  `core:ProvenanceDatatypeShape` ("core:retrievedAt must be a single xsd:date"), the range in `core/core.ttl`, and
+  what the master's own `bmedkg/commons.py` `prov()` writes. medical-device-kg on FRINK also uses `xsd:date`.
+- **A2/A5.** `common/void.py` `void_graph()` writes the top dataset the way `bmedkg.commons.void_ttl` does:
+  `<ns>id/dataset/<key>` with `dcterms:title`, `dcterms:license`, `owl:versionInfo "v0.0.1"` and `dcterms:issued`.
+  A static `void.ttl` in a source is merged in as `extra`, and `void_graph()` refuses an `extra` that describes a
+  second top dataset (this caught crm's hyphen/underscore split, where the titled dataset lost its description and
+  rights to an orphan node). A test checks, for every source with a static `void.ttl`, that its top dataset is the
+  transform's dataset IRI (`tests/common/test_void.py`).
+- **A4.** The hub build node carries `core:sourceDataset` (the inputs it merged, one string, core range
+  `xsd:string`) and `core:retrievedAt`.
+- **A6.** The 0-1 link score is renamed `matchScore` (device_cyber DECISIONS D27, crm_performance D24). It is not
+  mapped to `core:confidence`, which is `high|medium|low` with `core:extractionMethod`. Readers updated:
+  `eval/audit/export_audit.py` and the D14 gold query in `eval/questions.jsonl` read
+  `(cyber:matchScore|cyber:confidence)`, so they work on old and new builds (9 rows on :3040, same as the gold
+  answer). The hub's readers (`hub/details.py`, `hub/queries/cyber_advisories_for_code.rq`) already read both
+  names. Grep: no other reader of a `<prefix>:confidence` score exists outside the open_payments and hc_incidents
+  sources themselves (their renames come with A6 there).
 
-Full list per graph (all checked against the newest builds too):
+### 4.2 PI decisions
 
-| graph | rule (void_metadata.py line) | what we have | expected |
+| id | finding (check) | graphs | what the PI decides |
 |---|---|---|---|
-| open_payments | title (10-12) | `rdfs:label` only | `dcterms:title` on the top dataset |
-| | licence (13-14) | OK: `<https://creativecommons.org/publicdomain/zero/1.0/>` | same |
-| | version (15-20) | none | `owl:versionInfo "v0.0.1"` |
-| | date (21-22) | none on the top dataset (subsets have `dcterms:modified`) | `dcterms:issued` or `dcterms:modified`, `xsd:date` |
-| | (not checked) | subsets carry `core:retrievedAt` as `xsd:dateTime` | `xsd:date` if kept |
-| hc_incidents | title | `rdfs:label` only | `dcterms:title` |
-| | licence | literal "Not CC0. Source: Health Canada ..." (on purpose) | CC0 IRI; cannot be met honestly, see B3 |
-| | version | none | `owl:versionInfo "v0.0.1"` |
-| | date | none | `dcterms:issued` |
-| device_cyber | title | `rdfs:label` only | `dcterms:title` |
-| | licence | `<http://creativecommons.org/publicdomain/zero/1.0/>` (http, not https) | `<https://creativecommons.org/publicdomain/zero/1.0/>` (kgctl compares the IRI exactly) |
-| | version | none | `owl:versionInfo "v0.0.1"` |
-| | date | none | `dcterms:issued` |
-| hub | missing (8-9) | no `void.ttl` in `out/<id>/` | a file in the form above |
+| B1 | identifier properties need master mapping rows (L2-COREIDS) | open_payments: `nctId`, `pmid`, `productCode` | add the suggested rows (`core:nctId`, `core:pmid`, `core:fdaProductCode`; copies in [`eval/reports/kgctl_suggested_mappings/`](../eval/reports/kgctl_suggested_mappings/)) and run `kgctl align`, or we emit the core properties natively. Do not accept the suggested `confidence` → `core:confidence` (A6) or `reportedTrialIdentifier` → `core:fundedBy` (C1) rows. |
+| B2 | `device-hub` does not end in `-kg` (REG-SCHEMA, in every run because the registry is shared) | hub | rename (every hub IRI changes) or grant an exception |
+| B3 | hc_incidents licence is not CC0 (L2-METADATA once A2 is fixed) | hc_incidents | register it at all (never uploaded)? If so, a licence exemption |
+| B4 | crm_performance licence is not CC0 (L2-METADATA; its only finding) | crm_performance | whether facts extracted from an "All Rights Reserved" manufacturer report may be published as CC0. Our `void.ttl` says "Not CC0 (pending PI decision)" and keeps the rights statement on the top dataset |
+| B5 | hub licence is not CC0 (L2-METADATA; its only data finding) | hub | the hub table has counts derived from Health Canada data (`ca_*` columns). Follows B3: drop those columns from a published hub, or an exemption |
+| B6 | `kgctl conform` always rewrites `void.ttl` as CC0 | hc_incidents, crm_performance, hub | this is why all three reach L2 (hub, crm) or lose the licence finding after conform. A conformed folder of non-CC0 data must never be uploaded; our conformed copies are local scratch on the VM |
+| B7 | registration itself | all five | accept (or change) the entries in [`scripts/kgctl_registry_provisional.yaml`](../scripts/kgctl_registry_provisional.yaml): shortnames, namespaces `https://bmedesign.org/<shortname>/`, owner and developers, profiles, `current_release` v0.0.1 |
 
-**A3. hc_incidents: two typed nodes without provenance** (L1-PROV; makes the graph L0).
-`<ns>id/dataset/<run id>` (typed `void:Dataset`, has `core:retrievedAt`, no `core:sourceDataset`;
-`sources/hc_incidents/transform.py` lines 117-125) and `<ns>id/scheme/hc_imdrf_codes` (typed
-`skos:ConceptScheme`, neither property; lines 141-143). kgctl treats every typed node whose IRI is a record root as
-a record. Fix: give both the provenance block, or describe the build in `void.ttl` only and do not type it in the data.
-Note the dataset IRI changes with every build (it embeds the run id).
+### 4.3 kgctl limitations (with minimal reproductions)
 
-**A4. hub: the build node has no provenance** (L1-PROV; makes the hub L0). `<https://bmedesign.org/device-hub/id/build/<run id>>`
-is typed `hub:HubBuild` (`hub/category_year/rdf.py` line 111) and every record's `core:sourceDataset` points at
-it, but it has only `dcterms:created`. Fix: give it `core:sourceDataset` (the source graphs and run ids it merges)
-and `core:retrievedAt` (date of the newest input), or move it to `void.ttl`.
+[`scripts/kgctl_repro.py`](../scripts/kgctl_repro.py) builds tiny synthetic release folders (no data from any of our
+sources) under a temporary copy of the master with one provisional entry `kgctl-repro-kg`, and runs the master's
+own `kgctl check`, `kgctl conform`, `reference/sample_release.py` and `bmedkg.conform.root_of` on them. Observed on
+2026-12-10, fingerprint 7f9761f9ccd25c50:
 
-**A5. hub: no `void.ttl`** (L2-METADATA) - see A2. (`kgctl conform` writes a fresh one from the registry entry,
-so this one disappears after conform.)
+**C1. Value-pattern false positive for NIH project numbers** (L2-COREIDS, open_payments
+`reportedTrialIdentifier`). The property holds study ids sponsors typed into Open Payments; some look like
+`CIMRD` + 6 digits, which matches the `nihProjectNumber` pattern `^[A-Z][A-Z0-9]{2}[A-Z]{2}\d{6}$`. They are not NIH
+grants. Repro: three such values on a local property → **L1**, "local property carries a shared identifier
+(nihProjectNumber) but has no core mapping; suggested row core:fundedBy". Control (same property, non-matching
+values) → **L2**. The PI rejects the row (`kgctl accept <run> open-payments-kg --exclude
+open-payments-kg:reportedTrialIdentifier`).
 
-**A6. Local `confidence` collides with `core:confidence`** (L2-COREIDS, open_payments, hc_incidents,
-device_cyber; one finding per graph, survives conform). Our link nodes carry `<ns>confidence` with a numeric 0-1
-score. kgctl requires any local property named like a core provenance property to be mapped, but
-`core:confidence` is `high|medium|low` with a `core:extractionMethod` (core-shapes.ttl `core:ConfidenceShape`), so
-the suggested `skos:exactMatch` row would be wrong and would then fail that shape. Fix: rename the score (e.g.
-`<ns>matchScore`) and, where useful, also emit `core:confidence` high|medium|low with `core:extractionMethod`.
+**C2. `kgctl conform` reads only literal `core:sourceDataset` values.** Ours are IRIs of a `void:Dataset` node (core
+declares `rdfs:range xsd:string`). Repro:
+- `kgctl check` accepts the IRIs: **L2**.
+- conform on an all-IRI release adds nothing: "data.nt: no record provenance and no file_defaults", "provenance
+  not derivable for 3 nodes of Study / 1 of void:Dataset" (`provenance_unresolved` 4). Harmless: our records
+  already carry provenance (device_cyber 4,354 nodes, crm_performance 579, hc_incidents sample 4,692 reported the
+  same way; all still pass after conform).
+- conform on a mixed release (one literal in the file) adds that literal to every record that has an IRI, so
+  those records end with **two** `core:sourceDataset` values (repro: 3 of 3). **This happens to the conformed
+  hub:** its build node's `core:sourceDataset` is a literal, so conform added it to the 50 `id/measure/*` nodes
+  (`sourceDataset_added` 50). No check fails on it, but it is wrong data. The as-built hub is correct. If the PI
+  keeps IRIs (D5) conform should leave IRI values alone; otherwise we switch to strings.
 
-**A7. open_payments: Manufacturer and TeachingHospital nodes are not typed `core:Organization`** (L2-SHAPES,
-1 finding: "profile 'organization' expects core:Organization nodes but there are none"). The ontology says
-`op:Manufacturer rdfs:subClassOf core:Organization`, but kgctl and FRINK use no inference. hc_incidents and
-device_cyber assert `core:Organization` directly and pass. Fix: also emit `rdf:type core:Organization` (or the PI
-adds the suggested class mapping and drops the profile until then).
+**C3. Record roots are the first two IRI segments after `id/`** (`root_of`). Repro: `id/product/di/<di>` →
+root `id/product/di` for every product; `id/study/s1` → itself. open_payments mints `id/product/di/<di>` and
+`id/study/name/<hash>`, so kgctl and the PI's sampler treat all products as parts of one record. Harmless for L1/L2
+today (each node carries its own provenance), but a whole-record sample keeps all of them or none.
 
-### (b) Provisional-registration artifacts
+**C4. Memory.** kgctl holds the graph in rdflib several times over (3 to 5 KB per triple at peak: crm_performance
+2.2M triples 7.9 GB, hub 2.5M 7.6 GB). open_payments and hc_incidents (19M each) need 60 to 90 GB, so they are
+checked on samples on this VM.
 
-**B1. Identifier properties need master mapping rows** (L2-COREIDS, open_payments: `nctId`, `pmid`,
-`productCode`). Every family graph has a `mappings/<kg>.sssom.tsv` in the master; ours do not exist yet. kgctl wrote
-suggested rows (`core:nctId`, `core:pmid`, `core:fdaProductCode`; copies in
-[`eval/reports/kgctl_suggested_mappings/`](../eval/reports/kgctl_suggested_mappings/)); those three are correct. The
-same files also suggest `confidence` -> `core:confidence` (wrong, see A6) and `reportedTrialIdentifier` ->
-`core:fundedBy` (wrong, see C1); do not accept those two. Either the PI adds them at
-registration and runs `kgctl align`, or the source emits the core properties natively. Not a data defect.
-
-**B2. `device-hub` does not end in `-kg`** (REG-SCHEMA, reported in every run because the registry is shared).
-Our hub IRIs use `https://bmedesign.org/device-hub/`. PI decision (D2).
-
-**B3. hc_incidents licence is not CC0** (L2-METADATA would fail on the licence once A2 is fixed). Honest by design;
-the graph is local only. PI decision (D3). **`kgctl conform` rewrote hc_incidents' `void.ttl` to say CC0** (seen in
-our conformed copy on the VM, which is local scratch and never uploaded): never use a conformed hc_incidents folder
-for anything but local checks.
-
-### (c) kgctl limitations
-
-**C1. `reportedTrialIdentifier` is a false positive** (L2-COREIDS, open_payments). It holds the non-NCT study ids
-sponsors typed into Open Payments (e.g. CIMRD followed by 6 digits); some match the NIH project-number pattern, so
-kgctl suggests mapping it to `core:fundedBy` (`id:nihProjectNumber`). They are not NIH grants. Fix: the PI rejects
-the row (`kgctl accept <run> open-payments-kg --exclude open-payments-kg:reportedTrialIdentifier`).
-
-**C2. `kgctl conform` cannot read our `core:sourceDataset`.** We emit an IRI (our dataset node); core declares
-`rdfs:range xsd:string` (`core/core.ttl` line 48) and conform reads only literals, so it logs "provenance not
-derivable" (open_payments 6,112 nodes in the sample, device_cyber 4,354, hc_incidents 4,759) and adds nothing.
-No check fails on this today, but L2-SHAPES does not check `sourceDataset`'s datatype either. PI decision (D5).
-
-**C3. Record roots are the first two IRI segments after `id/`.** open_payments mints `id/product/di/<di>` and
-`id/study/name/<hash>`, so kgctl (and the PI's sampler) sees all products as parts of one record `id/product/di`,
-and all studies as parts of `id/study/name`. Harmless for L1/L2 today (parts inherit provenance from the record, and
-these nodes carry their own), but a sample that keeps whole records keeps all or none of them. Worth knowing before
-the PI samples open_payments.
-
-**C5. A plain 1% record sample can pass a graph that fails** (see section 3): the PI's `reference/sample_release.py`
-drops singleton records, and L1-PROV failures often sit exactly there (dataset, scheme and build nodes). Samples
-for kgctl should keep at least one record of every class and predicate, as `scripts/kgctl_check.py sample` does.
-
-**C4. Memory.** kgctl loads everything into rdflib (3 to 5 KB of memory per triple at peak). The two 18.8M-triple graphs (60 to 90 GB) can
-only be checked on samples on this VM.
+**C5. A plain 1% record sample can pass a graph that fails.** Repro: a release of 300 good records plus one
+singleton record without provenance measures **L0** ("record has no sourceDataset, retrievedAt");
+`reference/sample_release.py` keeps 15 of 1,502 triples (1 record in 100), drops the singleton, and the sample
+measures **L2**. On real data it reported hc_incidents as L1 when it was L0 (section 3). Our sampler adds the
+lowest-hash records of every class and predicate.
 
 ## 5. What the PI must decide
 
-- **D1. Register the graphs** (or not) with the entries in
-  [`scripts/kgctl_registry_provisional.yaml`](../scripts/kgctl_registry_provisional.yaml): shortnames, namespaces
-  `https://bmedesign.org/<shortname>/`, owner/developers, profiles (`organization` for the three sources),
-  `current_release` v0.0.1.
-- **D2. Hub shortname:** rename `device-hub` to e.g. `device-hub-kg` (every hub IRI changes) or grant an exception.
-- **D3. hc_incidents:** register it at all (it is never uploaded)? If so, an L2-METADATA licence exemption, and a rule
-  that `kgctl conform` output for it is never uploaded (conform states CC0).
+- **D1. Register the graphs** (B7).
+- **D2. Hub shortname** (B2).
+- **D3. Licences:** hc_incidents (B3), crm_performance (B4), and the hub's `ca_*` columns (B5); and a rule that
+  conformed folders of non-CC0 data are never uploaded (B6).
 - **D4. Mapping rows** for open_payments (B1), the rejection of `reportedTrialIdentifier` (C1), and whether
-  `Manufacturer`/`TeachingHospital` map to `core:Organization` in the master or we type them (A7).
-- **D5. `core:sourceDataset` as an IRI** (C2): accept IRIs pointing at a `void:Dataset` node, or we switch to the
-  family's string form.
+  `Manufacturer`/`TeachingHospital` map to `core:Organization` in the master or we type them (A7, we plan to type them).
+- **D5. `core:sourceDataset` as an IRI** (C2): accept IRIs pointing at a `void:Dataset` node (and conform leaves
+  them alone), or we switch to the family's string form.
 
 ## 6. Re-running
 
+On the VM (`kgctl_check.sh` takes `heavy.lock` itself for each heavy step: do not wrap it in another `flock`):
+
 ```
-scripts/kgctl_check.sh all --level L2 --conform     # on the VM; ~25 min of heavy.lock time in total
+scripts/kgctl_check.sh all --level L2 --conform     # ~1 h of heavy.lock time in total (crm and hub ~10 min per check)
+scripts/kgctl_check.sh crm_performance --level L2 --conform
+$DRKG_ROOT/kgctl-venv/bin/python scripts/kgctl_repro.py --master /srv/medical-device-kg/master/bmedesign-kg
 ```
 
 The script finds the newest validated run itself; reports land in `eval/reports/kgctl_<key>.json`
-(`.conformed.json`) and `eval/reports/kgctl.md`.
+(`.conformed.json`) and `eval/reports/kgctl.md`. `KGCTL_WORK` and `KGCTL_REPORTS` move its scratch and report
+folders, so two people can run it at once without overwriting each other.

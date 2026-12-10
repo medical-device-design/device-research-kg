@@ -8,12 +8,14 @@ Root-cause classes: **a** real defect in our output, **b** provisional-registrat
 |---|---|---|---|---|---|---|---|---|
 | open-payments-kg | as built | 20261208T222611Z | sample 361,438 of 18,766,903 triples (seed 20261208) | **L1** | pass | fail | 0 / 28742 | 0 |
 | open-payments-kg | after kgctl conform | 20261208T222611Z | sample 361,438 of 18,766,903 triples (seed 20261208) | **L1** | pass | fail | 0 / 6 | 0 |
-| hc-device-incidents-kg | as built | 20261209T011432Z | sample 250,791 of 18,872,172 triples (seed 20261208) | **L0** | fail | fail | 2 / 18562 | 0 |
-| hc-device-incidents-kg | after kgctl conform | 20261209T011432Z | sample 250,791 of 18,872,172 triples (seed 20261208) | **L0** | fail | fail | 2 / 1 | 0 |
-| device-cyber-kg | as built | 20261209T044923Z | full (119,994 triples) | **L1** | pass | fail | 0 / 8853 | 0 |
-| device-cyber-kg | after kgctl conform | 20261209T044923Z | full (119,994 triples) | **L1** | pass | fail | 0 / 1 | 0 |
-| device-hub | as built | 20261208T233952Z | full (2,326,495 triples) | **L0** | fail | fail | 1 / 89580 | 0 |
-| device-hub | after kgctl conform | 20261208T233952Z | full (2,326,495 triples) | **L0** | fail | fail | 1 / 0 | 0 |
+| hc-device-incidents-kg | as built | 20261210T041134Z | sample 255,567 of 19,742,834 triples (seed 20261208) | **L1** | pass | fail | 0 / 1 | 0 |
+| hc-device-incidents-kg | after kgctl conform | 20261209T215405Z | sample 255,567 of 19,742,836 triples (seed 20261208) | **L1** | pass | fail | 0 / 1 | 0 |
+| device-cyber-kg | as built | 20261209T214619Z | full (119,746 triples) | **L2** | pass | pass | 0 / 0 | 0 |
+| device-cyber-kg | after kgctl conform | 20261209T214619Z | full (119,746 triples) | **L2** | pass | pass | 0 / 0 | 0 |
+| device-reliability-kg | as built | 20261210T000811Z | full (2,166,640 triples) | **L1** | pass | fail | 0 / 1 | 0 |
+| device-reliability-kg | after kgctl conform | 20261210T000811Z | full (2,166,640 triples) | **L2** | pass | pass | 0 / 0 | 0 |
+| device-hub | as built | 20261209T221659Z | full (2,459,328 triples) | **L1** | pass | fail | 0 / 1 | 0 |
+| device-hub | after kgctl conform | 20261209T221659Z | full (2,459,328 triples) | **L2** | pass | pass | 0 / 0 | 0 |
 
 ## open-payments-kg (`open_payments`), as built
 
@@ -79,30 +81,26 @@ Registry findings in this run (about the registry copy, not this graph's data):
 
 ## hc-device-incidents-kg (`hc_incidents`), as built
 
-kgctl run `20261209T053815641735Z-d9724f`, control fingerprint `8f3111fc3816491a`; our run `20261209T011432Z`; kgctl exit 1, 82.8 s, peak RSS 1159 MB. Examples are redacted (local-only data).
+kgctl run `20261210T043931777796Z-c196a8`, control fingerprint `7f9761f9ccd25c50`; our run `20261210T041134Z`; kgctl exit 1, 70.2 s, peak RSS 974 MB. Examples are redacted (local-only data).
 
 | level | check | result | errors | warnings | root cause: class, count |
 |---|---|---|---|---|---|
 | L1 | L1-SYNTAX | pass | 0 | 0 | - |
 | L1 | L1-LABEL | pass | 0 | 0 | - |
-| L1 | L1-PROV | fail | 2 | 0 | `hc-dataset-node-no-provenance` (a): 1; `hc-scheme-no-provenance` (a): 1 |
+| L1 | L1-PROV | pass | 0 | 0 | - |
 | L1 | L1-SCRUB | pass | 0 | 0 | - |
 | L1 | L1-LICENSED | pass | 0 | 0 | - |
 | L1 | L1-CORE-OWNERSHIP | pass | 0 | 0 | - |
 | L2 | L2-IDFORMAT | pass | 0 | 0 | - |
-| L2 | L2-COREIDS | fail | 1 | 0 | `confidence-name-collision` (a): 1 |
+| L2 | L2-COREIDS | pass | 0 | 0 | - |
 | L2 | L2-MAPPING | pass | 0 | 0 | - |
 | L2 | L2-CANONICAL | pass | 0 | 0 | - |
-| L2 | L2-SHAPES | fail | 18,560 | 0 | `retrievedAt-datetime` (a): 18,560 |
-| L2 | L2-METADATA | fail | 1 | 0 | `void-no-dcterms-title` (a): 1 |
+| L2 | L2-SHAPES | pass | 0 | 0 | - |
+| L2 | L2-METADATA | fail | 1 | 0 | `hc-licence-not-cc0` (b): 1 |
 
 Root causes:
 
-- **L1-PROV / `hc-dataset-node-no-provenance`** (real defect in our output, 1 errors, 0 warnings; owner: hc_incidents (sources/hc_incidents/transform.py:117-125, dataset node)): The transform types its dataset node <ns>id/dataset/<run id> as void:Dataset in the data and every record's core:sourceDataset points at it, but the node itself has no core:sourceDataset (it has core:retrievedAt, written directly as xsd:dateTime at transform.py:121, not through common/provenance.py). kgctl treats every typed node as a record that needs both. Fix: Either give the dataset node core:sourceDataset (e.g. the Health Canada extract URL as a string) and an xsd:date core:retrievedAt, or describe the build only in void.ttl and do not type it in the data. Note: the coordinated common/provenance.py fix will not change transform.py:121; it writes xsd:dateTime itself. Example: subject `https://bmedesign.org/hc-device-incidents-kg/id/dataset/...`, file `data/hc_incidents-00001.nt`
-- **L1-PROV / `hc-scheme-no-provenance`** (real defect in our output, 1 errors, 0 warnings; owner: hc_incidents (sources/hc_incidents/transform.py:141-143, IMDRF code scheme node)): The skos:ConceptScheme node <ns>id/scheme/hc_imdrf_codes is typed and labelled but carries no core:sourceDataset or core:retrievedAt. Its codes (skos:inScheme it) are records with their own provenance, but the scheme node is a record root of its own. Fix: Add the provenance block to the scheme node (provenance_triples(scheme, ds, retrieved_at, 'hc-imdrf-codes')), as for every other typed node. Example: subject `https://bmedesign.org/hc-device-incidents-kg/id/scheme/...`, file `data/hc_incidents-00001.nt`
-- **L2-COREIDS / `confidence-name-collision`** (real defect in our output, 1 errors, 0 warnings; owner: source that emits <ns>confidence (link nodes)): Our link nodes carry a local `confidence` property with a numeric score (0-1). kgctl treats any local property named like a core provenance property as needing a mapping, but core:confidence is the family's high|medium|low label, so mapping ours to it would then fail core:ConfidenceShape. Fix: Rename the numeric score (e.g. <ns>matchScore, which is what core:matchScore means: a 0-1 score) or also emit core:confidence high|medium|low with core:extractionMethod. Alternatively ask the PI to record the suggested mapping as rejected (kgctl accept --exclude). Example: predicate `https://bmedesign.org/hc-device-incidents-kg/ns/confidence`, file `data/hc_incidents-00001.nt`
-- **L2-SHAPES / `retrievedAt-datetime`** (real defect in our output, 18,560 errors, 0 warnings; owner: common/provenance.py (shared helper; every source)): common.provenance.retrieved_literal() writes core:retrievedAt as xsd:dateTime; core.ttl declares rdfs:range xsd:date and core-shapes.ttl requires a single xsd:date. Every record fails, one value each (no record has two). Fix: Emit core:retrievedAt as xsd:date (UTC day of retrieval); keep the exact time in the run manifest or a local property. `kgctl conform` truncates it to a date, but our pipeline does not run conform. Example: subject `https://bmedesign.org/hc-device-incidents-kg/id/company-role/...`, predicate `https://bmedesign.org/core/ns/retrievedAt`, file `data/hc_incidents-00004.nt`
-- **L2-METADATA / `void-no-dcterms-title`** (real defect in our output, 1 errors, 0 warnings; owner: the source's void.ttl writer): Our void.ttl names the dataset with rdfs:label only; the family rule reads dcterms:title, dcterms:license (CC0, https IRI), owl:versionInfo matching the registry and dcterms:issued or dcterms:modified. Fix: Write void.ttl the family way (bmedkg.commons.void_ttl): dcterms:title, dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/>, owl:versionInfo "v0.0.1", dcterms:issued "YYYY-MM-DD"^^xsd:date on the main dataset. Example: file `void.ttl`
+- **L2-METADATA / `hc-licence-not-cc0`** (provisional-registration artifact, 1 errors, 0 warnings; owner: PI decision (hc_incidents is local only)): Health Canada data is not CC0; our void.ttl says so on purpose. The family L2 rule requires CC0, so this graph cannot reach L2 as long as it is honest about its licence. Fix: None in the data. PI decides whether hc_incidents is registered at all (it is never uploaded); if it is, an L2-METADATA exemption is needed. Never run kgctl conform for upload on it: conform writes a CC0 void.ttl. Example: subject `https://bmedesign.org/hc-device-incidents-kg/id/dataset/...`, file `void.ttl`
 
 Registry findings in this run (about the registry copy, not this graph's data):
 
@@ -110,13 +108,13 @@ Registry findings in this run (about the registry copy, not this graph's data):
 
 ## hc-device-incidents-kg (`hc_incidents`), after kgctl conform
 
-kgctl run `20261209T064329893776Z-09f165`, control fingerprint `8f3111fc3816491a`; our run `20261209T011432Z`; kgctl exit 1, 65.4 s, peak RSS 962 MB. Examples are redacted (local-only data).
+kgctl run `20261209T232656485654Z-baa3ab`, control fingerprint `7f9761f9ccd25c50`; our run `20261209T215405Z`; kgctl exit 1, 65.5 s, peak RSS 974 MB. Examples are redacted (local-only data).
 
 | level | check | result | errors | warnings | root cause: class, count |
 |---|---|---|---|---|---|
 | L1 | L1-SYNTAX | pass | 0 | 0 | - |
 | L1 | L1-LABEL | pass | 0 | 0 | - |
-| L1 | L1-PROV | fail | 2 | 0 | `hc-dataset-node-no-provenance` (a): 1; `hc-scheme-no-provenance` (a): 1 |
+| L1 | L1-PROV | pass | 0 | 0 | - |
 | L1 | L1-SCRUB | pass | 0 | 0 | - |
 | L1 | L1-LICENSED | pass | 0 | 0 | - |
 | L1 | L1-CORE-OWNERSHIP | pass | 0 | 0 | - |
@@ -129,8 +127,6 @@ kgctl run `20261209T064329893776Z-09f165`, control fingerprint `8f3111fc3816491a
 
 Root causes:
 
-- **L1-PROV / `hc-dataset-node-no-provenance`** (real defect in our output, 1 errors, 0 warnings; owner: hc_incidents (sources/hc_incidents/transform.py:117-125, dataset node)): The transform types its dataset node <ns>id/dataset/<run id> as void:Dataset in the data and every record's core:sourceDataset points at it, but the node itself has no core:sourceDataset (it has core:retrievedAt, written directly as xsd:dateTime at transform.py:121, not through common/provenance.py). kgctl treats every typed node as a record that needs both. Fix: Either give the dataset node core:sourceDataset (e.g. the Health Canada extract URL as a string) and an xsd:date core:retrievedAt, or describe the build only in void.ttl and do not type it in the data. Note: the coordinated common/provenance.py fix will not change transform.py:121; it writes xsd:dateTime itself. Example: subject `https://bmedesign.org/hc-device-incidents-kg/id/dataset/...`, file `data/hc_incidents-00001.nt.gz`
-- **L1-PROV / `hc-scheme-no-provenance`** (real defect in our output, 1 errors, 0 warnings; owner: hc_incidents (sources/hc_incidents/transform.py:141-143, IMDRF code scheme node)): The skos:ConceptScheme node <ns>id/scheme/hc_imdrf_codes is typed and labelled but carries no core:sourceDataset or core:retrievedAt. Its codes (skos:inScheme it) are records with their own provenance, but the scheme node is a record root of its own. Fix: Add the provenance block to the scheme node (provenance_triples(scheme, ds, retrieved_at, 'hc-imdrf-codes')), as for every other typed node. Example: subject `https://bmedesign.org/hc-device-incidents-kg/id/scheme/...`, file `data/_conform_additions.nt.gz`
 - **L2-COREIDS / `confidence-name-collision`** (real defect in our output, 1 errors, 0 warnings; owner: source that emits <ns>confidence (link nodes)): Our link nodes carry a local `confidence` property with a numeric score (0-1). kgctl treats any local property named like a core provenance property as needing a mapping, but core:confidence is the family's high|medium|low label, so mapping ours to it would then fail core:ConfidenceShape. Fix: Rename the numeric score (e.g. <ns>matchScore, which is what core:matchScore means: a 0-1 score) or also emit core:confidence high|medium|low with core:extractionMethod. Alternatively ask the PI to record the suggested mapping as rejected (kgctl accept --exclude). Example: predicate `https://bmedesign.org/hc-device-incidents-kg/ns/confidence`, file `data/hc_incidents-00001.nt.gz`
 
 Registry findings in this run (about the registry copy, not this graph's data):
@@ -139,7 +135,7 @@ Registry findings in this run (about the registry copy, not this graph's data):
 
 ## device-cyber-kg (`device_cyber`), as built
 
-kgctl run `20261209T070355520165Z-ab81f9`, control fingerprint `8f3111fc3816491a`; our run `20261209T044923Z`; kgctl exit 1, 36.6 s, peak RSS 594 MB.
+kgctl run `20261209T223927920724Z-74a9e2`, control fingerprint `7f9761f9ccd25c50`; our run `20261209T214619Z`; kgctl exit 1, 31.9 s, peak RSS 499 MB.
 
 | level | check | result | errors | warnings | root cause: class, count |
 |---|---|---|---|---|---|
@@ -150,17 +146,11 @@ kgctl run `20261209T070355520165Z-ab81f9`, control fingerprint `8f3111fc3816491a
 | L1 | L1-LICENSED | pass | 0 | 0 | - |
 | L1 | L1-CORE-OWNERSHIP | pass | 0 | 0 | - |
 | L2 | L2-IDFORMAT | pass | 0 | 0 | - |
-| L2 | L2-COREIDS | fail | 1 | 0 | `confidence-name-collision` (a): 1 |
+| L2 | L2-COREIDS | pass | 0 | 0 | - |
 | L2 | L2-MAPPING | pass | 0 | 0 | - |
 | L2 | L2-CANONICAL | pass | 0 | 0 | - |
-| L2 | L2-SHAPES | fail | 8,851 | 0 | `retrievedAt-datetime` (a): 8,851 |
-| L2 | L2-METADATA | fail | 1 | 0 | `void-no-dcterms-title` (a): 1 |
-
-Root causes:
-
-- **L2-COREIDS / `confidence-name-collision`** (real defect in our output, 1 errors, 0 warnings; owner: source that emits <ns>confidence (link nodes)): Our link nodes carry a local `confidence` property with a numeric score (0-1). kgctl treats any local property named like a core provenance property as needing a mapping, but core:confidence is the family's high|medium|low label, so mapping ours to it would then fail core:ConfidenceShape. Fix: Rename the numeric score (e.g. <ns>matchScore, which is what core:matchScore means: a 0-1 score) or also emit core:confidence high|medium|low with core:extractionMethod. Alternatively ask the PI to record the suggested mapping as rejected (kgctl accept --exclude). Example: predicate `https://bmedesign.org/device-cyber-kg/ns/confidence`, file `data/device_cyber-00001.nt`
-- **L2-SHAPES / `retrievedAt-datetime`** (real defect in our output, 8,851 errors, 0 warnings; owner: common/provenance.py (shared helper; every source)): common.provenance.retrieved_literal() writes core:retrievedAt as xsd:dateTime; core.ttl declares rdfs:range xsd:date and core-shapes.ttl requires a single xsd:date. Every record fails, one value each (no record has two). Fix: Emit core:retrievedAt as xsd:date (UTC day of retrieval); keep the exact time in the run manifest or a local property. `kgctl conform` truncates it to a date, but our pipeline does not run conform. Example: subject `https://bmedesign.org/device-cyber-kg/id/score/icsma_25_051_01/cve_2025_1001/3_1/0`, predicate `https://bmedesign.org/core/ns/retrievedAt`, file `data/device_cyber-00001.nt`
-- **L2-METADATA / `void-no-dcterms-title`** (real defect in our output, 1 errors, 0 warnings; owner: the source's void.ttl writer): Our void.ttl names the dataset with rdfs:label only; the family rule reads dcterms:title, dcterms:license (CC0, https IRI), owl:versionInfo matching the registry and dcterms:issued or dcterms:modified. Fix: Write void.ttl the family way (bmedkg.commons.void_ttl): dcterms:title, dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/>, owl:versionInfo "v0.0.1", dcterms:issued "YYYY-MM-DD"^^xsd:date on the main dataset. Example: file `void.ttl`
+| L2 | L2-SHAPES | pass | 0 | 0 | - |
+| L2 | L2-METADATA | pass | 0 | 0 | - |
 
 Registry findings in this run (about the registry copy, not this graph's data):
 
@@ -168,7 +158,7 @@ Registry findings in this run (about the registry copy, not this graph's data):
 
 ## device-cyber-kg (`device_cyber`), after kgctl conform
 
-kgctl run `20261209T070441732559Z-22f0cd`, control fingerprint `8f3111fc3816491a`; our run `20261209T044923Z`; kgctl exit 1, 32.0 s, peak RSS 500 MB.
+kgctl run `20261209T225114686749Z-d2daaa`, control fingerprint `7f9761f9ccd25c50`; our run `20261209T214619Z`; kgctl exit 1, 31.4 s, peak RSS 499 MB.
 
 | level | check | result | errors | warnings | root cause: class, count |
 |---|---|---|---|---|---|
@@ -179,15 +169,61 @@ kgctl run `20261209T070441732559Z-22f0cd`, control fingerprint `8f3111fc3816491a
 | L1 | L1-LICENSED | pass | 0 | 0 | - |
 | L1 | L1-CORE-OWNERSHIP | pass | 0 | 0 | - |
 | L2 | L2-IDFORMAT | pass | 0 | 0 | - |
-| L2 | L2-COREIDS | fail | 1 | 0 | `confidence-name-collision` (a): 1 |
+| L2 | L2-COREIDS | pass | 0 | 0 | - |
 | L2 | L2-MAPPING | pass | 0 | 0 | - |
 | L2 | L2-CANONICAL | pass | 0 | 0 | - |
 | L2 | L2-SHAPES | pass | 0 | 0 | - |
 | L2 | L2-METADATA | pass | 0 | 0 | - |
 
+Registry findings in this run (about the registry copy, not this graph's data):
+
+- REG-SCHEMA `device-hub`: shortname must be lowercase, hyphenated and end in -kg (x1)
+
+## device-reliability-kg (`crm_performance`), as built
+
+kgctl run `20261210T001733725478Z-43fb58`, control fingerprint `7f9761f9ccd25c50`; our run `20261210T000811Z`; kgctl exit 1, 602.7 s, peak RSS 7893 MB.
+
+| level | check | result | errors | warnings | root cause: class, count |
+|---|---|---|---|---|---|
+| L1 | L1-SYNTAX | pass | 0 | 0 | - |
+| L1 | L1-LABEL | pass | 0 | 0 | - |
+| L1 | L1-PROV | pass | 0 | 0 | - |
+| L1 | L1-SCRUB | pass | 0 | 0 | - |
+| L1 | L1-LICENSED | pass | 0 | 0 | - |
+| L1 | L1-CORE-OWNERSHIP | pass | 0 | 0 | - |
+| L2 | L2-IDFORMAT | pass | 0 | 0 | - |
+| L2 | L2-COREIDS | pass | 0 | 0 | - |
+| L2 | L2-MAPPING | pass | 0 | 0 | - |
+| L2 | L2-CANONICAL | pass | 0 | 0 | - |
+| L2 | L2-SHAPES | pass | 0 | 0 | - |
+| L2 | L2-METADATA | fail | 1 | 0 | `crm-licence-not-cc0` (b): 1 |
+
 Root causes:
 
-- **L2-COREIDS / `confidence-name-collision`** (real defect in our output, 1 errors, 0 warnings; owner: source that emits <ns>confidence (link nodes)): Our link nodes carry a local `confidence` property with a numeric score (0-1). kgctl treats any local property named like a core provenance property as needing a mapping, but core:confidence is the family's high|medium|low label, so mapping ours to it would then fail core:ConfidenceShape. Fix: Rename the numeric score (e.g. <ns>matchScore, which is what core:matchScore means: a 0-1 score) or also emit core:confidence high|medium|low with core:extractionMethod. Alternatively ask the PI to record the suggested mapping as rejected (kgctl accept --exclude). Example: predicate `https://bmedesign.org/device-cyber-kg/ns/confidence`, file `data/device_cyber-00001.nt.gz`
+- **L2-METADATA / `crm-licence-not-cc0`** (provisional-registration artifact, 1 errors, 0 warnings; owner: PI decision (licence of facts extracted from an All Rights Reserved report)): crm_performance publishes facts (numbers, model numbers, dates) extracted from the Abbott CRM Product Performance Report, (c) Abbott, All Rights Reserved. Its void.ttl does not claim CC0 for them; the family L2 rule requires the CC0 IRI. Fix: None in the data. The PI decides whether these facts may be released under CC0 (then void.ttl states CC0 with the Abbott rights note) or the graph gets an L2-METADATA exemption. Example: subject `https://bmedesign.org/device-reliability-kg/id/dataset/crm_performance`, file `void.ttl`
+
+Registry findings in this run (about the registry copy, not this graph's data):
+
+- REG-SCHEMA `device-hub`: shortname must be lowercase, hyphenated and end in -kg (x1)
+
+## device-reliability-kg (`crm_performance`), after kgctl conform
+
+kgctl run `20261210T011902902085Z-a22122`, control fingerprint `7f9761f9ccd25c50`; our run `20261210T000811Z`; kgctl exit 1, 597.0 s, peak RSS 7893 MB.
+
+| level | check | result | errors | warnings | root cause: class, count |
+|---|---|---|---|---|---|
+| L1 | L1-SYNTAX | pass | 0 | 0 | - |
+| L1 | L1-LABEL | pass | 0 | 0 | - |
+| L1 | L1-PROV | pass | 0 | 0 | - |
+| L1 | L1-SCRUB | pass | 0 | 0 | - |
+| L1 | L1-LICENSED | pass | 0 | 0 | - |
+| L1 | L1-CORE-OWNERSHIP | pass | 0 | 0 | - |
+| L2 | L2-IDFORMAT | pass | 0 | 0 | - |
+| L2 | L2-COREIDS | pass | 0 | 0 | - |
+| L2 | L2-MAPPING | pass | 0 | 0 | - |
+| L2 | L2-CANONICAL | pass | 0 | 0 | - |
+| L2 | L2-SHAPES | pass | 0 | 0 | - |
+| L2 | L2-METADATA | pass | 0 | 0 | - |
 
 Registry findings in this run (about the registry copy, not this graph's data):
 
@@ -195,13 +231,13 @@ Registry findings in this run (about the registry copy, not this graph's data):
 
 ## device-hub (`hub`), as built
 
-kgctl run `20261209T072911520136Z-fca443`, control fingerprint `8f3111fc3816491a`; our run `20261208T233952Z`; kgctl exit 1, 674.9 s, peak RSS 6704 MB.
+kgctl run `20261209T232804083919Z-b6f046`, control fingerprint `7f9761f9ccd25c50`; our run `20261209T221659Z`; kgctl exit 1, 638.5 s, peak RSS 7602 MB.
 
 | level | check | result | errors | warnings | root cause: class, count |
 |---|---|---|---|---|---|
 | L1 | L1-SYNTAX | pass | 0 | 0 | - |
 | L1 | L1-LABEL | pass | 0 | 0 | - |
-| L1 | L1-PROV | fail | 1 | 0 | `hub-build-node-no-provenance` (a): 1 |
+| L1 | L1-PROV | pass | 0 | 0 | - |
 | L1 | L1-SCRUB | pass | 0 | 0 | - |
 | L1 | L1-LICENSED | pass | 0 | 0 | - |
 | L1 | L1-CORE-OWNERSHIP | pass | 0 | 0 | - |
@@ -209,14 +245,12 @@ kgctl run `20261209T072911520136Z-fca443`, control fingerprint `8f3111fc3816491a
 | L2 | L2-COREIDS | pass | 0 | 0 | - |
 | L2 | L2-MAPPING | pass | 0 | 0 | - |
 | L2 | L2-CANONICAL | pass | 0 | 0 | - |
-| L2 | L2-SHAPES | fail | 89,579 | 0 | `retrievedAt-datetime` (a): 89,579 |
-| L2 | L2-METADATA | fail | 1 | 0 | `void-missing` (a): 1 |
+| L2 | L2-SHAPES | pass | 0 | 0 | - |
+| L2 | L2-METADATA | fail | 1 | 0 | `hub-licence-not-cc0` (b): 1 |
 
 Root causes:
 
-- **L1-PROV / `hub-build-node-no-provenance`** (real defect in our output, 1 errors, 0 warnings; owner: hub (hub/category_year/rdf.py, HubBuild node)): The hub types its build node hub:HubBuild and points every record's core:sourceDataset at it, but the build node itself has no core:sourceDataset or core:retrievedAt. kgctl requires provenance on every typed record, so the hub is L0. Fix: Give the build node core:sourceDataset (the source graphs and run ids it merges, joined with '; ' as the family hub rule says) and core:retrievedAt (date of the newest input), or describe the build in void.ttl and do not type it in the data. Example: subject `https://bmedesign.org/device-hub/id/build/20261208t233952z`, file `data/hub-00001.nt`
-- **L2-SHAPES / `retrievedAt-datetime`** (real defect in our output, 89,579 errors, 0 warnings; owner: common/provenance.py (shared helper; every source)): common.provenance.retrieved_literal() writes core:retrievedAt as xsd:dateTime; core.ttl declares rdfs:range xsd:date and core-shapes.ttl requires a single xsd:date. Every record fails, one value each (no record has two). Fix: Emit core:retrievedAt as xsd:date (UTC day of retrieval); keep the exact time in the run manifest or a local property. `kgctl conform` truncates it to a date, but our pipeline does not run conform. Example: subject `https://bmedesign.org/device-hub/id/product-code-year/khe/2020`, predicate `https://bmedesign.org/core/ns/retrievedAt`, file `data/hub-00001.nt`
-- **L2-METADATA / `void-missing`** (real defect in our output, 1 errors, 0 warnings; owner: the build that writes the output folder): The output folder has no void.ttl. Fix: Write void.ttl (bmedkg.commons.void_ttl layout) next to the N-Triples. Example: file `void.ttl`
+- **L2-METADATA / `hub-licence-not-cc0`** (provisional-registration artifact, 1 errors, 0 warnings; owner: PI decision (hub columns derived from non-CC0 sources)): The hub table includes counts derived from Health Canada incident data (columns ca_*), which is not CC0; the hub's void.ttl says so instead of claiming CC0. Fix: None in the data. Follows the hc_incidents licence decision: drop the ca_* columns from the published hub, or the PI grants an exemption / accepts the derived counts as CC0. Example: subject `https://bmedesign.org/device-hub/id/dataset/device_hub`, file `void.ttl`
 
 Registry findings in this run (about the registry copy, not this graph's data):
 
@@ -224,13 +258,13 @@ Registry findings in this run (about the registry copy, not this graph's data):
 
 ## device-hub (`hub`), after kgctl conform
 
-kgctl run `20261209T075954099292Z-3a1122`, control fingerprint `8f3111fc3816491a`; our run `20261208T233952Z`; kgctl exit 1, 615.3 s, peak RSS 6700 MB.
+kgctl run `20261209T233913998576Z-a8caa1`, control fingerprint `7f9761f9ccd25c50`; our run `20261209T221659Z`; kgctl exit 1, 640.5 s, peak RSS 7602 MB.
 
 | level | check | result | errors | warnings | root cause: class, count |
 |---|---|---|---|---|---|
 | L1 | L1-SYNTAX | pass | 0 | 0 | - |
 | L1 | L1-LABEL | pass | 0 | 0 | - |
-| L1 | L1-PROV | fail | 1 | 0 | `hub-build-node-no-provenance` (a): 1 |
+| L1 | L1-PROV | pass | 0 | 0 | - |
 | L1 | L1-SCRUB | pass | 0 | 0 | - |
 | L1 | L1-LICENSED | pass | 0 | 0 | - |
 | L1 | L1-CORE-OWNERSHIP | pass | 0 | 0 | - |
@@ -240,10 +274,6 @@ kgctl run `20261209T075954099292Z-3a1122`, control fingerprint `8f3111fc3816491a
 | L2 | L2-CANONICAL | pass | 0 | 0 | - |
 | L2 | L2-SHAPES | pass | 0 | 0 | - |
 | L2 | L2-METADATA | pass | 0 | 0 | - |
-
-Root causes:
-
-- **L1-PROV / `hub-build-node-no-provenance`** (real defect in our output, 1 errors, 0 warnings; owner: hub (hub/category_year/rdf.py, HubBuild node)): The hub types its build node hub:HubBuild and points every record's core:sourceDataset at it, but the build node itself has no core:sourceDataset or core:retrievedAt. kgctl requires provenance on every typed record, so the hub is L0. Fix: Give the build node core:sourceDataset (the source graphs and run ids it merges, joined with '; ' as the family hub rule says) and core:retrievedAt (date of the newest input), or describe the build in void.ttl and do not type it in the data. Example: subject `https://bmedesign.org/device-hub/id/build/20261208t233952z`, file `data/_conform_additions.nt.gz`
 
 Registry findings in this run (about the registry copy, not this graph's data):
 
