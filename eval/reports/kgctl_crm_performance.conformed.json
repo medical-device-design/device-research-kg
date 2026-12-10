@@ -1,0 +1,194 @@
+{
+ "key": "crm_performance",
+ "shortname": "device-reliability-kg",
+ "generated_at": "2026-12-10T01:28:59Z",
+ "kgctl_run_id": "20261210T011902902085Z-a22122",
+ "kgctl_command": "check device-reliability-kg --path /srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/conformed/crm_performance",
+ "control": {
+  "fingerprint": "7f9761f9ccd25c50",
+  "git_commit": null,
+  "bmedkg_version": "0.1.0"
+ },
+ "inputs": {
+  "data/_conform_additions.nt.gz": "3a4da67d2bfb6480a64917af9e8cd382047f1621c5ad1e7afabf7d746c18486b",
+  "data/crm_performance-00001.nt.gz": "4342ac14c277c597df1fcd985f563257b4144889d9bf6c8f6f05917682d4e8b2",
+  "ontology.ttl": "c775e3e47fa754e6f1049b3c702662b15ad984b040e07016f22f0931b37dde7e",
+  "void.ttl": "10f2a023ba282e97537374c10baadee6a6b67cf97075a0ee77ce488cd132442d"
+ },
+ "measured_level": "L2",
+ "level_requested": "L2",
+ "gate_passed": "pass",
+ "per_level": {
+  "L1": {
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "failing_checks": []
+  },
+  "L2": {
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "failing_checks": []
+  }
+ },
+ "checks": [
+  {
+   "check_id": "L1-SYNTAX",
+   "level": "L1",
+   "description": "Every data file parses as Turtle.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-LABEL",
+   "level": "L1",
+   "description": "Every typed record has exactly one rdfs:label; part-of-record nodes (IRI under a record IRI) need none but may not have two (PI decision Nov 21, 2026, option C).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-PROV",
+   "level": "L1",
+   "description": "Every typed record carries sourceDataset and retrievedAt (core or mapped local property); part-of-record nodes inherit them from their parent record (PI decision Nov 21, 2026, option C; warning when the parent is not in the loaded sample).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-SCRUB",
+   "level": "L1",
+   "description": "No literal contains an e-mail address (phone numbers too, if params.phone is true).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-LICENSED",
+   "level": "L1",
+   "description": "No IRI or property from a licence-restricted vocabulary (MedDRA, GMDN definitions, UMLS).",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L1-CORE-OWNERSHIP",
+   "level": "L1",
+   "description": "A graph's ontology must not declare or redefine terms in the core namespace.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-IDFORMAT",
+   "level": "L2",
+   "description": "Every value of a core identifier property matches ids/identifiers.yaml after normalization.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-COREIDS",
+   "level": "L2",
+   "description": "Every local property that carries a shared identifier has a core equivalent present (natively or via overlay). In the identifier's authority graph the core triple sits on the owner node only (ruling 2026-11-22 item 3); a core identifier on a referencing node is an error.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-MAPPING",
+   "level": "L2",
+   "description": "Every predicate used is core, a recognized standard, or declared in the graph's ontology; mapping rows point to existing core terms.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-CANONICAL",
+   "level": "L2",
+   "description": "Identifier IRIs (PMID, NCT, DOI, FDA records ...) use the canonical template in ids/identifiers.yaml, not an alias form.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-SHAPES",
+   "level": "L2",
+   "description": "Data (with overlay) conforms to shapes/core-shapes.ttl and the graph's domain profiles.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  },
+  {
+   "check_id": "L2-METADATA",
+   "level": "L2",
+   "description": "void.ttl exists with title, licence (CC0), version and snapshot date matching the registry.",
+   "result": "pass",
+   "errors": 0,
+   "warnings": 0,
+   "groups": []
+  }
+ ],
+ "engine_errors": [],
+ "local_only_redacted": false,
+ "registry_findings": [
+  {
+   "check_id": "REG-SCHEMA",
+   "kg": "device-hub",
+   "message": "shortname must be lowercase, hyphenated and end in -kg",
+   "count": 1
+  }
+ ],
+ "meta": {
+  "variant": "conformed",
+  "mode": "full",
+  "run_id": "20261210T000811Z",
+  "out_dir": "/srv/medical-device-kg/work/device-research-kg/crm_performance/out/20261210T000811Z",
+  "selected_by": "latest",
+  "checked_folder": "/srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/conformed/crm_performance",
+  "level_requested": "L2",
+  "exit_code": 1,
+  "seconds": 597.0,
+  "peak_rss_mb": 7893,
+  "raw_outputs": "/srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/raw/crm_performance/20261210T001733Z/conformed",
+  "triples": 2166640,
+  "conform_report": {
+   "graph": "device-reliability-kg",
+   "version": "v0.0.1",
+   "source": "/srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/release/crm_performance/full",
+   "excluded_files": [],
+   "fixes": {
+    "files_in": 1,
+    "files_excluded": 0,
+    "provenance_unresolved": 579,
+    "triples_out": 2166640,
+    "_additions": 0,
+    "ontology_terms_declared": 0,
+    "void_triples_distinct": 2166961
+   },
+   "notes": [
+    "crm_performance-00001.nt: no record provenance and no file_defaults",
+    "provenance not derivable for 297 nodes of <https://bmedesign.org/device-reliability-kg/ns/LinkAssertion> (add file_defaults)",
+    "provenance not derivable for 186 nodes of <https://bmedesign.org/device-reliability-kg/ns/DeviceModel> (add file_defaults)",
+    "provenance not derivable for 54 nodes of <http://www.w3.org/2004/02/skos/core#Concept> (add file_defaults)",
+    "provenance not derivable for 20 nodes of <http://rdfs.org/ns/void#Dataset> (add file_defaults)",
+    "provenance not derivable for 18 nodes of <https://bmedesign.org/device-reliability-kg/ns/ReportEdition> (add file_defaults)",
+    "provenance not derivable for 4 nodes of <http://www.w3.org/2004/02/skos/core#ConceptScheme> (add file_defaults)"
+   ],
+   "commons_version": "1.2.1"
+  }
+ }
+}

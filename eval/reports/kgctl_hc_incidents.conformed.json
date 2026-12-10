@@ -1,34 +1,32 @@
 {
  "key": "hc_incidents",
  "shortname": "hc-device-incidents-kg",
- "generated_at": "2026-12-09T09:20:44Z",
- "kgctl_run_id": "20261209T064329893776Z-09f165",
+ "generated_at": "2026-12-09T23:28:01Z",
+ "kgctl_run_id": "20261209T232656485654Z-baa3ab",
  "kgctl_command": "check hc-device-incidents-kg --path /srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/conformed/hc_incidents",
  "control": {
-  "fingerprint": "8f3111fc3816491a",
+  "fingerprint": "7f9761f9ccd25c50",
   "git_commit": null,
   "bmedkg_version": "0.1.0"
  },
  "inputs": {
-  "data/_conform_additions.nt.gz": "c908369e647968b8fb84140e39cd347083ae21543aed98990cba1e0db54a5ed9",
-  "data/hc_incidents-00001.nt.gz": "1ef23edf378e6850885d94710d3e3a5164a0b52f18a608a37ec7efd4ec46b551",
-  "data/hc_incidents-00002.nt.gz": "ea0865a9d1fd03b39131959c11fe564683904c733a6ff1400b847bfc6dccb8d0",
-  "data/hc_incidents-00003.nt.gz": "1df771734f86ab4a1d960ab799fcfddca8f2487be357fd6c55faa1fbdd7215a2",
-  "data/hc_incidents-00004.nt.gz": "f1e692d864523eabd9a69c12b9dd395bdae6b1138a45f555dd803ea2062d7f16",
-  "ontology.ttl": "1f65bad1c2b386592a7b39f8ed0e7ca6df710a08c8cb4b9cc1d7afa45f3a2eae",
-  "void.ttl": "283bfc1f3d90d06514c0b19bcc1162e2b2cfbd61241b4da9d16dbcd09609d640"
+  "data/_conform_additions.nt.gz": "99ec6d38aedf689d765dad2ae20cc8f74c15895993ba5eb3e62647f33deb2c16",
+  "data/hc_incidents-00001.nt.gz": "a5d40f1146a68874d6d2d882d441fb3cf0f4b4f24f4bd7272f97fb4eb1568459",
+  "data/hc_incidents-00002.nt.gz": "f31e63c4f4535654110e8adb1542ea28d569aa1a77a0bab57ba51c463111f3bb",
+  "data/hc_incidents-00003.nt.gz": "e2cd7277937b786f80b60e4949d7427b43b5be6d3e76e199cca5fba67f24be1a",
+  "data/hc_incidents-00004.nt.gz": "c9a39387e4ec917f579bc385f2820e728ec907fe266470b1d152a642c45527dc",
+  "ontology.ttl": "d472a076305bf84a9352c8541687dc8ac315b77bd131cac836a637c949d652af",
+  "void.ttl": "08a2c44eea8ca395a977c4969c6433cbb843db12df6f810fa7f36014d2528693"
  },
- "measured_level": "L0",
+ "measured_level": "L1",
  "level_requested": "L2",
  "gate_passed": "fail",
  "per_level": {
   "L1": {
-   "result": "fail",
-   "errors": 2,
+   "result": "pass",
+   "errors": 0,
    "warnings": 0,
-   "failing_checks": [
-    "L1-PROV"
-   ]
+   "failing_checks": []
   },
   "L2": {
    "result": "fail",
@@ -62,45 +60,10 @@
    "check_id": "L1-PROV",
    "level": "L1",
    "description": "Every typed record carries sourceDataset and retrievedAt (core or mapped local property); part-of-record nodes inherit them from their parent record (PI decision Nov 21, 2026, option C; warning when the parent is not in the loaded sample).",
-   "result": "fail",
-   "errors": 2,
+   "result": "pass",
+   "errors": 0,
    "warnings": 0,
-   "groups": [
-    {
-     "triage_id": "hc-dataset-node-no-provenance",
-     "class": "a",
-     "owner": "hc_incidents (sources/hc_incidents/transform.py:117-125, dataset node)",
-     "cause": "The transform types its dataset node <ns>id/dataset/<run id> as void:Dataset in the data and every record's core:sourceDataset points at it, but the node itself has no core:sourceDataset (it has core:retrievedAt, written directly as xsd:dateTime at transform.py:121, not through common/provenance.py). kgctl treats every typed node as a record that needs both.",
-     "fix": "Either give the dataset node core:sourceDataset (e.g. the Health Canada extract URL as a string) and an xsd:date core:retrievedAt, or describe the build only in void.ttl and do not type it in the data. Note: the coordinated common/provenance.py fix will not change transform.py:121; it writes xsd:dateTime itself.",
-     "errors": 1,
-     "warnings": 0,
-     "examples": [
-      {
-       "message": "record has no sourceDataset",
-       "subject": "https://bmedesign.org/hc-device-incidents-kg/id/dataset/...",
-       "file": "data/hc_incidents-00001.nt.gz",
-       "fid": "d59922906dd6"
-      }
-     ]
-    },
-    {
-     "triage_id": "hc-scheme-no-provenance",
-     "class": "a",
-     "owner": "hc_incidents (sources/hc_incidents/transform.py:141-143, IMDRF code scheme node)",
-     "cause": "The skos:ConceptScheme node <ns>id/scheme/hc_imdrf_codes is typed and labelled but carries no core:sourceDataset or core:retrievedAt. Its codes (skos:inScheme it) are records with their own provenance, but the scheme node is a record root of its own.",
-     "fix": "Add the provenance block to the scheme node (provenance_triples(scheme, ds, retrieved_at, 'hc-imdrf-codes')), as for every other typed node.",
-     "errors": 1,
-     "warnings": 0,
-     "examples": [
-      {
-       "message": "record has no sourceDataset",
-       "subject": "https://bmedesign.org/hc-device-incidents-kg/id/scheme/...",
-       "file": "data/_conform_additions.nt.gz",
-       "fid": "c5e15b00052f"
-      }
-     ]
-    }
-   ]
+   "groups": []
   },
   {
    "check_id": "L1-SCRUB",
@@ -215,28 +178,28 @@
  "meta": {
   "variant": "conformed",
   "mode": "sample",
-  "run_id": "20261209T011432Z",
-  "out_dir": "/srv/medical-device-kg/work/device-research-kg/hc_incidents/out/20261209T011432Z",
+  "run_id": "20261209T215405Z",
+  "out_dir": "/srv/medical-device-kg/work/device-research-kg/hc_incidents/out/20261209T215405Z",
   "selected_by": "latest",
   "checked_folder": "/srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/conformed/hc_incidents",
   "level_requested": "L2",
   "exit_code": 1,
-  "seconds": 65.4,
-  "peak_rss_mb": 962,
-  "raw_outputs": "/srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/raw/hc_incidents/20261209T015904Z/conformed",
-  "triples": 18872172,
+  "seconds": 65.5,
+  "peak_rss_mb": 974,
+  "raw_outputs": "/srv/medical-device-kg/work/device-research-kg/tmp/kgctl-gate/raw/hc_incidents/20261209T232344Z/conformed",
+  "triples": 19742836,
   "sample": {
    "seed": 20261208,
-   "rate": 75,
+   "rate": 78,
    "target_triples": 250000,
-   "triples_in": 18872172,
-   "triples_out": 250791,
-   "records_by_hash": 13453,
-   "records_topup_only": 58,
+   "triples_in": 19742836,
+   "triples_out": 255567,
+   "records_by_hash": 13152,
+   "records_topup_only": 59,
    "classes_missing": [],
    "predicates_missing": [],
    "classes": 12,
-   "predicates": 62
+   "predicates": 66
   },
   "conform_report": {
    "graph": "hc-device-incidents-kg",
@@ -246,26 +209,25 @@
    "fixes": {
     "files_in": 4,
     "files_excluded": 0,
-    "retrievedAt_added": 1,
-    "provenance_unresolved": 4759,
-    "triples_out": 250791,
-    "_additions": 1,
+    "provenance_unresolved": 4692,
+    "triples_out": 255567,
+    "_additions": 0,
     "ontology_terms_declared": 0,
-    "void_triples_distinct": 251073
+    "void_triples_distinct": 255890
    },
    "notes": [
     "hc_incidents-00001.nt: no record provenance and no file_defaults",
     "hc_incidents-00002.nt: no record provenance and no file_defaults",
     "hc_incidents-00003.nt: no record provenance and no file_defaults",
     "hc_incidents-00004.nt: no record provenance and no file_defaults",
-    "provenance not derivable for 4317 nodes of <https://bmedesign.org/hc-device-incidents-kg/ns/Incident> (add file_defaults)",
-    "provenance not derivable for 267 nodes of <https://bmedesign.org/hc-device-incidents-kg/ns/Device> (add file_defaults)",
-    "provenance not derivable for 55 nodes of <https://bmedesign.org/core/ns/Organization> (add file_defaults)",
-    "provenance not derivable for 46 nodes of <https://bmedesign.org/hc-device-incidents-kg/ns/PreferredNameCode> (add file_defaults)",
-    "provenance not derivable for 41 nodes of <http://www.w3.org/2004/02/skos/core#Concept> (add file_defaults)",
-    "provenance not derivable for 31 nodes of <https://bmedesign.org/hc-device-incidents-kg/ns/ProductCodeLink> (add file_defaults)",
-    "provenance not derivable for 1 nodes of <http://rdfs.org/ns/void#Dataset> (add file_defaults)",
-    "provenance not derivable for 1 nodes of <http://www.w3.org/2004/02/skos/core#ConceptScheme> (add file_defaults)"
+    "provenance not derivable for 4226 nodes of <https://bmedesign.org/hc-device-incidents-kg/ns/Incident> (add file_defaults)",
+    "provenance not derivable for 317 nodes of <https://bmedesign.org/hc-device-incidents-kg/ns/Device> (add file_defaults)",
+    "provenance not derivable for 56 nodes of <https://bmedesign.org/core/ns/Organization> (add file_defaults)",
+    "provenance not derivable for 35 nodes of <https://bmedesign.org/hc-device-incidents-kg/ns/PreferredNameCode> (add file_defaults)",
+    "provenance not derivable for 33 nodes of <http://www.w3.org/2004/02/skos/core#Concept> (add file_defaults)",
+    "provenance not derivable for 23 nodes of <https://bmedesign.org/hc-device-incidents-kg/ns/ProductCodeLink> (add file_defaults)",
+    "provenance not derivable for 1 nodes of <http://www.w3.org/2004/02/skos/core#ConceptScheme> (add file_defaults)",
+    "provenance not derivable for 1 nodes of <http://rdfs.org/ns/void#Dataset> (add file_defaults)"
    ],
    "commons_version": "1.2.1"
   }

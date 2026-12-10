@@ -271,6 +271,13 @@ def test_shell_end_to_end_with_stand_in_kgctl(tmp_path):
     reports = tmp_path / "reports"
     reports.mkdir()
     shutil.copy(ROOT / "eval" / "reports" / "kgctl_triage.json", reports / "kgctl_triage.json")
+    sugg = reports / "kgctl_suggested_mappings"
+    sugg.mkdir()
+    # an older run's suggestions for this graph (this run suggests nothing) go; another graph's stay
+    stale = sugg / "suggested_mappings.device-cyber-kg.sssom.tsv"
+    other = sugg / "suggested_mappings.open-payments-kg.sssom.tsv"
+    stale.write_text("old\n")
+    other.write_text("keep\n")
     env = dict(
         os.environ,
         DRKG_ROOT=str(root),
@@ -298,6 +305,7 @@ def test_shell_end_to_end_with_stand_in_kgctl(tmp_path):
     md = (reports / "kgctl.md").read_text()
     assert "device-cyber-kg" in md and "retrievedAt-datetime" in md
     assert (master / "registry" / "kgs.yaml").read_text().count("shortname:") == 1  # the master was only read
+    assert not stale.exists() and other.read_text() == "keep\n"
     raw = list((tmp_path / "work" / "raw" / "device_cyber").iterdir())[0]
     assert (raw / "as-built" / "findings.jsonl").exists() and (raw / "as-built" / "stdout.txt").exists()
     r2 = subprocess.run(
