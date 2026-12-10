@@ -91,6 +91,31 @@ def test_determinism_digest_detects_a_change(tmp_path):
     assert sorted_nt_digest(a) != sorted_nt_digest(b)
 
 
+def test_determinism_check_reuses_the_study_salt(tmp_path):
+    """determinism_check.py (the VM's full-scale check) re-transforms in a scratch source dir: it must use the
+    run's study-IRI salt (D28), so it passes on an unchanged run, and it fails when the salt differs."""
+    env = {k: v for k, v in _env(tmp_path).items() if k != "DRKG_OP_STUDY_SALT"}
+    src = tmp_path / "open_payments"
+    assert _run("fetch.py", env, "--run-dir", str(src / "runs" / "A"), "--mode", "full").returncode == 0
+    r = _run(
+        "transform.py",
+        env,
+        *("--run-dir", str(src / "runs" / "A"), "--mode", "full", "--source-dir", str(src)),
+        *("--raw-dir", str(src / "raw" / "A"), "--out-dir", str(src / "out" / "A")),
+    )
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert any(
+        "/id/study/name/" in f.read_text() for f in (src / "out" / "A").glob("*.nt")
+    )  # salted IRIs exist
+    (src / "cache").mkdir(exist_ok=True)
+    check = ("determinism_check.py", env, "--source-dir", str(src), "--run-id", "A")
+    r = _run(*check, "--scratch", str(tmp_path / "scr1"))
+    assert r.returncode == 0 and json.loads(r.stdout)["ok"], r.stdout[-2000:] + r.stderr[-2000:]
+    (src / "secrets" / "study_iri.salt").write_text("f" * 64 + "\n")  # broken: another salt than the run's
+    r = _run(*check, "--scratch", str(tmp_path / "scr2"))
+    assert r.returncode == 1 and not json.loads(r.stdout)["sorted_ntriples_identical"]
+
+
 # ----------------------------------------------------------------- EDA edge cases (EDA.md §5-§8)
 def test_eda_edge_cases_on_fixture(tmp_path):
     from rdflib import Graph, Namespace
