@@ -11,6 +11,8 @@ product codes in the FRINK medical-device KG.
 > attribution and interpretation caveats; it is not CC0. It is written in the family form by `common/void.py`
 > (title, `owl:versionInfo`, `dcterms:issued`), so kgctl L2-METADATA reports only the licence, which is a PI
 > decision (DECISIONS D20, D26). Never use a `kgctl conform` copy of this graph: conform rewrites the licence to CC0.
+> kgctl on build 20261210T041134Z (seeded sample of 255,567 triples): L1 passes; at L2 the only finding is
+> L2-METADATA "licence is not CC0" (`eval/reports/kgctl_hc_incidents.json`).
 
 ## Run it
 
@@ -136,7 +138,7 @@ C19 "No Device Problem Found" (not reproduced) or with no finding it is `unknown
 `no_problem_confirmed_or_not_reproduced`. Only 5 of the 11,842 incidents with D14 carry C1902 (9,665 carry
 C19 alone). D14 with D15 or D16 is `unknown` unless another code decides (2,580 of 2,937 such incidents).
 
-Label distribution (extract of 2026-07-31, build 20261209T143300Z, loaded into :3040; details in
+Label distribution (extract of 2026-07-31, build 20261210T041134Z, commit f0d08a4, loaded into :3040; details in
 `eval/reports/hc_incidents_device_fault.md`):
 
 | Label | Incidents | Share of all 327,430 | Share of the 190,514 with a conclusion code |

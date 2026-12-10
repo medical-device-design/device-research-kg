@@ -1,8 +1,0 @@
-# SSSOM mapping set (bmedesign-kg)
-# suggested by run 20261209T053815641735Z-d9724f; review, then: kgctl accept 20261209T053815641735Z-d9724f hc-device-incidents-kg
-# curie_map:
-#   core: "https://bmedesign.org/core/ns/"
-#   semapv: "https://w3id.org/semapv/vocab/"
-#   skos: "http://www.w3.org/2004/02/skos/core#"
-mapping_id	subject_id	predicate_id	object_id	mapping_justification	author_id	mapping_date	bmed_value_transform	comment
-hc-device-incidents-kg:confidence	https://bmedesign.org/hc-device-incidents-kg/ns/confidence	skos:exactMatch	core:confidence	semapv:ManualMappingCuration				SUGGESTED by kgctl (same name as core provenance property); review before accepting
