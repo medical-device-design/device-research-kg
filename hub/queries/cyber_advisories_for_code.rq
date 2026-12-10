@@ -1,5 +1,5 @@
 # title: Cybersecurity advisories for devices in a category (candidate links)
-# description: CISA medical advisories that name a product whose name matches a device in this product code, with the number of CVEs. The product -> code links are automatic name matches that nobody has reviewed yet (candidate, confidence >= 0.25, not rejected): check the advisory before relying on it.
+# description: CISA medical advisories that name a product whose name matches a device in this product code, with the number of CVEs. The product -> code links are automatic name matches that nobody has reviewed yet (candidate, match score >= 0.50 or accepted, not rejected: the same cut-off as the category_year counts): check the advisory before relying on it.
 # audience: troubleshooting, design, research
 # endpoint: local:device_cyber
 # param: code product_code FRN
@@ -9,7 +9,7 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 SELECT ?advisory ?title ?year (COUNT(DISTINCT ?v) AS ?cves) ?product ?confidence ?review_status WHERE {
   ?ln cyber:linkType "product-productcode" ; cyber:linkObject {{code_iri}} ; cyber:linkSubject ?p ;
       (cyber:matchScore|cyber:confidence) ?confidence ; cyber:reviewStatus ?review_status .
-  FILTER(?confidence >= 0.25 && ?review_status != "rejected")
+  FILTER((?confidence >= 0.5 || ?review_status = "accepted") && ?review_status != "rejected")
   ?p rdfs:label ?product .
   ?ap cyber:ofProduct ?p ; cyber:inAdvisory ?a .
   ?a cyber:advisoryId ?advisory .

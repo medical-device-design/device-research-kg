@@ -14,6 +14,15 @@ Files:
 | L001–L100 | 80 accepted + 20 rejected product-code link candidates, shuffled | uniformly from the 1,547 accepted and 308 rejected (HC code, FDA code) pairs | Do the Health Canada device group and the FDA product code describe the same kind of device? |
 | I001–I050 | incidents | uniformly from the 327,430 incidents | Does the online Health Canada record match the receipt date, severity, device and problems? |
 
+**`device_problems` shows at most five problems** (the first five English terms in alphabetical order;
+`hc_incidents_sheet.py` cuts the list with `probs[:5]`). Two of the 50 incident items have more: I002
+(incident 926655, 6 problems; A150208 "Entrapment of Device" is not shown) and I038 (incident 943182, 7
+problems; A051201 "Device Dislodged or Dislocated" and A141102 "Increase in Pressure" are not shown). The
+graph has all of them: for every one of the 322,975 incidents with a device-problem code, the number of
+distinct problem codes in `hci:deviceProblem` equals the raw `INCIDENT_PATIENT_DEVICE_CODE` count (566,291
+assignments, 0 incidents differ; checked 2026-12-10 on :3040). A reviewer who sees extra problems online for
+these two items is seeing the cut, not a gap in the graph. The sheet is left as it was reviewed.
+
 ## How to review
 
 1. Copy `hc_incidents.csv` and put your name in the `reviewer` column.

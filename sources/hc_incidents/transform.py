@@ -30,10 +30,11 @@ from rdflib.namespace import RDF, RDFS, SKOS
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common_args import EXIT_OK, parse_args  # noqa: E402
 
-from common.iri import CORE  # noqa: E402
+from common.iri import CORE, HC_INCIDENTS, LINK_SCORE  # noqa: E402
 from common.manifest import Manifest, read_json, write_json_atomic  # noqa: E402
 from common.provenance import provenance_triples  # noqa: E402
 from common.rdfio import GuardError, NTriplesWriter, gyear  # noqa: E402
+from common.void import dataset_iri, void_ttl  # noqa: E402
 from sources.hc_incidents import fault, iri, matching  # noqa: E402
 from sources.hc_incidents.extract import (  # noqa: E402
     CODE_TYPES,
@@ -51,9 +52,13 @@ from sources.hc_incidents.extract import (  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 SOURCE_URL = "https://hpr-rps.hres.ca/files/extract.zip"
-VOID_DATASET = URIRef(
-    "https://bmedesign.org/hc-device-incidents-kg/id/void/hc-device-incidents-kg"
-)  # void.ttl
+# The top dataset in void.ttl, in the family form (common/void.py): <ns>id/dataset/hc_device_incidents_kg.
+# The build node points at it with core:sourceDataset, so void.ttl and the data name the same dataset.
+VOID_DATASET = dataset_iri(HC_INCIDENTS)
+VOID_TITLE = "Health Canada medical device incidents knowledge graph (local test build)"
+# Not CC0 (DECISIONS D20, docs/CONFORMANCE.md B3): a licence document of our own that states the publisher's
+# terms; kgctl L2-METADATA reports it, which is the honest outcome until the PI decides.
+LICENCE = "https://bmedesign.org/hc-device-incidents-kg/id/licence/health-canada-mdi-terms-of-use"
 LETTER_TYPE = {
     "A": "Medical Device Problem",
     "B": "Manufacturer Investigation Method",
@@ -252,7 +257,7 @@ def build(
             w.add(ln, t("fromPrefCode"), s)
             w.add(ln, t("toProductCode"), iri.ref_product_code(r.fda_code))
             w.add(ln, t("method"), iri.METHOD)
-            w.add(ln, t("confidence"), _dec(r.confidence))
+            w.add(ln, t(LINK_SCORE), _dec(r.confidence))  # 0-1 score; not core:confidence (common/README.md)
             w.add(ln, t("nameSimilarity"), _dec(r.name_sim))
             w.add(ln, t("evidence"), r.evidence)
             w.add(ln, t("matchClass"), r.match_class)
@@ -426,7 +431,21 @@ def build(
             stats["incident_company_roles"] += 1
 
     shutil.copyfile(HERE / "ontology.ttl", out_dir / "ontology.ttl")
-    shutil.copyfile(HERE / "void.ttl", out_dir / "void.ttl")
+    # void.ttl in the family form (common/void.py); this folder's void.ttl (source, citation, caveats, licence
+    # document) is merged in. issued = the publisher's extract folder date, else the day we retrieved it.
+    folder_date = (source_info or {}).get("extract_folder_date")
+    (out_dir / "void.ttl").write_text(
+        void_ttl(
+            HC_INCIDENTS,
+            VOID_TITLE,
+            date.fromisoformat(folder_date) if folder_date else retrieved_day,
+            license=LICENCE,
+            triples=w.triples,
+            iri=str(VOID_DATASET),
+            extra=(HERE / "void.ttl").read_text(encoding="utf-8"),
+        ),
+        encoding="utf-8",
+    )
     match.to_csv(out_dir / "pref_code_links.csv", index=False)
     shutil.copyfile(fault_mapping, out_dir / "device_fault_label_mapping.csv")
     incidents_table(inc, labels, codes).to_csv(out_dir / "incidents.csv", index=False)
