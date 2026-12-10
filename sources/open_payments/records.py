@@ -472,60 +472,162 @@ def _is_name(words: list[str], first_names, plain_words) -> bool:
     return len(w0) == 1 or w0 in first_names or w0 not in plain_words
 
 
+ROLE_LABEL = re.compile(
+    r"(?i)(?<![\w\[])(?:principal\s+investigator|covered\s+recipient(?:\s+[a-z]+){0,3}|professional|physician"
+    r"|investigator|pi|recipient|surgeon|doctor|researcher|provider|clinician)s?\s*[=:]\s*"
+)  # a CMS-style role label: the value after it is a person (seventh check)
+TITLE_AT = re.compile(r"(?<![\w.])(Drs?)(?:\.?(?=\s)|\.(?=[A-Z]))\.?")  # 'Dr.', 'Dr', 'Drs.', 'Dr.Zzlast'
+POSSESSIVE_END = ("'s", "’s")
+
+
+def _short_caps(w: str) -> bool:
+    """An all-capitals word of 2-4 letters ('TAVR', 'PCI', 'LAA'): never the start of a name before DO / RN."""
+    return w.isalpha() and w.isupper() and 2 <= len(w) <= 4
+
+
+def _merge(spans: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    """Overlapping or touching spans as one (seventh check: 'Dr. <first> <last> PhD' gave two spans)."""
+    out: list[tuple[int, int]] = []
+    for a, b in sorted(spans):
+        if out and a <= out[-1][1]:
+            out[-1] = (out[-1][0], max(out[-1][1], b))
+        else:
+            out.append((a, b))
+    return out
+
+
+def _name_after(
+    text: str, pos: int, first_names, plain_words, pair: bool = False, strict: bool = False
+) -> list[tuple[int, int]]:
+    """Spans of the name written right after ``pos`` (after 'Dr.' or a role label): up to 4 name tokens,
+    stopping after a token with ',' or a possessive 's' ('Dr. Zzlast's' -> 'Zzlast'); trailing particles and
+    English words that are no listed first name dropped ('Dr. Zzlast Trial' keeps 'Trial'); kept when it looks
+    like a name. ``pair`` ('Drs.'): '<name> and <name>' gives both."""
+    toks = [(pos + m.start(), m.group(0)) for m in re.finditer(r"\S+", text[pos:])][:9]
+    run: list[tuple[int, str]] = []
+    k = 0
+    while k < len(toks) and len(run) < 4:
+        a, t = toks[k]
+        stop = t.endswith(",")
+        t = t.rstrip(",;:")
+        if t.endswith(POSSESSIVE_END):
+            t, stop = t[:-2], True
+        if _name_token(t) is None:
+            break
+        run.append((a, t))
+        k += 1
+        if stop:
+            break
+    nxt = k
+    if strict and run:  # after a role label: a first name / initial first, or no English word at all
+        head = run[0][1].rstrip(".").casefold()
+        if not (len(head) == 1 or head in first_names):
+            for n, (_a, t) in enumerate(run):
+                if _name_token(t) == "w" and t.casefold() in plain_words:
+                    run = run[:n]
+                    break
+        run = run[:3]
+    while run and (
+        _name_token(run[-1][1]) == "p"
+        or (run[-1][1].casefold() in plain_words and run[-1][1].casefold() not in first_names)
+    ):
+        run.pop()
+    words = [t for _a, t in run]
+    out: list[tuple[int, int]] = []
+    if words and (
+        _is_name(words, first_names, plain_words)
+        or any(_name_token(w) == "w" and w.casefold() not in plain_words for w in words)
+    ):
+        out.append((run[0][0], run[-1][0] + len(words[-1])))
+    if pair and out and nxt < len(toks) and toks[nxt][1] in ("and", "&") and nxt + 1 < len(toks):
+        out += _name_after(text, toks[nxt + 1][0], first_names, plain_words)
+    return out
+
+
 def degree_title_spans(text: str, first_names, plain_words) -> list[tuple[int, int]]:
-    """Sixth check (B): character spans of full names, listed or not.
+    """Sixth / seventh checks (B): character spans of full names, listed or not, merged where they overlap.
     * before a degree ('MD', 'M.D.', 'DO', 'PhD', 'RN'): the longest run of 2-3 name words (particles aside)
       ending right before it whose first word is a listed first name, an initial or no English word; every
-      start is tried, so leading ordinary words stay ('Registry John Zzlast, MD' -> 'Registry [..], MD');
-    * after the title 'Dr.' / 'Drs.': up to 4 name tokens, trailing English words that are no listed first
-      name trimmed ('Dr. Zzlast Trial' keeps 'Trial'), one name word or more left that is a name.
+      start is tried, so leading ordinary words stay ('Registry John Zzlast, MD' -> 'Registry [..], MD'); a
+      'Last, First MD' form counts ('Zz-Jones, Mary MD'); before DO / RN an all-capitals word of 2-4 letters
+      never starts a name and the word right before must look like a name ('TAVR PCI DO NOT', 'LAA Closure RN')
+    * after the title 'Dr.' / 'Dr' / 'Drs.' (also 'Dr.Zzlast'), or a CMS-style role label ('Professional =',
+      'PI:', 'Covered Recipient Physician ='): _name_after ('Drs. X and Y': both); after a role label
+      strictly: up to 3 words, a listed first name or an initial first, else no English word at all
+      ('SURGEON: TIME UTILIZATION AND ...' stays).
     All-capitals words count ('ZZSMITH JOHN MD'); tags never do."""
-    toks = [(m.start(), m.end(), m.group(0)) for m in re.finditer(r"\S+", text or "")]
+    text = text or ""
+    toks = [(m.start(), m.end(), m.group(0)) for m in re.finditer(r"\S+", text)]
     out: list[tuple[int, int]] = []
     for k, (_a, _b, tok) in enumerate(toks):
         bare = tok.rstrip(",;:)").casefold()
         if bare in DEGREES and tok[:2] in ("MD", "M.", "DO", "Ph", "RN"):
+            weak = bare in ("do", "rn")
+            if weak and (
+                k == 0
+                or _short_caps(toks[k - 1][2].rstrip(","))
+                or _name_token(toks[k - 1][2].rstrip(",")) != "w"
+            ):
+                continue
             run: list[int] = []
             for j in range(k - 1, max(-1, k - 6), -1):
                 t = toks[j][2]
+                last = False
                 if j == k - 1 and t.endswith(","):
                     t = t[:-1]
                 elif t.endswith(","):
-                    break
+                    t, last = t[:-1], True  # 'Last, First MD'
                 if _name_token(t) is None:
                     break
                 run.insert(0, j)
+                if last:
+                    break
             for s0 in range(len(run)):
                 idx = run[s0:]
                 words = [toks[j][2].rstrip(",") for j in idx]
+                if weak and _short_caps(words[0]):
+                    continue
                 if 2 <= sum(_name_token(w) == "w" for w in words) <= 3 and _is_name(
                     words, first_names, plain_words
                 ):
                     out.append((toks[idx[0]][0], toks[idx[-1]][0] + len(words[-1])))
                     break
-        elif tok in TITLE_WORDS:
-            run = []
-            for j in range(k + 1, min(len(toks), k + 5)):
-                t = toks[j][2]
-                stop = t.endswith(",")
-                t = t.rstrip(",;:")
-                if _name_token(t) is None:
-                    break
-                run.append((j, t))
-                if stop:
-                    break
-            while run and (
-                _name_token(run[-1][1]) == "p"
-                or (run[-1][1].casefold() in plain_words and run[-1][1].casefold() not in first_names)
-            ):
-                run.pop()
-            words = [t for _j, t in run]
-            if words and (
-                _is_name(words, first_names, plain_words)
-                or any(_name_token(w) == "w" and w.casefold() not in plain_words for w in words)
-            ):
-                out.append((toks[run[0][0]][0], toks[run[-1][0]][0] + len(words[-1])))
-    return out
+    for m in TITLE_AT.finditer(text):
+        out += _name_after(text, m.end(), first_names, plain_words, pair=m.group(1) == "Drs")
+    for m in ROLE_LABEL.finditer(text):
+        out += _name_after(text, m.end(), first_names, plain_words, strict=True)
+    return _merge(out)
+
+
+def name_key(words: Iterable[str]) -> str:
+    """Key of a name in the hand-kept list (letter runs, case-folded, one space): no name is written."""
+    return hashlib.sha256(" ".join(words).casefold().encode()).hexdigest()[:16]
+
+
+@functools.lru_cache(maxsize=1)
+def names_by_hash() -> frozenset[str]:
+    """Keys of names redacted wherever they stand (wordlists/names_redacted_by_hash.txt; backstop, D24)."""
+    f = DATA_DIR / "names_redacted_by_hash.txt"
+    if not f.exists():
+        return frozenset()
+    return frozenset(
+        x.split("\t", 1)[0].strip()
+        for x in f.read_text(encoding="utf-8").splitlines()
+        if x.strip() and not x.lstrip().startswith("#")
+    )
+
+
+def hashed_name_spans(text: str, keys: frozenset[str]) -> list[tuple[int, int]]:
+    """Spans of 2-3 consecutive letter runs whose name_key is listed."""
+    if not keys or not text:
+        return []
+    ws = [(m.start(), m.end(), m.group(0)) for m in re.finditer(r"[^\W\d_]+", text)]
+    out = []
+    for n in (3, 2):
+        for i in range(len(ws) - n + 1):
+            if name_key(w for _a, _b, w in ws[i : i + n]) in keys:
+                out.append((ws[i][0], ws[i + n - 1][1]))
+    return _merge(out)
 
 
 def redact_degree_names(
@@ -533,15 +635,16 @@ def redact_degree_names(
     first_names: Iterable[str],
     plain_words: frozenset[str] | set[str],
     removed: set[str] | None = None,
+    keys: frozenset[str] = frozenset(),
 ) -> tuple[str, int]:
-    """Sixth check (B): each degree_title_spans name becomes '[investigator]'."""
-    if not text or not (
-        "MD" in text or "M.D." in text or "DO" in text or "PhD" in text or "RN" in text or "Dr" in text
-    ):
+    """Sixth / seventh checks (B): each degree_title_spans name and each hand-kept name (by hash) becomes
+    '[investigator]'; overlapping spans are merged first."""
+    if not text:
         return text, 0
-    spans = degree_title_spans(text, first_names, plain_words)
+    spans = degree_title_spans(text, first_names, plain_words) + hashed_name_spans(text, keys)
     if not spans:
         return text, 0
+    spans = _merge(spans)
     out = text
     for a, b in sorted(spans, reverse=True):
         if removed is not None:
@@ -846,7 +949,7 @@ class StudySurnames:
             self.any_words += m
             n += m
         text, f = redact_first_names(text, self.first_names, self.stop, removed)
-        text, d = redact_degree_names(text, self.first_names, self.plain_words, removed)
+        text, d = redact_degree_names(text, self.first_names, self.plain_words, removed, names_by_hash())
         for w in kept:
             text = text.replace(PAYER_MARK, w, 1)
         return text, n + d, f, removed

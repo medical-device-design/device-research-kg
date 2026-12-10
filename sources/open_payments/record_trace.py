@@ -292,7 +292,9 @@ def redacted_matches(
         return False
     for t, g in zip(parts[1::2], m.groups(), strict=True):
         if t == REDACTED:
-            if " ".join(g.split()) not in degree_runs and (rx is None or not rx.fullmatch(norm_words(g))):
+            if " ".join(g.replace(",", " ").split()) not in degree_runs and (
+                rx is None or not rx.fullmatch(norm_words(g))
+            ):
                 return False
         elif srx is None or not _surname_group(g, srx, first_names, stop, any_surname, near_words):
             return False
@@ -517,52 +519,176 @@ def _person_like(words: list[str], first_names, english) -> bool:
     return len(head) == 1 or head in first_names or head not in english
 
 
-def degree_names(text: str | None, first_names, english) -> list[str]:
-    """Sixth check restated independently: full names (listed or not) a study name keeps right before a
-    degree ('MD', 'M.D.', 'DO', 'PhD', 'RN': 2-3 capitalised words, any start, the longest that looks like
-    a person) or after 'Dr.' / 'Drs.' (up to 4 tokens, trailing English words that are no listed first name
-    dropped). A word 'looks like a person' first when it is a listed first name, an initial or no English
-    word. Returns the names, words joined by one space (memory only)."""
-    words = (text or "").split()
+ROLE_NAMES = (
+    "professional",
+    "physician",
+    "investigator",
+    "pi",
+    "recipient",
+    "surgeon",
+    "doctor",
+    "researcher",
+    "provider",
+    "clinician",
+)
+
+
+def _caps_2_4(w: str) -> bool:
+    return w.isalpha() and w.isupper() and 2 <= len(w) <= 4
+
+
+def _names_from(words: list[str], first_names, english, two: bool = False, strict: bool = False) -> list[str]:
+    """The name at the start of ``words`` (after 'Dr.' or a role label), restated with str methods: up to 4
+    tokens, ending at one with ',' or a possessive 's'; trailing particles and English words that are no
+    listed first name dropped; kept when it looks like a person. ``two``: '<name> and <name>' ('Drs.')."""
+    after: list[str] = []
+    used = 0
+    for t in words[:4]:
+        used += 1
+        last = t.endswith(",")
+        t = t.rstrip(",;:")
+        for end in ("'s", "\u2019s"):
+            if t.endswith(end):
+                t, last = t[: -len(end)], True
+        if not _cap_or_particle(t):
+            used -= 1
+            break
+        after.append(t)
+        if last:
+            break
+    if strict and after:
+        lead = after[0].rstrip(".").lower()
+        if len(lead) != 1 and lead not in first_names:
+            plain = [x for x in after if _cap_or_particle(x) == "W" and x.lower() in english]
+            if plain:
+                after = after[: after.index(plain[0])]
+        after = after[:3]
+    while after and (
+        _cap_or_particle(after[-1]) == "P"
+        or (after[-1].lower() in english and after[-1].lower() not in first_names)
+    ):
+        after.pop()
+    found: list[str] = []
+    if after and (
+        _person_like(after, first_names, english)
+        or any(_cap_or_particle(x) == "W" and x.lower() not in english for x in after)
+    ):
+        found.append(" ".join(after))
+    if two and found and used < len(words) and words[used] in ("and", "&"):
+        found += _names_from(words[used + 1 :], first_names, english)
+    return found
+
+
+def _role_label_values(text: str) -> list[str]:
+    """Text after each '=' / ':' whose label (the 1-4 words before it) ends in a role word ('Professional =',
+    'Covered Recipient Physician Name =', 'PI:')."""
+    out = []
+    for pos, ch in enumerate(text):
+        if ch not in "=:":
+            continue
+        label = [w.strip(".,;()").lower() for w in text[:pos].split()[-4:]]
+        if not label or "[" in text[max(0, pos - 4) : pos]:
+            continue
+        last = label[-1][:-1] if label[-1].endswith("s") and label[-1][:-1] in ROLE_NAMES else label[-1]
+        if last in ROLE_NAMES or "recipient" in label:
+            out.append(text[pos + 1 :])
+    return out
+
+
+@functools.lru_cache(maxsize=1)
+def listed_name_keys() -> frozenset[str]:
+    """Keys of the hand-kept names (wordlists/names_redacted_by_hash.txt), read here on their own."""
+    f = DATA / "names_redacted_by_hash.txt"
+    if not f.exists():
+        return frozenset()
+    return frozenset(
+        x.split("\t", 1)[0].strip()
+        for x in f.read_text(encoding="utf-8").splitlines()
+        if x.strip() and not x.lstrip().startswith("#")
+    )
+
+
+def _letter_runs(text: str) -> list[str]:
+    runs, cur = [], []
+    for ch in text:
+        if ch.isalpha():
+            cur.append(ch)
+        elif cur:
+            runs.append("".join(cur))
+            cur = []
+    if cur:
+        runs.append("".join(cur))
+    return runs
+
+
+def listed_names_in(text: str | None, keys: frozenset[str]) -> list[str]:
+    """2-3 consecutive letter runs whose key (sha256 of the case-folded runs joined by one space, 16 hex) is
+    on the hand-kept list (memory only)."""
+    runs = _letter_runs(text or "")
+    found = []
+    for n in (2, 3):
+        for i in range(len(runs) - n + 1):
+            words = " ".join(runs[i : i + n])
+            if hashlib.sha256(words.casefold().encode()).hexdigest()[:16] in keys:
+                found.append(words)
+    return found
+
+
+def degree_names(text: str | None, first_names, english, keys: frozenset[str] | None = None) -> list[str]:
+    """Sixth / seventh checks restated independently: full names (listed or not) a study name keeps
+    * right before a degree ('MD', 'M.D.', 'DO', 'PhD', 'RN'): 2-3 capitalised words, any start, the longest
+      that looks like a person; a 'Last, First' form counts; before DO / RN only after a name-like word and
+      never starting with an all-capitals word of 2-4 letters ('TAVR PCI DO NOT');
+    * after 'Dr.' / 'Drs.' (also glued, 'Dr.Zzlast'; 'Drs. X and Y' both) or a CMS-style role label
+      ('Professional =', 'PI:'): _names_from;
+    * a hand-kept name by hash (listed_names_in).
+    A word 'looks like a person' first when it is a listed first name, an initial or no English word. Returns
+    the names, words joined by one space (memory only)."""
+    words: list[str] = []
+    for w in (text or "").split():
+        for pre in ("Drs.", "Dr."):
+            if w.startswith(pre) and len(w) > len(pre) and w[len(pre)].isupper():
+                words += [pre, w[len(pre) :]]
+                break
+        else:
+            words.append(w)
     found: list[str] = []
     for i, w in enumerate(words):
-        if w.rstrip(",;:)") in DEGREE_FORMS:
+        form = w.rstrip(",;:)")
+        if form in DEGREE_FORMS:
+            weak = form in ("DO", "RN")
+            if weak:
+                prev = words[i - 1].rstrip(",") if i else ""
+                if not prev or _caps_2_4(prev) or _cap_or_particle(prev) != "W":
+                    continue
             tail: list[str] = []
             for back in range(1, 6):
                 if i - back < 0:
                     break
                 t = words[i - back]
+                comma_before = back > 1 and t.endswith(",")
                 if back == 1 and t.endswith(","):
                     t = t[:-1]
-                if t.endswith(",") or not _cap_or_particle(t):
+                if comma_before:
+                    t = t[:-1]
+                if not _cap_or_particle(t):
                     break
                 tail = [t] + tail
+                if comma_before:
+                    break
             for start in range(len(tail)):
                 cand = tail[start:]
+                if weak and _caps_2_4(cand[0]):
+                    continue
                 caps = [x for x in cand if _cap_or_particle(x) == "W"]
                 if 2 <= len(caps) <= 3 and _person_like(cand, first_names, english):
                     found.append(" ".join(cand))
                     break
         elif w in ("Dr", "Dr.", "Drs", "Drs."):
-            after: list[str] = []
-            for t in words[i + 1 : i + 5]:
-                last = t.endswith(",")
-                t = t.rstrip(",;:")
-                if not _cap_or_particle(t):
-                    break
-                after.append(t)
-                if last:
-                    break
-            while after and (
-                _cap_or_particle(after[-1]) == "P"
-                or (after[-1].lower() in english and after[-1].lower() not in first_names)
-            ):
-                after.pop()
-            if after and (
-                _person_like(after, first_names, english)
-                or any(_cap_or_particle(x) == "W" and x.lower() not in english for x in after)
-            ):
-                found.append(" ".join(after))
+            found += _names_from(words[i + 1 :], first_names, english, two=w.startswith("Drs"))
+    for rest in _role_label_values(text or ""):
+        found += _names_from(rest.split(), first_names, english, strict=True)
+    found += listed_names_in(text, listed_name_keys() if keys is None else keys)
     return found
 
 
@@ -931,7 +1057,8 @@ def compare(samples: list[dict], graph: dict, linked: dict, ck: Checker) -> None
             anys = e.get("any_surname", frozenset())
             pay = e.get("payer")
             raw_s = mask_payer_name(e["study"], pay)
-            near, deg = e.get("group_words", frozenset()), frozenset(degree_names(raw_s, fn, english_set()))
+            near = e.get("group_words", frozenset())
+            deg = frozenset(" ".join(x.split()) for x in degree_names(raw_s, fn, english_set()))
             ok = any(
                 redacted_matches(mask_payer_name(n, pay), raw_s, e["people"], srx, fn, stop, anys, near, deg)
                 for n in names

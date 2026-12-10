@@ -230,7 +230,9 @@ def scan(
     first_names, english = raw.get("first_name_words", frozenset()), T.english_set()
     for text, iris in study_names.items():
         anyn["study_names_checked"] += 1
-        if T.degree_names(text, first_names, english):  # sixth check: a full name before 'MD' / after 'Dr.'
+        if T.degree_names(
+            text, first_names, english
+        ):  # a full name before 'MD', after 'Dr.' / a role label, or listed by hash
             anyn["degree_or_title_names"] += 1
             anyn["count"] += 1
             anyn["subjects"].update(sorted(iris)[: max(0, max_subjects - len(anyn["subjects"]))])

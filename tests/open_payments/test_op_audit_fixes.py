@@ -481,6 +481,95 @@ def test_full_name_before_a_degree_or_after_dr_is_redacted():
     assert T.degree_names("a trial by [investigator] MD", fn, en) == []
 
 
+def test_role_label_value_is_redacted():
+    """Seventh check (1): '<codes> CA2 Professional = <first> <last>' kept a person listed on no row. The value
+    after a CMS-style role label is a name when it looks like one; ordinary words after a label stay."""
+    listed = ("Zzbob", "Zzelse")
+    for text, want in [
+        (
+            "123_456_VWF.ag_PR_RI_MC_Zzcity. CA2 Professional = Zzqil Zzbof",
+            "123_456_VWF.ag_PR_RI_MC_Zzcity. CA2 Professional = [investigator]",
+        ),
+        ("Site 4 Physician = Mary Zzlast", "Site 4 Physician = [investigator]"),
+        ("Registry PI: Zzlast", "Registry PI: [investigator]"),
+        ("Covered Recipient Physician Name = J. Zzlast", "Covered Recipient Physician Name = [investigator]"),
+        ("Investigator=Zzann Zzlast, site 3", "Investigator=[investigator], site 3"),
+    ]:
+        assert _redacted(_person(text, *listed)) == want, text
+    for kept in [
+        "THE NEW SURGEON: TIME UTILIZATION AND ZZQUIRK ACCURACY",  # an English word first: no name
+        "THE NEW SURGEON: TIME UTILIZATION AND ACCURACY",
+        "Physician = Study Coordinator",
+        "[PI]: Valve Study",
+    ]:
+        assert _redacted(_person(kept, *listed)) == kept, kept
+    fn, en = frozenset({"mary"}), T.english_set()
+    assert T.degree_names("CA2 Professional = Zzqil Zzbof", fn, en) == ["Zzqil Zzbof"]
+    assert T.degree_names("Site 4 Physician = Mary Zzlast", fn, en) == ["Mary Zzlast"]
+    assert T.degree_names("THE NEW SURGEON: TIME UTILIZATION AND ACCURACY", fn, en) == []
+    assert T.degree_names("THE NEW SURGEON: TIME UTILIZATION AND ZZQUIRK ACCURACY", fn, en) == []
+
+
+def test_names_listed_by_hash_are_redacted_anywhere(monkeypatch):
+    """Seventh check (1), backstop: a name on wordlists/names_redacted_by_hash.txt goes wherever it stands,
+    in any case; the independent check reads the same keys on its own."""
+    # the shipped list: one key, the fourth verification's name; the same key read on both sides
+    assert R.names_by_hash() == T.listed_name_keys() == frozenset({"27d8d86dbaebc640"})
+    key = R.name_key(["zzqa", "zzqb"])
+    assert R.hashed_name_spans("Study of zzqa ZZQB device", frozenset({key})) == [(9, 18)]
+    monkeypatch.setattr(R, "names_by_hash", lambda: frozenset({key}))
+    assert (
+        _redacted(_person("Study of Zzqa Zzqb device", "Zzbob", "Zzelse")) == "Study of [investigator] device"
+    )
+    assert T.degree_names("Study of zzqa ZZQB device", frozenset(), T.english_set(), frozenset({key})) == [
+        "zzqa ZZQB"
+    ]
+    assert T.degree_names("Study of zzqa device", frozenset(), T.english_set(), frozenset({key})) == []
+
+
+def test_overlapping_degree_and_title_spans_are_merged():
+    """Seventh check (2): 'Dr. <first> <last> PhD' gave a title span and a degree span over the same name;
+    replaced one by one they garbled the text ('Dr. [investigator]tor] PhD')."""
+    for text in ["Dr. Zzann Zzlast PhD", "Dr. Lee Zzx Zzy PhD", "Dr. Zzann Zzmid Zzlast, MD study"]:
+        out = _redacted(_person(text, "Zzbob", "Zzelse"))
+        assert out.count("[investigator]") == 1 and "tor]" not in out.replace("[investigator]", ""), out
+    assert R._merge([(5, 10), (0, 6), (12, 14), (10, 11)]) == [(0, 11), (12, 14)]
+
+
+def test_acronyms_before_do_or_rn_are_no_names():
+    """Seventh check (3): all-capitals words of 2-4 letters never start a name before DO / RN, and DO / RN is a
+    degree only right after a name-like word."""
+    listed = ("Zzbob", "Zzelse")
+    fn, en = frozenset({"john"}), T.english_set()
+    for kept in [
+        "TAVR PCI DO NOT RESUSCITATE",
+        "SAFETY OF TAVR IN DO PATIENTS",
+        "ECMO VV RN TRAINING",
+        "LAA Closure RN Survey",
+        "Patients Who DO Not Respond",
+    ]:
+        assert _redacted(_person(kept, *listed)) == kept, kept
+        assert T.degree_names(kept, fn, en) == [], kept
+    assert _redacted(_person("Zzjohn Zzlast DO", *listed)) == "[investigator] DO"
+    assert _redacted(_person("Site Zzann ZZLASTNAME RN", *listed)) == "Site [investigator] RN"
+    assert T.degree_names("John Zzlast DO", fn, en) == ["John Zzlast"]
+
+
+def test_cheap_gap_forms_after_dr_and_last_comma_first():
+    """Seventh check (4): 'Drs. X and Y' (both), 'Dr.X' (no space), 'Dr X's' (possessive), 'X-Jones, Mary MD'."""
+    listed = ("Zzbob", "Zzelse")
+    fn, en = frozenset({"mary"}), T.english_set()
+    for text, want, names in [
+        ("Drs. Zzone and Zztwo study", "Drs. [investigator] and [investigator] study", ["Zzone", "Zztwo"]),
+        ("Dr.Zzlast registry", "Dr.[investigator] registry", ["Zzlast"]),
+        ("Dr Zzlast's trial", "Dr [investigator]'s trial", ["Zzlast"]),
+        ("Zz-Jones, Mary MD protocol", "[investigator] MD protocol", ["Zz-Jones Mary"]),
+    ]:
+        assert _redacted(_person(text, *listed)) == want, text
+        assert T.degree_names(text, fn, en) == names, text
+    assert _redacted(_person("Registry, Study MD", *listed)) == "Registry, Study MD"
+
+
 def test_paying_company_words_are_not_group_or_other_row_surnames():
     """Sixth check (D): 195 payments of '<Company> Vascular / XIENCE' became '[PI] Vascular / XIENCE' because a
     PI on 2 of them shares the company's first word. The paying company's name words are never a group or

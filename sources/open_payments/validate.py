@@ -1074,7 +1074,7 @@ def main() -> int:
         )
         rep.check(
             4,
-            "no study name keeps a word that is any listed recipient / PI surname written like a name, stop words aside (D24 (c)), nor a full name before 'MD' / 'PhD' / 'RN' / 'DO' or after 'Dr.' (sixth check)",
+            "no study name keeps a word that is any listed recipient / PI surname written like a name, stop words aside (D24 (c)), nor a full name before 'MD' / 'PhD' / 'RN' / 'DO', after 'Dr.' or a role label ('Professional ='), or on the hand-kept list by hash (sixth / seventh checks)",
             priv["any_listed_surname_in_study_names"]["count"] == 0
             and priv["any_listed_surname_in_study_names"]["study_names_checked"] > 0
             and priv["any_listed_surname_in_study_names"]["surname_words"] > 0,
