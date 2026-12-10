@@ -563,8 +563,19 @@ names, English / first-name / surname counts) and masked context, without printi
 
 (A payment can count in two rows.) §11 put `Ganz` (37 payments) among the cross-row names; it is a catheter
 eponym, so §11's over-redaction count was about 37 too low. Of the about 3,270 payments §11 should have
-counted as over-redaction, 3,234 are given back and **51 are left** (4 words). They can go into the
-hand-kept list with another rebuild; that is not done here.
+counted as over-redaction, 3,234 are given back and **51 are left** (4 words). **Known limitation,
+recorded in DECISIONS D24:**
+
+| Word | Payments | What it is |
+|---|---|---|
+| `ganz` | 37 | the Swan-Ganz catheter (also in 37 device names) |
+| `kirschner` | 1 | Kirschner wire |
+| hash `bdab28c8` | 7 | an acronym in capitals protocol codes (`AKI/[PI]-106`, `VAS/[PI]-105`), written in capitals 1,210 times in study names |
+| hash `f734ad4e` | 6 | a specimen term, written in capitals 1,695 times in study names |
+
+(Hash: first 8 hex digits of SHA-256 of the case-folded word; `replaced_words.py` prints it.) Planned fix: add
+them to the stop list in the next scheduled build. The stop list in code is not changed now, so the loaded
+build matches the code.
 
 **Spot-check by eye** (30 random texts still redacted vs `20261209T203151Z`, seed 16, names masked as `[N]`,
 output kept on the VM): **25 correct** (10 own-row `_` / digit joins such as `UMMC_[PI]_AI_Clinical_CT`,
