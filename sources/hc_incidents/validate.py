@@ -202,8 +202,8 @@ GUARDS = {
           GROUP BY ?s } FILTER(?k != 1) }""",
     "fault_label_not_controlled": P
     + """SELECT (COUNT(*) AS ?n) WHERE { ?s hci:deviceFaultLabel ?l
-        FILTER(?l NOT IN (hci:FaultDeviceCaused, hci:FaultNotDeviceCaused, hci:FaultKnownInherentRisk,
-                          hci:FaultUnknown)) }""",
+        FILTER(?l NOT IN (hci:FaultDeviceCaused, hci:FaultFalsifiedDevice, hci:FaultNotDeviceCaused,
+                          hci:FaultKnownInherentRisk, hci:FaultUnknown)) }""",
     "fault_basis_not_own_conclusion": P
     + """SELECT (COUNT(*) AS ?n) WHERE { ?s hci:deviceFaultBasis ?c
         FILTER NOT EXISTS { ?s hci:investigationConclusion ?c } }""",
@@ -280,6 +280,7 @@ def graph_counts(store) -> dict:
 
 FAULT_CONCEPT = {
     "device_caused": "FaultDeviceCaused",
+    "falsified_device": "FaultFalsifiedDevice",
     "known_inherent_risk": "FaultKnownInherentRisk",
     "not_device_caused": "FaultNotDeviceCaused",
     "unknown": "FaultUnknown",

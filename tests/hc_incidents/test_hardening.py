@@ -690,7 +690,7 @@ def test_fault_label_on_fixture_graph_table_and_sql(base):
 def test_category_year_counts_incidents_per_fault_label(base):
     with open(base / "out" / "category_year.csv", encoding="utf-8", newline="") as fh:
         rows = list(csv.DictReader(fh))
-    for r in rows:  # the four label columns partition the incidents of each cell
+    for r in rows:  # the five label columns partition the incidents of each cell
         assert sum(int(r[f"fault_{lab}"]) for lab in fault.PRECEDENCE) == int(r["incidents"])
     assert sum(int(r["fault_device_caused"]) for r in rows) > 0
 
@@ -717,9 +717,11 @@ def _synthetic(seed: int, n: int = 600):
     )
     pool = codes["id"].tolist()
     d14 = one.loc[one["imdrf_code"] == "D14", "hc_code_id"].iloc[0]
+    d13 = one.loc[one["imdrf_code"] == "D13", "hc_code_id"].iloc[0]
     ids = [str(1000 + i) for i in range(n)]
     asg = [(i, c) for i in ids for c in rnd.sample(pool, rnd.choice([0, 1, 1, 2, 3, 5]))]
     asg += [(i, d14) for i in ids[::7]] + [(i, "71") for i in ids[::11]]  # enough D14 and D14+C1902
+    asg += [(i, d13) for i in ids[3::13]]  # enough D13 (falsified_device) next to every other label
     asg += asg[:20]  # repeated rows count once
     return ids, codes, pd.DataFrame(asg, columns=["INCIDENT_ID", "PATIENT_DEV_CD"]), m
 
@@ -785,6 +787,11 @@ def test_precedence_rule_by_hand():
         "14": (["D1105", "D11"], ("device_caused", "end_of_life", ("D1105",))),
         "15": (["D21"], ("device_caused", "health_disparity", ("D21",))),
         "16": (["C1902"], ("unknown", "no_conclusion", ())),  # a finding alone is no conclusion
+        # D13 falsified device: its own label, just below device_caused (DECISIONS D27)
+        "17": (["D13"], ("falsified_device", "falsified_device", ("D13",))),
+        "18": (["D13", "D01"], ("device_caused", "design", ("D01",))),
+        "19": (["D13", "D12", "D11", "D15"], ("falsified_device", "falsified_device", ("D13",))),
+        "20": (["D13", "D14", "C1902"], ("falsified_device", "falsified_device", ("D13",))),
     }
     code_of = {**hcid, **finding}
     asg = pd.DataFrame(
@@ -854,6 +861,13 @@ def test_mapping_covers_every_conclusion_code_of_the_fixture_and_cites_imdrf():
     ]
     assert {r["label"] for r in m} == set(fault.PRECEDENCE)
     assert [r["imdrf_code"] for r in m if r["label"] == "known_inherent_risk"] == ["D12"]
+    assert [r["imdrf_code"] for r in m if r["label"] == "falsified_device"] == ["D13"]
+    assert fault.PRECEDENCE[:2] == ("device_caused", "falsified_device")
+    # D06 environment and D08 training: not_device_caused, as their NCIt definitions say
+    assert {r["imdrf_code"]: (r["label"], r["nci_concept"]) for r in m if r["imdrf_code"] in ("D06", "D08")} == {
+        "D06": ("not_device_caused", "C139473"),
+        "D08": ("not_device_caused", "C91889"),
+    }
 
 
 def test_fault_sql_is_independent_of_the_pipeline():

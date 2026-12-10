@@ -37,7 +37,7 @@ hcs:IncidentShape a sh:NodeShape ;
   sh:property [ sh:path hci:manufacturer ; sh:class hci:Company ] ;
   # derived device-fault label (D25): exactly one label, at least one reason, basis = conclusion codes
   sh:property [ sh:path hci:deviceFaultLabel ; sh:minCount 1 ; sh:maxCount 1 ;
-    sh:in ( hci:FaultDeviceCaused hci:FaultNotDeviceCaused hci:FaultKnownInherentRisk hci:FaultUnknown ) ] ;
+    sh:in ( hci:FaultDeviceCaused hci:FaultFalsifiedDevice hci:FaultNotDeviceCaused hci:FaultKnownInherentRisk hci:FaultUnknown ) ] ;
   sh:property [ sh:path hci:deviceFaultReason ; sh:minCount 1 ; sh:datatype xsd:string ] ;
   sh:property [ sh:path hci:deviceFaultBasis ; sh:class hci:ImdrfCode ] .
 

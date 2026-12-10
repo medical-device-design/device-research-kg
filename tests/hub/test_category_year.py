@@ -250,7 +250,8 @@ def test_hc_device_fault_label_columns_reach_the_hub_table(tmp_path):
     f = frames()
     f["product_codes"] = pd.DataFrame({"code": ["DZI", "FRN", "MAF"], "name": ["a", "b", "c"]})
     df, _, _ = cy.assemble(f, tmp_path)
-    cols = [f"ca_fault_{x}" for x in ("device_caused", "known_inherent_risk", "not_device_caused", "unknown")]
+    labels = ("device_caused", "falsified_device", "known_inherent_risk", "not_device_caused", "unknown")
+    cols = [f"ca_fault_{x}" for x in labels]
     assert set(cols) <= set(df.columns)
     hc_rows = df[df["ca_incidents"].notna()]
     assert len(hc_rows) and (hc_rows[cols].sum(axis=1) == hc_rows["ca_incidents"]).all()

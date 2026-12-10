@@ -58,7 +58,7 @@ hci:investigationFinding a owl:ObjectProperty ; rdfs:label "investigation findin
 hci:investigationConclusion a owl:ObjectProperty ; rdfs:label "investigation conclusion code" ; rdfs:range hci:ImdrfCode .
 hci:unspecifiedCode a owl:ObjectProperty ; rdfs:label "code without code type" ; rdfs:range hci:ImdrfCode .
 hci:deviceFaultLabel a owl:ObjectProperty ; rdfs:label "device-fault label" ; rdfs:domain hci:Incident ; rdfs:range hci:DeviceFaultLabel ;
-  rdfs:comment "Derived from the incident's investigation conclusion codes by mappings/device_fault_label.csv and the precedence rule in DECISIONS D25 (device_caused > known_inherent_risk > not_device_caused > unknown). Exactly one per incident; incidents without a conclusion code are FaultUnknown." .
+  rdfs:comment "Derived from the incident's investigation conclusion codes by mappings/device_fault_label.csv and the precedence rule in DECISIONS D25 (device_caused > falsified_device > known_inherent_risk > not_device_caused > unknown). Exactly one per incident; incidents without a conclusion code are FaultUnknown." .
 hci:deviceFaultBasis a owl:ObjectProperty ; rdfs:label "device-fault label basis" ; rdfs:domain hci:Incident ; rdfs:range hci:ImdrfCode ;
   rdfs:comment "The investigation conclusion code(s) of this incident that decided its device-fault label (every code with the winning label). Absent when the incident has no conclusion code." .
 hci:deviceFaultReason a owl:DatatypeProperty ; rdfs:label "device-fault reason" ; rdfs:domain hci:Incident ; rdfs:range xsd:string ;
@@ -119,7 +119,9 @@ hci:TypeOther a hci:IncidentType ; rdfs:label "Other" .
 
 hci:DeviceFaultLabelScheme a skos:ConceptScheme ; rdfs:label "Device-fault labels (derived, DECISIONS D25)" .
 hci:FaultDeviceCaused a hci:DeviceFaultLabel ; skos:inScheme hci:DeviceFaultLabelScheme ; rdfs:label "Device caused" ; skos:prefLabel "device_caused" ;
-  skos:definition "The investigation conclusion traces the cause to the device: its design, a component, manufacturing, labelling, software or AI training, the end of its useful life, inadequate performance in certain groups (health disparity), a falsified device, or a cause linked to the device without more detail." .
+  skos:definition "The investigation conclusion traces the cause to the device: its design, a component, manufacturing, labelling, software or AI training, the end of its useful life, inadequate performance in certain groups (health disparity), or a cause linked to the device without more detail." .
+hci:FaultFalsifiedDevice a hci:DeviceFaultLabel ; skos:inScheme hci:DeviceFaultLabelScheme ; rdfs:label "Falsified device" ; skos:prefLabel "falsified_device" ;
+  skos:definition "The investigation concluded that the device was falsified (IMDRF D13, NCIt C139475: 'Devices that deliberately and/or fraudulently misrepresent their identity, composition or source'), i.e. a counterfeit, not made by the manufacturer it names. Not a fault of the named device, and not exonerating either; kept separate, ranked just below device_caused." .
 hci:FaultNotDeviceCaused a hci:DeviceFaultLabel ; skos:inScheme hci:DeviceFaultLabelScheme ; rdfs:label "Not device caused" ; skos:prefLabel "not_device_caused" ;
   skos:definition "The investigation conclusion traces the cause away from the device (user, patient condition, procedure, environment, maintenance, another device ...), or confirmed that there was no device problem (D14 together with finding C1902, or retired D1402)." .
 hci:FaultKnownInherentRisk a hci:DeviceFaultLabel ; skos:inScheme hci:DeviceFaultLabelScheme ; rdfs:label "Known inherent risk" ; skos:prefLabel "known_inherent_risk" ;
