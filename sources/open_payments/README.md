@@ -13,7 +13,7 @@ PY2021 onward, linked by **exact identifiers** to the existing graphs:
 op:ResearchPayment ──op:mentionsDevice──> op:DeviceMention ──op:udiIdentifier──> ex:UDIIdentifier (FRINK, exact DI)
    │  amountUSD, programYear, paymentDate,        │ reportedPDI, pdiStatus, productName, productCategory
    │  preclinicalResearch, formOfPayment          └──op:ofProduct──> op:Product <──op:linkSubject── op:ProductCodeLink
-   ├─op:paidBy──> op:Manufacturer (core:Organization)                     (method gudid-di-exact, confidence, evidence)
+   ├─op:paidBy──> op:Manufacturer (core:Organization)                     (method gudid-di-exact, matchScore, evidence)
    ├─op:teachingHospital──> op:TeachingHospital (core:Organization)          └─op:linkObject──> FDA product code (medical-device-kg)
    └─op:forStudy──> op:Study ──op:clinicalTrialsStudy──> clinical-trials-kg study (exact NCT)
                         └── <─op:linkSubject── op:PublicationLink ──op:linkObject──> pubmed-kg publication (registered reference)

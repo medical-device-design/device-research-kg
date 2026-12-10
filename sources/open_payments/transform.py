@@ -34,10 +34,11 @@ from common_args import EXIT_OK, parse_args
 from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import DCTERMS, RDF, RDFS, VOID, XSD
 
-from common.iri import CORE, PREFIXES, ref_product_code, ref_publication, ref_study
+from common.iri import CORE, LINK_SCORE, OPEN_PAYMENTS, PREFIXES, ref_product_code, ref_publication, ref_study
 from common.manifest import Manifest
 from common.provenance import provenance_triples, retrieved_literal
 from common.rdfio import NTriplesWriter
+from common.void import void_graph
 
 HERE = Path(__file__).parent
 T = I.term
@@ -324,6 +325,7 @@ def main() -> int:
             prof = mfr_profile.get(mid, {})
             label = prof.get("name") or names.most_common(1)[0][0] or f"CMS manufacturer {mid}"
             w.add(s, RDF.type, T("Manufacturer"))
+            w.add(s, RDF.type, CORE.Organization)  # family rule A7
             w.add(s, RDFS.label, label)
             w.add(s, T("cmsManufacturerId"), mid)
             st, co = mfr_meta[mid]
@@ -339,6 +341,7 @@ def main() -> int:
             s = I.teaching_hospital(ccn)
             prof = th_profile.get(ccn, {})
             w.add(s, RDF.type, T("TeachingHospital"))
+            w.add(s, RDF.type, CORE.Organization)  # family rule A7
             w.add(s, RDFS.label, prof.get("name") or names.most_common(1)[0][0] or f"Teaching hospital {ccn}")
             w.add(s, T("ccn"), ccn)
             for hid in sorted(th_ids.get(ccn, ()), key=lambda x: (len(x), x)):
@@ -379,7 +382,9 @@ def main() -> int:
                         w.add(ln, T("pmid"), str(int(ref["pmid"])))
                         w.add(ln, T("referenceType"), rtype)
                         w.add(ln, T("method"), "clinicaltrials-registered-reference")
-                        w.add(ln, T("confidence"), PUB_CONFIDENCE.get(rtype or "", Decimal("0.5")))
+                        w.add(
+                            ln, T(LINK_SCORE), PUB_CONFIDENCE.get(rtype or "", Decimal("0.5"))
+                        )  # 0-1, not core:confidence
                         w.add(
                             ln,
                             T("evidence"),
@@ -427,7 +432,9 @@ def main() -> int:
                     w.add(ln, T("linkObject"), pc)
                     w.add(ln, T("productCode"), code)
                     w.add(ln, T("method"), "gudid-di-exact")
-                    w.add(ln, T("confidence"), Decimal("1.0"))
+                    w.add(
+                        ln, T(LINK_SCORE), Decimal("1.0")
+                    )  # 0-1 score; not core:confidence (common/README.md)
                     for u in udis:
                         w.add(ln, T("viaUdiIdentifier"), URIRef(u))
                     for d in devs:
@@ -484,22 +491,21 @@ def main() -> int:
         v.add((d, RDFS.label, Literal(label)))
         if src and src.startswith("https://"):
             v.add((d, DCTERMS.source, URIRef(src)))
+    # the top dataset in the family form (common/void.py: title, CC0 https IRI, owl:versionInfo, issued);
+    # the subsets above (the downloads core:sourceDataset points at) are merged in unchanged, each
+    # linked as a void:subset of the one top dataset (the helper refuses a second top-level dataset)
     top = I.dataset("open-payments-kg")
-    v.add((top, RDF.type, VOID.Dataset))
-    v.add(
-        (top, RDFS.label, Literal("open-payments-kg: CMS Open Payments research payments that name a device"))
-    )
-    v.add(
-        (
-            top,
-            VOID.triples,
-            Literal(payments_summary["triples"] + entities_summary["triples"], datatype=XSD.integer),
-        )
-    )
-    v.add((top, DCTERMS.license, URIRef("https://creativecommons.org/publicdomain/zero/1.0/")))
     for d in [*ds.values(), ds_all, ds_gudid, ds_ct]:
         v.add((top, VOID.subset, d))
-    v.serialize(a.out_dir / "void.ttl", format="turtle")
+    vg = void_graph(
+        OPEN_PAYMENTS,
+        "open-payments-kg: CMS Open Payments research payments that name a device",
+        max(retrieved.values()),  # the day of the newest download (deterministic for one raw snapshot)
+        iri=str(top),
+        triples=payments_summary["triples"] + entities_summary["triples"],
+        extra=v.serialize(format="turtle"),
+    )
+    vg.serialize(a.out_dir / "void.ttl", format="turtle")
 
     # ---------- raw-side stats for reconciliation ----------
     raw.update(

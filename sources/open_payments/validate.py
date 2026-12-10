@@ -78,6 +78,7 @@ OTHER_TERMS = {
     "https://bmedesign.org/core/ns/retrievedAt",
     "https://bmedesign.org/core/ns/sourceRecordId",
     "https://bmedesign.org/core/ns/sourceUrl",
+    "https://bmedesign.org/core/ns/Organization",  # D29: Manufacturer / TeachingHospital are also typed core:Organization
     "http://rdfs.org/ns/void#Dataset",
     "http://rdfs.org/ns/void#subset",
     "http://rdfs.org/ns/void#triples",
@@ -85,6 +86,13 @@ OTHER_TERMS = {
     "http://purl.org/dc/terms/publisher",
     "http://purl.org/dc/terms/license",
     "http://purl.org/dc/terms/modified",
+    # D29: the family void block written by common/void.py on the top dataset
+    "http://purl.org/dc/terms/title",
+    "http://purl.org/dc/terms/issued",
+    "http://purl.org/dc/terms/creator",
+    "http://www.w3.org/2002/07/owl#versionInfo",
+    "http://rdfs.org/ns/void#uriSpace",
+    "http://rdfs.org/ns/void#vocabulary",
 }
 # Checks that may legitimately not run, and why (anything else that skips fails the gate).
 ALLOWED_SKIPS = {
@@ -163,7 +171,7 @@ GUARDS = {
           FILTER NOT EXISTS { ?s ?p ?o } }
         UNION { ?s a op:DeviceMention . VALUES ?p { op:inPayment op:slot op:productType op:pdiStatus }
           FILTER NOT EXISTS { ?s ?p ?o } }
-        UNION { ?s a op:ProductCodeLink . VALUES ?p { op:productCode op:method op:confidence op:evidence op:viaUdiIdentifier }
+        UNION { ?s a op:ProductCodeLink . VALUES ?p { op:productCode op:method op:matchScore op:evidence op:viaUdiIdentifier }
           FILTER NOT EXISTS { ?s ?p ?o } }
         UNION { ?s a op:TeachingHospital . VALUES ?p { op:ccn } FILTER NOT EXISTS { ?s ?p ?o } }
         UNION { ?s a op:Manufacturer . VALUES ?p { op:cmsManufacturerId } FILTER NOT EXISTS { ?s ?p ?o } } }""",
