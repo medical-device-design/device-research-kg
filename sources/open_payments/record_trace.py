@@ -646,8 +646,8 @@ def degree_names(text: str | None, first_names, english, keys: frozenset[str] | 
     the names, words joined by one space (memory only)."""
     words: list[str] = []
     for w in (text or "").split():
-        for pre in ("Drs.", "Dr."):
-            if w.startswith(pre) and len(w) > len(pre) and w[len(pre)].isupper():
+        for pre in ("Drs.", "Dr."):  # the period makes it a title in any case ('DR.ZZSMITH')
+            if w[: len(pre)].lower() == pre.lower() and len(w) > len(pre) and w[len(pre)].isupper():
                 words += [pre, w[len(pre) :]]
                 break
         else:
@@ -684,8 +684,8 @@ def degree_names(text: str | None, first_names, english, keys: frozenset[str] | 
                 if 2 <= len(caps) <= 3 and _person_like(cand, first_names, english):
                     found.append(" ".join(cand))
                     break
-        elif w in ("Dr", "Dr.", "Drs", "Drs."):
-            found += _names_from(words[i + 1 :], first_names, english, two=w.startswith("Drs"))
+        elif w in ("Dr", "Drs") or w.lower() in ("dr.", "drs."):
+            found += _names_from(words[i + 1 :], first_names, english, two=w.lower().startswith("drs"))
     for rest in _role_label_values(text or ""):
         found += _names_from(rest.split(), first_names, english, strict=True)
     found += listed_names_in(text, listed_name_keys() if keys is None else keys)

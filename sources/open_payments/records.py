@@ -476,7 +476,9 @@ ROLE_LABEL = re.compile(
     r"(?i)(?<![\w\[])(?:principal\s+investigator|covered\s+recipient(?:\s+[a-z]+){0,3}|professional|physician"
     r"|investigator|pi|recipient|surgeon|doctor|researcher|provider|clinician)s?\s*[=:]\s*"
 )  # a CMS-style role label: the value after it is a person (seventh check)
-TITLE_AT = re.compile(r"(?<![\w.])(Drs?)(?:\.?(?=\s)|\.(?=[A-Z]))\.?")  # 'Dr.', 'Dr', 'Drs.', 'Dr.Zzlast'
+TITLE_AT = re.compile(
+    r"(?<![\w.])(?:(Drs?)(?:\.?(?=\s)|\.(?=[A-Z]))\.?|((?i:drs?))\.(?=\s|[A-Z]))"
+)  # 'Dr.', 'Dr', 'Drs.', 'Dr.Zzlast'; with the period in any case: 'DR.', 'DR.ZZSMITH' (not 'AutoDx-DR', 'Aveir DR')
 POSSESSIVE_END = ("'s", "’s")
 
 
@@ -593,7 +595,9 @@ def degree_title_spans(text: str, first_names, plain_words) -> list[tuple[int, i
                     out.append((toks[idx[0]][0], toks[idx[-1]][0] + len(words[-1])))
                     break
     for m in TITLE_AT.finditer(text):
-        out += _name_after(text, m.end(), first_names, plain_words, pair=m.group(1) == "Drs")
+        out += _name_after(
+            text, m.end(), first_names, plain_words, pair=(m.group(1) or m.group(2)).casefold() == "drs"
+        )
     for m in ROLE_LABEL.finditer(text):
         out += _name_after(text, m.end(), first_names, plain_words, strict=True)
     return _merge(out)

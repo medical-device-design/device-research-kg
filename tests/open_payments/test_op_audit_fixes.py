@@ -570,6 +570,32 @@ def test_cheap_gap_forms_after_dr_and_last_comma_first():
     assert _redacted(_person("Registry, Study MD", *listed)) == "Registry, Study MD"
 
 
+def test_all_capitals_dr_with_period_is_a_title():
+    """Eighth check: 'ISR STUDY DR.<SURNAME> 1ST MILESTONE PAYMNT' kept a name; 'DR.' / 'DRS.' with the period
+    is a title in any case. Without the period an all-capitals 'DR' is a product suffix and stays."""
+    listed = ("Zzbob", "Zzelse")
+    fn, en = frozenset(), T.english_set()
+    for text, want, names in [
+        ("DR. ZZSMITH TRIAL", "DR. [investigator] TRIAL", ["ZZSMITH"]),
+        ("DR.ZZSMITH", "DR.[investigator]", ["ZZSMITH"]),
+        (
+            "ISR STUDY DR.ZZSMITH 1ST MILESTONE PAYMNT",
+            "ISR STUDY DR.[investigator] 1ST MILESTONE PAYMNT",
+            ["ZZSMITH"],
+        ),
+        (
+            "DRS. ZZONE AND ZZTWO",
+            "DRS. [investigator]",
+            ["ZZONE AND ZZTWO"],
+        ),  # capitals: AND reads as a name word
+    ]:
+        assert _redacted(_person(text, *listed)) == want, text
+        assert T.degree_names(text, fn, en) == names, text
+    for kept in ["AutoDx-DR Prospective Clinical Validation Study", "FiberTak DR Bridge", "Aveir DR"]:
+        assert _redacted(_person(kept, *listed)) == kept, kept
+        assert T.degree_names(kept, fn, en) == [], kept
+
+
 def test_paying_company_words_are_not_group_or_other_row_surnames():
     """Sixth check (D): 195 payments of '<Company> Vascular / XIENCE' became '[PI] Vascular / XIENCE' because a
     PI on 2 of them shares the company's first word. The paying company's name words are never a group or
