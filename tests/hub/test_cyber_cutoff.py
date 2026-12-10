@@ -65,3 +65,34 @@ def test_filter_pattern_rejects_the_old_form():
     # the check above must fail on the pre-D28 filter (fails on: old cut-off, no accepted clause)
     assert _filters('FILTER(?c >= 0.25 && ?st != "rejected")') == []
     assert _filters('FILTER((?c >= 0.25 || ?st = "accepted") && ?st != "rejected")') == [Decimal("0.25")]
+
+
+def test_code_page_template_reads_the_constant():
+    html = (ROOT / "hub/web/templates/code.html").read_text()
+    assert "CYBER_MIN_CONFIDENCE" in html and "0.25" not in html
+
+
+def _export_audit():
+    import importlib.util
+    import sys
+
+    audit = ROOT / "eval" / "audit"
+    sys.path.insert(0, str(audit))
+    try:
+        spec = importlib.util.spec_from_file_location("export_audit_cut", audit / "export_audit.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+    finally:
+        sys.path.remove(str(audit))
+
+
+def test_export_audit_counts_the_same_links_as_category_year(tmp_path):
+    """eval/audit/export_audit.py recomputes category_year from the graph; it must filter with the transform's
+    cut-off, read from transform.py, not a copied literal (fails on: the pre-D28 0.25 literal)."""
+    ea = _export_audit()
+    assert ea.cyber_min_confidence() == source_cutoff()
+    assert _filters(ea.cyber_query()) == [source_cutoff()]
+    other = tmp_path / "transform.py"
+    other.write_text('CATEGORY_YEAR_MIN_CONFIDENCE = Decimal("0.70")\n')
+    assert _filters(ea.cyber_query(other)) == [Decimal("0.70")]  # follows the transform, whatever its value

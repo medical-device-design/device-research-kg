@@ -284,7 +284,9 @@ def test_review_sample_is_stratified_blind_and_seeded(tmp_path, monkeypatch):
     assert len(sheet) == 40 and sum(r["double_review"] == "yes" for r in sheet) == 8
     assert "confidence" not in sheet[0] and "method" not in sheet[0]  # blind
     assert set(res["per_band"]) == {"0.00-0.25", "0.25-0.50", "0.50-0.75", "0.75-1.00"}
-    assert all(b["sample"] >= 5 for b in res["per_band"].values())  # every band, incl. < 0.25 (dropped)
+    assert all(
+        b["sample"] >= 5 for b in res["per_band"].values()
+    )  # every band, incl. < 0.25 (in the graph, not counted)
     big = sum(r["vendor"] == "Big" for r in sheet)
     assert big < 0.6 * 40  # round-robin over vendors damps the dominant vendor
     key = R.read(R.SAMPLE_KEY)
