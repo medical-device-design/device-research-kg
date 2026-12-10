@@ -1,0 +1,54 @@
+# Synthetic stand-in with the same layout as bmedesign-kg conformance/checks.yaml (not a copy of it).
+version: 0.0.0
+checks:
+  - id: REG-SCHEMA
+    level: L1
+    scope: registry
+    module: registry_schema
+    version: 1
+    severity: error
+    description: Registry entries are well formed.
+
+  - id: L1-SYNTAX
+    level: L1
+    module: syntax
+    version: 1
+    severity: error
+    description: Data files parse.
+
+  - id: L1-PROV
+    level: L1
+    module: provenance
+    version: 1
+    severity: error
+    description: Records carry provenance.
+
+  - id: L2-SHAPES
+    level: L2
+    module: shacl
+    version: 1
+    severity: error
+    description: Data conforms to the shapes.
+
+  - id: L2-METADATA
+    level: L2
+    module: void_metadata
+    version: 1
+    severity: error
+    description: void.ttl is complete.
+
+  - id: L2-RETIRED
+    level: L2
+    module: retired
+    version: 1
+    severity: error
+    enabled: false
+    description: A retired check that must not be reported.
+
+  - id: L3-LINKS
+    level: L3
+    scope: federation
+    module: link_integrity
+    version: 1
+    severity: error
+    description: Cross-graph links resolve.

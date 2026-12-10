@@ -15,17 +15,20 @@ Triple = tuple[URIRef, URIRef, object]
 
 
 def retrieved_literal(when: datetime | date | str) -> Literal:
-    """xsd:dateTime in UTC (or xsd:date when given a date)."""
+    """``core:retrievedAt`` value: the UTC calendar day as ``xsd:date``.
+
+    The family rule (bmedesign-kg ``core/core.ttl`` range and ``shapes/core-shapes.ttl``
+    ``core:ProvenanceDatatypeShape``) is a single ``xsd:date``; medical-device-kg on FRINK uses
+    ``xsd:date`` too. The exact retrieval time stays in the run manifest. A datetime (or ISO string
+    with a time) is converted to UTC first, so 2026-12-08T23:30-05:00 is 2026-12-09.
+    """
     if isinstance(when, str):
-        when = datetime.fromisoformat(when.replace("Z", "+00:00"))
+        text = when.strip().replace("Z", "+00:00")
+        when = datetime.fromisoformat(text) if ("T" in text or " " in text) else date.fromisoformat(text)
     if isinstance(when, datetime):
         if when.tzinfo is None:
             when = when.replace(tzinfo=timezone.utc)
-        return Literal(
-            when.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            datatype=XSD.dateTime,
-            normalize=False,
-        )
+        when = when.astimezone(timezone.utc).date()
     return Literal(when.isoformat(), datatype=XSD.date)
 
 

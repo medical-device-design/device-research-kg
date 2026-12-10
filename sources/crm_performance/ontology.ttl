@@ -134,7 +134,8 @@ rel:linkType a owl:DatatypeProperty ; rdfs:label "link type" ; rdfs:range xsd:st
 rel:linkSubject a owl:ObjectProperty ; rdfs:label "link subject" .
 rel:linkObject a owl:ObjectProperty ; rdfs:label "link object" .
 rel:method a owl:DatatypeProperty ; rdfs:label "link method" ; rdfs:range xsd:string .
-rel:confidence a owl:DatatypeProperty ; rdfs:label "confidence" ; rdfs:range xsd:decimal .
+rel:matchScore a owl:DatatypeProperty ; rdfs:label "match score (0-1)" ; rdfs:range xsd:decimal ;
+  rdfs:comment "Named confidence before 2026-12-09; renamed because core:confidence is high|medium|low. Maps to core:matchScore." .
 rel:evidence a owl:DatatypeProperty ; rdfs:label "evidence" ; rdfs:range xsd:string .
 rel:reviewStatus a owl:DatatypeProperty ; rdfs:label "review status" ; rdfs:range xsd:string ; rdfs:comment "unreviewed | correct | incorrect | unsure" .
 rel:targetLabel a owl:DatatypeProperty ; rdfs:label "target label (for reading)" ; rdfs:range xsd:string .

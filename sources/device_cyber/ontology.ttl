@@ -126,7 +126,8 @@ cyber:linkType a owl:DatatypeProperty ; rdfs:label "link type (vendor-labeler / 
 cyber:linkSubject a owl:ObjectProperty ; rdfs:label "link subject (our node)" ; rdfs:domain cyber:LinkAssertion .
 cyber:linkObject a owl:ObjectProperty ; rdfs:label "link object (FDA graph node)" ; rdfs:domain cyber:LinkAssertion .
 cyber:method a owl:DatatypeProperty ; rdfs:label "matching method" ; rdfs:range xsd:string .
-cyber:confidence a owl:DatatypeProperty ; rdfs:label "confidence 0-1 (matcher; not a measured precision)" ; rdfs:range xsd:decimal .
+cyber:matchScore a owl:DatatypeProperty ; rdfs:label "match score 0-1 (matcher; not a measured precision)" ; rdfs:range xsd:decimal ;
+  rdfs:comment "Named confidence before 2026-12-09; renamed because core:confidence is high|medium|low. Maps to core:matchScore." .
 cyber:evidence a owl:DatatypeProperty ; rdfs:label "evidence" ; rdfs:range xsd:string .
 cyber:reviewStatus a owl:DatatypeProperty ; rdfs:label "review status (unreviewed / accepted / rejected / unsure)" ; rdfs:range xsd:string .
 cyber:targetLabel a owl:DatatypeProperty ; rdfs:label "label of the link target (snapshot from FRINK)" ; rdfs:range xsd:string .
