@@ -773,5 +773,17 @@ def test_family_conformance(built, graph):
     assert URIRef(ns + "matchScore") in preds and URIRef(ns + "confidence") not in preds
     dts = {o.datatype for o in graph.objects(None, CORE.retrievedAt)}
     assert dts == {XSD.date}
-    probs = problems((built[0] / "void.ttl").read_text())
+    void_text = (built[0] / "void.ttl").read_text()
+    probs = problems(void_text)
     assert len(probs) == 1 and "licence" in probs[0]
+    # one top dataset, the IRI the data links its edition subsets to, carrying the hand-kept rights text
+    from rdflib.namespace import DCTERMS
+
+    from common.void import VOID, top_datasets
+    from sources.crm_performance import iri as crm_iri
+
+    top = crm_iri.dataset("crm-performance")
+    assert top_datasets(void_text) == {top}
+    assert set(graph.subjects(VOID.subset, None)) == {top}
+    vg = Graph().parse(data=void_text, format="turtle")
+    assert "All Rights Reserved" in str(vg.value(top, DCTERMS.rights)) and vg.value(top, DCTERMS.description)

@@ -65,6 +65,13 @@ def _licence(v: str) -> URIRef | Literal:
     return URIRef(v) if v.startswith(("http://", "https://")) else Literal(v)
 
 
+def top_datasets(void: Graph | str) -> set[URIRef]:
+    """``void:Dataset`` nodes that are no other node's ``void:subset``: a description should have exactly one."""
+    g = void if isinstance(void, Graph) else Graph().parse(data=void, format="turtle")
+    subs = set(g.objects(None, VOID.subset))
+    return {s for s in g.subjects(RDF.type, VOID.Dataset) if isinstance(s, URIRef) and s not in subs}
+
+
 def void_graph(
     kg: KG,
     title: str,
@@ -85,11 +92,17 @@ def void_graph(
     """``iri`` overrides the top dataset IRI (when records already point at subsets of another IRI).
     ``extra`` is Turtle a source keeps by hand (descriptions, rights, subsets); it is merged in, but the
     fields the family rule reads (title, licence, version, issued) always come from the arguments, and no
-    other subject keeps a ``dcterms:title``."""
+    other subject keeps a ``dcterms:title``. A top-level dataset in ``extra`` other than the top IRI is an
+    error: its description would sit on an orphan node instead of the titled dataset."""
     g = Graph()
     ds = URIRef(iri) if iri else dataset_iri(kg)
     if extra:
         g.parse(data=extra, format="turtle")
+        stray = top_datasets(g) - {ds}
+        if stray:
+            raise ValueError(
+                f"void.ttl describes top dataset {sorted(stray)} but the graph's dataset is <{ds}>"
+            )
         g.remove((None, DCTERMS.title, None))
         for p in (
             DCTERMS.license,

@@ -1,11 +1,14 @@
 from datetime import date
+from pathlib import Path
 
 import pytest
 from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import DCTERMS, OWL, RDFS, XSD
 
 from common.iri import CORE, DEVICE_CYBER, HC_INCIDENTS, OPEN_PAYMENTS
-from common.void import CC0, RELEASE, Subset, dataset_iri, problems, void_graph, void_ttl
+from common.void import CC0, RELEASE, Subset, dataset_iri, problems, top_datasets, void_graph, void_ttl
+
+ROOT = Path(__file__).resolve().parents[2]
 
 TOP = dataset_iri(OPEN_PAYMENTS)
 
@@ -94,7 +97,7 @@ def test_datetime_issued_becomes_utc_day():
 def test_extra_turtle_is_merged_but_family_fields_win():
     """A source keeps its hand-written description/subsets; title, licence, version and issued come from
     the helper, and no other subject keeps a title."""
-    top = "https://bmedesign.org/device-reliability-kg/id/dataset/crm-performance"
+    top = "https://bmedesign.org/device-reliability-kg/id/dataset/crm_performance"
     extra = f"""@prefix dcterms: <http://purl.org/dc/terms/> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 <{top}> rdfs:label "hand label" ; dcterms:license <http://creativecommons.org/publicdomain/zero/1.0/> ;
   dcterms:rights "facts only" .
@@ -108,3 +111,37 @@ def test_extra_turtle_is_merged_but_family_fields_win():
     assert list(g.objects(t, RDFS.label)) == [Literal("hand label")]
     assert g.value(t, DCTERMS.rights) == Literal("facts only")
     assert problems(g) == []
+
+
+def test_extra_with_another_top_dataset_is_refused():
+    """The hand-kept Turtle names the top dataset under another IRI (e.g. crm-performance vs the minted
+    crm_performance): refuse, instead of leaving the description and rights on an orphan node."""
+    from common.iri import KG
+
+    kg = KG("device-reliability-kg")
+    extra = f"""@prefix void: <http://rdfs.org/ns/void#> . @prefix dcterms: <http://purl.org/dc/terms/> .
+<{kg.ID}dataset/crm-performance> a void:Dataset ; dcterms:rights "facts only" ."""
+    with pytest.raises(ValueError, match="crm-performance"):
+        void_graph(kg, "t", date(2026, 12, 9), iri=f"{kg.ID}dataset/crm_performance", extra=extra)
+
+
+def _source_void_iris():
+    """(source, the top dataset IRI its transform writes) for every source whose void.ttl goes through this
+    helper. open_payments builds its own void.ttl in code; hc_incidents copies its file (S3's branch)."""
+    from common.iri import DEVICE_CYBER
+    from sources.crm_performance import iri as crm_iri
+
+    return [
+        ("device_cyber", dataset_iri(DEVICE_CYBER)),
+        (
+            "crm_performance",
+            crm_iri.dataset("crm-performance"),
+        ),  # the IRI transform.py passes and links subsets to
+    ]
+
+
+@pytest.mark.parametrize(("source", "top"), _source_void_iris(), ids=lambda v: str(v).rsplit("/", 1)[-1])
+def test_source_void_ttl_top_dataset_is_the_transform_dataset(source, top):
+    """Each source's hand-kept void.ttl names, as its one top-level dataset, the IRI the transform writes."""
+    text = (ROOT / "sources" / source / "void.ttl").read_text(encoding="utf-8")
+    assert top_datasets(text) == {URIRef(top)}
