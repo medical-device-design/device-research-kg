@@ -204,22 +204,37 @@ def payer_name_words(payer: str | None) -> frozenset[str]:
     return frozenset(w for w in LETTER_RUN.findall((payer or "").casefold()) if len(w) >= COMPANY_MIN)
 
 
-def mask_payer_name(text: str | None, payer: str | None) -> str | None:
-    """The payer's first name word (4+ letters) where the text writes it as a company name - followed right
-    away by a capitalised English word or the payer's next name word ('<Word> Vascular') - replaced by '|':
-    it is the company on every row the payer pays, never a person (sixth check, restated)."""
+def payer_form_key(word: str, nxt: str) -> str:
+    """Key of an allowed company-name form (wordlists/payer_name_forms_ok.txt): sha256('<w>|<w> <next>')[:16]
+    of the payer's first name word and the word written right after it, case-folded. No name written."""
+    return hashlib.sha256(f"{word}|{word} {nxt}".casefold().encode()).hexdigest()[:16]
+
+
+@functools.lru_cache(maxsize=1)
+def payer_forms_ok() -> frozenset[str]:
+    """Keys of the '<payer word> <next word>' forms checked by eye as a company name (sixth check, D24)."""
+    f = DATA / "payer_name_forms_ok.txt"
+    if not f.exists():
+        return frozenset()
+    return frozenset(
+        x.split("\t", 1)[0].strip()
+        for x in f.read_text(encoding="utf-8").splitlines()
+        if x.strip() and not x.lstrip().startswith("#")
+    )
+
+
+def mask_payer_name(text: str | None, payer: str | None, listed: frozenset[str] | None = None) -> str | None:
+    """Sixth check, narrow allowance: the row's payer's first name word, where the text writes it followed
+    by a word that makes a LISTED company-name form ('<Word> Vascular', key in payer_name_forms_ok.txt), is
+    replaced by '|' (the company, never a person). A bare payer word, or one followed by any unlisted word,
+    is left for the own-row checks."""
     ws = LETTER_RUN.findall((payer or "").casefold())
-    if not text or not ws or len(ws[0]) < 4:
+    if not text or not ws or len(ws[0]) < COMPANY_MIN:
         return text
-    nxt, english = (ws[1] if len(ws) > 1 else None), english_set()
+    ok = payer_forms_ok() if listed is None else listed
 
     def rep(m: re.Match) -> str:
-        w1 = m.group(2)
-        return (
-            "|" + m.group(0)[len(m.group(1)) :]
-            if w1[0].isupper() and w1.casefold() in english | {nxt}
-            else m.group(0)
-        )
+        return "|" + m.group(0)[len(m.group(1)) :] if payer_form_key(ws[0], m.group(2)) in ok else m.group(0)
 
     return re.sub(rf"(?i)(?<![^\W\d_])({re.escape(ws[0])})[\s\-/]+([^\W\d_]+)", rep, text)
 

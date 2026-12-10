@@ -452,14 +452,31 @@ def test_full_name_before_a_degree_or_after_dr_is_redacted():
 def test_paying_company_words_are_not_group_or_other_row_surnames():
     """Sixth check (D): 195 payments of '<Company> Vascular / XIENCE' became '[PI] Vascular / XIENCE' because a
     PI on 2 of them shares the company's first word. The paying company's name words are never a group or
-    other-row surname; written as the company's name ('<Word> Vascular') they stay on the PI's own rows too
-    (else the twin rule would cut every row again). A bare own-row surname still goes."""
-    mfr = "ZZACME LABORATORIES"  # the text names a division of the payer, not the payer's full name
-    text = "Zzacme Vascular / XIENCE"
-    own = _person(text, "Zzann", "Zzacme", mfr=mfr)
-    group = _person(text, "Zzbob", "Zzelse", mfr=mfr)
-    assert _redacted(group, own) == text and _redacted(own, group) == text
+    other-row surname. On the PI's own rows the word stays only written as the company's name: followed by
+    the payer's next name word, or by a hand-kept division word listed by hash (payer_name_forms_ok.txt)."""
+    mfr = "ZZACME VASCULAR INC"
+    form = "Zzacme Vascular / XIENCE"
+    own, group = _person(form, "Zzann", "Zzacme", mfr=mfr), _person(form, "Zzbob", "Zzelse", mfr=mfr)
+    # own row, company form: kept; twin consistency: every row of the text reads alike
+    assert _redacted(own, group) == form and _redacted(group, own) == form
+    # own row, bare word / followed by another word / by a capitalised word that is not listed: redacted
     assert _redacted(_person("Zzacme registry", "Zzann", "Zzacme", mfr=mfr)) == "[PI] registry"
+    assert _redacted(_person("Zzacme Heart Study", "Zzann", "Zzacme", mfr=mfr)) == "[PI] Heart Study"
+    assert (
+        _redacted(_person("Zzacme Structural Valve", "Zzann", "Zzacme", mfr=mfr)) == "[PI] Structural Valve"
+    )
+    # a one-word payer is never exempt on its own: no next name word, nothing listed
+    one = "ZZACME"
+    assert (
+        _redacted(_person("Zzacme Vascular / XIENCE", "Zzann", "Zzacme", mfr=one)) == "[PI] Vascular / XIENCE"
+    )
+    assert _redacted(_person("Zzacme study", "Zzann", "Zzacme", mfr=one)) == "[PI] study"
+    # a division word listed by hash protects '<word> <division>' for a payer named '<word> Laboratories'
+    labs = "ZZACME LABORATORIES"
+    g = R.StudySurnames()
+    g.payer_forms = frozenset({R.payer_form_key("zzacme", "vascular")})
+    assert _redacted(_person(form, "Zzann", "Zzacme", mfr=labs), groups=g) == form
+    assert _redacted(_person(form, "Zzann", "Zzacme", mfr=labs)) == "[PI] Vascular / XIENCE"  # not listed
     # a bare payer word on a row of the PI's NCT group (not the PI's own row) stays
     nct_row = _person("Zzacme registry", "Zzbob", "Zzelse", mfr=mfr, nct="NCT07654399")
     nct_pi = _person("Other text", "Zzann", "Zzacme", mfr="OTHER DEVICES INC", nct="NCT07654399")
@@ -467,13 +484,16 @@ def test_paying_company_words_are_not_group_or_other_row_surnames():
     assert (
         _redacted(_person("Zzacme registry", "Zzbob", "Zzelse", nct="NCT07654399"), nct_pi) == "[PI] registry"
     )
-    other_payer = _person(text, "Zzbob", "Zzelse", mfr="OTHER DEVICES INC")
-    assert _redacted(other_payer, own) == "[PI] Vascular / XIENCE"  # not this row's payer: a group surname
-    assert R.payer_words(mfr) == {"zzacme", "laboratories"}
-    assert T.mask_payer_name(text, mfr) == "| Vascular / XIENCE"
-    assert T.mask_payer_name("Zzacme registry", mfr) == "Zzacme registry"  # lower case: no company name
-    assert T.mask_payer_name("Zzacme Laboratories study", mfr) == "| Laboratories study"
-    assert T.mask_payer_name("Zzacme Zzsmith study", mfr) == "Zzacme Zzsmith study"  # no English word next
+    # twin consistency when the own row is cut: the twin rule cuts the group row's copy too
+    twins = R.close_twins({"[PI] Heart Study": {"zzacme"}}, {"[PI] Heart Study", "Zzacme Heart Study"})
+    assert twins == {"Zzacme Heart Study": "[PI] Heart Study"}
+    # the validator allows ONLY listed forms, the payer's own next word included
+    ok = frozenset({T.payer_form_key("zzacme", "vascular")})
+    assert T.mask_payer_name(form, mfr, ok) == "| Vascular / XIENCE"
+    assert T.mask_payer_name(form, mfr, frozenset()) == form
+    assert T.mask_payer_name("Zzacme Heart Study", mfr, ok) == "Zzacme Heart Study"
+    assert T.mask_payer_name("Zzacme registry", mfr, ok) == "Zzacme registry"
+    assert R.payer_form_key("Zzacme", "Vascular") == T.payer_form_key("zzacme", "vascular")
 
 
 def test_edge_cases_kept_on_purpose():

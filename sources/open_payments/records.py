@@ -300,20 +300,42 @@ def payer_words(payer: str | None) -> frozenset[str]:
     return frozenset(w for w in NAME_TOKEN.findall((payer or "").casefold()) if len(w) >= MIN_COMPANY_WORD)
 
 
-def protect_payer(text: str, payer: str | None, plain_words) -> tuple[str, list[str]]:
-    """Sixth check: the payer's first name word (4+ letters) where the text writes it as a company name -
-    followed right away by a capitalised English word or by the payer's next name word ('<Word> Vascular /
-    XIENCE' paid by '<Word> Laboratories') - is the company on every row the payer pays, its own PIs' rows
-    included. Returns the text with each such word replaced by PAYER_MARK, and the words in order."""
+def payer_form_key(word: str, nxt: str) -> str:
+    """sha256('<w>|<w> <next>')[:16] of a payer's first name word and the word right after it, case-folded:
+    the key of a hand-kept company-name form (wordlists/payer_name_forms_ok.txt). No name written."""
+    return hashlib.sha256(f"{word}|{word} {nxt}".casefold().encode()).hexdigest()[:16]
+
+
+@functools.lru_cache(maxsize=1)
+def payer_forms() -> frozenset[str]:
+    """Keys of the hand-kept company-name forms ('<payer word> <division word>', one reason each in D24)."""
+    f = DATA_DIR / "payer_name_forms_ok.txt"
+    if not f.exists():
+        return frozenset()
+    return frozenset(
+        x.split("\t", 1)[0].strip()
+        for x in f.read_text(encoding="utf-8").splitlines()
+        if x.strip() and not x.lstrip().startswith("#")
+    )
+
+
+def protect_payer(
+    text: str, payer: str | None, listed: frozenset[str] = frozenset()
+) -> tuple[str, list[str]]:
+    """Sixth check (D): the payer's first name word where the text writes it as the company's name - followed
+    right away by the payer's next name word ('<Word> Vascular' paid by '<Word> Vascular Inc'), or by a
+    hand-kept division word (``listed`` keys, payer_form_key) - is the company on every row the payer pays,
+    its own PIs' rows included. A bare payer word, a one-word payer, or any other next word: not protected.
+    Returns the text with each such word replaced by PAYER_MARK, and the words in order."""
     ws = NAME_TOKEN.findall((payer or "").casefold())
-    if not text or not ws or len(ws[0]) < 4 or ws[0] not in text.casefold():
+    if not text or not ws or len(ws[0]) < MIN_COMPANY_WORD or ws[0] not in text.casefold():
         return text, []
     nxt = ws[1] if len(ws) > 1 else None
     kept: list[str] = []
 
     def rep(m: re.Match) -> str:
-        w1 = m.group(2)
-        if w1[0].isupper() and (w1.casefold() in plain_words or w1.casefold() == nxt):
+        w1 = m.group(2).casefold()
+        if (nxt is not None and w1 == nxt) or payer_form_key(ws[0], w1) in listed:
             kept.append(m.group(1))
             return PAYER_MARK + m.group(0)[len(m.group(1)) :]
         return m.group(0)
@@ -652,6 +674,7 @@ class StudySurnames:
         self.plain_words: frozenset[str] = english_words()  # runs that are ordinary words are not split
         self.own_by_record: dict[str, frozenset[str]] = {}  # sixth check: the row's own surname words
         self._done: dict[tuple, tuple] = {}  # redact() results
+        self.payer_forms: frozenset[str] = payer_forms()  # hand-kept '<payer word> <division>' forms
 
     def add_row(self, row: dict) -> None:
         """Every device row (raw dict with NAME_COLUMNS, Name_of_Study, NCT and manufacturer name)."""
@@ -703,8 +726,8 @@ class StudySurnames:
         """(study name, surnames replaced by '[PI]' - own text / NCT group, then any listed surname,
         D24 (b), (c) - first names removed, the removed words case-folded). Sixth check: the paying
         company's own name words (``payer``) are never a group or other-row surname, only one of the row's
-        own people (``record_id``); written as a company name ('<Word> Vascular', protect_payer) the payer's
-        first word always stays."""
+        own people (``record_id``); written as the company's name (protect_payer: the payer's next name word
+        or a hand-kept division word after it) the payer's first word always stays."""
         if not text:
             return text, 0, 0, set()
         # a text / NCT whose rows list nobody has no group (add_row skips rows without people)
@@ -735,7 +758,7 @@ class StudySurnames:
                 else (None, ())
             )
         whole, own = self._memo[names, exempt]
-        text, kept = protect_payer(text, payer, self.plain_words)
+        text, kept = protect_payer(text, payer, self.payer_forms)
         removed: set[str] = set()
         lone = lone_word(text)
         before = text

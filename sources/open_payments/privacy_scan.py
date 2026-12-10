@@ -170,6 +170,7 @@ def scan(
         "payments_with_hits": 0,
         "hits": 0,
         "explained_hits": Counter(),
+        "payer_form_texts": 0,
         "subjects": set(),
     }
     for rid, people in raw["people_by_record"].items():
@@ -183,7 +184,12 @@ def scan(
             if HEX_KEY.fullmatch(t):
                 continue  # a name-keyed study's record id is a keyed hash (D28), not text
             sur["study_texts_checked"] += 1
-            v = T.mask_payer_name(t, raw.get("payer_by_record", {}).get(rid))  # '<Company> Vascular' is no PI
+            payer = raw.get("payer_by_record", {}).get(rid)
+            v = T.mask_payer_name(t, payer)  # listed '<Company> <word>' forms only
+            if v != t and (T.LETTER_RUN.findall((payer or "").casefold()) or [""])[0] in own_words:
+                sur["payer_form_texts"] += (
+                    1  # an own-row surname that is the payer's word, kept as the company
+                )
             for w, run in T.own_surname_substrings(v, own_words) + T.own_surname_near(v, own_words):
                 sur["hits"] += 1
                 key = T.substring_key(w, run)
