@@ -17,6 +17,7 @@ from decimal import Decimal
 
 import pandas as pd
 
+from eval.integration.decisions import CYBER_MIN_CONFIDENCE, FAULT_LABELS, camel
 from eval.integration.oracle import Oracle
 
 PFX = """PREFIX op: <https://bmedesign.org/open-payments-kg/ns/>
@@ -42,7 +43,9 @@ HC_INC = """?hl a hci:ProductCodeLink ; hci:linkStatus hci:LinkAccepted ; hci:fr
 OP_PAY = """?ol a op:ProductCodeLink ; op:linkSubject ?prod ; op:linkObject ?pc .
   ?m op:ofProduct ?prod ; op:inPayment ?pay ."""
 CY_PROD = """?cl a cyber:LinkAssertion ; cyber:linkType "product-productcode" ; cyber:linkSubject ?cprod ; cyber:linkObject ?pc ;
-      cyber:reviewStatus ?st ; (cyber:matchScore|cyber:confidence) ?conf . FILTER(?conf >= 0.25 && ?st != "rejected")"""
+      cyber:reviewStatus ?st ; (cyber:matchScore|cyber:confidence) ?conf .
+  FILTER((?conf >= CUT || ?st = "accepted") && ?st != "rejected")""".replace("CUT", str(CYBER_MIN_CONFIDENCE))
+# device_cyber's category_year rule (D16, D28): cut-off = sources/device_cyber transform.CATEGORY_YEAR_MIN_CONFIDENCE
 CY_ADV = (
     CY_PROD
     + """
@@ -1139,7 +1142,7 @@ q(
     persona="engineer",
     sources=["crm_performance", "device_cyber"],
     question="Which Abbott CRM product codes have a CISA medical cybersecurity advisory affecting a linked product "
-    "(candidate links, score >= 0.25, not rejected), and how many Abbott models and advisories are there per code?",
+    f"(candidate links, score >= {CYBER_MIN_CONFIDENCE} or accepted, not rejected), and how many Abbott models and advisories are there per code?",
     sparql=PFX
     + f"""SELECT ?code (COUNT(DISTINCT ?model) AS ?abbott_models) (COUNT(DISTINCT ?adv) AS ?cyber_advisories) WHERE {{
   {CRM} {CY_ADV} {code_bind()}
@@ -1149,7 +1152,7 @@ q(
 
 
 # X34 ---------------------------------------------------------------------------------------------
-FAULTS = ("device_caused", "known_inherent_risk", "not_device_caused", "unknown")
+FAULTS = FAULT_LABELS  # hc_incidents fault.PRECEDENCE: a new label adds a column on both sides
 
 
 def _x34(o):
@@ -1161,22 +1164,24 @@ def _x34(o):
     ]
 
 
+_X34_SUMS = " ".join(f"(SUM(?f{i}) AS ?{f})" for i, f in enumerate(FAULTS))
+_X34_PREDS = " ; ".join(f"hub:caFault{camel(f)} ?f{i}" for i, f in enumerate(FAULTS))
+
 q(
     id="X34",
     persona="student",
     sources=["hub", "hc_incidents"],
-    question="Per receipt year, summed over the hub's product code x year cells: Canadian incidents and the four "
-    "device-fault label columns (device_caused, known_inherent_risk, not_device_caused, unknown).",
+    question="Per receipt year, summed over the hub's product code x year cells: Canadian incidents and each "
+    f"device-fault label column ({', '.join(FAULTS)}).",
     sparql=PFX
-    + """SELECT ?year (SUM(?i) AS ?incidents) (SUM(?a) AS ?device_caused) (SUM(?b) AS ?known_inherent_risk)
-  (SUM(?c) AS ?not_device_caused) (SUM(?d) AS ?unknown) WHERE {
-  ?n a hub:ProductCodeYear ; hub:caIncidents ?i ; hub:caFaultDeviceCaused ?a ; hub:caFaultKnownInherentRisk ?b ;
-     hub:caFaultNotDeviceCaused ?c ; hub:caFaultUnknown ?d .
+    + f"""SELECT ?year (SUM(?i) AS ?incidents) {_X34_SUMS} WHERE {{
+  ?n a hub:ProductCodeYear ; hub:caIncidents ?i ; {_X34_PREDS} .
   BIND(xsd:integer(REPLACE(STR(?n), "^.*/", "")) AS ?year)
-} GROUP BY ?year ORDER BY ?year""",
+}} GROUP BY ?year ORDER BY ?year""",
     expected=_x34,
-    note="Sums over code x year cells count an incident once per linked code, on both sides. The four label "
-    "columns must also add up to incidents in every cell (C9.fault_columns_add_up).",
+    note="Sums over code x year cells count an incident once per linked code, on both sides. The label columns "
+    "(one per label in hc_incidents fault.PRECEDENCE) must also add up to incidents in every cell "
+    "(C9.fault_columns_add_up).",
 )
 
 

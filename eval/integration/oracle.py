@@ -17,11 +17,12 @@ from pathlib import Path
 
 import pandas as pd
 
+from eval.integration.decisions import CYBER_MIN_CONFIDENCE, FAULT_LABELS, cyber_link_counts
 from eval.integration.rawindex import to_decimal
 
 FIRST_HC_YEAR = 1998
 CYBER_FIRST_YEAR = 2016
-CYBER_MIN_CONF = Decimal("0.25")
+CYBER_MIN_CONF = CYBER_MIN_CONFIDENCE  # device_cyber transform.CATEGORY_YEAR_MIN_CONFIDENCE (decisions.py)
 EX = "https://bmedesign.org/medical-device-kg/ns/"
 PC = "https://bmedesign.org/medical-device-kg/id/product-code/"
 MDKG_UDI = "https://bmedesign.org/medical-device-kg/id/udi/"
@@ -59,6 +60,9 @@ SELECT DISTINCT ?adv ?pid ?prod WHERE { ?ap cyber:ofProduct ?prod ; cyber:inAdvi
     "products": """PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
 PREFIX core: <https://bmedesign.org/core/ns/>
 SELECT DISTINCT ?prod ?rid WHERE { ?prod a cyber:Product ; core:sourceRecordId ?rid }""",
+    "status": """PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
+SELECT DISTINCT ?prod ?pc ?st WHERE { ?l a cyber:LinkAssertion ; cyber:linkType "product-productcode" ;
+  cyber:linkSubject ?prod ; cyber:linkObject ?pc ; cyber:reviewStatus ?st }""",
     "udi": """PREFIX cyber: <https://bmedesign.org/device-cyber-kg/ns/>
 SELECT DISTINCT ?prod ?obj WHERE { ?l a cyber:LinkAssertion ; cyber:linkType "product-udidevice" ;
   cyber:linkSubject ?prod ; cyber:linkObject ?obj }""",
@@ -86,20 +90,33 @@ class Oracle:
     GUDID_Q = (
         "PREFIX ex: <"
         + EX
-        + ">\nSELECT ?id ?u ?d ?pc ?lab WHERE { VALUES ?id { %s } ?u ex:identifierId ?id . "
-        "OPTIONAL { ?u ex:belongsToDevice ?d . OPTIONAL { ?d ex:hasProductCode ?pc } "
-        "OPTIONAL { ?d ex:hasLabeler ?lab } } }"
+        + ">\nSELECT ?id ?u ?d ?via ?pc ?lab WHERE { VALUES ?id { %s } ?u ex:identifierId ?id . "
+        'OPTIONAL { { ?u ex:belongsToDevice ?d BIND("belongsToDevice" AS ?via) } UNION '
+        '{ ?d ex:hasIdentifier ?u BIND("hasIdentifier" AS ?via) } '
+        "OPTIONAL { ?d ex:hasProductCode ?pc } OPTIONAL { ?d ex:hasLabeler ?lab } } }"
     )
 
     @cached_property
     def gudid(self) -> pd.DataFrame:
-        """lookup_id -> GUDID UDI identifier / device record / product code / labeler, straight from FRINK."""
+        """lookup_id -> GUDID UDI identifier / device record / product code / labeler, straight from FRINK.
+        A device record counts when EITHER direction links it to the identifier (``?u ex:belongsToDevice ?d``
+        or ``?d ex:hasIdentifier ?u``): FRINK does not always state both (``gudid_inverse_gaps``), and
+        open_payments follows ``hasIdentifier``."""
         ids = sorted(self.op_ment["lookup_id"].dropna().unique())
         vals = ['"' + i.replace("\\", "\\\\").replace('"', '\\"') + '"' for i in ids]
-        rows = self.remote.values_query("frink", self.GUDID_Q, vals, "gudid", batch=150)
-        df = pd.DataFrame(rows, columns=["id", "u", "d", "pc", "lab"]).drop_duplicates()
+        rows = self.remote.values_query("frink", self.GUDID_Q, vals, "gudid2", batch=150)
+        df = pd.DataFrame(rows, columns=["id", "u", "d", "via", "pc", "lab"]).drop_duplicates()
         df["code"] = df["pc"].map(lambda v: code_of(v) if isinstance(v, str) and v else None)
         return df
+
+    def gudid_inverse_gaps(self) -> pd.DataFrame:
+        """(identifier, device record) pairs FRINK states in only one direction: ``via`` names the direction
+        that is present."""
+        g = self.gudid.dropna(subset=["d"]).groupby(["u", "d"])["via"].agg(lambda s: sorted(set(s)))
+        one = g[g.map(len) == 1]
+        return pd.DataFrame(
+            {"u": [k[0] for k in one.index], "d": [k[1] for k in one.index], "via": [v[0] for v in one]}
+        )
 
     @cached_property
     def op_pay_code(self) -> pd.DataFrame:
@@ -116,13 +133,19 @@ class Oracle:
 
     @staticmethod
     def study_key(row) -> str | None:
-        """Valid NCT, else manufacturer id + upper-cased study name (D12); a study name that is exactly an
-        NPI is blanked first (D18)."""
+        """Valid NCT, else manufacturer id + the ORIGINAL study name with case and spacing ignored (D12; the
+        study is keyed on the text before redaction, open_payments D28); a study name that is exactly an NPI
+        is blanked first (D18). Before D28 the source keyed on the redacted text, which splits or merges a few
+        studies (C9.hub_vs_raw.open_payments op_studies)."""
         if row["nct"]:
             return "nct:" + row["nct"]
-        name = "" if looks_like_npi(row["study_name"]) else row["study_name"]
+        name = (
+            ""
+            if looks_like_npi(row["study_name"])
+            else " ".join((row["study_name"] or "").casefold().split())
+        )
         if name:
-            return f"name:{row['mfr_id']}|{name.upper()}"
+            return f"name:{row['mfr_id']}|{name}"
         return None
 
     @cached_property
@@ -199,36 +222,44 @@ class Oracle:
         pairs = d.dropna(subset=["code"])[["INCIDENT_ID", "code"]].drop_duplicates()
         return pairs.merge(self.hc_inc[["INCIDENT_ID", "year", "sev", "recall"]], on="INCIDENT_ID")
 
-    FAULT_RANK = {"device_caused": 3, "known_inherent_risk": 2, "not_device_caused": 1, "unknown": 0}
+    FAULT_RANK = {
+        lab: len(FAULT_LABELS) - i for i, lab in enumerate(FAULT_LABELS)
+    }  # higher wins (fault.PRECEDENCE)
 
     @cached_property
     def hc_fault(self) -> pd.Series:
         """INCIDENT_ID -> device-fault label, recomputed from the raw conclusion codes: the run's mapping file
-        (hc_incidents D25, a curated decision read as data) keyed on the assigned code's IMDRF code (legacy codes:
-        the Health Canada id), a row with ``requires_finding`` applies only when the incident also has that
-        finding code (else ``unknown``), precedence device_caused > known_inherent_risk > not_device_caused >
-        unknown, no conclusion code -> unknown."""
-        mp = pd.read_parquet(self.raw / "hc_fault_mapping.parquet")
+        (hc_incidents D25, a curated decision read as data) keyed on the assigned code's IMDRF code (legacy codes
+        without one: the Health Canada id). A row with ``requires_finding`` REPLACES the code's unconditional row
+        for an incident that also has that finding code; otherwise the unconditional row applies. Several
+        conclusion codes: the label first in hc_incidents' precedence (``fault.PRECEDENCE``) wins. No
+        conclusion code -> unknown."""
+        mp = pd.read_parquet(self.raw / "hc_fault_mapping.parquet").fillna("")
+        mp["key"] = mp["imdrf_code"].where(mp["imdrf_code"] != "", "id:" + mp["hc_code_id"])
+        base = dict(zip(*[mp.loc[mp["requires_finding"] == "", c] for c in ("key", "label")], strict=True))
+        cond = {
+            (k, f): lab
+            for k, f, lab in mp.loc[
+                mp["requires_finding"] != "", ["key", "requires_finding", "label"]
+            ].itertuples(index=False)
+        }
         t = self.hc_code_table()[["PATIENT_DEV_CD", "imdrf"]]
         a = self.hc_assign.merge(t, on="PATIENT_DEV_CD", how="left")
         a["imdrf"] = a["imdrf"].fillna("")
-        by_imdrf = mp[mp["imdrf_code"] != ""].set_index("imdrf_code")
-        by_id = mp[mp["imdrf_code"] == ""].set_index("hc_code_id")
+        a["key"] = a["imdrf"].where(a["imdrf"] != "", "id:" + a["PATIENT_DEV_CD"].astype(str).str.strip())
+        findings = a[a["imdrf"].str.startswith("C")].groupby("INCIDENT_ID")["imdrf"].agg(set)
         rows = []
-        for inc, code_id, imdrf in a[["INCIDENT_ID", "PATIENT_DEV_CD", "imdrf"]].itertuples(index=False):
-            if imdrf and imdrf in by_imdrf.index:
-                r = by_imdrf.loc[imdrf]
-            elif not imdrf and code_id in by_id.index:
-                r = by_id.loc[code_id]
-            else:
-                continue
-            rows.append((inc, r["label"], r["requires_finding"]))
-        conc = pd.DataFrame(rows, columns=["INCIDENT_ID", "label", "req"])
-        findings = a[a["imdrf"] != ""].groupby("INCIDENT_ID")["imdrf"].agg(set)
-        conc["label"] = [
-            lab if not req or req in findings.get(inc, set()) else "unknown"
-            for inc, lab, req in conc.itertuples(index=False)
-        ]
+        for inc, key in (
+            a.loc[a["key"].isin(base), ["INCIDENT_ID", "key"]].drop_duplicates().itertuples(index=False)
+        ):
+            lab = base[key]
+            for f in findings.get(inc, ()):
+                lab = cond.get((key, f), lab)
+            rows.append((inc, lab))
+        conc = pd.DataFrame(rows, columns=["INCIDENT_ID", "label"])
+        unknown_labels = sorted(set(conc["label"]) - set(self.FAULT_RANK))
+        if unknown_labels:
+            raise ValueError(f"mapping labels not in hc_incidents fault.PRECEDENCE: {unknown_labels}")
         conc["rank"] = conc["label"].map(self.FAULT_RANK)
         best = conc.sort_values("rank").groupby("INCIDENT_ID")["label"].last()
         allinc = self.hc_inc["INCIDENT_ID"]
@@ -289,14 +320,23 @@ class Oracle:
 
     @cached_property
     def cyber_code_products(self) -> dict[str, dict[str, tuple]]:
-        """code -> {product IRI: (confidence, method)} for kept candidates (confidence >= 0.25, not rejected)."""
+        """code -> {product IRI: (confidence, method)} for kept candidates: device_cyber's category_year rule
+        (``decisions.cyber_link_counts``: score >= the source's cut-off or accepted, never rejected). The review
+        status is link data read from the graph (``CYBER_LINK_QUERIES["status"]``)."""
         out: dict[str, dict[str, tuple]] = defaultdict(dict)
         prod = self.cyber_maps["products"]
         c = self.cyber_cand
-        keep = c[(c["conf"] >= CYBER_MIN_CONF) & (c["verdict"].str.lower() != "rejected")]
-        for r in keep.itertuples():
+        status = {
+            (r["prod"], r["pc"].rsplit("/", 1)[-1].upper()): r["st"]
+            for r in (self._cyber_link_rows or {}).get("status", [])
+        }
+        for r in c.itertuples():
             iri = prod.get(f"{r.vendor} | {r.product}")
             if iri is None:
+                continue
+            if not cyber_link_counts(
+                r.conf, status.get((iri, r.candidate_product_code.upper()), "unreviewed")
+            ):
                 continue
             prev = out[r.candidate_product_code].get(iri)
             if prev is None or r.conf > prev[0]:

@@ -16,6 +16,7 @@ from pathlib import Path
 import pandas as pd
 
 from eval.integration.checks_c import norm
+from eval.integration.decisions import FAULT_LABELS
 from eval.integration.results import FAIL, PASS, WARN, Check
 
 # hub column -> oracle / source-export column
@@ -26,10 +27,8 @@ RECOUNT = {
         "ca_injuries": "injuries",
         "ca_potential_death_injury": "potential_death_injury",
         "ca_recall_linked": "recall_linked",
-        "ca_fault_device_caused": "fault_device_caused",
-        "ca_fault_known_inherent_risk": "fault_known_inherent_risk",
-        "ca_fault_not_device_caused": "fault_not_device_caused",
-        "ca_fault_unknown": "fault_unknown",
+        # one column per hc_incidents device-fault label (fault.PRECEDENCE, D25)
+        **{f"ca_fault_{lab}": f"fault_{lab}" for lab in FAULT_LABELS},
     },
     "op": {
         "op_payments": "payments",
@@ -263,8 +262,8 @@ def _total(values) -> Decimal | None:
     """Sum of a column (blank = 0); None for a non-numeric (text / boolean) column."""
     tot = Decimal(0)
     for v in values:
-        v = norm(v)
-        if v in ("", "True", "False"):
+        v = cnorm(v)  # hub contract: True/False -> 1/0 on both sides
+        if v == "":
             continue
         try:
             tot += Decimal(v)
@@ -300,18 +299,15 @@ def hub_includes_sources(hub_json: Path, sources: list[str]) -> Check:
     return c
 
 
-FAULT_COLS = (
-    "ca_fault_device_caused",
-    "ca_fault_known_inherent_risk",
-    "ca_fault_not_device_caused",
-    "ca_fault_unknown",
-)
+FAULT_COLS = tuple(f"ca_fault_{lab}" for lab in FAULT_LABELS)  # hc_incidents fault.PRECEDENCE
 
 
 def fault_columns_add_up(hub: pd.DataFrame) -> Check:
-    """hc_incidents D25: every incident has exactly one device-fault label, so the four ca_fault_* columns add up
-    to ca_incidents in every covered code x year cell."""
+    """hc_incidents D25: every incident has exactly one device-fault label, so the ca_fault_* columns (one per
+    label in hc_incidents' fault.PRECEDENCE) add up to ca_incidents in every covered code x year cell. A hub
+    with a different label set (a label added or dropped on one side only) fails here."""
     have = [c for c in FAULT_COLS if c in hub.columns]
+    extra = sorted(c for c in hub.columns if c.startswith("ca_fault_") and c not in FAULT_COLS)
     c = Check(
         id="C9.fault_columns_add_up",
         title="hub ca_fault_* columns sum to ca_incidents in every covered cell",
@@ -321,10 +317,16 @@ def fault_columns_add_up(hub: pd.DataFrame) -> Check:
         does_not_tell_us="That the labels are right (C9.hub_vs_raw.hc_incidents recounts them from the raw "
         "conclusion codes; the mapping itself is under human review).",
     )
-    if len(have) < len(FAULT_COLS):
+    if len(have) < len(FAULT_COLS) or extra:
         c.status = FAIL
-        c.counts = {"fault_columns_in_hub": have}
-        c.defects.append({"source": "hub", "summary": "hub table lacks ca_fault_* columns", "evidence": have})
+        c.counts = {"fault_columns_in_hub": have, "expected": list(FAULT_COLS), "unexpected_in_hub": extra}
+        c.defects.append(
+            {
+                "source": "hub",
+                "summary": "hub ca_fault_* columns differ from hc_incidents' label set (fault.PRECEDENCE)",
+                "evidence": {"missing": sorted(set(FAULT_COLS) - set(have)), "unexpected": extra},
+            }
+        )
         return c
     cov = hub[hub["cov_ca"] == "True"]
     tot = sum(cov[col].map(lambda v: int(Decimal(norm(v) or 0))) for col in FAULT_COLS)

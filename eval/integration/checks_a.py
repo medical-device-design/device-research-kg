@@ -191,7 +191,12 @@ def check_union_count(
         )
     checks.append(c)
     if parts_sparql:
-        mism = {k: (parts_sparql.get(k), distinct[k]) for k in keys if parts_sparql.get(k) != distinct[k]}
+        # only datasets :3040 serves for the tested run (run.py notes the others, e.g. a private hub build)
+        mism = {
+            k: (parts_sparql[k], distinct[k])
+            for k in keys
+            if k in parts_sparql and parts_sparql[k] != distinct[k]
+        }
         checks.append(
             Check(
                 "A2.parts_match_3040",

@@ -290,7 +290,55 @@ def make_oracle(work: Path, endpoint: str, remote):
 def part_c(endpoint, oracle, only) -> list[Check]:
     from eval.integration.checks_c import run_part_c
 
-    return run_part_c(client(endpoint).select, oracle, only)
+    out = run_part_c(client(endpoint).select, oracle, only)
+    if not only:
+        out.append(frink_udi_inverse(oracle))
+    return out
+
+
+def frink_udi_inverse(oracle) -> Check:
+    """FRINK states the GUDID identifier <-> device record link in both directions
+    (``?u ex:belongsToDevice ?d`` and ``?d ex:hasIdentifier ?u``) for every identifier open_payments looks up."""
+    c = Check(
+        "B6.frink_udi_inverse",
+        "FRINK: every GUDID identifier <-> device record link is stated in both directions",
+        PASS,
+        tells_us="A lookup PDI -> device record -> product code gives the same answer whichever direction a query "
+        "follows (open_payments follows hasIdentifier; others may follow belongsToDevice).",
+        does_not_tell_us="Anything about identifiers open_payments does not report.",
+    )
+    try:
+        gaps = oracle.gudid_inverse_gaps()
+        g = oracle.gudid
+    except Exception as e:  # noqa: BLE001
+        c.status, c.evidence = FAIL, {"error": f"{type(e).__name__}: {e}"}
+        return c
+    pc = g.dropna(subset=["code"]).groupby(["u", "d"])["code"].agg(lambda s: sorted(set(s)))
+    c.counts = {
+        "identifiers_looked_up": int(g["id"].nunique()),
+        "identifier_device_pairs": int(g.dropna(subset=["d"])[["u", "d"]].drop_duplicates().shape[0]),
+        "pairs_in_one_direction_only": len(gaps),
+        "by_present_direction": gaps["via"].value_counts().to_dict() if len(gaps) else {},
+    }
+    if len(gaps):
+        c.status = WARN
+        c.evidence = [
+            {"identifier": u, "device": d, "only": via, "product_codes": pc.get((u, d), [])}
+            for u, d, via in gaps.head(20).itertuples(index=False)
+        ]
+        c.notes.append(
+            "the suite's open_payments recount follows both directions, so these pairs do not cause mismatches; "
+            "a query that follows only one direction gets a different product code for these identifiers"
+        )
+        c.defects.append(
+            {
+                "source": "FRINK medical-device-kg (existing KG)",
+                "severity": "minor",
+                "summary": f"{len(gaps)} GUDID identifier <-> device record links stated in one direction only",
+                "evidence": c.evidence[:5],
+            }
+        )
+    return c
 
 
 def part_h(inputs, endpoint, oracle) -> list[Check]:

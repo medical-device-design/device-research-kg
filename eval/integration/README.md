@@ -34,6 +34,7 @@ used into a separate TDB2 dataset `integration_all`, served by its own Fuseki on
 | A3 | prefixes: one namespace per prefix across every graph's Turtle files and `common.iri.PREFIXES`, each graph's own vocabulary registered; no IRI typed by two sources; every class/property declared in exactly one source ontology or a shared vocabulary; no IRI in another source's namespace; no blank nodes; shared properties (`core:sourceDataset`, `retrievedAt`, `sourceRecordId`, `sourceUrl`, `rdfs:label`) with one datatype; one datatype per predicate; no conflicting labels in one language; no `owl:sameAs`; no statements about other graphs' nodes | k-way merges over the sorted side files |
 | A4 | every own node has `core:sourceDataset` pointing to its own source's dataset node; no dangling internal objects | same |
 | B5 | every external IRI (product codes, UDI identifiers and device records, labelers, 510(k)/PMA, NCT studies, PubMed publications) exists in its target graph | VALUES batches of 150 on FRINK (2.5 s apart, 429 backoff), :3032, :3031; cached in `work/cache` |
+| B6 | FRINK states each GUDID identifier ↔ device record link both ways (`belongsToDevice` / `hasIdentifier`) for every identifier open_payments looks up; WARN + list when one direction is missing | `run.frink_udi_inverse` (computed with part C) |
 | B6 | product codes spelled identically (`…/product-code/<lowercase>` IRIs, uppercase literals agreeing with the IRI on the same link node) across graphs, exports and the hub table | |
 | C7/C8 | 33 realistic cross-dataset questions (`questions.py`), each joining ≥ 2 sources, 9 federated; X30-X35 cover crm_performance (Abbott model → DI → product code) with Canadian device-fault labels, Open Payments, CISA advisories and FRINK MAUDE counts, and the hub's fault columns (SERVICE to FRINK / :3032 / :3031) | the graph answer must equal an answer computed **independently** (`oracle.py`) from the raw files (`rawindex.py`, which re-implements each source's parsing rules from its DECISIONS.md without importing `sources/*`) plus the sources' accepted link decisions and direct FRINK / trials lookups |
 | C9 (H) | every source is in the hub build; every export column is in the hub and column totals agree; `ca_fault_*` add up to `ca_incidents`; every hub product code × year cell for `ca_*` (incl. the device-fault label, recomputed from raw conclusion codes with D25), `op_*`, `cyber_*` equals the raw recount; equals the source's own `category_year.csv`; hub RDF equals the hub CSV; `cov_*` True ⇒ filled (0 = observed none), False ⇒ blank (absent = not covered) | `checks_hub.py` |
@@ -45,13 +46,23 @@ its owning source. Nothing is fixed in `sources/*` by this suite.
 ## What the independent answers take as given
 
 * hc_incidents: `pref_code_links.csv` of the tested run (accepted = `linked` True) — link decisions, read as data.
-* device_cyber: `review_candidates.csv` + `review_key.csv` (product → code candidates and confidence) and,
-  from the graph, the CSAF product id → canonical product mapping and product record ids
-  (`oracle.CYBER_LINK_QUERIES`); vendor/product canonicalisation is a curated alias table, not something a
-  recount should re-guess.
-* open_payments: nothing from the source; PDI → GUDID → product code is looked up again on FRINK.
-* hc_incidents device-fault label: the run's `device_fault_label_mapping.csv` (D25 mapping, a curated decision);
-  the conditional D14/C1902 rule, the precedence and "no conclusion = unknown" are re-implemented.
+* device_cyber: `review_candidates.csv` + `review_key.csv` (product → code candidates and score) and,
+  from the graph, the CSAF product id → canonical product mapping, product record ids and each link's
+  `reviewStatus` (`oracle.CYBER_LINK_QUERIES`); vendor/product canonicalisation is a curated alias table, not
+  something a recount should re-guess. The `category_year` cut-off is read from the source
+  (`decisions.CYBER_MIN_CONFIDENCE` = `sources/device_cyber/transform.py CATEGORY_YEAR_MIN_CONFIDENCE`, 0.50 since
+  device_cyber D28): score ≥ cut-off or accepted, never rejected — the same rule in the oracle, the questions'
+  SPARQL and the hub. The served device_cyber run must have been built with the checkout's cut-off.
+* open_payments: nothing from the source; PDI → GUDID → product code is looked up again on FRINK, following
+  BOTH `?identifier ex:belongsToDevice ?device` and `?device ex:hasIdentifier ?identifier` (FRINK does not always
+  state both; `B6.frink_udi_inverse` lists the gaps). Studies without an NCT are keyed on manufacturer + the
+  original study text, case and spacing ignored (open_payments D28, #26); a run built before #26 keys on the
+  redacted text and shows a few `op_studies` differences in `C9.hub_vs_raw.open_payments`.
+* hc_incidents device-fault label: the run's `device_fault_label_mapping.csv` (D25 mapping, a curated decision)
+  and the label order `sources/hc_incidents/fault.py PRECEDENCE` (`decisions.FAULT_LABELS`; a new label such as
+  `falsified_device` adds a `fault_*` column, a hub `ca_fault_*` check and an X34 column automatically); the
+  conditional-row rule (`requires_finding`, D14/C1902), the precedence and "no conclusion = unknown" are
+  re-implemented.
 * crm_performance: `links.csv` (model → GUDID device record; link decisions). Product codes are looked up again on
   FRINK from the linked device records. The report PDFs are not re-extracted (the source runs two independent
   extractors itself).

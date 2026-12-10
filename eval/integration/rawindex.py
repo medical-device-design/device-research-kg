@@ -5,7 +5,8 @@ that a bug in a transform cannot hide itself (the two implementations must agree
 link decisions are needed ("raw data plus its accepted links") they are read as DATA:
 * hc_incidents: ``out/<run>/pref_code_links.csv`` (accepted = ``linked`` True; D16/D17);
 * device_cyber: ``runs/<run>/review_candidates.csv`` + ``review_key.csv`` (candidate product -> code with
-  confidence; D16 keeps confidence >= 0.25 unless rejected) and the CSAF product-id -> canonical product
+  confidence; D16/D28 keep score >= transform.CATEGORY_YEAR_MIN_CONFIDENCE or accepted, never rejected:
+  ``decisions.CYBER_MIN_CONFIDENCE``) and the CSAF product-id -> canonical product
   mapping (``cyber:csafProductId`` / ``cyber:ofProduct``) exported once from the graph, because vendor/product
   canonicalisation is a curated alias table (D5/D6), not something a recount should re-guess;
 * open_payments: NO source data: PDI -> GUDID -> product code is looked up again on FRINK (``remote``).

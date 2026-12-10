@@ -376,12 +376,10 @@ def test_hub_vs_export_detects_drift():
 
 
 def fault_hub(unknown="1"):
-    return hub_table().assign(
-        ca_fault_device_caused=["1", ""],
-        ca_fault_known_inherent_risk=["0", ""],
-        ca_fault_not_device_caused=["0", ""],
-        ca_fault_unknown=[unknown, ""],
-    )
+    from eval.integration.decisions import FAULT_LABELS
+
+    vals = {lab: "0" for lab in FAULT_LABELS} | {"device_caused": "1", "unknown": unknown}
+    return hub_table().assign(**{f"ca_fault_{lab}": [vals[lab], ""] for lab in FAULT_LABELS})
 
 
 def test_fault_columns_add_up_good_and_broken():
@@ -443,6 +441,120 @@ def test_questions_read_link_score_before_and_after_rename(score):
         format="turtle",
     )
     assert len(list(g.query(PFX + f"SELECT ?pc WHERE {{ {CY_PROD} }}"))) == 1
+
+
+def test_cyber_cutoff_is_read_from_the_source_and_applied_with_accepted_and_rejected():
+    """device_cyber D16/D28: score >= transform.CATEGORY_YEAR_MIN_CONFIDENCE or accepted, never rejected. The
+    suite reads the cut-off from the source (no literal), and the oracle rule and the SPARQL pattern agree."""
+    from rdflib import Graph
+
+    from eval.integration import decisions
+    from eval.integration.questions import CY_PROD, PFX
+
+    cut = decisions.module_constant(decisions.CYBER_TRANSFORM, "CATEGORY_YEAR_MIN_CONFIDENCE")
+    assert decisions.CYBER_MIN_CONFIDENCE == cut and f">= {cut}" in CY_PROD
+    below, above = cut - Decimal("0.01"), cut
+    cases = {  # (score, status) -> counts
+        (below, "unreviewed"): False,
+        (above, "unreviewed"): True,
+        (below, "accepted"): True,
+        (Decimal("0.99"), "rejected"): False,
+    }
+    ttl = ["@prefix cyber: <https://bmedesign.org/device-cyber-kg/ns/> ."]
+    for i, (score, st) in enumerate(cases):
+        assert decisions.cyber_link_counts(score, st) is cases[(score, st)]
+        ttl.append(
+            f"""<urn:l{i}> a cyber:LinkAssertion ; cyber:linkType "product-productcode" ; cyber:linkSubject <urn:p{i}> ;
+  cyber:linkObject <https://bmedesign.org/medical-device-kg/id/product-code/fmf> ; cyber:reviewStatus "{st}" ;
+  cyber:matchScore {score} ."""
+        )
+    g = Graph().parse(data="\n".join(ttl), format="turtle")
+    got = {str(r.cprod) for r in g.query(PFX + f"SELECT ?cprod WHERE {{ {CY_PROD} }}")}
+    assert got == {f"urn:p{i}" for i, k in enumerate(cases) if cases[k]}
+
+
+def hc_raw(tmp_path, mapping_rows, assign, labels=None):
+    """Minimal hc raw index for Oracle.hc_fault: three incidents, a code table and a mapping."""
+    from eval.integration.oracle import Oracle
+
+    raw = tmp_path / "raw"
+    raw.mkdir(parents=True)
+    pd.DataFrame(
+        {
+            "INCIDENT_ID": ["1", "2", "3"],
+            "RECEIPT_DT": ["2024-01-01"] * 3,
+            "HAZARD_SEVERITY_CODE_E": [""] * 3,
+            "INCIDENT_TYPE_E": [""] * 3,
+        }
+    ).to_parquet(raw / "hc_incident.parquet")
+    pd.DataFrame(
+        {
+            "PATIENT_DEV_CD": ["10", "11", "12", "20"],
+            "DESC_E": [
+                "D14 - No Problem Detected",
+                "D01 - Design",
+                "D99 - Falsified",
+                "C1902 - Device Problem Excluded",
+            ],
+        }
+    ).to_parquet(raw / "hc_patient_device_code_table.parquet")
+    pd.DataFrame(assign, columns=["INCIDENT_ID", "PATIENT_DEV_CD"]).to_parquet(
+        raw / "hc_incident_patient_device_code.parquet"
+    )
+    cols = ["imdrf_code", "hc_code_id", "requires_finding", "label", "reason"]
+    pd.DataFrame(mapping_rows, columns=cols).to_parquet(raw / "hc_fault_mapping.parquet")
+    o = Oracle(tmp_path, remote=None)
+    if labels is not None:
+        o.FAULT_RANK = {lab: len(labels) - i for i, lab in enumerate(labels)}
+    return o
+
+
+D14_ROWS = [
+    ("D14", "10", "", "unknown", "npd"),
+    ("D14", "10", "C1902", "not_device_caused", "npd_excluded"),  # same key twice: the run crashed on this
+    ("D01", "11", "", "device_caused", "design"),
+]
+
+
+def test_hc_fault_conditional_row_replaces_the_unconditional_one(tmp_path):
+    o = hc_raw(
+        tmp_path,
+        D14_ROWS,
+        [("1", "10"), ("1", "20"), ("2", "10"), ("2", "11")],  # 1: D14 + C1902; 2: D14 + D01; 3: nothing
+    )
+    assert o.hc_fault.to_dict() == {"1": "not_device_caused", "2": "device_caused", "3": "unknown"}
+
+
+def test_hc_fault_new_label_follows_the_source_precedence(tmp_path):
+    """A label added upstream (e.g. falsified_device) is ranked by fault.PRECEDENCE, and a mapping label that
+    the precedence does not know is an error, not a silent 'unknown'."""
+    from eval.integration.decisions import FAULT_LABELS
+
+    labels = ("falsified_device", *FAULT_LABELS)
+    rows = [*D14_ROWS, ("D99", "12", "", "falsified_device", "falsified")]
+    o = hc_raw(tmp_path, rows, [("1", "12"), ("1", "11"), ("2", "10")], labels=labels)
+    assert o.hc_fault.to_dict() == {"1": "falsified_device", "2": "unknown", "3": "unknown"}
+    o = hc_raw(tmp_path / "b", rows, [("1", "12")])
+    if "falsified_device" not in FAULT_LABELS:
+        with pytest.raises(ValueError, match="falsified_device"):
+            o.hc_fault  # noqa: B018
+
+
+def test_fault_columns_follow_the_label_set():
+    from eval.integration.decisions import FAULT_LABELS
+
+    assert checks_hub.FAULT_COLS == tuple(f"ca_fault_{x}" for x in FAULT_LABELS)
+    extra = fault_hub().assign(ca_fault_falsified_device=["0", ""])
+    if "falsified_device" not in FAULT_LABELS:  # hub has a label the checkout does not know
+        c = checks_hub.fault_columns_add_up(extra)
+        assert c.status == FAIL and c.counts["unexpected_in_hub"] == ["ca_fault_falsified_device"]
+
+
+def test_column_totals_count_booleans_as_one():
+    export = pd.DataFrame([{"product_code": "FMF", "year": "2024", "incidents": "2", "partial_year": "True"}])
+    hub = hub_table().assign(ca_partial_year=["1", ""])
+    c = checks_hub.hub_vs_export(hub, "ca", export)
+    assert c.counts["column_totals"]["ca_partial_year"] == {"hub": "1", "export": "1", "equal": True}
 
 
 # ---------------------------------------------------------------------------------- C8 comparison
