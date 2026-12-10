@@ -102,6 +102,7 @@ CODE_PROPERTY = {  # D14
 CODE_CHECKED = ("retired", "codeType", "resolvedTo", "replacedBy")
 FAULT_CONCEPT = {  # D25: derived device-fault label -> concept (restated; labels from checks.fault_sql)
     "device_caused": "FaultDeviceCaused",
+    "falsified_device": "FaultFalsifiedDevice",
     "known_inherent_risk": "FaultKnownInherentRisk",
     "not_device_caused": "FaultNotDeviceCaused",
     "unknown": "FaultUnknown",

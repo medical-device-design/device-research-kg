@@ -761,3 +761,29 @@ def test_eda_runs_on_fixture(tmp_path):
     assert r.returncode == 0, r.stderr
     s = json.loads((tmp_path / "run" / "eda_summary.json").read_text())
     assert s["editions_in_scope"] == [ED] and s["per_edition"][ED]["detail_pages"] == 4
+
+
+def test_family_conformance(built, graph):
+    """kgctl: the 0-1 link score is matchScore, every core:retrievedAt is one xsd:date, and void.ttl has the
+    family fields; its licence is honestly not CC0 (facts from an All Rights Reserved report: PI decision)."""
+    from common.void import problems
+
+    ns = "https://bmedesign.org/device-reliability-kg/ns/"
+    preds = set(graph.predicates())
+    assert URIRef(ns + "matchScore") in preds and URIRef(ns + "confidence") not in preds
+    dts = {o.datatype for o in graph.objects(None, CORE.retrievedAt)}
+    assert dts == {XSD.date}
+    void_text = (built[0] / "void.ttl").read_text()
+    probs = problems(void_text)
+    assert len(probs) == 1 and "licence" in probs[0]
+    # one top dataset, the IRI the data links its edition subsets to, carrying the hand-kept rights text
+    from rdflib.namespace import DCTERMS
+
+    from common.void import VOID, top_datasets
+    from sources.crm_performance import iri as crm_iri
+
+    top = crm_iri.dataset("crm-performance")
+    assert top_datasets(void_text) == {top}
+    assert set(graph.subjects(VOID.subset, None)) == {top}
+    vg = Graph().parse(data=void_text, format="turtle")
+    assert "All Rights Reserved" in str(vg.value(top, DCTERMS.rights)) and vg.value(top, DCTERMS.description)

@@ -150,7 +150,7 @@ def graph_integrity(sel) -> list[tuple[int, str, bool, dict]]:
 
 CY_Q = {
     "links": """SELECT ?p ?code ?conf ?m ?st WHERE { ?l cyber:linkType "product-productcode" ; cyber:linkSubject ?p ;
-                cyber:linkObject ?code ; cyber:confidence ?conf ; cyber:method ?m ; cyber:reviewStatus ?st }""",
+                cyber:linkObject ?code ; cyber:matchScore ?conf ; cyber:method ?m ; cyber:reviewStatus ?st }""",
     "ap": """SELECT ?a ?y ?ap ?p WHERE { ?a cyber:advisoryYear ?y ; cyber:hasAffectedProduct ?ap .
              ?ap cyber:ofProduct ?p }""",
     "years": "SELECT ?y WHERE { ?a a cyber:Advisory ; cyber:advisoryYear ?y }",
@@ -420,6 +420,17 @@ def floor(prev: dict, name: str, key: str) -> int:
     return max(1, int(FLOOR_SHARE * old)) if isinstance(old, int | float) else 1
 
 
+CATEGORY_YEAR_CHECK = "category_year.csv = every row recomputed from the graph by SPARQL"
+
+
+def category_year_floor(prev: dict, cut: Decimal) -> int:
+    """Row floor for category_year.csv: 90% of the previous run's rows when it used the same cut-off, else 1.
+    A deliberate change of cut-off (D28: 0.25 -> 0.50) drops rows by design, so it starts a new floor history;
+    runs before D28 did not record their cut-off and count as a different one."""
+    same = (prev.get(CATEGORY_YEAR_CHECK) or {}).get("min_confidence") == f"{cut:.2f}"
+    return floor(prev, CATEGORY_YEAR_CHECK, "rows_csv") if same else 1
+
+
 class DcReport(v.ValidationReport):
     """common.ValidationReport plus a 'pending' check status: work that cannot happen inside validate (the
     team's review, step 5; q04, which federates to :3031 and runs on :3040 after the load, step 6). A pending
@@ -578,9 +589,9 @@ def main() -> int:
     cy = category_year_diff(
         a.out_dir / "category_year.csv", sel, TR.CATEGORY_YEAR_MIN_CONFIDENCE, TR.FIRST_YEAR
     )
-    rep.check(3, "category_year.csv = every row recomputed from the graph by SPARQL", cy["differences"] == 0
-              and cy["rows_csv"] >= floor(prev, "category_year.csv = every row recomputed from the graph by SPARQL",
-                                          "rows_csv"), **cy)  # fmt: skip
+    cy_floor = category_year_floor(prev, TR.CATEGORY_YEAR_MIN_CONFIDENCE)
+    rep.check(3, CATEGORY_YEAR_CHECK, cy["differences"] == 0 and cy["rows_csv"] >= cy_floor,
+              min_confidence=f"{TR.CATEGORY_YEAR_MIN_CONFIDENCE:.2f}", rows_floor=cy_floor, **cy)  # fmt: skip
     rep.check(3, "every product node reached from an affected product; none merges raw product names that differ in letters or digits ('+' = 'plus')",
               not tr["product_merges"] and not tr["product_nodes_not_reached"]
               and tr["product_nodes_traced"] == tr["product_nodes_in_graph"],
@@ -672,14 +683,17 @@ def main() -> int:
         PFX
         + 'SELECT (COUNT(DISTINCT ?s) AS ?n) WHERE { ?l cyber:linkType "vendor-labeler" ; cyber:linkSubject ?s }'
     )[0]["n"]
+    cut = f"{TR.CATEGORY_YEAR_MIN_CONFIDENCE:.2f}"  # the category_year cut-off (D28); the name carries it, so a change
+    # of cut-off starts a new floor history instead of failing against the old cut-off's count
     prod = sel(
         PFX
-        + 'SELECT (COUNT(DISTINCT ?s) AS ?n) WHERE { ?l cyber:linkType "product-productcode" ; cyber:linkSubject ?s ; cyber:confidence ?c FILTER(?c >= 0.25) }'
+        + 'SELECT (COUNT(DISTINCT ?s) AS ?n) WHERE { ?l cyber:linkType "product-productcode" ; cyber:linkSubject ?s ; '
+        + f"cyber:matchScore ?c FILTER(?c >= {cut}) }}"
     )[0]["n"]
     n_v = "vendors with >= 1 FDA labeler candidate (>= 90% of previous run)"
     rep.check(4, n_v, int(vend) >= floor(prev, n_v, "vendors_linked"),
               vendors_linked=int(vend), vendors=rm["vendors"], rate=round(int(vend) / rm["vendors"], 3))  # fmt: skip
-    n_p = "products with >= 1 product-code candidate, confidence >= 0.25 (>= 90% of previous run)"
+    n_p = f"products with >= 1 product-code candidate, confidence >= {cut} (>= 90% of previous run)"
     rep.check(4, n_p, int(prod) >= floor(prev, n_p, "products_linked"),
               products_linked=int(prod), products=rm["products"], rate=round(int(prod) / rm["products"], 3))  # fmt: skip
     multi = " ".join(f"<{I.product(vn, pn)}>" for vn, pn in sorted(L.MULTI_DEVICE_PRODUCTS))

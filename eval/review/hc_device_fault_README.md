@@ -9,6 +9,12 @@ code(s) and findings, is the label right?** (yes / no / unsure).
 This review judges the mapping and the precedence rule, not the investigation itself: the label is the
 manufacturer's or Health Canada's conclusion, not ground truth.
 
+**Since this sheet was made, D13 has its own label** (DECISIONS D27): the blind review found that D13
+"Falsified Device" (a counterfeit that misrepresents its identity or source; 3 of the 4 targeted records say
+the device was not made by the reporting manufacturer) is not a fault of the named device. D13 is now
+`falsified_device`, ranked just below `device_caused`. The four D13 items in the sheet still show the label
+they were reviewed with (`device_caused`); the sheet and key are left as reviewed.
+
 - Sample: seed 20261209, 60 incidents.
   - 20 targeted items, 4 each for the contested mapping rows and for D14, whose label changed after the
     check against the FDA/IMDRF definitions (DECISIONS D25): D14 with finding C1902 (`not_device_caused`),
@@ -49,7 +55,7 @@ Not wired in yet (existing review files are unchanged). In `eval/review/team/tea
     ),
 # QUESTIONS
     "Canada device fault": "verdict: given the conclusion code(s) and findings, is the derived label right? "
-    "(device_caused > known_inherent_risk > not_device_caused > unknown when there are several codes)",
+    "(device_caused > falsified_device > known_inherent_risk > not_device_caused > unknown when there are several codes)",
 # load_items(): add to the returned dict
         "Canada device fault": read_csv(review / "hc_device_fault.csv"),
 ```

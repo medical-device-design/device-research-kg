@@ -119,7 +119,7 @@ QUESTIONS = {
     "Abbott device links": "verdict: is the AccessGUDID record this Abbott / St. Jude model (same model or "
     "catalogue number; leads may add a length suffix)?",
     "Canada device fault": "verdict: given the conclusion code(s) and findings, is the derived label right? "
-    "(with several codes: device_caused > known_inherent_risk > not_device_caused > unknown)",
+    "(with several codes: device_caused > falsified_device > known_inherent_risk > not_device_caused > unknown)",
 }
 INSTRUCTIONS = (
     (HERE / "INSTRUCTIONS.md").read_text(encoding="utf-8") if (HERE / "INSTRUCTIONS.md").exists() else ""

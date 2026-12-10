@@ -5,11 +5,12 @@
 
 # Dataset description for device-cyber-kg. Per-record provenance (core:sourceDataset) points at the
 # subsets below; retrieval times are per record (core:retrievedAt) and per run (manifest.json).
+# transform.py merges this file into void.ttl via common/void.py, which adds the fields the family rule
+# reads (dcterms:title, CC0 licence, owl:versionInfo, dcterms:issued, void:triples).
 
 <https://bmedesign.org/device-cyber-kg/id/dataset/device_cyber_kg> a void:Dataset ;
   rdfs:label "Device cybersecurity KG (device_cyber)" ;
   dcterms:description "Medical-device cybersecurity advisories, vulnerabilities, weaknesses and remediations, with name-based candidate links to the FDA medical-device-kg (unreviewed until human review)." ;
-  dcterms:license <http://creativecommons.org/publicdomain/zero/1.0/> ;
   dcterms:rights "CISA- and NVD-derived data: U.S. Government work, public domain (released here under CC0). CWE-derived names, descriptions and mitigations: Copyright (c) The MITRE Corporation, used under the CWE Terms of Use (https://cwe.mitre.org/about/termsofuse.html); attribution required when redistributing." ;
   void:uriSpace "https://bmedesign.org/device-cyber-kg/id/" ;
   void:vocabulary <https://bmedesign.org/device-cyber-kg/ns/> ;
@@ -23,14 +24,14 @@
   rdfs:label "CISA ICS medical advisories (CSAF 2.0), github.com/cisagov/CSAF branch develop, csaf_files/OT/white/*/icsma-*.json" ;
   dcterms:source <https://github.com/cisagov/CSAF> ;
   dcterms:publisher "Cybersecurity and Infrastructure Security Agency (CISA)" ;
-  dcterms:license <http://creativecommons.org/publicdomain/zero/1.0/> .
+  dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/> .
 
 <https://bmedesign.org/device-cyber-kg/id/dataset/nvd> a void:Dataset ;
   rdfs:label "NIST National Vulnerability Database, CVE API 2.0" ;
   dcterms:source <https://services.nvd.nist.gov/rest/json/cves/2.0> ;
   dcterms:publisher "National Institute of Standards and Technology (NIST)" ;
   dcterms:rights "This product uses data from the NVD API but is not endorsed or certified by the NVD." ;
-  dcterms:license <http://creativecommons.org/publicdomain/zero/1.0/> .
+  dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/> .
 
 <https://bmedesign.org/device-cyber-kg/id/dataset/cwe> a void:Dataset ;
   rdfs:label "MITRE Common Weakness Enumeration (CWE) catalog, cwec_latest.xml.zip (only weaknesses used by the advisories/NVD plus their ancestors)" ;
@@ -41,9 +42,9 @@
 <https://bmedesign.org/device-cyber-kg/id/dataset/kev> a void:Dataset ;
   rdfs:label "CISA Known Exploited Vulnerabilities catalog (JSON feed)" ;
   dcterms:source <https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json> ;
-  dcterms:license <http://creativecommons.org/publicdomain/zero/1.0/> .
+  dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/> .
 
 <https://bmedesign.org/device-cyber-kg/id/dataset/fda_name_links> a void:Dataset ;
   rdfs:label "Name-based candidate links (vendor -> GUDID labeler, product -> FDA product code / UDI device record) computed from FRINK medical-device-kg snapshots" ;
   dcterms:source <https://apps.okn.us/medical-device-kg/sparql> ;
-  rdfs:comment "Candidates, not facts: each cyber:LinkAssertion carries method, confidence (matcher heuristic, not measured precision), evidence and reviewStatus." .
+  rdfs:comment "Candidates, not facts: each cyber:LinkAssertion carries method, matchScore (matcher heuristic, not measured precision), evidence and reviewStatus." .

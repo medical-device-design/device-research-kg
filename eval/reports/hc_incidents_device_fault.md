@@ -19,6 +19,31 @@ fields) 0 mismatches; `category_year.csv` recount 44,776 rows over 1,544 codes e
 (hash seeds 1 and 2) give byte-identical N-Triples, `category_year.csv`, `pref_code_links.csv` and
 `incidents.csv`.
 
+## 0. Update: D13 falsified device has its own label (DECISIONS D27)
+
+Build **20261210T041134Z** (commit f0d08a4, same extract), through `scripts/run.sh hc_incidents update` under
+`heavy.lock`; validation passed with no allowed skips; loaded into :3040. D13 "Falsified Device" (NCIt
+C139475, a counterfeit) is now `falsified_device`, ranked just below `device_caused`, so it counts as neither
+a fault of the named device nor an exoneration. 9 incidents carry D13: 8 moved `device_caused` →
+`falsified_device`, 1 stays `device_caused` (it also has a device-caused code).
+
+| Label | Incidents | % of all | % with a conclusion |
+|---|---:|---:|---:|
+| `device_caused` | 40,049 (was 40,057) | 12.2 | 21.0 |
+| `falsified_device` | 8 | <0.01 | <0.01 |
+| `known_inherent_risk` | 14,697 | 4.5 | 7.7 |
+| `not_device_caused` | 13,635 | 4.2 | 7.2 |
+| `unknown` | 259,041 | 79.1 | 64.1 |
+| definite (`device_caused` + `not_device_caused`) | 53,684 (was 53,692) | 16.4 | 28.2 |
+
+Checks on this build: SQL implementation, graph and `incidents.csv` agree on all 327,430 incidents (0 unmapped
+codes); live record trace on :3040, 200 incidents, 3,197 nodes, 19,345 fields, 0 mismatches; `category_year.csv`
+recount exact; linked incidents per label in `category_year.csv` / the hub (rebuilt, `hub/out/20261210T044042Z`):
+device_caused 33,838, falsified_device 7, known_inherent_risk 9,773, not_device_caused 10,467, unknown 198,711
+(sum 252,796). D06 environment and D08 training stay `not_device_caused` (their NCIt definitions support it);
+D1108 foreseeable misuse stays `not_device_caused` (IMDRF hierarchy) and is noted as arguable. Sections 1 to 5
+below describe the build before this change (20261209T143300Z); the only difference is the 8 incidents above.
+
 ## 1. Distribution
 
 | Label | Incidents | % of all | % of the 190,514 with a conclusion code |

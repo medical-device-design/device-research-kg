@@ -29,6 +29,13 @@ SOURCE_TITLE = {
     "device_cyber": "CISA ICS medical advisories + NVD",
 }
 
+# Sources whose data is not CC0. Their columns in the hub are counts derived from that data, so the hub's
+# void.ttl states the restriction instead of CC0 when such a column is present (a PI decision, not hidden).
+NON_CC0_SOURCES = {
+    "hc_incidents": "Health Canada Medical Devices System incident extract, used under Health Canada's terms of "
+    "use (reference the data; not CC0)",
+}
+
 # Named endpoints the MCP server and templates may use. ``local:<dataset>`` = :3040 dataset.
 LOCAL_DATASETS = ("hub", "open_payments", "hc_incidents", "device_cyber")
 

@@ -96,6 +96,10 @@ class KG:
         return URIRef(self.ID + "link/" + short_hash(subject, obj, slug(method)))
 
 
+# Local name of the 0-1 score on link-assertion nodes. Not "confidence": the family's core:confidence is
+# high|medium|low (common/README.md "Renamed properties"); a 0-1 score is what core:matchScore means.
+LINK_SCORE = "matchScore"
+
 # --- our graphs (provisional shortnames, spec §4) -------------------------------------------
 OPEN_PAYMENTS = KG("open-payments-kg")
 HC_INCIDENTS = KG("hc-device-incidents-kg")

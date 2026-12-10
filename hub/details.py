@@ -12,8 +12,8 @@ Tables (all keyed by ``product_code``):
   papers                            :3031 candidate paper links (pmid, title, year, level, matched name)
   paper_titles                      :3031 every pmx:Publication (pmid, title, year) -> search index
   source_entities                   :3040 new-source datasets: every labelled instance of key classes
-  cyber_links                       :3040 device_cyber product -> product code CANDIDATE links (conf >= 0.25,
-                                    not rejected; all unreviewed today) with the advisories naming the product
+  cyber_links                       :3040 device_cyber product -> product code CANDIDATE links (score >= 0.50
+                                    or accepted, not rejected; all unreviewed today) with the advisories naming the product
   cyber_cves                        :3040 device_cyber advisory -> CVE (severity, max CVSS, KEV, vendor fix)
   op_studies / op_manufacturers /   :3040 open_payments research payments per product code (exact GUDID DI
   op_products                       links): distinct payments and dollars per study / paying company / device
@@ -128,15 +128,20 @@ def q_source_entities(classes: list[str], dataset: str | None = None) -> str:
     )
 
 
-CYBER_MIN_CONFIDENCE = 0.25  # the source's own cut-off for its category_year export (sources/device_cyber)
+# The source's own cut-off for its category_year export: sources/device_cyber/transform.py
+# CATEGORY_YEAR_MIN_CONFIDENCE (D28; tests/hub/test_cyber_cutoff.py keeps the two equal). Accepted links count
+# whatever their score and rejected links never do, as in category_year.
+CYBER_MIN_CONFIDENCE = 0.5
+# The link score is read as cyber:matchScore or, from builds before the rename, cyber:confidence (the local
+# name collided with core:confidence, which is high|medium|low; see common/README.md "Renamed properties").
 
 Q_CYBER_LINKS = (
     SRC_PFX
     + """SELECT ?pc ?product ?product_name ?vendor ?confidence ?method ?status ?advisory ?advisory_id
        ?advisory_title ?year WHERE {
   ?l cyber:linkType "product-productcode" ; cyber:linkSubject ?product ; cyber:linkObject ?pc ;
-     cyber:confidence ?confidence ; cyber:reviewStatus ?status .
-  FILTER(?confidence >= MIN_CONF && ?status != "rejected")
+     (cyber:matchScore|cyber:confidence) ?confidence ; cyber:reviewStatus ?status .
+  FILTER((?confidence >= MIN_CONF || ?status = "accepted") && ?status != "rejected")
   OPTIONAL { ?l cyber:method ?method }
   OPTIONAL { ?product rdfs:label ?product_name }
   OPTIONAL { ?product cyber:madeBy/rdfs:label ?vendor }

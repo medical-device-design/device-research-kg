@@ -1,0 +1,13 @@
+# SSSOM mapping set (bmedesign-kg)
+# suggested by run 20261209T031225005763Z-e211c5; review, then: kgctl accept 20261209T031225005763Z-e211c5 open-payments-kg
+# curie_map:
+#   core: "https://bmedesign.org/core/ns/"
+#   semapv: "https://w3id.org/semapv/vocab/"
+#   skos: "http://www.w3.org/2004/02/skos/core#"
+mapping_id	subject_id	predicate_id	object_id	mapping_justification	author_id	mapping_date	bmed_value_transform	comment
+open-payments-kg:confidence	https://bmedesign.org/open-payments-kg/ns/confidence	skos:exactMatch	core:confidence	semapv:ManualMappingCuration				SUGGESTED by kgctl (same name as core provenance property); review before accepting
+open-payments-kg:nctId	https://bmedesign.org/open-payments-kg/ns/nctId	skos:exactMatch	core:nctId	semapv:ManualMappingCuration				SUGGESTED by kgctl from name (values checked against the nctId format); review before accepting
+open-payments-kg:pmid	https://bmedesign.org/open-payments-kg/ns/pmid	skos:exactMatch	core:pmid	semapv:ManualMappingCuration				SUGGESTED by kgctl from name (values checked against the pmid format); review before accepting
+open-payments-kg:productCode	https://bmedesign.org/open-payments-kg/ns/productCode	skos:exactMatch	core:fdaProductCode	semapv:ManualMappingCuration				SUGGESTED by kgctl from name (values checked against the fdaProductCode format); review before accepting
+open-payments-kg:reportedTrialIdentifier	https://bmedesign.org/open-payments-kg/ns/reportedTrialIdentifier	skos:exactMatch	core:fundedBy	semapv:ManualMappingCuration			id:nihProjectNumber	SUGGESTED by kgctl from values (values checked against the nihProjectNumber format); review before accepting
+open-payments-kg:Manufacturer	https://bmedesign.org/open-payments-kg/ns/Manufacturer	skos:exactMatch	core:Organization	semapv:ManualMappingCuration				SUGGESTED by kgctl from class name; review before accepting
