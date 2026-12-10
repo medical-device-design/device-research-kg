@@ -25,7 +25,8 @@ Every other page is kept empty so page numbers stay those of the layout. The pag
   p40       generator US malfunction summary with dagger (advisory) rows
   p122      lead detail page (malfunction hierarchy, acute / chronic observations, survival)
   p128      lead survival probability summary; one row is printed the way 2024-1 p156 printed its rows:
-            1-year value in the FAMILY column, the rest shifted one column left (Y1_IN_FAMILY)
+            1-year value in the FAMILY column, the rest shifted one column left (Y1_IN_FAMILY); a second
+            such row fills every year column and prints a stale value under "10 YEAR" (STALE_LAST)
   p131      lead US malfunction summary
   p135      pacemaker detail page with a stray printed column (an adjudicated page)
 
@@ -59,6 +60,10 @@ PAGES = (19, 20, 40, 122, 128, 131, 135)
 # the 2024-1 / 2025-1 layout fault (D19): a survival summary row printed with its 1-year value in the FAMILY
 # column and every later value one column to the left; reproduced on this row of p128 in both renderings
 Y1_IN_FAMILY = (128, "LDA210")
+# the same fault on a row that fills every year column (2024-1 / 2025-1, e.g. 2025-1 5610): the value left under
+# the last year header ("10 YEAR") reprints the previous edition's 10-year value; here a made-up value 0.21 above
+# the row's last one (so read as year 11 it would also make the curve rise)
+STALE_LAST = (128, "7122Q")
 SEED = 20261210
 DIGITS = str.maketrans("0123456789", "3074185296")  # d -> (7d + 3) mod 10
 GENERIC = {"CRT-D", "CRT-P", "ICD", "DR", "SR", "VR", "HF", "XL", "MRI", "RF", "ST", "SDX", "DF4", "DF-1", "IS-1",
@@ -334,8 +339,9 @@ def rewrite_words(words: list[list], olds: list[str], news: list[str], wmap: dic
     return out
 
 
-def y1_into_family(text: str, words: list[list], label: str) -> tuple[str, list[list]]:
-    """print the row's first percent where its family name was and each later percent one column left"""
+def y1_into_family(text: str, words: list[list], label: str, stale: bool = False) -> tuple[str, list[list]]:
+    """print the row's first percent where its family name was and each later percent one column left; with
+    stale, a further value is printed under the last year header (0.21 above the row's last value)"""
     lines = text.split("\n")
     k = next(i for i, ln in enumerate(lines) if ln.split()[:1] == [label])
     ln = lines[k]
@@ -346,6 +352,10 @@ def y1_into_family(text: str, words: list[list], label: str) -> tuple[str, list[
     for (s, _e, _t), (_s2, _e2, t2) in zip([fam[0]] + pct[:-1], pct, strict=True):  # value j -> slot j-1
         e = s + len(t2) if s == fam[0][0] else _e
         chars[e - len(t2) : e] = list(t2)
+    if stale:
+        s0, e0, t0 = pct[-1]
+        st = f"{Decimal(t0.rstrip('%')) + Decimal('0.21'):.2f}%"
+        chars[e0 - len(st) : e0] = list(st)
     lines[k] = "".join(chars).rstrip()
     # words: the same row (top of the label word)
     lab = next(w for w in words if w[0] == label)
@@ -354,6 +364,9 @@ def y1_into_family(text: str, words: list[list], label: str) -> tuple[str, list[
     wp = [w for w in row if PCT.match(w[0])]
     slots = [(wf[0][1], wf[0][1] + (wp[0][2] - wp[0][1]))] + [(w[1], w[2]) for w in wp[:-1]]
     moved = [[w[0], x0, x1, *w[3:]] for w, (x0, x1) in zip(wp, slots, strict=True)]
+    if stale:
+        st = f"{Decimal(wp[-1][0].rstrip('%')) + Decimal('0.21'):.2f}%"
+        moved.append([st, *wp[-1][1:]])
     gone = {id(w) for w in row}
     out = [w for w in words if id(w) not in gone] + moved
     return "\n".join(lines), out
@@ -419,6 +432,9 @@ def main(src: Path) -> int:
         wp["words"] = rewrite_words(wp["words"], olds, news, wmap, mmap)
         if i == Y1_IN_FAMILY[0]:
             txt, wp["words"] = y1_into_family(txt, wp["words"], mmap[Y1_IN_FAMILY[1]])
+            new_pages[-1] = txt
+        if i == STALE_LAST[0]:
+            txt, wp["words"] = y1_into_family(txt, wp["words"], mmap[STALE_LAST[1]], stale=True)
             new_pages[-1] = txt
     for p in words["pages"]:
         if p["page"] not in PAGES:
