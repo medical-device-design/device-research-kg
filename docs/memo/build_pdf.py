@@ -13,12 +13,12 @@ import markdown
 HERE = pathlib.Path(__file__).resolve().parent
 CSS = """
 @page { size: Letter; margin: 0.6in 0.7in; }
-body { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 10pt; line-height: 1.32; color: #111; }
+body { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 9.5pt; line-height: 1.3; color: #111; }
 h1 { font-size: 15pt; margin: 0 0 6pt; }
 h2 { font-size: 11pt; margin: 10pt 0 3pt; border-bottom: 1px solid #bbb; padding-bottom: 1pt; }
 p, li { margin: 3pt 0; }
 ul, ol { margin: 2pt 0 2pt 0; padding-left: 16pt; }
-table { border-collapse: collapse; width: 100%; font-size: 9pt; margin: 4pt 0; }
+table { border-collapse: collapse; width: 100%; font-size: 8.5pt; margin: 4pt 0; }
 th, td { border: 1px solid #bbb; padding: 2pt 4pt; text-align: left; vertical-align: top; }
 code { font-size: 9pt; }
 a { color: #0b4f9c; text-decoration: none; }

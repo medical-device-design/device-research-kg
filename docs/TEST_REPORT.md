@@ -4,8 +4,12 @@ Our advisor asked: "What would passing these tests tell us, and what would we st
 This report answers that for each data source. It lists every step of our validation ladder with its real result
 and where the evidence is. The last section states plainly what the tests do not establish.
 
-Status as of this draft: the October PubMed graph, Open Payments (PR #8), Health Canada incidents (PR #6), device
-cybersecurity (PR #9) and the hub (PRs #5, #7) are reported. Human review (step 5) is not yet done for any source.
+Status, 10 December: the October PubMed graph, Open Payments, Health Canada incidents, device cybersecurity, Abbott CRM
+reports and the hub are reported. The tables in §2.1–2.3 and §2.5 give the first build of each source; the latest builds and their
+changes are noted under each heading. Step 5 is now a **blind AI review** of 560 sampled items
+(`eval/review/ai_review/`, PRs #29, #31), not a human review; a human check of a subset is still to come.
+**Open Payments is provisional**: an independent check found surnames glued into study-name text in about 32 payments,
+which the privacy guard missed. A fix and rebuild are under way (PR #26); nothing has left the VM.
 
 ## 1. The validation ladder
 
@@ -27,7 +31,11 @@ on small synthetic inputs.
 
 ## 2. New sources (December 2026)
 
-### 2.1 Open Payments (`open_payments`)
+### 2.1 Open Payments (`open_payments`): provisional
+
+**Latest build** `20261210T094533Z` (PR #26, not merged), 18,770,219 triples loaded on `:3040`; same payments (449,559),
+838 product codes. **Privacy fix in progress** (see Status); we do not claim zero leaks until the rebuild passes a check
+that covers surnames inside free text.
 
 PR #8. VM run `20261208T222611Z` (`scripts/run.sh open_payments full`), research payments for program years 2021–2025
 (CMS publication of 2026-06-30). Source of every number: the run's `validation.json`, `sources/open_payments/eda/EDA.md`,
@@ -40,7 +48,7 @@ PR #8. VM run `20261208T222611Z` (`scripts/run.sh open_payments full`), research
 | 2 Identifiers | Pass. 2,131/2,131 normalised GS1 DIs pass the check digit; 83 non-GS1 DIs well formed; 731/731 NCTs and 837/837 product codes valid. 22 distinct quarantined PDIs (12 Excel-mangled, 5,383 mentions) are kept verbatim and never used as identifiers | step 2 |
 | 3 Reconciliation | Pass. An independent pandas recount of the raw CSVs equals SPARQL on 15 metrics (rows, device mentions, cents, per year), 0 mismatches: 449,559 payments; 578,762 device mentions; $2,372,887,757.43 | step 3 |
 | 4 Connections | Pass. PDI → GUDID on FRINK: 2,173 of 2,214 distinct usable PDIs (98.1%), 442,531 of 442,855 usable mentions (99.93%); all 2,173 UDI links re-checked, 0 missing. 321,057 payments (71.4%) reach an FDA product code (837 codes). 682 of 731 device NCTs (93.3%) exist in clinical-trials-kg. 15 guard queries = 0, including personal-data predicates, e-mail literals and quarantined PDIs used as links; 0 of 16,667 raw NPIs appear as a literal | step 4 |
-| 5 Human review | **Not yet.** Sheet: 50 seeded payments with an answer key (`eval/review/open_payments.csv`), scorer with Wilson 95% CI | step 5 = skip |
+| 5 Review | Blind AI review: payment matches CMS 50/50 (Wilson 95% 92.9–100%); device matches 34/36 (81.9–98.5%; 2 unsure); trial matches 6/6 | `eval/review/ai_review/ai_review_score.json` |
 | 6 Competency queries | Pass. 20 of 20 queries on `:3040`, 0.02–13.9 s each | `queries/RESULTS_3040.md` |
 
 What the tests cannot fix: 23.5% of device mentions have no usable PDI and cannot be linked; 41 well-formed DIs are not in
@@ -50,6 +58,11 @@ _The source does not yet write the `category_year.csv` export the hub reads, so 
 table yet._
 
 ### 2.2 Health Canada incidents (`hc_incidents`)
+
+**Latest build** `20261210T041134Z` (PR #30), 19,743,174 triples loaded on `:3040`, local only. Adds a device-fault
+label from the investigation conclusion codes: device_caused 40,049; falsified_device 8; known_inherent_risk 14,697;
+not_device_caused 13,635; unknown 259,041 (`eval/reports/hc_incidents_device_fault.md`). kgctl: L1 passes; the only L2
+finding is the licence (a PI decision).
 
 PR #6. VM run `20261208T220405Z` (`scripts/run.sh hc_incidents full`), extract folder "2026-07-31 extract".
 Source of every number: the run's `validation.json`, `sources/hc_incidents/eda/EDA.md` and the PR description.
@@ -62,7 +75,7 @@ The graph has 18,872,454 triples and stays local (licence; not published to FRIN
 | 2 Identifiers | Pass with warning. 2,647/2,647 preferred-name codes, 1,855/1,855 FDA codes on link nodes, 1,520/1,520 IMDRF codes and 327,430/327,430 receipt dates valid. 5 impossible dates (e.g. `0005-12-27`) dropped; 9 future dates kept and flagged | step 2 |
 | 3 Reconciliation | Pass. 105 raw-vs-SPARQL metrics, 0 mismatches: 327,430 incidents; 350,240 incident-device pairs; 22,977 devices; 4,275 companies; 2,266,549 code assignments; 3,131 deaths; 54,701 injuries (also per year) | step 3 |
 | 4 Connections | Pass. 1,547 of 2,647 codes linked = 257,355 of 350,299 device rows (73.5%); 1,544/1,544 FDA targets exist on FRINK; 249 collision codes (13,379 rows) rejected; 18 guard queries = 0 (no dangling links, no e-mail literals, no accepted link from a collision or below confidence 0.6) | step 4 |
-| 5 Human review | **Not yet.** Sheet ready: 100 links + 50 incidents with a blind key (`eval/review/hc_incidents.csv`). Build-time hand check by the build session: 70/70 links correct (Wilson 95% CI 94.8–100%) | step 5 = skip; `EDA.md` §8 |
+| 5 Review | Blind AI review: accepted links 78/80 correct (97.5%, 91.3–99.3%), 2 unsure, 0 wrong; incident records match Health Canada 48/50 (the 2 were a display cut on the sheet, not graph errors, PR #30); device-fault label 55/60 before the D13 fix. Earlier build check: 70/70 links | `ai_review_score.json`; `EDA.md` §8 |
 | 6 Competency queries | Pass. 20 queries; 19 run locally in 1.0–6.7 s each; 5 answers equal independent pandas answers from the raw files; 1 runs on FRINK | step 6 |
 
 Data-quality findings that the tests do not fix: report volume drops about threefold from May 2025 (flagged `regime_break`);
@@ -71,6 +84,9 @@ codes are attached to the incident, not to one device; a device filed under the 
 code's link (e.g. 769 HeartWare device rows under `80FRN`, infusion pump).
 
 ### 2.3 Device cybersecurity (`device_cyber`)
+
+**Latest build** `20261210T013428Z` (PR #27), 120,084 triples loaded. All 843 candidate links stay in the graph with
+their score; `category_year` counts only links scoring ≥ 0.50 (was 0.25), which covers 95 product codes. kgctl: L2.
 
 PR #9. VM run `20261208T231047Z`, loaded into the `:3040` test store `device_cyber`. Sources: CISA ICS medical advisories
 (ICSMA, CSAF 2.0), NVD CVE API 2.0, MITRE CWE 5.0 and CISA Known Exploited Vulnerabilities (KEV). Source of every number:
@@ -85,7 +101,7 @@ mitigations), 148 CWEs used, 12 known-exploited CVEs, 83 vendors and 616 product
 | 2 Identifiers | Pass. ICSMA, CVE and CWE ids, release dates, CPE 2.3 strings, product codes and the GS1 check digit of linked UDI records | step 2 |
 | 3 Reconciliation | Pass. Counts recomputed from the raw files equal the graph on 23 metrics (advisories, CVEs, remediations, products, scores, CWEs, KEV, NVD) | step 3; PR #9 |
 | 4 Connections | **Warn.** 532 of 532 CVEs found in NVD. 6 CWE ids named by NVD are retired categories missing from CWE 5.0 (CWE-16, -17, -255, -264, -310, -388). All 137 linked product codes, 227 labelers and 138 UDI records exist on FRINK. 13 guard queries = 0, including e-mail literals and `owl:sameAs`. Name-based candidate links: 50 of 83 vendors to a GUDID labeler; 311 of 616 products to a product code at confidence ≥ 0.25 | step 4 |
-| 5 Human review | **Not yet.** 0 of 843 product → product-code candidates reviewed. Blind sheet: a 200-row sample stratified by confidence band (seed 20261209), 40 rows double-reviewed for Cohen's kappa; the scorer gives Wilson 95% CIs and a band-weighted estimate. The full 843-row sheet stays available | step 5 = skip; `eval/review/device_cyber_sample.csv`; D18; PR #10 |
+| 5 Review | Blind AI review of the 200-row stratified sample: population-weighted precision 69% (62–77%) at score ≥ 0.25 and about 86% at ≥ 0.50, so the cut-off was raised (D28). Second reviewer agreed on 28 of 40 (kappa 0.48), mostly on GUDID secondary codes | `ai_review_score.json`; D18, D28 |
 | 6 Competency | 18/18 queries pass on `:3040`, 0.01–3.4 s (one query federates to the October recalls on `:3031`) | `cq_fuseki.json` |
 
 What this source cannot tell us (from the EDA): no remediation carries a date and no product has a "fixed" status, so
@@ -94,10 +110,25 @@ different weakness for 108 CVEs and differ in CVSS v3 score on 218 of 509. Brand
 accessory and disposable product codes, so link precision is unknown until review. Advisories are disclosures, not
 counts of vulnerable or patched devices, and a device without an advisory is not shown to be secure.
 
-### 2.4 Hub and querying
+### 2.4 Abbott CRM Product Performance Reports (`crm_performance`)
 
-**Product code × year table** (PR #5, `hub/category_year/`). Latest VM build `20261208T225604Z`; this build includes
-the Health Canada export but not yet Open Payments or cyber.
+PRs #19 and #28. Latest build `20261210T050041Z`: 2,166,388 N-Triples, 2,166,717 loaded with ontology and VoID; 186
+models in 18 editions; 168 model → GUDID links. Facts only, each cited to edition and page; no report text in the
+repository. Source: the PR descriptions, `eval/reports/crm_performance.md`, the run's `validation.json`.
+
+| Step | Result |
+|---|---|
+| 1–3 Format, identifiers, reconciliation | Two independent extractors agree on 99.977% of 384,786 cells; all 87 disagreements adjudicated; riot and SHACL clean; per-edition totals equal the graph |
+| 4 Connections | 168 links to GUDID records; every target checked on FRINK; unresolved models listed with a reason |
+| 5 Review | Blind AI review: real values 51/52 confirmed, 0 wrong; 8/8 planted decoys caught; device links 40/40. The 1 unsure exposed 18 stale values stored as "year 11"; they were dropped in PR #28 (years 1–10 unchanged) |
+| 6 Competency and trace | 19/19 queries; all 109,113 printed facts trace to the model's row and the fact's column on the cited page |
+
+kgctl: L1 passes; the only L2 finding is the licence (facts from an "All Rights Reserved" report), a PI decision.
+
+### 2.5 Hub and querying
+
+**Product code × year table** (PR #5, `hub/category_year/`). Latest VM build `20261210T044042Z` (2,489,207 triples
+loaded): the same 7,393 codes × 51 years, now with Health Canada, Open Payments (provisional) and cyber columns.
 
 | Step | Result | Evidence |
 |---|---|---|
@@ -105,7 +136,9 @@ the Health Canada export but not yet Open Payments or cyber.
 | 2 Identifiers | Product codes well formed; rows with bad years are dropped and counted | `validation.json`: `codes_well_formed` |
 | 3 Reconciliation | 377,043 rows = 7,393 product codes × 51 years (1976–2026); unique keys; no negative counts; 0 zero-vs-missing violations (0 means observed zero, empty means not covered) | `validation.json` |
 
-**Search, pages, MCP server and benchmark** (PR #7). 60 questions (15 each: research, troubleshooting, design, student)
+**Search, pages, MCP server and benchmark** (PR #7; figures below are the first run). The current report
+(`eval/reports/benchmark.md`, hub build `20261208T233952Z`): 60/60 reproduced, router 49/60 top-1 and 56/60 top-3,
+search 44/47 at top 5, category page 0.014 s median. 60 questions (15 each: research, troubleshooting, design, student)
 with gold SPARQL and answers (`eval/questions.jsonl`, `eval/reports/benchmark.md`):
 
 | Measure | Result |
@@ -169,9 +202,9 @@ we report the table value.
 ### What we still do not know
 
 1. **How accurate the extracted and name-matched links are.** Format and completeness are not accuracy. Accuracy
-   comes only from people checking a random sample (step 5). For the October graph that has not happened. The October
-   accuracy figures were estimates from LLM reviewers, not a human gold standard. For the new sources the review sheets
-   exist; the team fills them in on Thursday morning, and until then precision is unmeasured.
+   comes only from checking a random sample (step 5). For the new sources that check is a blind AI review against
+   primary sources (§2), not a human gold standard; for the October graph only LLM estimates exist. A human check of a
+   subset of the AI verdicts is still to come.
 2. **Whether a device caused an event.** Incident and adverse-event reports (MAUDE, Health Canada) are reports of
    suspected problems. They are not evidence that the device caused the harm, and our graph does not claim it does.
 3. **Rates.** We have counts of incidents and reports, but no exposure denominators (how many devices were in use, or how many
