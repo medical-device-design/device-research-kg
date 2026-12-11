@@ -8,9 +8,14 @@ Status, 10 December: the October PubMed graph, Open Payments, Health Canada inci
 reports and the hub are reported. The tables in §2.1–2.3 and §2.5 give the first build of each source; the latest builds and their
 changes are noted under each heading. Step 5 is now a **blind AI review** of 560 sampled items
 (`eval/review/ai_review/`, PRs #29, #31), not a human review; a human check of a subset is still to come.
-All final builds are merged on `main` and loaded on `:3040`; nothing has been uploaded to lakeFS or FRINK. Results of
-tonight's final integration run (PR #15: cross-dataset suite, kgctl on every source, full pytest, live audit) are
-**[PENDING]**.
+All final builds are merged on `main` and loaded on `:3040`; nothing has been uploaded to lakeFS or FRINK. **Final integration run** (PR #15, `eval/reports/final_run.md`, started 2026-12-11 01:10Z):
+cross-dataset suite 68 checks, 58 pass, 3 warn, **7 fail** (known defects: the hub writes 0 for missing cyber and
+Canadian top-problem values, totals identical; the hub's `core:sourceDataset` is a string literal; the Health Canada
+licence node lacks `core:sourceDataset`; mixed datatypes for `dct:license`, SKOS labels and 4 hub predicates). All 33
+cross-dataset questions pass; the hub equals a raw recount for Open Payments and Health Canada. kgctl: every source L1
+with 0 L1 errors, device_cyber L2. pytest: 742 passed, 9 skipped, 1 xfailed, 0 failed (`-m vm` 1 passed, `-m network`
+1 passed). Independent audit against live sources: in progress at the deadline, result added after; each source
+passed its own audit earlier the same night. Union of the new graphs 43,290,967 triples, 0 shared.
 
 ## 1. The validation ladder
 
@@ -41,7 +46,8 @@ CMS. kgctl: L1; 4 L2 errors left, all PI-owned (3 identifier mapping rows, 1 kgc
 study-name text that the privacy guard missed; eight rounds of checks and fixes followed (`DECISIONS.md` D24,
 `eval/reports/open_payments_hardening.md` §11–§14). The final build passes every privacy check. Known limits: about
 26–34 payments may contain the single surname of a person listed on no row (not findable without a name dictionary);
-one 2-letter surname glued into a code; role-label and title rules that could over-redact (0 cases in this data).
+one 2-letter surname glued into a code; a name after a redaction tag used as a label; 51 payments over-redacted (4
+words show `[PI]` where no person is named).
 
 PR #8. VM run `20261208T222611Z` (`scripts/run.sh open_payments full`), research payments for program years 2021–2025
 (CMS publication of 2026-06-30). Source of every number: the run's `validation.json`, `sources/open_payments/eda/EDA.md`,

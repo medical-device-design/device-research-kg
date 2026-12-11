@@ -10,7 +10,7 @@ explored the data, and before anyone had checked its accuracy. This week we chan
 analysis first, then a converter, then a fixed validation ladder whose results are reported. We added four sources that
 join to FDA product codes by exact identifiers or checked name matches, a hub where a product code page plays the role
 of a Wikipedia page, a blind review of sampled links and values, and the PI's conformance gate. Our answers follow.
-_Final version, 10 December. Items marked **[PENDING]** are filled in from tonight's final integration run._
+_Final version, 10 December, with the results of the final integration run (`eval/reports/final_run.md`)._
 
 ## What we built this week
 
@@ -22,8 +22,8 @@ _Final version, 10 December. Items marked **[PENDING]** are filled in from tonig
 | Abbott CRM Product Performance Reports | survival and malfunctions per pacemaker/ICD/lead model, 18 editions | model number → GUDID record, exact (168 links) | Final (2,166,717) |
 | Hub | search, category pages, MCP server, product code × year table (7,393 codes × 51 years) | – | Final (2,490,773) |
 
-The five new graphs hold about 43.29 million triples. With the existing graphs (October PubMed/FDA graph
-`mdkg-integrated`, 48,546,832; `clinical-trials-kg`, 332,444,232) the seven graphs hold about **424.3 million triples**.
+Loaded together, the five new graphs hold 43,290,967 triples with none shared. With the existing graphs (October
+PubMed/FDA graph `mdkg-integrated`, 48,546,832; `clinical-trials-kg`, 332,444,232) the seven hold **424,282,031**.
 Nothing has been uploaded to lakeFS or FRINK.
 
 ## 1. "How can we expect someone to query our dataset if it takes more effort than finding a Wikipedia page through Google?"
@@ -62,8 +62,15 @@ The two reviewers agree on 118 of 132 verdicts, but on cyber only 28 of 40 (kapp
 **Conformance:** under the PI's `kgctl` gate every graph passes L1; the cyber graph reaches L2. For Health Canada,
 Abbott and the hub the only L2 finding is the licence; Open Payments' 4 remaining L2 errors are identifier mapping rows
 and a kgctl false positive. All are PI decisions (`docs/CONFORMANCE.md`).
-**Final integration run** (cross-dataset suite, PR #15): integration result **[PENDING]**; kgctl on every source
-**[PENDING]**; full test suite (pytest) **[PENDING]**; live audit against the sources **[PENDING]**.
+**Final integration run** (PR #15, `eval/reports/final_run.md`). Cross-dataset suite: 68 checks, **58 pass, 3 warn,
+7 fail**. All 33 cross-dataset questions equal their independent answers, and the hub equals a raw recount for Open
+Payments and Health Canada. The 7 failures are known defects; no measured value differs: (a) the hub writes 0 where a
+source has no value (cyber max CVSS and vendor-fix share in 904 of 1,045 cells; Canadian top-problem columns), totals
+identical; (b) the hub's `core:sourceDataset` is a string, not a dataset IRI (2 checks); (c) the Health Canada licence
+node lacks `core:sourceDataset`; (d) mixed datatypes across graphs for `dct:license`, SKOS labels and 4 hub numeric
+predicates. kgctl: every source passes L1 with 0 errors; only cyber reaches L2 (others as above). Tests: 742 passed,
+9 skipped, 1 expected failure, 0 failed. Live audit against the sources: in progress at the deadline, added after;
+each source passed its own audit earlier tonight.
 
 ## 4. "It sounds like we are making preprocessing decisions before we understand the data."
 
@@ -112,12 +119,10 @@ exercise on our product code × year table. We will attend every Thursday 1:00 P
 
 ## Limitations
 
-**Open Payments privacy.** An independent check found investigator surnames glued into study-name text that our
-first privacy check missed. Eight rounds of checks and fixes followed; the final build passes every privacy check with
-documented limits: about 26–34 payments may still contain the single surname of a person the data never lists (no
-rule can find it without a name dictionary), one 2-letter surname glued into a code, and a few rules that could
-over-redact (0 cases in this data). Details: `sources/open_payments/DECISIONS.md` D24 and
-`eval/reports/open_payments_hardening.md` §11–§14. Nothing has been uploaded.
+**Open Payments privacy.** Independent checks found investigator surnames inside study-name text that our first
+privacy check missed; after eight rounds of fixes the final build passes every privacy check, with documented limits
+(D24): about 26–34 payments may keep a surname of a person the data never lists, one 2-letter surname glued into a
+code remains, and 51 payments show `[PI]` where no person is named. Nothing has been uploaded.
 Counts are reports, not incidence: no exposure denominators, no causation. Name-based links are typed link nodes with a
 score. The review is by AI models, not people; its independence comes from blind inputs and primary sources. The local
 FDA copy holds MAUDE and UDI **samples** only. Health Canada data stays local until Raham and the PI approve publication.
@@ -133,24 +138,23 @@ FDA copy holds MAUDE and UDI **samples** only. Health Canada data stays local un
 
 ## Next steps
 
-1. Publish nothing until the PI decides on licences and registration; then upload with `kgctl conform`.
-2. A human check of a subset of the AI review verdicts.
-3. Next sources: SBIR/STTR awards and USPTO patents.
+1. Fix the 7 integration failures (hub blanks written as 0 first, then provenance and datatypes); rerun the suite.
+2. Publish nothing until the PI decides on licences and registration; then upload with `kgctl conform`.
+3. A human check of a subset of the AI review verdicts; next sources SBIR/STTR awards and USPTO patents.
 4. Prediction readiness: freeze H1–H3 and the nine H2 classes, then profile coverage and class balance. No model yet.
 
 ## Questions for Raham: the path to a top CS venue
 
 1. Should we aim first for a **resource** contribution (validated graph plus benchmark) or a **research** one?
-2. Which venues fit? Candidates to discuss: ISWC or ESWC resource tracks; *Journal of Biomedical Informatics*;
-   *Scientific Data*; KDD applied data science track; AMIA Annual Symposium.
+2. Which venues fit: ISWC/ESWC resource tracks, *J. Biomed. Inform.*, *Scientific Data*, KDD ADS, AMIA?
 3. What evaluation would reviewers expect (human gold standards, user studies of the "Google test", held-out years)?
 4. What timeline and authorship arrangement do you suggest, given the PI's master repository?
 
 ## Individual responsibilities
 
-October roles in parentheses; next assignments are **proposed**, to be confirmed at the meeting.
+Proposed assignments; October roles in parentheses.
 
 - **Prabhjot Singh** (pipeline, VM): coordination, repository and VM; FRINK upload once approved; SBIR/STTR source.
 - **Mustafa Bukhari** (preprocessing, extraction): Health Canada and Abbott data; failure-mode profiles (ESL ch. 14).
-- **Joshua Ishridas** (ontology, FDA integration): ontology review; registry entries and namespaces with the PI; cyber links.
-- **Ajay Shekar** (testing, documentation): test report, benchmark, human check of AI verdicts; temporal validation (ESL ch. 7).
+- **Joshua Ishridas** (ontology, FDA integration): ontology review; registry entries with the PI; cyber links.
+- **Ajay Shekar** (testing, documentation): test report, benchmark, AI-verdict check; temporal validation (ESL ch. 7).
