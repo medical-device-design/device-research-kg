@@ -1,0 +1,43 @@
+# D24 (c): words never redacted by the "any listed surname" rule although they are a surname somewhere in the
+# data, because in study names they are places, institutions or ordinary words (one per line, lower case).
+# The company words (first word of each paying manufacturer), the teaching-hospital name / city words and the
+# English list (english_words.txt.gz) are added at build time; this file holds what those miss.
+davis
+rice
+strain
+hammer
+johnson
+joseph
+cooper
+angle
+nam
+sah
+# Fourth independent check, over-redaction (eval/reports/open_payments_hardening.md §12; one reason each in
+# DECISIONS.md D24): study / product labels, eponyms, a month, an institution, a code fragment, a typo.
+solis
+lal
+mac
+sur
+barrett
+crawford
+brady
+luna
+vega
+evans
+brostrom
+ross
+ehlers
+wagner
+brian
+june
+grossman
+# fifth check (build 20261210T094533Z): still cut where they are not a person; own-row surnames beat this list
+dua
+ast
+aras
+ver
+ven
+mali
+dev
+ganz
+kirschner

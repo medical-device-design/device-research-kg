@@ -5,6 +5,7 @@ shared_di_*, unknown_device_type_*, category_year_wrong_study_count)."""
 
 from __future__ import annotations
 
+import itertools
 import json
 import sys
 
@@ -50,8 +51,8 @@ def _with_people(**kw) -> dict:
         (f"{FAKE_PI_FIRST}  {FAKE_LAST} and Zzfakefirst {FAKE_LAST}", "[investigator] and [investigator]"),
         (
             "Study of the Zzfakelastnameology valve",
-            "Study of the Zzfakelastnameology valve",
-        ),  # whole words only
+            "Study of the [PI]ology valve",
+        ),  # fifth check: a 6+ letter own surname inside a run that is no English word goes too
         # second independent check: title + initial(s) or other given names
         (STUDY_INITIAL, STUDY_INITIAL_REDACTED),
         (f"Feasibility - Dr. Z. {FAKE_LAST}", "Feasibility - [investigator]"),
@@ -78,14 +79,17 @@ def _redacted(*rows: dict, groups=None) -> str:
     for r in rows:
         g.add_row(r)
     p = R.parse_payment(rows[0])
-    text, n, f, gone = g.redact(p.study_name, p.study_text_key, p.nct)
+    text, n, f, gone = g.redact(p.study_name, p.study_text_key, p.nct, p.record_id, p.manufacturer_name)
     assert (p.names_redacted + n + f > 0) == (text != R.clean_text(rows[0]["Name_of_Study"]))
     assert bool(gone) == bool(n + f)
     return text
 
 
+_IDS = itertools.count(1000)
+
+
 def _person(study: str, first: str, last: str, mfr: str = "ACME DEVICES INC", nct: str = "") -> dict:
-    r = row("2", 2024, "1.00", [("Device", "Scanner", "")], study=study, nct=nct)
+    r = row(str(next(_IDS)), 2024, "1.00", [("Device", "Scanner", "")], study=study, nct=nct)
     for pre in ("Covered_Recipient", "Principal_Investigator_1"):
         r[f"{pre}_First_Name"], r[f"{pre}_Last_Name"] = first, last
     r["Applicable_Manufacturer_or_Applicable_GPO_Making_Payment_Name"] = mfr
@@ -98,9 +102,11 @@ def test_rows_sharing_a_study_text_are_redacted_alike():
     text = "CCF Zzpairname Body IR AT"
     listing, other = _person(text, "Zzann", "Zzpairname"), _person(text, "Zzbob", "Zzelse")
     assert _redacted(other, listing) == _redacted(listing, other) == "CCF [PI] Body IR AT"
-    # a different text keeps the word unless its own rows / NCT list that person
+    # a different text: the word written like a name goes too, as a surname listed anywhere (D24 (c)); in
+    # lower case it is an ordinary word and stays
+    assert _redacted(_person("Zzpairname valve trial", "Zzbob", "Zzelse"), listing) == "[PI] valve trial"
     assert (
-        _redacted(_person("Zzpairname valve trial", "Zzbob", "Zzelse"), listing) == "Zzpairname valve trial"
+        _redacted(_person("zzpairname valve trial", "Zzbob", "Zzelse"), listing) == "zzpairname valve trial"
     )
     # rows of one NCT share the study node: all its surnames, whatever the text
     a = _person("Pump trial at Zzsite (Zzpairname)", "Zzbob", "Zzelse", nct="NCT07654321")
@@ -113,11 +119,15 @@ def test_rows_sharing_a_study_text_are_redacted_alike():
 
 
 def test_company_words_are_never_redacted_as_surnames():
-    """'Abbott Vascular / XIENCE' became '[PI] Vascular / XIENCE' because a PI is named Abbott: the first
-    word of every company that pays for device research is never a '[PI]' (a full name still is)."""
+    """A company's own word in a study name became '[PI]' because a listed surname is the same word: the
+    first word of every company that pays for device research is never a '[PI]' for a surname listed on OTHER
+    rows (D24 (c)). Fifth check: a surname of the row's own people (or its text / NCT group) beats every
+    stop list, the company words included, so there it goes; a full name always goes."""
     pi = _person("Zzabbot Vascular / XIENCE", "Zzann", "Zzabbot")
     payer = _person("Unrelated", "Zzbob", "Zzelse", mfr="ZZABBOT VASCULAR INC")
-    assert _redacted(pi, payer) == "Zzabbot Vascular / XIENCE"
+    assert _redacted(pi, payer) == "[PI] Vascular / XIENCE"
+    other = _person("Zzabbot Vascular / XIENCE", "Zzbob", "Zzelse")
+    assert _redacted(other, payer, _person("Unrelated 2", "Zzann", "Zzabbot")) == "Zzabbot Vascular / XIENCE"
     assert (
         _redacted(_person("Zzann Zzabbot registry", "Zzann", "Zzabbot"), payer) == "[investigator] registry"
     )
@@ -134,6 +144,533 @@ def test_listed_first_name_right_before_pi_tag_goes_with_it():
     assert _redacted(nick) == "Registry Zzron [PI], MD"  # 'Zzron' is nobody's listed first name
     assert R.redact_first_names("CCF [PI] AT", {"ccf"}, {"ccf"}) == ("CCF [PI] AT", 0)  # company word
     assert R.redact_first_names("Mary Ann [PI] site", {"mary", "ann"}) == ("[PI] site", 2)
+    # a hyphen-joined first name goes whole ('Sze-[PI]' was left by the space-only rule)
+    assert R.redact_first_names("Zzsze-Zzming [PI] site", {"zzsze", "zzming"}) == ("[PI] site", 2)
+    assert R.redact_first_names("Anti-[PI] trial", {"zzsze"}) == ("Anti-[PI] trial", 0)
+
+
+def test_any_listed_surname_is_redacted_where_written_like_a_name():
+    """D24 (c), third check: 6 PI surnames stayed in study names of rows that do not list that person.
+    A word equal to ANY listed surname word becomes '[PI]' when written like a name, unless it is a stop
+    word (company, hospital / city, English, hand-kept). Lower case and acronyms in mixed-case text stay."""
+    sur, stop = {"zzkurt", "strain", "zzdavis", "nam", "zzbrien", "zzvaut"}, {"strain", "zzdavis"}
+    red = lambda t: R.redact_any_surnames(t, sur, stop)  # noqa: E731
+    assert red("Zzkurt/Stanford/Pulse study") == ("[PI]/Stanford/Pulse study", 1, {"zzkurt"})
+    assert red("MD ZZVaut liver series")[0] == "MD [PI] liver series"  # odd capitals are still a name
+    assert red("CCF ZZKURT BODY IR AT")[0] == "CCF [PI] BODY IR AT"  # all-capitals text
+    assert red("SAH and NAM outcomes")[0] == "SAH and NAM outcomes"  # an acronym in mixed-case text
+    assert red("zzkurt strain gauge")[0] == "zzkurt strain gauge"  # lower case: an ordinary word
+    assert red("Strain study at Zzdavis")[0] == "Strain study at Zzdavis"  # English / place stop words
+    assert red("O'Zzbrien registry")[0] == "O'[PI] registry"
+    assert red("Registry ([investigator]) Zzkurt")[0] == "Registry ([investigator]) [PI]"
+    # in StudySurnames: every row's surnames, the stop-list on top of company words
+    g = R.StudySurnames(extra_stop={"strain"})
+    g.add_row(_person("Unrelated", "Zzann", "Zzkurt"))
+    g.add_row(_person("Unrelated", "Zzbob", "Strain"))
+    g.add_row(_person("Unrelated", "Zzcy", "Zzpayer", mfr="ZZPAYER MEDICAL INC"))
+    p = R.parse_payment(_person("Zzkurt Strain Zzpayer trial", "Zzdee", "Zzelse"))
+    text, n, _f, gone = g.redact(p.study_name, p.study_text_key, p.nct)
+    assert (text, n, gone) == ("[PI] Strain Zzpayer trial", 1, {"zzkurt"}) and g.any_rows == 1
+    assert {"strain", "zzpayer"} <= g.name_stop and "strain" not in g.stop
+    assert "strain" in R.english_words() and len(R.english_words()) > 60_000
+    assert {"davis", "nam", "sah"} <= R.curated_stop_words()
+    assert R.place_words(["UC Zzdavis Medical Center", "Sacramento"]) >= {"zzdavis", "medical", "sacramento"}
+
+
+def test_one_word_study_name_is_not_cut_to_nothing():
+    """Fourth check, over-redaction: (c) turned five one-word study names into just '[PI]' (230 payments) and
+    cut labels, eponyms, a month and an institution out of 3,000+ payments. A one-word study name now keeps
+    its word unless it is a surname of its own text / NCT group (also joined to digits, 'Lum001', which the
+    whole-word rule (b) does not see); the label words are hand-kept stop words."""
+    assert [R.lone_word(t) for t in ("SOLIS", "Zzlum001", "Luna, Karma", "[PI]", "WAVEWRITER-SOLIS", "")] == [
+        "solis",
+        "zzlum",
+        None,
+        None,
+        None,
+        None,
+    ]
+    g = R.StudySurnames()
+    g.add_row(_person("Unrelated", "Zzann", "Zzsolis"))  # a surname listed on another row only
+    for text, first, last, want in [
+        ("ZZSOLIS", "Zzbob", "Zzelse", "ZZSOLIS"),  # one word, another row's surname: kept
+        ("Zzsolis", "Zzbob", "Zzelse", "Zzsolis"),
+        ("WAVEWRITER ZZSOLIS", "Zzbob", "Zzelse", "WAVEWRITER [PI]"),  # two words: (c) as before
+        ("Zzlum001", "Zzcy", "Zzlum", "[PI]001"),  # one word, own surname joined to digits: redacted
+        ("zzlum", "Zzcy", "Zzlum", "[PI]"),  # one word, own surname, any case
+    ]:
+        g.add_row(_person(text, first, last))
+        p = R.parse_payment(_person(text, first, last))
+        assert g.redact(p.study_name, p.study_text_key, p.nct)[0] == want, text
+    stop = R.curated_stop_words()
+    assert {"solis", "barrett", "crawford", "brady", "lal", "june", "grossman", "mac"} <= stop
+    sur = {"solis", "barrett", "zzkurt"}
+    assert R.redact_any_surnames("WAVEWRITER SOLIS", sur, stop)[0] == "WAVEWRITER SOLIS"
+    assert (
+        R.redact_any_surnames("Refractory Barrett's Esophagus", sur, stop)[0]
+        == "Refractory Barrett's Esophagus"
+    )
+
+
+def test_privacy_scan_one_word_rule(tmp_path, monkeypatch):
+    """The validator restates the one-word rule: a one-word study name that is a listed surname of someone
+    else passes the any-listed-surname check (counted as kept), but one that is a surname of the payment's
+    own people fails the own-row surname check, also when joined to digits; two words fail as before."""
+    _isolated(monkeypatch)
+    PS = load_module("privacy_scan")
+    op, core, idp = PS.OP, PS.CORE, PS.ID
+    pay, st = f"<{idp}payment/1>", f"<{idp}study/name/x>"
+
+    def scan(study_name: str) -> dict:
+        nt = tmp_path / "g.nt"
+        nt.write_text(
+            f'{pay} <{core}sourceRecordId> "1" .\n{pay} <{op}forStudy> {st} .\n'
+            f'{st} <{op}studyName> "{study_name}" .\n'
+        )
+        raw = {
+            "npis": set(),
+            "full_names": set(),
+            "streets": set(),
+            "people_by_record": {"1": [("Ann", "", "Zzlum")]},
+            "study_text_surnames": {},
+            "surname_words": frozenset({"zzlum", "zzsolis"}),
+        }
+        res = PS.scan([nt], raw)
+        return res["own_row_surnames_in_study_names"]["count"], res["any_listed_surname_in_study_names"]
+
+    own, anyn = scan("ZZSOLIS")
+    assert (own, anyn["count"], anyn["one_word_names_kept"]) == (0, 0, 1)
+    own, anyn = scan("WAVEWRITER ZZSOLIS")
+    assert (own, anyn["count"]) == (0, 1)
+    assert scan("Zzlum001")[0] == 1  # the whole-word match alone does not see it
+    assert scan("ZZLUM")[0] == 1
+
+
+def test_privacy_scan_own_surname_substring_check(tmp_path, monkeypatch):
+    """Fifth check: the own-row surname check reused the transform's \\w-bounded regex, so it could not see
+    what the transform missed. It is now a plain case-insensitive substring of every own surname word of
+    4+ letters (3-letter words where they stand as a letter-level word), tags read as '|', no stop list;
+    a hit inside an ordinary longer word is passed only if explained one by one (keyed, no name written)."""
+    _isolated(monkeypatch)
+    PS = load_module("privacy_scan")
+    op, core, idp = PS.OP, PS.CORE, PS.ID
+    pay, st = f"<{idp}payment/1>", f"<{idp}study/name/x>"
+
+    def scan(study_name: str, last: str = "Zzsmith") -> dict:
+        nt = tmp_path / "g.nt"
+        nt.write_text(
+            f'{pay} <{core}sourceRecordId> "1" .\n{pay} <{op}forStudy> {st} .\n'
+            f'{st} <{op}studyName> "{study_name}" .\n'
+        )
+        raw = {
+            "npis": set(),
+            "full_names": set(),
+            "streets": set(),
+            "people_by_record": {"1": [("Ann", "", last)]},
+            "study_text_surnames": {},
+            "surname_words": frozenset(),
+        }
+        return PS.scan([nt], raw)["own_row_surnames_in_study_names"]
+
+    for text in [
+        "UMMCZZSMITHDE",
+        "UMMCZzsmithDEClinicalCT",
+        "Dr. Zzsmiths P-IDE",
+        "zzsmithology",
+        "COOPER_CT",
+    ]:
+        want = 0 if text == "COOPER_CT" else 1
+        assert scan(text)["count"] == want, text
+    assert scan("COOPER_CT", "Cooper")["count"] == 1  # no stop list for own surnames
+    assert scan("UMMC[PI]DEClinicalCT")["count"] == 0  # tags never join letters into a surname
+    assert scan("Zzl[PI]mith")["count"] == 0
+    assert scan("Lum001", "Lum")["count"] == 1 and scan("Columbia", "Lum")["count"] == 0  # 3 letters: words
+    key = T.substring_key("zzsmith", "zzsmithology")
+    monkeypatch.setattr(PS.T, "explained_substrings", lambda: {key: "test"})
+    res = scan("zzsmithology")
+    assert res["count"] == 0 and res["explained_hits"] == {key: 1}
+
+
+def test_study_iri_is_a_salted_hash_of_the_original_study_text(tmp_path, monkeypatch):
+    """D28, third check: the study IRI was built from the REDACTED name, so studies of different PIs that
+    read alike after '[PI]' became one node. Now: manufacturer + original text (case and spacing ignored),
+    hashed with a secret salt kept outside the repo."""
+    I = load_module("iri")  # noqa: E741
+    a, b = (
+        _person("CCF Zzgill Body IR AT", "Zzann", "Zzgill"),
+        _person("CCF Zzkaru Body IR AT", "Zzbob", "Zzkaru"),
+    )
+    pa, pb = R.parse_payment(a), R.parse_payment(b)
+    assert _redacted(a) == _redacted(b) == "CCF [PI] Body IR AT"
+    assert R.study_key(pa) != R.study_key(pb)
+    same = R.parse_payment(_person("ccf  ZZGILL body ir at", "Zzann", "Zzgill"))
+    assert R.study_key(same) == R.study_key(pa)  # case and spacing ignored
+    assert "zzgill" not in R.study_key(pa)[1].casefold()  # the key holds a hash, not the text
+    monkeypatch.delenv(I.SALT_ENV, raising=False)
+    salt = I.study_salt(tmp_path)
+    f = tmp_path / "secrets" / "study_iri.salt"
+    assert f.stat().st_mode & 0o777 == 0o600 and I.study_salt(tmp_path) == salt  # created once, then kept
+    iri = I.study(*R.study_key(pa), salt=salt)
+    assert iri != I.study(*R.study_key(pa), salt=b"another-salt-another-salt-another!")
+    assert iri == I.study(*R.study_key(pa), salt=salt) and "/id/study/name/" in str(iri)
+    with pytest.raises(ValueError):
+        I.study(*R.study_key(pa))  # no salt, no name-keyed IRI
+    monkeypatch.setenv(I.SALT_ENV, "x" * 40)
+    assert I.study_salt(tmp_path) == b"x" * 40
+    assert "/id/study/nct/" in str(I.study("nct", "NCT01234567"))  # NCT-keyed studies need no salt
+
+
+@pytest.mark.parametrize(
+    "study,expected",
+    [  # fifth check: own-row surnames the \\w-bounded match did not see (names are fixtures)
+        ("UMMCZzsmithDEClinicalCT", "UMMC[PI]DEClinicalCT"),  # camelCase glue
+        ("NYUMZzsmithChest", "NYUM[PI]Chest"),
+        ("CornellMZzsmithOnco", "CornellM[PI]Onco"),
+        ("JHUWZzsmithGeneral", "JHUW[PI]General"),
+        ("WUSTLKZzsmithCardiac", "WUSTLK[PI]Cardiac"),
+        ("UpennDZzsmithPulmo", "UpennD[PI]Pulmo"),
+        ("Pump trial, Dr. ZzsmithMD", "Pump trial, Dr. [PI]MD"),  # a title glued on
+        ("FZzsmithH_5C", "F[PI]H_5C"),  # an initial glued on
+        ("Emory_DeZzsmith_Cardiac", "Emory_De[PI]_Cardiac"),  # a particle glued on
+        ("Dr. Zzsmiths P-IDE", "Dr. [PI]s P-IDE"),  # a possessive with no apostrophe
+        ("UMMC_Zzsmith_DE_Clinical_CT", "UMMC_[PI]_DE_Clinical_CT"),  # '_' (a \\w character)
+        ("Zzsmith2021 registry", "[PI]2021 registry"),  # digits
+        ("ZZSMITH_CT_TRIAL", "[PI]_CT_TRIAL"),
+        ("UMMCZZSMITHDE", "UMMC[PI]DE"),  # capitals: no case step to split on, run is no English word
+        ("FZZSMITH", "F[PI]"),
+        ("CCFZzsmithmmrClinicalMR", "CCF[PI]mmrClinicalMR"),  # 6+ letters: any case inside a non-word run
+        ("Zzsmithson trial", "[PI]son trial"),  # 6+ letters inside a run that is no English word
+        ("Blackzzsmith study", "Black[PI] study"),
+    ],
+)
+def test_own_surnames_are_redacted_at_the_letter_level(study, expected):
+    assert _redacted(_person(study, "Zzann", "Zzsmith")) == expected
+
+
+def test_own_surname_beats_every_stop_list():
+    """Fifth check, stop-list leak: an own-row surname that is also an English, place, hand-kept or company
+    word was missed by (b) when joined by '_' or digits and skipped by (c) as a stop word."""
+    assert "cooper" in R.curated_stop_words() and "strain" in R.english_words()
+    g = R.StudySurnames(extra_stop={"cooper", "strain", "zzplace"})
+    assert _redacted(_person("COOPER_CT_TRIAL", "Zzann", "Cooper"), groups=g) == "[PI]_CT_TRIAL"
+    g = R.StudySurnames(extra_stop={"cooper", "strain", "zzplace"})
+    assert _redacted(_person("HUP_Strain_Neuro_Clinical_CT", "Zzann", "Strain"), groups=g) == (
+        "HUP_[PI]_Neuro_Clinical_CT"
+    )
+    g = R.StudySurnames(extra_stop={"cooper", "strain", "zzplace"})
+    assert _redacted(_person("UMMC_Zzplace_LiverPerfusion", "Zzann", "Zzplace"), groups=g) == (
+        "UMMC_[PI]_LiverPerfusion"
+    )
+    # a shorter surname inside a longer word stays ('Zzsmion' is not 'Zzsmi'), and so does one inside
+    # an English word in capitals ('PRESSURE' is not the surname 'Press')
+    assert _redacted(_person("Zzsmion trial", "Zzann", "Zzsmi")) == "Zzsmion trial"
+    assert _redacted(_person("PRESSURE GAUGE TRIAL", "Zzann", "Press")) == "PRESSURE GAUGE TRIAL"
+    # a multi-word surname written without spaces goes whole
+    assert _redacted(_person("Emory_DeZzlorn_Cardiac", "Zzann", "De Zzlorn")) == "Emory_[PI]_Cardiac"
+    # the trace accepts these redactions and still rejects a surname left in
+    srx = T.surname_regex([("Zzann", "", "De Zzlorn")])
+    assert T.redacted_matches("Emory_[PI]_Cardiac", "Emory_DeZzlorn_Cardiac", None, srx)
+    srx = T.surname_regex([("Zzann", "", "Zzsmith")])
+    assert T.redacted_matches("UMMC[PI]DEClinicalCT", "UMMCZzsmithDEClinicalCT", None, srx)
+    assert T.redacted_matches("Dr. [PI]s P-IDE", "Dr. Zzsmiths P-IDE", None, srx)
+
+
+def test_any_listed_surname_in_code_names_and_possessives():
+    """Fifth check, cross-row: 'MGH<Surname>CardioClinicalMR' (a site + PI + topic + modality code with no
+    spaces) and 'Dr. <Surname>s P-IDE' kept a surname listed on other rows. In code-like names a Title-case
+    camelCase part is a word; elsewhere such parts are product names and stay ('MagZzsmith Technology');
+    the validator's (c) check restates both."""
+    sur, stop = {"zzsmith", "zzkurt", "cardio"}, {"cardio"}
+    red = lambda t: R.redact_any_surnames(t, sur, stop)[0]  # noqa: E731
+    assert red("MGHZzsmithCardioClinicalMR") == "MGH[PI]CardioClinicalMR"
+    assert red("MUSCZzkurtCardiacPCCTCombinationCT") == "MUSC[PI]CardiacPCCTCombinationCT"
+    assert red("Dr. Zzsmiths P-IDE for a branch device") == "Dr. [PI]s P-IDE for a branch device"
+    assert red("MagZzsmith Technology in MCS therapy") == "MagZzsmith Technology in MCS therapy"
+    assert red("SRC-300401-ZzsmithViewBenchmark") == "SRC-300401-ZzsmithViewBenchmark"  # no modality end
+    assert red("Zzsmiths trial") == "Zzsmiths trial"  # no title before it: not read as a possessive
+    # a code name has no spaces, but the one-word rule does not keep it: the pipeline reads its parts too
+    assert (
+        R.lone_word("MGHZzsmithCardioClinicalMR") is None
+        and T.lone_word("MGHZzsmithCardioClinicalMR") is None
+    )
+    assert R.lone_word("WAVEWRITER") == "wavewriter" and T.lone_word("WAVEWRITER") == "wavewriter"
+    other = _person("MGHZzkurtCardioClinicalMR", "Zzbob", "Zzelse")
+    assert _redacted(other, _person("Unrelated", "Zzann", "Zzkurt")) == "MGH[PI]CardioClinicalMR"
+    for text in ["MGHZzsmithCardioClinicalMR", "Dr. Zzsmiths P-IDE for a branch device"]:
+        assert T.listed_surnames_in(text, frozenset(sur), frozenset(stop)) == ["zzsmith"], text
+    assert T.listed_surnames_in("MagZzsmith Technology", frozenset(sur), frozenset(stop)) == []
+
+
+def test_own_surname_one_edit_away_is_redacted():
+    """Sixth check (A): a misspelt own-row surname (one letter off, before '/Performance of ...', 20 payments) stayed. An own /
+    group surname word of 5+ letters (6+ before the third verification) now also matches a letter-level word one edit away; each part of a
+    multi-word surname counts on its own; an English word one edit away stays; the independent check finds
+    the same words."""
+    own = _person("Zzqartinsen/Performance of a device", "Zzann", "Zzqortinsen")
+    assert _redacted(own) == "[PI]/Performance of a device"
+    assert _redacted(_person("Site Zzqelbraner cardiac", "Zzann", "Zzqelbranner")) == "Site [PI] cardiac"
+    assert _redacted(_person("Site Zzqumblt AT", "Zzann", "Zzqumbolt")) == "Site [PI] AT"
+    assert (
+        _redacted(_person("Site ZzqovinterZzbergCardioClinicalMR", "Zzann", "Zzqavinter Zzberg"))
+        == "Site [PI][PI]CardioClinicalMR"
+    )
+    # 5 letters (third verification: 'MGH P*g*el Neurosurgery', 'S***ck / UTSouthwestern'): one edit too
+    assert (
+        _redacted(_person("MGH Zzpxl Neurosurgery Clinical AT", "Zzann", "Zzpel"))
+        == "MGH [PI] Neurosurgery Clinical AT"
+    )
+    assert (
+        _redacted(_person("Zzqok / Site Dallas registry", "Zzann", "Zzqock")) == "[PI] / Site Dallas registry"
+    )
+    assert T.own_surname_near("Zzqok / Site", T.own_surname_words(["Zzqock"])) == [("zzqock", "zzqok")]
+    assert T.own_surname_near("MGH Zzpxl", T.own_surname_words(["Zzpel"])) == [("zzpel", "zzpxl")]
+    # 4-letter surname: exact only; an English word one edit away is the word ('charter', not 'Carter')
+    assert _redacted(_person("Zzsx trial", "Zzann", "Zzsm")) == "Zzsx trial"
+    assert (
+        _redacted(_person("Charter school device study", "Zzann", "Carter")) == "Charter school device study"
+    )
+    words = T.own_surname_words(["Zzqortinsen"])
+    assert T.own_surname_near("Zzqartinsen/Performance", words) == [("zzqortinsen", "zzqartinsen")]
+    assert (
+        T.own_surname_near("Zzqortinsens trial", words) == []
+    )  # holds the surname: the substring check's hit
+    assert R.one_edit("abcdef", "abxdef") and R.one_edit("abcdef", "abcdefg") and not R.one_edit("abc", "abc")
+
+
+def test_full_name_before_a_degree_or_after_dr_is_redacted():
+    """Sixth check (B): '... MD and <first> <middle> <last> MD' kept a physician listed nowhere. 2-3
+    capitalised words right before MD / M.D. / DO / PhD / RN, or after 'Dr.', are a full name when the first
+    word is a listed first name or no English word; 'AutoDx-DR Prospective Clinical Validation' stays."""
+    t = "Zzbob Zzelse MD and Zzmatt Zzpaul Zzfeld MD study"
+    assert _redacted(_person(t, "Zzbob", "Zzelse")) == "[investigator] MD and [investigator] MD study"
+    assert (
+        _redacted(_person("Dr. Zzann Zzlast cardiac trial", "Zzbob", "Zzelse"))
+        == "Dr. [investigator] cardiac trial"
+    )
+    # every start is tried; all-capitals names, particles, O' / hyphen / Mc forms; trailing English kept
+    listed = ("Zzbob", "Zzelse")
+    for text, want in [
+        ("Protocol Matthew Zzlast MD", "Protocol [investigator] MD"),
+        ("Registry Zzjohn Zzlast, MD", "Registry [investigator], MD"),
+        ("Device Study Zzmaria Zzlast MD", "Device Study [investigator] MD"),
+        ("ZZSMITH ZZJOHN MD", "[investigator] MD"),
+        ("Dr. Zzmaria de la Zzcruz", "Dr. [investigator]"),
+        ("Dr. Zzlast Trial", "Dr. [investigator] Trial"),
+        ("Study by O'Zzbrien Zzlast MD", "Study by [investigator] MD"),
+        ("J. Zzlast MD", "[investigator] MD"),
+        ("Zzann Smith-Zzjones, M.D., trial", "[investigator], M.D., trial"),
+        ("Dr. McZzdonald study", "Dr. [investigator] study"),
+    ]:
+        assert _redacted(_person(text, *listed)) == want, text
+    for kept in [
+        "AutoDx-DR Prospective Clinical Validation Study",
+        "Advanced Imaging PhD program",
+        "Dr. Smith",
+        "PHASE III RN",
+        "Study Do Not Use",
+    ]:
+        assert _redacted(_person(kept, "Zzbob", "Zzelse")) == kept, kept
+    fn, en = frozenset({"zzmatt"}), T.english_set()
+    assert T.degree_names("A trial by Zzmatt Q Zzfeld, MD", fn, en) == ["Zzmatt Q Zzfeld"]
+    assert T.degree_names("Registry Zzmatt Zzfeld, MD", fn, en) == ["Zzmatt Zzfeld"]
+    assert T.degree_names("ZZFELD ZZMATT MD", fn, en) == ["ZZFELD ZZMATT"]
+    assert T.degree_names("Dr. Zzfeld Trial", fn, en) == ["Zzfeld"]
+    assert T.degree_names("Dr. Zzmatt de la Zzfeld", fn, en) == ["Zzmatt de la Zzfeld"]
+    assert T.degree_names("Dr. Smith", fn, en) == []
+    assert T.degree_names("AutoDx-DR Prospective Clinical Validation Study", fn, en) == []
+    assert T.degree_names("a trial by [investigator] MD", fn, en) == []
+
+
+def test_role_label_value_is_redacted():
+    """Seventh check (1): '<codes> CA2 Professional = <first> <last>' kept a person listed on no row. The value
+    after a CMS-style role label is a name when it looks like one; ordinary words after a label stay."""
+    listed = ("Zzbob", "Zzelse")
+    for text, want in [
+        (
+            "123_456_VWF.ag_PR_RI_MC_Zzcity. CA2 Professional = Zzqil Zzbof",
+            "123_456_VWF.ag_PR_RI_MC_Zzcity. CA2 Professional = [investigator]",
+        ),
+        ("Site 4 Physician = Mary Zzlast", "Site 4 Physician = [investigator]"),
+        ("Registry PI: Zzlast", "Registry PI: [investigator]"),
+        ("Covered Recipient Physician Name = J. Zzlast", "Covered Recipient Physician Name = [investigator]"),
+        ("Investigator=Zzann Zzlast, site 3", "Investigator=[investigator], site 3"),
+    ]:
+        assert _redacted(_person(text, *listed)) == want, text
+    for kept in [
+        "THE NEW SURGEON: TIME UTILIZATION AND ZZQUIRK ACCURACY",  # an English word first: no name
+        "THE NEW SURGEON: TIME UTILIZATION AND ACCURACY",
+        "Physician = Study Coordinator",
+        "[PI]: Valve Study",
+    ]:
+        assert _redacted(_person(kept, *listed)) == kept, kept
+    fn, en = frozenset({"mary"}), T.english_set()
+    assert T.degree_names("CA2 Professional = Zzqil Zzbof", fn, en) == ["Zzqil Zzbof"]
+    assert T.degree_names("Site 4 Physician = Mary Zzlast", fn, en) == ["Mary Zzlast"]
+    assert T.degree_names("THE NEW SURGEON: TIME UTILIZATION AND ACCURACY", fn, en) == []
+    assert T.degree_names("THE NEW SURGEON: TIME UTILIZATION AND ZZQUIRK ACCURACY", fn, en) == []
+
+
+def test_names_listed_by_hash_are_redacted_anywhere(monkeypatch):
+    """Seventh check (1), backstop: a name on wordlists/names_redacted_by_hash.txt goes wherever it stands,
+    in any case; the independent check reads the same keys on its own."""
+    # the shipped list: one key, the fourth verification's name; the same key read on both sides
+    assert R.names_by_hash() == T.listed_name_keys() == frozenset({"27d8d86dbaebc640"})
+    key = R.name_key(["zzqa", "zzqb"])
+    assert R.hashed_name_spans("Study of zzqa ZZQB device", frozenset({key})) == [(9, 18)]
+    monkeypatch.setattr(R, "names_by_hash", lambda: frozenset({key}))
+    assert (
+        _redacted(_person("Study of Zzqa Zzqb device", "Zzbob", "Zzelse")) == "Study of [investigator] device"
+    )
+    assert T.degree_names("Study of zzqa ZZQB device", frozenset(), T.english_set(), frozenset({key})) == [
+        "zzqa ZZQB"
+    ]
+    assert T.degree_names("Study of zzqa device", frozenset(), T.english_set(), frozenset({key})) == []
+
+
+def test_overlapping_degree_and_title_spans_are_merged():
+    """Seventh check (2): 'Dr. <first> <last> PhD' gave a title span and a degree span over the same name;
+    replaced one by one they garbled the text ('Dr. [investigator]tor] PhD')."""
+    for text in ["Dr. Zzann Zzlast PhD", "Dr. Lee Zzx Zzy PhD", "Dr. Zzann Zzmid Zzlast, MD study"]:
+        out = _redacted(_person(text, "Zzbob", "Zzelse"))
+        assert out.count("[investigator]") == 1 and "tor]" not in out.replace("[investigator]", ""), out
+    assert R._merge([(5, 10), (0, 6), (12, 14), (10, 11)]) == [(0, 11), (12, 14)]
+
+
+def test_acronyms_before_do_or_rn_are_no_names():
+    """Seventh check (3): all-capitals words of 2-4 letters never start a name before DO / RN, and DO / RN is a
+    degree only right after a name-like word."""
+    listed = ("Zzbob", "Zzelse")
+    fn, en = frozenset({"john"}), T.english_set()
+    for kept in [
+        "TAVR PCI DO NOT RESUSCITATE",
+        "SAFETY OF TAVR IN DO PATIENTS",
+        "ECMO VV RN TRAINING",
+        "LAA Closure RN Survey",
+        "Patients Who DO Not Respond",
+    ]:
+        assert _redacted(_person(kept, *listed)) == kept, kept
+        assert T.degree_names(kept, fn, en) == [], kept
+    assert _redacted(_person("Zzjohn Zzlast DO", *listed)) == "[investigator] DO"
+    assert _redacted(_person("Site Zzann ZZLASTNAME RN", *listed)) == "Site [investigator] RN"
+    assert T.degree_names("John Zzlast DO", fn, en) == ["John Zzlast"]
+
+
+def test_cheap_gap_forms_after_dr_and_last_comma_first():
+    """Seventh check (4): 'Drs. X and Y' (both), 'Dr.X' (no space), 'Dr X's' (possessive), 'X-Jones, Mary MD'."""
+    listed = ("Zzbob", "Zzelse")
+    fn, en = frozenset({"mary"}), T.english_set()
+    for text, want, names in [
+        ("Drs. Zzone and Zztwo study", "Drs. [investigator] and [investigator] study", ["Zzone", "Zztwo"]),
+        ("Dr.Zzlast registry", "Dr.[investigator] registry", ["Zzlast"]),
+        ("Dr Zzlast's trial", "Dr [investigator]'s trial", ["Zzlast"]),
+        ("Zz-Jones, Mary MD protocol", "[investigator] MD protocol", ["Zz-Jones Mary"]),
+    ]:
+        assert _redacted(_person(text, *listed)) == want, text
+        assert T.degree_names(text, fn, en) == names, text
+    assert _redacted(_person("Registry, Study MD", *listed)) == "Registry, Study MD"
+
+
+def test_all_capitals_dr_with_period_is_a_title():
+    """Eighth check: 'ISR STUDY DR.<SURNAME> 1ST MILESTONE PAYMNT' kept a name; 'DR.' / 'DRS.' with the period
+    is a title in any case. Without the period an all-capitals 'DR' is a product suffix and stays."""
+    listed = ("Zzbob", "Zzelse")
+    fn, en = frozenset(), T.english_set()
+    for text, want, names in [
+        ("DR. ZZSMITH TRIAL", "DR. [investigator] TRIAL", ["ZZSMITH"]),
+        ("DR.ZZSMITH", "DR.[investigator]", ["ZZSMITH"]),
+        (
+            "ISR STUDY DR.ZZSMITH 1ST MILESTONE PAYMNT",
+            "ISR STUDY DR.[investigator] 1ST MILESTONE PAYMNT",
+            ["ZZSMITH"],
+        ),
+        (
+            "DRS. ZZONE AND ZZTWO",
+            "DRS. [investigator]",
+            ["ZZONE AND ZZTWO"],
+        ),  # capitals: AND reads as a name word
+    ]:
+        assert _redacted(_person(text, *listed)) == want, text
+        assert T.degree_names(text, fn, en) == names, text
+    for kept in ["AutoDx-DR Prospective Clinical Validation Study", "FiberTak DR Bridge", "Aveir DR"]:
+        assert _redacted(_person(kept, *listed)) == kept, kept
+        assert T.degree_names(kept, fn, en) == [], kept
+
+
+def test_paying_company_words_are_not_group_or_other_row_surnames():
+    """Sixth check (D): 195 payments of '<Company> Vascular / XIENCE' became '[PI] Vascular / XIENCE' because a
+    PI on 2 of them shares the company's first word. The paying company's name words are never a group or
+    other-row surname. On the PI's own rows the word stays only written as the company's name: followed by
+    the payer's next name word, or by a hand-kept division word listed by hash (payer_name_forms_ok.txt)."""
+    mfr = "ZZACME VASCULAR INC"
+    form = "Zzacme Vascular / XIENCE"
+    own, group = _person(form, "Zzann", "Zzacme", mfr=mfr), _person(form, "Zzbob", "Zzelse", mfr=mfr)
+    # own row, company form: kept; twin consistency: every row of the text reads alike
+    assert _redacted(own, group) == form and _redacted(group, own) == form
+    # own row, bare word / followed by another word / by a capitalised word that is not listed: redacted
+    assert _redacted(_person("Zzacme registry", "Zzann", "Zzacme", mfr=mfr)) == "[PI] registry"
+    assert _redacted(_person("Zzacme Heart Study", "Zzann", "Zzacme", mfr=mfr)) == "[PI] Heart Study"
+    assert (
+        _redacted(_person("Zzacme Structural Valve", "Zzann", "Zzacme", mfr=mfr)) == "[PI] Structural Valve"
+    )
+    # a one-word payer is never exempt on its own: no next name word, nothing listed
+    one = "ZZACME"
+    assert (
+        _redacted(_person("Zzacme Vascular / XIENCE", "Zzann", "Zzacme", mfr=one)) == "[PI] Vascular / XIENCE"
+    )
+    assert _redacted(_person("Zzacme study", "Zzann", "Zzacme", mfr=one)) == "[PI] study"
+    # a division word listed by hash protects '<word> <division>' for a payer named '<word> Laboratories'
+    labs = "ZZACME LABORATORIES"
+    g = R.StudySurnames()
+    g.payer_forms = frozenset({R.payer_form_key("zzacme", "vascular")})
+    assert _redacted(_person(form, "Zzann", "Zzacme", mfr=labs), groups=g) == form
+    assert _redacted(_person(form, "Zzann", "Zzacme", mfr=labs)) == "[PI] Vascular / XIENCE"  # not listed
+    # a bare payer word on a row of the PI's NCT group (not the PI's own row) stays
+    nct_row = _person("Zzacme registry", "Zzbob", "Zzelse", mfr=mfr, nct="NCT07654399")
+    nct_pi = _person("Other text", "Zzann", "Zzacme", mfr="OTHER DEVICES INC", nct="NCT07654399")
+    assert _redacted(nct_row, nct_pi) == "Zzacme registry"
+    assert (
+        _redacted(_person("Zzacme registry", "Zzbob", "Zzelse", nct="NCT07654399"), nct_pi) == "[PI] registry"
+    )
+    # twin consistency when the own row is cut: the twin rule cuts the group row's copy too
+    twins = R.close_twins({"[PI] Heart Study": {"zzacme"}}, {"[PI] Heart Study", "Zzacme Heart Study"})
+    assert twins == {"Zzacme Heart Study": "[PI] Heart Study"}
+    # the validator allows ONLY listed forms, the payer's own next word included
+    ok = frozenset({T.payer_form_key("zzacme", "vascular")})
+    assert T.mask_payer_name(form, mfr, ok) == "| Vascular / XIENCE"
+    assert T.mask_payer_name(form, mfr, frozenset()) == form
+    assert T.mask_payer_name("Zzacme Heart Study", mfr, ok) == "Zzacme Heart Study"
+    assert T.mask_payer_name("Zzacme registry", mfr, ok) == "Zzacme registry"
+    assert R.payer_form_key("Zzacme", "Vascular") == T.payer_form_key("zzacme", "vascular")
+
+
+def test_edge_cases_kept_on_purpose():
+    """Over-redaction the sixth check accepts, pinned so it cannot change unnoticed: a possessive with no
+    apostrophe ('Zzbells palsy' with a PI named Zzbell), capitals inside a non-English run ('ZZHARTFORD'
+    with a PI named Zzhart), and 6+ letters inside a longer non-English word ('Zzsmithson')."""
+    assert _redacted(_person("Zzbells palsy trial", "Zzann", "Zzbell")) == "[PI]s palsy trial"
+    assert _redacted(_person("ZZHARTFORD HOSPITAL", "Zzann", "Zzhart")) == "[PI]FORD HOSPITAL"
+    assert _redacted(_person("Zzsmithson trial", "Zzann", "Zzsmith")) == "[PI]son trial"
+
+
+def test_twin_rule_reads_removed_words_at_the_letter_level():
+    """Fifth check: the removed words were a \\w+ split of the text before and after, so 'UMMC_Zzsmith_DE'
+    recorded 'ummc_zzsmith_de' and the twin rule never found the surname elsewhere. Now letter-level."""
+    g = R.StudySurnames()
+    r = _person("UMMC_Zzsmith_DE_Clinical_CT", "Zzann", "Zzsmith")
+    g.add_row(r)
+    p = R.parse_payment(r)
+    text, _n, _f, gone = g.redact(p.study_name, p.study_text_key, p.nct)
+    assert (text, gone) == ("UMMC_[PI]_DE_Clinical_CT", {"zzsmith"})
+    twins = R.close_twins(
+        {text: gone}, {text, "UMMC_Zzsmith2021_DE_Clinical_CT", "UMMC_Zzother_DE_Clinical_CT"}
+    )
+    assert twins == {"UMMC_Zzsmith2021_DE_Clinical_CT": "UMMC_[PI]2021_DE_Clinical_CT"}
+    assert R.letter_words("NYUMZzsmithChest") >= {"nyum", "zzsmith", "chest"}
+    raw = {"ummc_zzsmith_de_clinical_ct": {"Zzsmith"}}
+    assert T.redaction_pairs([text, "UMMC_Zzsmith2021_DE_Clinical_CT"], raw) == [
+        (text, "UMMC_Zzsmith2021_DE_Clinical_CT")
+    ]
+    assert T.level_words("UMMCZzsmithDE") >= {"ummc", "zzsmith", "de"}
 
 
 def test_twin_rule_redacts_a_text_that_shows_what_a_tag_removed():
@@ -152,6 +689,20 @@ def test_twin_rule_redacts_a_text_that_shows_what_a_tag_removed():
         ("MDA 2021 AT [PI]", "MDA 2021 AT Zzron Zzlastx")
     ]
     assert T.redaction_pairs(["MDA 2021 AT [PI]", "MDA 2021 AT Zzother", "Other"], raw) == []
+
+
+def test_twin_rule_needs_a_word_outside_the_tags():
+    """A study name that is only tags ('[PI]', '[investigator] - [PI]') has no twin: no text ties another
+    study name to it, and its wildcard would match every short name (fourth rebuild: 8 studies named
+    '[PI]' made 13 false pairs and would have cut whole titles). Both the transform rule and the
+    validator's pair check skip it; an anchored text is still caught (the check can fail)."""
+    texts = {"[PI]", "[investigator] - [PI]", "Zzlastx Pump Registry", "MDA AT [PI]", "MDA AT Zzlastx"}
+    removed = {"[PI]": {"zzlastx"}, "[investigator] - [PI]": {"zzlastx"}}
+    assert R.close_twins(removed, texts) == {}
+    raw = {"zzlastx": {"Zzlastx"}, "mda at zzlastx": {"Zzlastx"}, "zzon - zzlastx": {"Zzlastx"}}
+    assert T.redaction_pairs(sorted(texts - {"MDA AT [PI]"}), raw) == []
+    assert R.close_twins({**removed, "MDA AT [PI]": {"zzlastx"}}, texts) == {"MDA AT Zzlastx": "MDA AT [PI]"}
+    assert T.redaction_pairs(sorted(texts), raw) == [("MDA AT [PI]", "MDA AT Zzlastx")]
 
 
 def test_surname_rule_bounds():
