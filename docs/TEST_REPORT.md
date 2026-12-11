@@ -14,8 +14,9 @@ Canadian top-problem values, totals identical; the hub's `core:sourceDataset` is
 licence node lacks `core:sourceDataset`; mixed datatypes for `dct:license`, SKOS labels and 4 hub predicates). All 33
 cross-dataset questions pass; the hub equals a raw recount for Open Payments and Health Canada. kgctl: every source L1
 with 0 L1 errors, device_cyber L2. pytest: 742 passed, 9 skipped, 1 xfailed, 0 failed (`-m vm` 1 passed, `-m network`
-1 passed). Independent audit against live sources: in progress at the deadline, result added after; each source
-passed its own audit earlier the same night. Union of the new graphs 43,290,967 triples, 0 shared.
+1 passed). Independent audit against live sources (finished 04:02Z): no data defect in the final builds; every field
+below 100% is a redaction, an upstream change after the build or a comparison artefact; privacy scan 0 NPI / name /
+address hits; 2 stale published numbers (details in `final_run.md`). Union of the new graphs 43,290,967 triples, 0 shared.
 
 ## 1. The validation ladder
 
