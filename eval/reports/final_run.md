@@ -64,6 +64,16 @@ convention the union needs is broken. No failure is a precision or formatting di
 | `A3.predicate_datatypes` | model | 4 predicates mix term kinds: `dct:license` IRI (OP, hc, cyber) vs string (crm, hub); `skos:prefLabel` / `skos:definition` plain string in hc vs `@en` in crm; `core:sourceDataset` (above). 4 hub predicates mix `xsd:decimal` with `xsd:integer`: `opAmountUsd`, `cyberMaxCvss`, `cyberShareCvesVendorFix`, `crmUsMalfunctionsPer1000Registered`. | hub, hc_incidents, crm_performance |
 | `A4.provenance.hc_incidents` | model | 1 node without `core:sourceDataset`: `…/hc-device-incidents-kg/id/licence/health-canada-mdi-terms-of-use` (dct:LicenseDocument); every other hc node has it. | hc_incidents |
 
+
+**Update 2026-12-11 04:29Z (after this run):**
+- The 3 hub **data** failures are fixed in hub build `20261211T042321Z` (PR #34): `C9.hub_vs_raw.device_cyber`, `C9.hub_vs_export.device_cyber` and `C9.hub_vs_export.hc_incidents`.
+  - The hub now leaves undefined values blank instead of writing `0`: share and max CVSS in years with no CVE, and top problems in years with no problem code. It writes no triple for them.
+  - The same build inputs were used. The build is loaded on :3040/hub with 2,406,699 triples (was 2,490,773). 20261210T231649Z is kept as the rollback.
+- Re-run of the 10 C9 checks against that build: all PASS. Logs are in `$DRKG_ROOT/tmp/s5-hub-blank/c9_after.txt`.
+- The 4 **model / format** failures above are still open: `A4.provenance.hub`, `A3.shared_property_datatypes`, `A3.predicate_datatypes`, `A4.provenance.hc_incidents`.
+  - In `A3.predicate_datatypes`, the hub's `cyberMaxCvss` / `cyberShareCvesVendorFix` still mix `xsd:integer` (whole values such as 7) with `xsd:decimal`.
+- The numbers in this report are those of the run as made; they are not rewritten.
+
 Warnings: `rel:` (device-reliability-kg) not in `common.iri.PREFIXES`; device_cyber's description nodes are
 several per-feed datasets; FRINK states 47 GUDID identifier → device links in one direction only (owner: the
 existing FRINK medical-device-kg; the suite follows both directions).

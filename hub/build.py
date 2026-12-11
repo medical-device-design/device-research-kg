@@ -46,7 +46,10 @@ def check_table(df, groups) -> dict:
         for m in g.measures:
             c = df[m.column]
             uncovered_with_value = int((~flag & c.notna()).sum())
-            covered_missing = int((flag & c.isna()).sum()) if pd.api.types.is_numeric_dtype(c) else 0
+            # blank_ok measures may be blank where covered (undefined, not 0); counts may not
+            covered_missing = (
+                int((flag & c.isna()).sum()) if pd.api.types.is_numeric_dtype(c) and not m.blank_ok else 0
+            )
             if uncovered_with_value or covered_missing:
                 bad[m.column] = {
                     "uncovered_with_value": uncovered_with_value,

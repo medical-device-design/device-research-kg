@@ -5,6 +5,10 @@ Zero vs missing (handoff rule, spec §4):
 * a cell is ``<NA>`` (empty in CSV, null in Parquet, absent in RDF) when the source does not cover it
   (year outside the source's window, or the code is not linked by that source).
 Every measure group has a boolean ``cov_<group>`` column saying which of the two applies.
+
+A third case exists for measures that are not counts (a ratio, a maximum, a top-N label): in a covered year
+with nothing to measure, the value is **undefined**, not 0. Such measures carry ``blank_ok`` and keep the
+source's blank (empty in CSV, null in Parquet, no RDF triple) instead of being filled with 0.
 """
 
 from __future__ import annotations
@@ -30,6 +34,7 @@ class Measure:
     source: str
     description: str
     query: str = ""  # SPARQL constant name in hub.category_year.fda, if any
+    blank_ok: bool = False  # covered cells may be blank: value undefined there (ratio, maximum, label)
 
 
 @dataclass
@@ -226,7 +231,10 @@ def fda_groups(mdr, tplc_codes, k510, pma, recalls, papers) -> tuple[list[Group]
 
 
 def assemble(codes: list[str], groups: list[Group], first_year: int = FIRST_YEAR, last_year: int = LAST_YEAR):
-    """Full grid codes x years; per group: covered cells get value-or-0, uncovered cells <NA>."""
+    """Full grid codes x years; per group: covered cells get value-or-0, uncovered cells <NA>.
+
+    ``blank_ok`` measures keep blanks in covered cells (never 0): a share with no CVEs, a maximum of nothing,
+    a top problem when there was none."""
     all_codes = sorted(set(codes) | {c for g in groups if g.codes for c in g.codes})
     grid = pd.MultiIndex.from_product([all_codes, range(first_year, last_year + 1)], names=KEYS)
     out = pd.DataFrame(index=grid)
@@ -234,9 +242,15 @@ def assemble(codes: list[str], groups: list[Group], first_year: int = FIRST_YEAR
     code_idx = out.index.get_level_values("product_code")
     for g in groups:
         cols = [m.column for m in g.measures]
+        blank_ok = {m.column for m in g.measures if m.blank_ok}
         f = g.frame.copy()
         f["product_code"] = f["product_code"].astype(str).str.strip().str.upper()
-        f = f.groupby(KEYS)[cols].sum() if len(f) else pd.DataFrame(columns=cols, index=out.index[:0])
+        # min_count=1: a key whose values are all blank stays blank (plain sum() turns it into 0, or "0")
+        f = (
+            f.groupby(KEYS)[cols].sum(min_count=1)
+            if len(f)
+            else pd.DataFrame(columns=cols, index=out.index[:0])
+        )
         covered = (years >= g.years[0]) & (years <= g.years[1])
         if g.codes is not None:
             covered &= code_idx.isin(sorted(g.codes))
@@ -245,8 +259,10 @@ def assemble(codes: list[str], groups: list[Group], first_year: int = FIRST_YEAR
         for c in cols:
             vals = aligned[c] if c in aligned else pd.Series(index=out.index, dtype="float64")
             if pd.api.types.is_numeric_dtype(vals) or vals.isna().all():
-                col = pd.to_numeric(vals, errors="coerce").fillna(0)
-                if (col % 1 == 0).all():
+                col = pd.to_numeric(vals, errors="coerce")
+                if c not in blank_ok:
+                    col = col.fillna(0)
+                if (col.dropna() % 1 == 0).all():
                     col = col.astype("Int64")
                 out[c] = col.where(covered, pd.NA)
             else:  # text columns (e.g. top problem labels) stay empty when uncovered
