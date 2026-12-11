@@ -56,10 +56,10 @@ CLAIMS = [
     (
         "op-codes",
         "open_payments",
-        "sources/open_payments/eda/EDA.md:115",
-        "837 FDA product codes reached",
+        "sources/open_payments/eda/EDA.md:118",
+        "838 FDA product codes reached (final build 20261210T223408Z)",
         OP + "SELECT (COUNT(DISTINCT ?c) AS ?n) WHERE { ?l a op:ProductCodeLink ; op:productCode ?c }",
-        "837",
+        "838",
     ),
     (
         "op-payments-with-code",
@@ -140,10 +140,10 @@ CLAIMS = [
         "hc-class0",
         "hc_incidents",
         "sources/hc_incidents/DECISIONS.md:16",
-        "7,211 class-0 rows, no riskClass",
+        "7,186 class-0 incident-devices, no riskClass (7,211 raw rows; 25 repeated pairs)",
         HCI
         + "SELECT (COUNT(?d) AS ?n) WHERE { ?d hci:riskClassRecorded 0 FILTER NOT EXISTS { ?d hci:riskClass ?c } }",
-        "7211",
+        "7186",
     ),
     (
         "hc-pref-codes",
@@ -265,9 +265,9 @@ CLAIMS = [
         "cy-products",
         "device_cyber",
         "sources/device_cyber/EDA.md:28",
-        "616 canonical products",
+        "586 canonical products (final build)",
         CY + "SELECT (COUNT(?p) AS ?n) WHERE { ?p a cyber:Product }",
-        "616",
+        "586",
     ),
     (
         "cy-candidates",
@@ -281,10 +281,10 @@ CLAIMS = [
     (
         "cy-triples",
         "device_cyber",
-        "docs/TEST_REPORT.md:78 on the docs/memo branch (PR #4); graph minus ontology.ttl + void.ttl",
-        "119,853 instance triples",
+        "docs/TEST_REPORT.md:101 (build 20261210T013428Z); graph minus ontology.ttl + void.ttl",
+        "119,746 instance triples",
         "MINUS_TTL:SELECT (COUNT(*) AS ?n) WHERE { ?s ?p ?o }",
-        "119853",
+        "119746",
     ),
 ]
 
