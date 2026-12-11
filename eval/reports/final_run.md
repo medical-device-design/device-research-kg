@@ -32,7 +32,7 @@ coordinating session (not re-counted in this run).
 | pytest (offline) | **742 passed**, 9 skipped, 1 xfailed, 0 failed | 19.1 min |
 | pytest `-m vm` | 1 passed | 14 s |
 | pytest `-m network` | 1 passed | 1 s |
-| independent audit vs live sources (`run_audit.py --all`, empty cache) | finished 04:02Z (rc 0): **no data defect found in the final builds**; every field below 100% is a D24 redaction, an upstream change after the build, or a comparison artefact (see below); 2 published numbers are stale | 108 min |
+| independent audit vs live sources (`run_audit.py --all`, empty cache) | finished 04:02Z (rc 0): **no data defect found in the final builds**; every field below 100% is a D24 redaction, an upstream change after the build, or a comparison artefact (see below); the stale published numbers are corrected in this PR | 108 min |
 
 Each source's own audit passed earlier the same night (reported by the coordinating session; Open Payments' audit
 exited 0 at 23:55Z).
@@ -121,7 +121,7 @@ written for the 2026-12-08 builds; the run does not regenerate that text. It is 
 | hc_incidents vs fresh extract (300 incidents, 31 fields) | 10,215 / 10,215 | – |
 | hc_incidents whole-table aggregates (327,430 incidents) | 205 / 205 | – |
 | Hub exports `category_year.csv` vs SPARQL (every row) | 50,014 / 50,014 | – |
-| Published numbers vs graph (32 numbers + 18 benchmark gold queries) | 46 / 50 | stale docs: device_cyber `EDA.md:28` "616 canonical products" (graph 586), `docs/TEST_REPORT.md` "119,853 triples" (graph 119,746 instance triples); `open_payments/eda/EDA.md:115` "837 product codes" (graph 838); hc `DECISIONS.md:16` 7,211 class-0 raw rows = 7,186 incident-devices (25 repeated pairs; nuance) |
+| Published numbers vs graph (32 numbers + 18 benchmark gold queries) | 46 / 50 | **corrected in this PR** (checked on the final builds: 586 cyber products, 119,746 cyber instance triples, 838 OP product codes, 7,186 hc class-0 incident-devices; text that describes an earlier build keeps its number and now also gives the final one): stale docs: device_cyber `EDA.md:28` "616 canonical products" (graph 586), `docs/TEST_REPORT.md` "119,853 triples" (graph 119,746 instance triples); `open_payments/eda/EDA.md:115` "837 product codes" (graph 838); hc `DECISIONS.md:16` 7,211 class-0 raw rows = 7,186 incident-devices (25 repeated pairs; nuance) |
 
 **Open Payments privacy scan** (all 18,769,926 lines of 20261210T223408Z against the recipient / PI values of all
 449,559 raw device rows, in memory): NPI **0**, full name **0**, street address **0**. As documented in
