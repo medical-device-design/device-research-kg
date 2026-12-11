@@ -32,7 +32,7 @@ coordinating session (not re-counted in this run).
 | pytest (offline) | **742 passed**, 9 skipped, 1 xfailed, 0 failed | 19.1 min |
 | pytest `-m vm` | 1 passed | 14 s |
 | pytest `-m network` | 1 passed | 1 s |
-| independent audit vs live sources (`run_audit.py --all`, empty cache) | **running** at the time of this report (started 02:14Z); result added when it ends | |
+| independent audit vs live sources (`run_audit.py --all`, empty cache) | finished 04:02Z (rc 0): **no data defect found in the final builds**; every field below 100% is a D24 redaction, an upstream change after the build, or a comparison artefact (see below); the stale published numbers are corrected in this PR | 108 min |
 
 Each source's own audit passed earlier the same night (reported by the coordinating session; Open Payments' audit
 exited 0 at 23:55Z).
@@ -98,4 +98,33 @@ study and product names. Known limits, recorded in `sources/open_payments/DECISI
    a specimen term) show `[PI]` where no person is named.
 
 The integration suite does not re-test redaction; it checks keys, counts and links. The audit's open_payments
-privacy scan (part of the running audit) is the check for these.
+privacy scan is the check for these (result below).
+
+## Independent audit against the live sources (finished 2026-12-11T04:02Z)
+
+`python -I eval/audit/run_audit.py --all` with a private, empty cache: every comparison fetched live (CMS Open
+Payments API, AccessGUDID, NVD API 2.0, CISA KEV, cisagov/CSAF, a fresh Health Canada extract). Builds: the final
+builds above (privacy scan on open_payments 20261210T223408Z). Raw output on the VM:
+`final-20261211T011001Z/independent_audit.{md,json}` and `audit-work/results/`.
+
+The generated `independent_audit.md` opens with the curated summary and defect list in `eval/audit/findings.json`,
+written for the 2026-12-08 builds; the run does not regenerate that text. It is not used here, and
+`eval/reports/independent_audit.*` on main is not overwritten. The numbers below are from this run's tables.
+
+| check | matched | below 100%, explained |
+|---|---|---|
+| Open Payments vs live CMS (300 payments, 27 fields) | 7,410 / 7,478 | `teaching_hospital_id` 0/63: the graph keeps **every** CMS id of the hospital (D25, e.g. `11263\|12648\|14002\|14104\|15626`); the live id is in that list for **63 of 63**. The audit compares one value and labels it with its pre-D25 note: comparison artefact. `study_name` 292/297: all 5 differences are D24 redactions (`BWH_[PI]_DE_Clinical_CT`, `… / [investigator]`): redaction working. |
+| Open Payments completeness (100 live rows → graph) | 100 / 100 | – |
+| Open Payments → GUDID (FRINK + live AccessGUDID) | 1,280 / 1,282 | 2 DIs whose product codes changed in GUDID after the FRINK snapshot |
+| device_cyber CVEs vs NVD + KEV (all 532) | 3,736 / 3,736 | – |
+| device_cyber advisories vs CSAF (all 193, pinned commit and HEAD) | 5,778 / 5,790 | 10: ICSMA-26-335-01 / -02 were updated by CISA on 2026-12-10 ("Update A") after the build's pinned commit; the pinned commit matches. 2: ICSMA-20-343-01 lists 'Discovery XR656+', the graph names that product 'Discovery XR656 Plus' (same GE model; the slug-collision fix in `device_cyber_hardening.md` §2); the audit's note is the pre-fix text. |
+| hc_incidents vs fresh extract (300 incidents, 31 fields) | 10,215 / 10,215 | – |
+| hc_incidents whole-table aggregates (327,430 incidents) | 205 / 205 | – |
+| Hub exports `category_year.csv` vs SPARQL (every row) | 50,014 / 50,014 | – |
+| Published numbers vs graph (32 numbers + 18 benchmark gold queries) | 46 / 50 | **corrected in this PR** (checked on the final builds: 586 cyber products, 119,746 cyber instance triples, 838 OP product codes, 7,186 hc class-0 incident-devices; text that describes an earlier build keeps its number and now also gives the final one): stale docs: device_cyber `EDA.md:28` "616 canonical products" (graph 586), `docs/TEST_REPORT.md` "119,853 triples" (graph 119,746 instance triples); `open_payments/eda/EDA.md:115` "837 product codes" (graph 838); hc `DECISIONS.md:16` 7,211 class-0 raw rows = 7,186 incident-devices (25 repeated pairs; nuance) |
+
+**Open Payments privacy scan** (all 18,769,926 lines of 20261210T223408Z against the recipient / PI values of all
+449,559 raw device rows, in memory): NPI **0**, full name **0**, street address **0**. As documented in
+`open_payments_hardening.md` §12–§14: 109 CMS record ids that pass the NPI check digit (provenance) and 614
+non-covered entity (organisation) names (kept by design).
+

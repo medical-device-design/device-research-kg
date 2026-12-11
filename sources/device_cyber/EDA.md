@@ -25,7 +25,8 @@ What each finding changed is in [DECISIONS.md](DECISIONS.md) (D-numbers).
   Spelling problems: "Phillips" typo, General Electric (GE) vs GE Healthcare, three B. Braun spellings, two
   Fujifilm, NextGen case variants, 4 compound strings that name several companies.
 * 701 product-tree leaves (396 exact versions, 305 ranges in mixed syntax: `vers:all/*`, `<=3.64`,
-  `>= 1.1 | <= 1.3.2`), 584 product names → 616 canonical vendor+product pairs (D6). 32 product names recur in
+  `>= 1.1 | <= 1.3.2`), 584 product names → 616 canonical vendor+product pairs at EDA time (D6); **586 in the final build**
+  `20261210T013428Z`, since D25 pairs each product of a compound vendor string only with its own vendor. 32 product names recur in
   2+ advisories (MicroDicom DICOM Viewer 5×, Santesoft Sante DICOM Viewer Pro 4×, BD Pyxis 3×).
 * **No CPE in any CSAF product tree** (0/701) — CPE strings only come from NVD.
 * A large share of "medical" advisories concern **software, not FDA-listed hardware**: DICOM viewers/PACS

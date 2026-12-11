@@ -115,7 +115,7 @@ leading zeros carry no information and the check digit still verifies.)
   i.e. **76.5% of all device mentions** reach an exact GUDID identifier. Agencies: GS1 2,124, HIBCC 75,
   ICCBBA 1. (Counts from the converter run 20261208T215649Z, which uses the final PDI rules.)
 * **321,057 of 449,559 device payments (71.4%)** reach at least one FDA product code through GUDID.
-* Through GUDID they reach **837 FDA product codes**. 393 DIs list more than one product code in GUDID
+* Through GUDID they reach **837 FDA product codes** in that run; **838 in the final build** `20261210T223408Z`. 393 DIs list more than one product code in GUDID
   (a device record can carry several) — every code is kept, each as its own link node (D8).
 * Unresolved examples (worth a human look): `00869582000323` Paragonix SherpaPak (61 mentions),
   `00855920006690` GalaFLEX (31), `04035479147693` Enitra (10). Likely DIs not (yet) in the GUDID snapshot.
