@@ -10,20 +10,21 @@ explored the data, and before anyone had checked its accuracy. This week we chan
 analysis first, then a converter, then a fixed validation ladder whose results are reported. We added four sources that
 join to FDA product codes by exact identifiers or checked name matches, a hub where a product code page plays the role
 of a Wikipedia page, a blind review of sampled links and values, and the PI's conformance gate. Our answers follow.
-_Meeting draft, 10 December. Open Payments numbers are provisional (privacy fix in progress; see Limitations)._
+_Final version, 10 December. Items marked **[PENDING]** are filled in from tonight's final integration run._
 
 ## What we built this week
 
 | Part | What it adds | How it joins to FDA product codes | Status (triples loaded) |
 |---|---|---|---|
-| Open Payments (CMS research payments, 2021–2025) | who funds research on which devices, by year | device identifier (PDI) = GUDID UDI, exact | **Provisional**: privacy fix in progress (18,770,219) |
+| Open Payments (CMS research payments, 2021–2025) | who funds research on which devices, by year | device identifier (PDI) = GUDID UDI, exact | Final (18,770,219) |
 | Health Canada incidents (1998–2026) | how devices fail (IMDRF codes), severity, investigation conclusions | preferred-name code suffix + name check | Final, local only (19,743,174) |
 | Device cybersecurity (CISA, NVD, CWE) | 193 advisories, 532 CVEs, fixes | CVE/CWE exact; product → code by name, scored | Final (120,084) |
 | Abbott CRM Product Performance Reports | survival and malfunctions per pacemaker/ICD/lead model, 18 editions | model number → GUDID record, exact (168 links) | Final (2,166,717) |
-| Hub | search, category pages, MCP server, product code × year table (7,393 codes × 51 years) | – | Final (2,489,207) |
+| Hub | search, category pages, MCP server, product code × year table (7,393 codes × 51 years) | – | Final (2,490,773) |
 
-With the existing graphs (October PubMed/FDA graph `mdkg-integrated`, 48,546,832; `clinical-trials-kg`, 332,444,232)
-the total is about **424.3 million triples, provisional** until the Open Payments rebuild.
+The five new graphs hold about 43.29 million triples. With the existing graphs (October PubMed/FDA graph
+`mdkg-integrated`, 48,546,832; `clinical-trials-kg`, 332,444,232) the seven graphs hold about **424.3 million triples**.
+Nothing has been uploaded to lakeFS or FRINK.
 
 ## 1. "How can we expect someone to query our dataset if it takes more effort than finding a Wikipedia page through Google?"
 
@@ -58,9 +59,11 @@ Open Payments payments 50/50 and devices 34/36; Abbott values 51/52 confirmed, 8
 40/40; cyber links about 86% precise at score ≥ 0.50 but 69% at ≥ 0.25, so category counts now use 0.50. The review
 found real errors, all fixed: 18 stale "year 11" Abbott values and a mislabelled code (D13, counterfeit devices).
 The two reviewers agree on 118 of 132 verdicts, but on cyber only 28 of 40 (kappa 0.48).
-**Conformance:** under the PI's `kgctl` gate every graph passes L1; the cyber graph reaches L2, and for Health
-Canada, Abbott and the hub the only L2 finding is the licence, which is a PI decision. Open Payments is rechecked
-after its rebuild (`docs/CONFORMANCE.md`).
+**Conformance:** under the PI's `kgctl` gate every graph passes L1; the cyber graph reaches L2. For Health Canada,
+Abbott and the hub the only L2 finding is the licence; Open Payments' 4 remaining L2 errors are identifier mapping rows
+and a kgctl false positive. All are PI decisions (`docs/CONFORMANCE.md`).
+**Final integration run** (cross-dataset suite, PR #15): integration result **[PENDING]**; kgctl on every source
+**[PENDING]**; full test suite (pytest) **[PENDING]**; live audit against the sources **[PENDING]**.
 
 ## 4. "It sounds like we are making preprocessing decisions before we understand the data."
 
@@ -82,7 +85,7 @@ It rated 6 of 40 checks as problems. Two examples: product-code links at 0.54 pr
 We do not yet claim a finding. What we can show is that the data supports **joins that were not possible before**, and
 we have measured them:
 
-- **Research funding → devices, exactly (provisional).** 449,559 CMS research payments name a device (2021–2025;
+- **Research funding → devices, exactly.** 449,559 CMS research payments name a device (2021–2025;
   $2.37 billion). 98.1% of usable device identifiers resolve exactly to GUDID, so 71.4% of payments reach an FDA
   product code (838 codes).
 - **Canadian incidents → FDA categories, with a measured error mode.** 327,430 Canadian incident reports (1998–2026)
@@ -109,10 +112,12 @@ exercise on our product code × year table. We will attend every Thursday 1:00 P
 
 ## Limitations
 
-**Open Payments privacy leak, being fixed.** An independent check found surnames from a payment's own personal columns
-glued into study-name text in about 32 payments; our privacy check missed them. A fix and rebuild are under way and
-will be checked before any upload. Nothing has left the VM. Until then the Open Payments numbers are provisional, and
-we do not claim zero leaks.
+**Open Payments privacy.** An independent check found investigator surnames glued into study-name text that our
+first privacy check missed. Eight rounds of checks and fixes followed; the final build passes every privacy check with
+documented limits: about 26–34 payments may still contain the single surname of a person the data never lists (no
+rule can find it without a name dictionary), one 2-letter surname glued into a code, and a few rules that could
+over-redact (0 cases in this data). Details: `sources/open_payments/DECISIONS.md` D24 and
+`eval/reports/open_payments_hardening.md` §11–§14. Nothing has been uploaded.
 Counts are reports, not incidence: no exposure denominators, no causation. Name-based links are typed link nodes with a
 score. The review is by AI models, not people; its independence comes from blind inputs and primary sources. The local
 FDA copy holds MAUDE and UDI **samples** only. Health Canada data stays local until Raham and the PI approve publication.
@@ -128,7 +133,7 @@ FDA copy holds MAUDE and UDI **samples** only. Health Canada data stays local un
 
 ## Next steps
 
-1. Finish the Open Payments privacy fix and rebuild; then recheck conformance.
+1. Publish nothing until the PI decides on licences and registration; then upload with `kgctl conform`.
 2. A human check of a subset of the AI review verdicts.
 3. Next sources: SBIR/STTR awards and USPTO patents.
 4. Prediction readiness: freeze H1–H3 and the nine H2 classes, then profile coverage and class balance. No model yet.
@@ -145,7 +150,7 @@ FDA copy holds MAUDE and UDI **samples** only. Health Canada data stays local un
 
 October roles in parentheses; next assignments are **proposed**, to be confirmed at the meeting.
 
-- **Prabhjot Singh** (pipeline, VM): coordination, repository and VM; Open Payments privacy fix; SBIR/STTR source.
+- **Prabhjot Singh** (pipeline, VM): coordination, repository and VM; FRINK upload once approved; SBIR/STTR source.
 - **Mustafa Bukhari** (preprocessing, extraction): Health Canada and Abbott data; failure-mode profiles (ESL ch. 14).
 - **Joshua Ishridas** (ontology, FDA integration): ontology review; registry entries and namespaces with the PI; cyber links.
 - **Ajay Shekar** (testing, documentation): test report, benchmark, human check of AI verdicts; temporal validation (ESL ch. 7).

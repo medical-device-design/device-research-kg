@@ -2,7 +2,8 @@
 
 Supports the "candidate early finding" in the memo (§5). Computed 2026-12-08 on the VM, read-only.
 
-**Provisional:** the Open Payments side uses the build of 2026-12-08, before the privacy fix now in progress.
+**Build used:** the Open Payments side was computed on the build of 2026-12-08. The final build (20261210T223408Z)
+changed study keys and study-name redaction; the payment, link and amount fields are what this query reads, but it was not re-run.
 
 **This is a description, not a finding.** Incident counts are reports, not rates. Research payments reach a product code
 only when the payment names a device identifier that resolves in GUDID (71.4% of payments). "No payments" therefore means

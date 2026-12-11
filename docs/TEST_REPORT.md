@@ -8,8 +8,9 @@ Status, 10 December: the October PubMed graph, Open Payments, Health Canada inci
 reports and the hub are reported. The tables in §2.1–2.3 and §2.5 give the first build of each source; the latest builds and their
 changes are noted under each heading. Step 5 is now a **blind AI review** of 560 sampled items
 (`eval/review/ai_review/`, PRs #29, #31), not a human review; a human check of a subset is still to come.
-**Open Payments is provisional**: an independent check found surnames glued into study-name text in about 32 payments,
-which the privacy guard missed. A fix and rebuild are under way (PR #26); nothing has left the VM.
+All final builds are merged on `main` and loaded on `:3040`; nothing has been uploaded to lakeFS or FRINK. Results of
+tonight's final integration run (PR #15: cross-dataset suite, kgctl on every source, full pytest, live audit) are
+**[PENDING]**.
 
 ## 1. The validation ladder
 
@@ -31,11 +32,16 @@ on small synthetic inputs.
 
 ## 2. New sources (December 2026)
 
-### 2.1 Open Payments (`open_payments`): provisional
+### 2.1 Open Payments (`open_payments`)
 
-**Latest build** `20261210T094533Z` (PR #26, not merged), 18,770,219 triples loaded on `:3040`; same payments (449,559),
-838 product codes. **Privacy fix in progress** (see Status); we do not claim zero leaks until the rebuild passes a check
-that covers surnames inside free text.
+**Final build** `20261210T223408Z` (PR #26), validation passed, 18,770,219 triples loaded on `:3040`; 449,559 payments,
+838 product codes, link rates as below. Determinism: two transforms give byte-identical files. Audit: counts equal live
+CMS. kgctl: L1; 4 L2 errors left, all PI-owned (3 identifier mapping rows, 1 kgctl false positive).
+**Privacy: pass, with documented limits.** After the first build, independent checks found investigator surnames inside
+study-name text that the privacy guard missed; eight rounds of checks and fixes followed (`DECISIONS.md` D24,
+`eval/reports/open_payments_hardening.md` §11–§14). The final build passes every privacy check. Known limits: about
+26–34 payments may contain the single surname of a person listed on no row (not findable without a name dictionary);
+one 2-letter surname glued into a code; role-label and title rules that could over-redact (0 cases in this data).
 
 PR #8. VM run `20261208T222611Z` (`scripts/run.sh open_payments full`), research payments for program years 2021–2025
 (CMS publication of 2026-06-30). Source of every number: the run's `validation.json`, `sources/open_payments/eda/EDA.md`,
@@ -127,8 +133,9 @@ kgctl: L1 passes; the only L2 finding is the licence (facts from an "All Rights 
 
 ### 2.5 Hub and querying
 
-**Product code × year table** (PR #5, `hub/category_year/`). Latest VM build `20261210T044042Z` (2,489,207 triples
-loaded): the same 7,393 codes × 51 years, now with Health Canada, Open Payments (provisional) and cyber columns.
+**Product code × year table** (PR #5, `hub/category_year/`). Final build `20261210T231649Z` (PR #32; 2,490,773 triples
+loaded): the same 7,393 codes × 51 years (377,043 rows), with Health Canada, Open Payments, cyber and Abbott columns,
+built from the four final source runs.
 
 | Step | Result | Evidence |
 |---|---|---|
@@ -138,7 +145,8 @@ loaded): the same 7,393 codes × 51 years, now with Health Canada, Open Payments
 
 **Search, pages, MCP server and benchmark** (PR #7; figures below are the first run). The current report
 (`eval/reports/benchmark.md`, hub build `20261208T233952Z`): 60/60 reproduced, router 49/60 top-1 and 56/60 top-3,
-search 44/47 at top 5, category page 0.014 s median. 60 questions (15 each: research, troubleshooting, design, student)
+search 44/47 at top 5, category page 0.014 s median. On the final build (PR #32): gold 60/60, route top-3 56/60,
+search@5 44/47, 42/42 templates verified. 60 questions (15 each: research, troubleshooting, design, student)
 with gold SPARQL and answers (`eval/questions.jsonl`, `eval/reports/benchmark.md`):
 
 | Measure | Result |

@@ -9,7 +9,7 @@ kept, what was dropped, and what can go wrong.
 |---|---|---|---|
 | A | PubMed paper (October in-vitro graph) | PMID 18602078 | Done: October prototype build on the VM, Fuseki `:3031` |
 | B | Health Canada medical device incident | incident 982797 | Done: PR #6, VM run `20261208T220405Z`, `:3040` |
-| C | CMS Open Payments research payment | record 967242407 | Done: PR #8, VM run `20261208T222611Z`, `:3040`. Open Payments numbers provisional (privacy fix in progress) |
+| C | CMS Open Payments research payment | record 967242407 | Done: PR #8, VM run `20261208T222611Z`, `:3040`. Final build `20261210T223408Z` (PR #26) |
 
 The general pattern is the same for every source:
 
@@ -337,9 +337,9 @@ Source: CMS Open Payments research-payment files, program years 2021–2025 (pub
 `sources/open_payments/` (PR #8), VM run `20261208T222611Z`, loaded into the `:3040` test store. Decisions D1–D18 are in
 `sources/open_payments/DECISIONS.md`.
 
-_Provisional, 10 December: an independent check found surnames from some payments' own personal columns inside
-study-name text (about 32 payments), which the privacy guard missed. A fix and rebuild are under way before any upload.
-The kept fields of this payment, listed in C1, contain no personal data._
+_Update, 10 December: later independent checks found investigator surnames inside other payments' study-name text,
+which the first privacy guard missed. The final build `20261210T223408Z` (PR #26) redacts them, with documented limits
+(`DECISIONS.md` D24). This payment's study name, `VISION`, contains no personal data, and its other fields are unchanged._
 
 ```mermaid
 flowchart TD
@@ -435,5 +435,5 @@ Payment 967242407 is one of the 25 and one of the 32. Over all years the SIS Sys
 $270,596.22. These figures measure research funding reported to CMS. They are not the cost of the research, and they say
 nothing about the device's safety.
 
-_Note: the figures above come straight from the graph. The hub table (build `20261210T044042Z`) now also has Open
-Payments columns (`op_*`), provisional until the rebuild._
+_Note: the figures above come straight from the graph. The hub table now also has Open
+Payments columns (`op_*`); the final hub build is `20261210T231649Z`._
