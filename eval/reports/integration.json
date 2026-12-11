@@ -1,0 +1,4643 @@
+{
+ "started": "2026-12-11T01:13:32+00:00",
+ "finished": "2026-12-11T01:23:11+00:00",
+ "endpoint": "http://localhost:3041/integration_all/sparql",
+ "inputs": {
+  "open_payments": {
+   "run_id": "20261210T223408Z",
+   "out_dir": "/srv/medical-device-kg/work/device-research-kg/open_payments/out/20261210T223408Z",
+   "bytes": 3325859313,
+   "manifest_triples": 18769926
+  },
+  "hc_incidents": {
+   "run_id": "20261210T041134Z",
+   "out_dir": "/srv/medical-device-kg/work/device-research-kg/hc_incidents/out/20261210T041134Z",
+   "bytes": 3679417092,
+   "manifest_triples": 19742834
+  },
+  "device_cyber": {
+   "run_id": "20261210T013428Z",
+   "out_dir": "/srv/medical-device-kg/work/device-research-kg/device_cyber/out/20261210T013428Z",
+   "bytes": 22726491,
+   "manifest_triples": 119746
+  },
+  "crm_performance": {
+   "run_id": "20261210T050041Z",
+   "out_dir": "/srv/medical-device-kg/work/device-research-kg/crm_performance/out/20261210T050041Z",
+   "bytes": 509924930,
+   "manifest_triples": 2166388
+  },
+  "hub": {
+   "run_id": "20261210T231649Z",
+   "out_dir": "/srv/medical-device-kg/work/device-research-kg/hub/out/20261210T231649Z",
+   "bytes": 419775132,
+   "manifest_triples": null
+  }
+ },
+ "timings_seconds": {
+  "scan": 152.5,
+  "scan.open_payments": 152.5,
+  "scan.crm_performance": 152.5,
+  "scan.hub": 152.5,
+  "A": 54.5,
+  "B": 3.3,
+  "C": 212.6,
+  "H": 101.6
+ },
+ "remote": {
+  "calls": {
+   "frink": 5
+  },
+  "seconds": {
+   "frink": 8.0
+  }
+ },
+ "dangling": [],
+ "checks": [
+  {
+   "id": "D.inputs_validated",
+   "title": "Every input is the latest validated run of its source",
+   "status": "pass",
+   "counts": {
+    "open_payments": "20261210T223408Z",
+    "hc_incidents": "20261210T041134Z",
+    "device_cyber": "20261210T013428Z",
+    "crm_performance": "20261210T050041Z",
+    "hub": "20261210T231649Z"
+   },
+   "evidence": [],
+   "tells_us": "The suite tests what the per-source endpoints serve, not stale or failed runs.",
+   "does_not_tell_us": "That the per-source validation itself is complete.",
+   "notes": [],
+   "defects": [],
+   "seconds": null
+  },
+  {
+   "id": "D.combined_store_current",
+   "title": "The combined store holds exactly these runs",
+   "status": "pass",
+   "counts": {
+    "expected": "open_payments=20261210T223408Z+hc_incidents=20261210T041134Z+device_cyber=20261210T013428Z+crm_performance=20261210T050041Z+hub=20261210T231649Z",
+    "loaded": "open_payments=20261210T223408Z+hc_incidents=20261210T041134Z+device_cyber=20261210T013428Z+crm_performance=20261210T050041Z+hub=20261210T231649Z"
+   },
+   "evidence": [],
+   "tells_us": "SPARQL answers in parts A-C come from the same files the scans read.",
+   "does_not_tell_us": "-",
+   "notes": [],
+   "defects": [],
+   "seconds": null
+  },
+  {
+   "id": "D.snapshot_is_latest",
+   "title": "No validated source run is newer than the tested snapshot",
+   "status": "pass",
+   "counts": {
+    "mode": "served",
+    "newer": {}
+   },
+   "evidence": [],
+   "tells_us": "The report covers the newest validated data of every source.",
+   "does_not_tell_us": "Anything about the newer runs themselves (rebuild the hub, then re-run).",
+   "notes": [],
+   "defects": [],
+   "seconds": null
+  },
+  {
+   "id": "D.hub_deployed_current",
+   "title": "The deployed hub (:3040 /hub) was built from the source runs :3040 serves",
+   "status": "pass",
+   "counts": {
+    "deployed_hub": "20261210T231649Z",
+    "tested_hub": "20261210T231649Z",
+    "tested_hub_origin": "deployed"
+   },
+   "evidence": [],
+   "tells_us": "The hub that users see agrees with the source graphs they can query.",
+   "does_not_tell_us": "Whether the hub code includes every source (C9.hub_includes_sources).",
+   "notes": [],
+   "defects": [],
+   "seconds": null
+  },
+  {
+   "id": "A2.union_count",
+   "title": "Union triple count = sum of the parts - shared triples",
+   "status": "pass",
+   "counts": {
+    "file_lines_per_source": {
+     "open_payments": 18770219,
+     "hc_incidents": 19743174,
+     "device_cyber": 120084,
+     "crm_performance": 2166717,
+     "hub": 2490773
+    },
+    "distinct_per_source": {
+     "open_payments": 18770219,
+     "hc_incidents": 19743174,
+     "device_cyber": 120084,
+     "crm_performance": 2166717,
+     "hub": 2490773
+    },
+    "sum_distinct_parts": 43290967,
+    "shared_triples": 0,
+    "shared_overcount": 0,
+    "expected_union": 43290967,
+    "union_sparql": 43290967,
+    "loader_parsed": 43290967,
+    "within_source_duplicate_lines": {
+     "open_payments": 0,
+     "hc_incidents": 0,
+     "device_cyber": 0,
+     "crm_performance": 0,
+     "hub": 0
+    }
+   },
+   "evidence": [],
+   "tells_us": "The combined store holds exactly the triples of the four validated outputs: nothing was lost, nothing was merged by accident, and every triple shared by two sources is a deliberate identical statement.",
+   "does_not_tell_us": "Whether the triples are correct (that is checked per source and in part C) or whether two different IRIs denote the same real-world thing (no cross-source identity is asserted).",
+   "notes": [],
+   "defects": [],
+   "seconds": null
+  },
+  {
+   "id": "A2.parts_match_3040",
+   "title": "Each per-source :3040 dataset holds exactly its validated output files",
+   "status": "pass",
+   "counts": {
+    "parts_sparql": {
+     "open_payments": 18770219,
+     "hc_incidents": 19743174,
+     "device_cyber": 120084,
+     "crm_performance": 2166717,
+     "hub": 2490773
+    },
+    "distinct_from_files": {
+     "open_payments": 18770219,
+     "hc_incidents": 19743174,
+     "device_cyber": 120084,
+     "crm_performance": 2166717,
+     "hub": 2490773
+    },
+    "mismatch": {}
+   },
+   "evidence": [],
+   "tells_us": "The per-source endpoints the hub and benchmark query are the same data as the combined store.",
+   "does_not_tell_us": "Anything about correctness of the data itself.",
+   "notes": [],
+   "defects": [],
+   "seconds": 19.6
+  },
+  {
+   "id": "A3.minted_twice",
+   "title": "No IRI gets an rdf:type from two sources",
+   "status": "pass",
+   "counts": {
+    "collisions": 0,
+    "by_source_pair": {}
+   },
+   "evidence": [],
+   "tells_us": "No node is 'owned' (typed) by two graphs, so a union query never mixes two sources' facts on one node.",
+   "does_not_tell_us": "Whether two sources describe the same real-world entity under different IRIs (expected: they do, e.g. a company appears in all three; links between them are not asserted).",
+   "notes": [],
+   "defects": [],
+   "seconds": 2.2
+  },
+  {
+   "id": "A3.vocabulary",
+   "title": "Every class/property used is declared in exactly one source ontology or a shared vocabulary",
+   "status": "pass",
+   "counts": {
+    "terms_used": 425,
+    "problems": 0,
+    "warnings": 0
+   },
+   "evidence": [],
+   "tells_us": "A query writer can look every term up in exactly one place; no two sources silently share a term with possibly different meanings.",
+   "does_not_tell_us": "That the declared domains/ranges are respected (SHACL per source) or that labels/comments describe the data correctly.",
+   "notes": [],
+   "defects": [],
+   "seconds": 0.1
+  },
+  {
+   "id": "A3.namespaces",
+   "title": "No source uses IRIs in another source's own namespace; namespaces do not overlap",
+   "status": "pass",
+   "counts": {
+    "namespace_overlaps": [],
+    "foreign_iri_uses": {}
+   },
+   "evidence": [],
+   "tells_us": "Each source only describes nodes it mints, so ownership of every IRI is unambiguous.",
+   "does_not_tell_us": "Whether IRIs follow the PI's final shortnames (still provisional).",
+   "notes": [],
+   "defects": [],
+   "seconds": 0.0
+  },
+  {
+   "id": "A3.blank_nodes",
+   "title": "No blank nodes (or, if any, none that can clash)",
+   "status": "pass",
+   "counts": {
+    "blank_node_triples": {
+     "open_payments": 0,
+     "hc_incidents": 0,
+     "device_cyber": 0,
+     "crm_performance": 0,
+     "hub": 0
+    },
+    "files": {}
+   },
+   "evidence": [],
+   "tells_us": "Every node is addressable by IRI, so the union cannot merge two sources' anonymous nodes.",
+   "does_not_tell_us": "-",
+   "notes": [],
+   "defects": [],
+   "seconds": 0.0
+  },
+  {
+   "id": "A3.shared_property_datatypes",
+   "title": "Shared properties use one datatype/term kind in every source",
+   "status": "fail",
+   "counts": {
+    "by_property": {
+     "https://bmedesign.org/core/ns/sourceDataset": {
+      "open_payments": {
+       "iri": 1048414
+      },
+      "hc_incidents": {
+       "iri": 1392093
+      },
+      "device_cyber": {
+       "iri": 9353
+      },
+      "crm_performance": {
+       "iri": 143617
+      },
+      "hub": {
+       "iri": 89559,
+       "literal:http://www.w3.org/2001/XMLSchema#string": 1
+      }
+     },
+     "https://bmedesign.org/core/ns/retrievedAt": {
+      "open_payments": {
+       "literal:http://www.w3.org/2001/XMLSchema#date": 1048421
+      },
+      "hc_incidents": {
+       "literal:http://www.w3.org/2001/XMLSchema#date": 1392093
+      },
+      "device_cyber": {
+       "literal:http://www.w3.org/2001/XMLSchema#date": 8821
+      },
+      "crm_performance": {
+       "literal:http://www.w3.org/2001/XMLSchema#date": 143617
+      },
+      "hub": {
+       "literal:http://www.w3.org/2001/XMLSchema#date": 89560
+      }
+     },
+     "https://bmedesign.org/core/ns/sourceRecordId": {
+      "open_payments": {
+       "literal:http://www.w3.org/2001/XMLSchema#string": 1048414
+      },
+      "hc_incidents": {
+       "literal:http://www.w3.org/2001/XMLSchema#string": 1392093
+      },
+      "device_cyber": {
+       "literal:http://www.w3.org/2001/XMLSchema#string": 8821
+      },
+      "crm_performance": {
+       "literal:http://www.w3.org/2001/XMLSchema#string": 143617
+      },
+      "hub": {
+       "literal:http://www.w3.org/2001/XMLSchema#string": 89560
+      }
+     },
+     "https://bmedesign.org/core/ns/sourceUrl": {
+      "open_payments": {
+       "literal:http://www.w3.org/2001/XMLSchema#anyURI": 1031261
+      },
+      "hc_incidents": {
+       "literal:http://www.w3.org/2001/XMLSchema#anyURI": 2
+      },
+      "device_cyber": {
+       "literal:http://www.w3.org/2001/XMLSchema#anyURI": 946
+      },
+      "crm_performance": {
+       "literal:http://www.w3.org/2001/XMLSchema#anyURI": 143260
+      },
+      "hub": {
+       "literal:http://www.w3.org/2001/XMLSchema#anyURI": 89560
+      }
+     },
+     "http://www.w3.org/2000/01/rdf-schema#label": {
+      "open_payments": {
+       "literal:http://www.w3.org/2001/XMLSchema#string": 1048487
+      },
+      "hc_incidents": {
+       "literal:http://www.w3.org/2001/XMLSchema#string": 1392204
+      },
+      "device_cyber": {
+       "literal:http://www.w3.org/2001/XMLSchema#string": 8920
+      },
+      "crm_performance": {
+       "literal:http://www.w3.org/2001/XMLSchema#string": 3364
+      },
+      "hub": {
+       "literal:http://www.w3.org/2001/XMLSchema#string": 89635
+      }
+     },
+     "https://bmedesign.org/core/ns/retrievedAt#lexical": {
+      "open_payments": {
+       "other": 1048421
+      },
+      "hc_incidents": {
+       "other": 1392093
+      },
+      "device_cyber": {
+       "other": 8821
+      },
+      "crm_performance": {
+       "other": 143617
+      },
+      "hub": {
+       "other": 89560
+      }
+     }
+    },
+    "sources_not_using": {}
+   },
+   "evidence": [
+    {
+     "property": "https://bmedesign.org/core/ns/sourceDataset",
+     "kinds_by_source": {
+      "open_payments": {
+       "iri": 1048414
+      },
+      "hc_incidents": {
+       "iri": 1392093
+      },
+      "device_cyber": {
+       "iri": 9353
+      },
+      "crm_performance": {
+       "iri": 143617
+      },
+      "hub": {
+       "iri": 89559,
+       "literal:http://www.w3.org/2001/XMLSchema#string": 1
+      }
+     }
+    }
+   ],
+   "tells_us": "A FILTER or ORDER BY on provenance or labels behaves the same over the union as over one source.",
+   "does_not_tell_us": "That the values are right (e.g. retrievedAt equals the real download time).",
+   "notes": [],
+   "defects": [
+    {
+     "source": "open_payments,hc_incidents,device_cyber,crm_performance,hub",
+     "summary": "https://bmedesign.org/core/ns/sourceDataset has several datatypes",
+     "evidence": [
+      {
+       "open_payments": {
+        "iri": 1048414
+       },
+       "hc_incidents": {
+        "iri": 1392093
+       },
+       "device_cyber": {
+        "iri": 9353
+       },
+       "crm_performance": {
+        "iri": 143617
+       },
+       "hub": {
+        "iri": 89559,
+        "literal:http://www.w3.org/2001/XMLSchema#string": 1
+       }
+      }
+     ]
+    }
+   ],
+   "seconds": 0.0
+  },
+  {
+   "id": "A3.predicate_datatypes",
+   "title": "Every predicate uses one datatype (or term kind) across the union",
+   "status": "fail",
+   "counts": {
+    "predicates": 367,
+    "mixed_kinds": 4,
+    "mixed_numeric_datatypes": 4
+   },
+   "evidence": [
+    {
+     "predicate": "http://purl.org/dc/terms/license",
+     "kinds_by_source": {
+      "open_payments": {
+       "iri": 9
+      },
+      "hc_incidents": {
+       "iri": 1
+      },
+      "device_cyber": {
+       "iri": 4
+      },
+      "crm_performance": {
+       "literal:http://www.w3.org/2001/XMLSchema#string": 1
+      },
+      "hub": {
+       "literal:http://www.w3.org/2001/XMLSchema#string": 1
+      }
+     }
+    },
+    {
+     "predicate": "http://www.w3.org/2004/02/skos/core#definition",
+     "kinds_by_source": {
+      "hc_incidents": {
+       "literal:http://www.w3.org/2001/XMLSchema#string": 5
+      },
+      "crm_performance": {
+       "literal:@lang": 10
+      }
+     }
+    },
+    {
+     "predicate": "http://www.w3.org/2004/02/skos/core#prefLabel",
+     "kinds_by_source": {
+      "hc_incidents": {
+       "literal:http://www.w3.org/2001/XMLSchema#string": 5
+      },
+      "crm_performance": {
+       "literal:@lang": 54
+      }
+     }
+    },
+    {
+     "predicate": "https://bmedesign.org/core/ns/sourceDataset",
+     "kinds_by_source": {
+      "open_payments": {
+       "iri": 1048414
+      },
+      "hc_incidents": {
+       "iri": 1392093
+      },
+      "device_cyber": {
+       "iri": 9353
+      },
+      "crm_performance": {
+       "iri": 143617
+      },
+      "hub": {
+       "iri": 89559,
+       "literal:http://www.w3.org/2001/XMLSchema#string": 1
+      }
+     }
+    },
+    {
+     "predicate": "https://bmedesign.org/device-hub/ns/crmUsMalfunctionsPer1000Registered",
+     "kinds_by_source": {
+      "hub": {
+       "literal:http://www.w3.org/2001/XMLSchema#decimal": 138,
+       "literal:http://www.w3.org/2001/XMLSchema#integer": 22
+      }
+     }
+    },
+    {
+     "predicate": "https://bmedesign.org/device-hub/ns/cyberMaxCvss",
+     "kinds_by_source": {
+      "hub": {
+       "literal:http://www.w3.org/2001/XMLSchema#decimal": 94,
+       "literal:http://www.w3.org/2001/XMLSchema#integer": 951
+      }
+     }
+    },
+    {
+     "predicate": "https://bmedesign.org/device-hub/ns/cyberShareCvesVendorFix",
+     "kinds_by_source": {
+      "hub": {
+       "literal:http://www.w3.org/2001/XMLSchema#decimal": 10,
+       "literal:http://www.w3.org/2001/XMLSchema#integer": 1035
+      }
+     }
+    },
+    {
+     "predicate": "https://bmedesign.org/device-hub/ns/opAmountUsd",
+     "kinds_by_source": {
+      "hub": {
+       "literal:http://www.w3.org/2001/XMLSchema#decimal": 1969,
+       "literal:http://www.w3.org/2001/XMLSchema#integer": 1937
+      }
+     }
+    }
+   ],
+   "tells_us": "Typed comparisons, sums and sorting over a property give the same result for every node.",
+   "does_not_tell_us": "That the unit/scale is the same (e.g. dollars vs cents) - only that the datatype is.",
+   "notes": [],
+   "defects": [
+    {
+     "source": "open_payments,hc_incidents,device_cyber,crm_performance,hub",
+     "severity": "major",
+     "summary": "http://purl.org/dc/terms/license mixes datatypes ['iri', 'literal:http://www.w3.org/2001/XMLSchema#string']",
+     "evidence": [
+      {
+       "open_payments": {
+        "iri": 9
+       },
+       "hc_incidents": {
+        "iri": 1
+       },
+       "device_cyber": {
+        "iri": 4
+       },
+       "crm_performance": {
+        "literal:http://www.w3.org/2001/XMLSchema#string": 1
+       },
+       "hub": {
+        "literal:http://www.w3.org/2001/XMLSchema#string": 1
+       }
+      }
+     ]
+    },
+    {
+     "source": "hc_incidents,crm_performance",
+     "severity": "major",
+     "summary": "http://www.w3.org/2004/02/skos/core#definition mixes datatypes ['literal:@lang', 'literal:http://www.w3.org/2001/XMLSchema#string']",
+     "evidence": [
+      {
+       "hc_incidents": {
+        "literal:http://www.w3.org/2001/XMLSchema#string": 5
+       },
+       "crm_performance": {
+        "literal:@lang": 10
+       }
+      }
+     ]
+    },
+    {
+     "source": "hc_incidents,crm_performance",
+     "severity": "major",
+     "summary": "http://www.w3.org/2004/02/skos/core#prefLabel mixes datatypes ['literal:@lang', 'literal:http://www.w3.org/2001/XMLSchema#string']",
+     "evidence": [
+      {
+       "hc_incidents": {
+        "literal:http://www.w3.org/2001/XMLSchema#string": 5
+       },
+       "crm_performance": {
+        "literal:@lang": 54
+       }
+      }
+     ]
+    },
+    {
+     "source": "open_payments,hc_incidents,device_cyber,crm_performance,hub",
+     "severity": "major",
+     "summary": "https://bmedesign.org/core/ns/sourceDataset mixes datatypes ['iri', 'literal:http://www.w3.org/2001/XMLSchema#string']",
+     "evidence": [
+      {
+       "open_payments": {
+        "iri": 1048414
+       },
+       "hc_incidents": {
+        "iri": 1392093
+       },
+       "device_cyber": {
+        "iri": 9353
+       },
+       "crm_performance": {
+        "iri": 143617
+       },
+       "hub": {
+        "iri": 89559,
+        "literal:http://www.w3.org/2001/XMLSchema#string": 1
+       }
+      }
+     ]
+    },
+    {
+     "source": "hub",
+     "severity": "minor",
+     "summary": "https://bmedesign.org/device-hub/ns/crmUsMalfunctionsPer1000Registered mixes datatypes ['literal:http://www.w3.org/2001/XMLSchema#decimal', 'literal:http://www.w3.org/2001/XMLSchema#integer']",
+     "evidence": [
+      {
+       "hub": {
+        "literal:http://www.w3.org/2001/XMLSchema#decimal": 138,
+        "literal:http://www.w3.org/2001/XMLSchema#integer": 22
+       }
+      }
+     ]
+    },
+    {
+     "source": "hub",
+     "severity": "minor",
+     "summary": "https://bmedesign.org/device-hub/ns/cyberMaxCvss mixes datatypes ['literal:http://www.w3.org/2001/XMLSchema#decimal', 'literal:http://www.w3.org/2001/XMLSchema#integer']",
+     "evidence": [
+      {
+       "hub": {
+        "literal:http://www.w3.org/2001/XMLSchema#decimal": 94,
+        "literal:http://www.w3.org/2001/XMLSchema#integer": 951
+       }
+      }
+     ]
+    },
+    {
+     "source": "hub",
+     "severity": "minor",
+     "summary": "https://bmedesign.org/device-hub/ns/cyberShareCvesVendorFix mixes datatypes ['literal:http://www.w3.org/2001/XMLSchema#decimal', 'literal:http://www.w3.org/2001/XMLSchema#integer']",
+     "evidence": [
+      {
+       "hub": {
+        "literal:http://www.w3.org/2001/XMLSchema#decimal": 10,
+        "literal:http://www.w3.org/2001/XMLSchema#integer": 1035
+       }
+      }
+     ]
+    },
+    {
+     "source": "hub",
+     "severity": "minor",
+     "summary": "https://bmedesign.org/device-hub/ns/opAmountUsd mixes datatypes ['literal:http://www.w3.org/2001/XMLSchema#decimal', 'literal:http://www.w3.org/2001/XMLSchema#integer']",
+     "evidence": [
+      {
+       "hub": {
+        "literal:http://www.w3.org/2001/XMLSchema#decimal": 1969,
+        "literal:http://www.w3.org/2001/XMLSchema#integer": 1937
+       }
+      }
+     ]
+    }
+   ],
+   "seconds": 0.0
+  },
+  {
+   "id": "A3.label_conflicts",
+   "title": "No resource has two different labels in the same language",
+   "status": "pass",
+   "counts": {
+    "labelled_resources": 2542610,
+    "cross_source_conflicts": 0,
+    "within_source_conflicts": 0
+   },
+   "evidence": [],
+   "tells_us": "Search and pages show one name per node and language.",
+   "does_not_tell_us": "That the chosen label is the best name (e.g. canonical company spelling).",
+   "notes": [],
+   "defects": [],
+   "seconds": 4.4
+  },
+  {
+   "id": "A3.no_owl_sameas",
+   "title": "No owl:sameAs anywhere",
+   "status": "pass",
+   "counts": {
+    "open_payments": 0,
+    "hc_incidents": 0,
+    "device_cyber": 0,
+    "crm_performance": 0,
+    "hub": 0
+   },
+   "evidence": [],
+   "tells_us": "No reasoner or union query can silently merge entities; every identity claim is a reviewable link node.",
+   "does_not_tell_us": "-",
+   "notes": [],
+   "defects": [],
+   "seconds": 0.0
+  },
+  {
+   "id": "A3.statements_about_other_graphs",
+   "title": "No source makes statements about nodes it does not own (only points at them)",
+   "status": "pass",
+   "counts": {
+    "open_payments": {
+     "subjects": 0,
+     "predicates": {}
+    },
+    "hc_incidents": {
+     "subjects": 0,
+     "predicates": {}
+    },
+    "device_cyber": {
+     "subjects": 0,
+     "predicates": {}
+    },
+    "crm_performance": {
+     "subjects": 0,
+     "predicates": {}
+    },
+    "hub": {
+     "subjects": 0,
+     "predicates": {}
+    }
+   },
+   "evidence": [],
+   "tells_us": "References into FDA/trials/PubMed graphs are pure pointers; our graphs never re-describe those nodes.",
+   "does_not_tell_us": "-",
+   "notes": [],
+   "defects": [],
+   "seconds": 0.0
+  },
+  {
+   "id": "A4.provenance.open_payments",
+   "title": "open_payments: every node has core:sourceDataset pointing to its own source",
+   "status": "pass",
+   "counts": {
+    "own_subjects_without_provenance": 0,
+    "missing_by_class": {},
+    "dataset_description_nodes": [
+     "https://bmedesign.org/open-payments-kg/id/dataset/clinical_trials_kg_resolution",
+     "https://bmedesign.org/open-payments-kg/id/dataset/gudid_resolution_frink",
+     "https://bmedesign.org/open-payments-kg/id/dataset/open_payments_kg",
+     "https://bmedesign.org/open-payments-kg/id/dataset/reporting_entity_profile",
+     "https://bmedesign.org/open-payments-kg/id/dataset/research_2021",
+     "https://bmedesign.org/open-payments-kg/id/dataset/research_2022",
+     "https://bmedesign.org/open-payments-kg/id/dataset/research_2023",
+     "https://bmedesign.org/open-payments-kg/id/dataset/research_2024",
+     "https://bmedesign.org/open-payments-kg/id/dataset/research_2025",
+     "https://bmedesign.org/open-payments-kg/id/dataset/research_payments_device_rows",
+     "https://bmedesign.org/open-payments-kg/id/dataset/teaching_hospital_profile"
+    ],
+    "sourceDataset_targets": {
+     "https://bmedesign.org/open-payments-kg/id/dataset/research_2022": 216003,
+     "https://bmedesign.org/open-payments-kg/id/dataset/research_2023": 200856,
+     "https://bmedesign.org/open-payments-kg/id/dataset/research_2021": 226625,
+     "https://bmedesign.org/open-payments-kg/id/dataset/research_2024": 191825,
+     "https://bmedesign.org/open-payments-kg/id/dataset/research_2025": 193012,
+     "https://bmedesign.org/open-payments-kg/id/dataset/gudid_resolution_frink": 2940,
+     "https://bmedesign.org/open-payments-kg/id/dataset/clinical_trials_kg_resolution": 1049,
+     "https://bmedesign.org/open-payments-kg/id/dataset/reporting_entity_profile": 596,
+     "https://bmedesign.org/open-payments-kg/id/dataset/research_payments_device_rows": 14825,
+     "https://bmedesign.org/open-payments-kg/id/dataset/teaching_hospital_profile": 683
+    },
+    "targets_outside_own_namespace": {},
+    "targets_without_any_description": {},
+    "targets_described_but_not_void_Dataset": {},
+    "nodes_with_several_sourceDatasets": 0,
+    "several_sourceDataset_combinations": {},
+    "dangling_internal_objects": 0
+   },
+   "evidence": [],
+   "tells_us": "Every node in the union can be traced to the download it came from, and no node claims to come from another source's dataset.",
+   "does_not_tell_us": "That the dataset description itself is accurate (dates, URLs) - that is the per-source manifest's job.",
+   "notes": [],
+   "defects": [],
+   "seconds": 8.5
+  },
+  {
+   "id": "A4.provenance.hc_incidents",
+   "title": "hc_incidents: every node has core:sourceDataset pointing to its own source",
+   "status": "fail",
+   "counts": {
+    "own_subjects_without_provenance": 1,
+    "missing_by_class": {
+     "http://purl.org/dc/terms/LicenseDocument": 1
+    },
+    "dataset_description_nodes": [
+     "https://bmedesign.org/hc-device-incidents-kg/id/dataset/20261210t041134z",
+     "https://bmedesign.org/hc-device-incidents-kg/id/dataset/hc_device_incidents_kg"
+    ],
+    "sourceDataset_targets": {
+     "https://bmedesign.org/hc-device-incidents-kg/id/dataset/20261210t041134z": 1392092,
+     "https://bmedesign.org/hc-device-incidents-kg/id/dataset/hc_device_incidents_kg": 1
+    },
+    "targets_outside_own_namespace": {},
+    "targets_without_any_description": {},
+    "targets_described_but_not_void_Dataset": {},
+    "nodes_with_several_sourceDatasets": 0,
+    "several_sourceDataset_combinations": {},
+    "dangling_internal_objects": 0
+   },
+   "evidence": [
+    "https://bmedesign.org/hc-device-incidents-kg/id/licence/health-canada-mdi-terms-of-use"
+   ],
+   "tells_us": "Every node in the union can be traced to the download it came from, and no node claims to come from another source's dataset.",
+   "does_not_tell_us": "That the dataset description itself is accurate (dates, URLs) - that is the per-source manifest's job.",
+   "notes": [],
+   "defects": [
+    {
+     "source": "hc_incidents",
+     "summary": "1 own nodes without core:sourceDataset",
+     "evidence": [
+      "https://bmedesign.org/hc-device-incidents-kg/id/licence/health-canada-mdi-terms-of-use"
+     ],
+     "by_class": {
+      "http://purl.org/dc/terms/LicenseDocument": 1
+     }
+    }
+   ],
+   "seconds": 8.5
+  },
+  {
+   "id": "A4.provenance.device_cyber",
+   "title": "device_cyber: every node has core:sourceDataset pointing to its own source",
+   "status": "warn",
+   "counts": {
+    "own_subjects_without_provenance": 0,
+    "missing_by_class": {},
+    "dataset_description_nodes": [
+     "https://bmedesign.org/device-cyber-kg/id/dataset/cisa_csaf",
+     "https://bmedesign.org/device-cyber-kg/id/dataset/cwe",
+     "https://bmedesign.org/device-cyber-kg/id/dataset/device_cyber_kg",
+     "https://bmedesign.org/device-cyber-kg/id/dataset/fda_name_links",
+     "https://bmedesign.org/device-cyber-kg/id/dataset/kev",
+     "https://bmedesign.org/device-cyber-kg/id/dataset/nvd"
+    ],
+    "sourceDataset_targets": {
+     "https://bmedesign.org/device-cyber-kg/id/dataset/cisa_csaf": 5275,
+     "https://bmedesign.org/device-cyber-kg/id/dataset/nvd": 2623,
+     "https://bmedesign.org/device-cyber-kg/id/dataset/fda_name_links": 1234,
+     "https://bmedesign.org/device-cyber-kg/id/dataset/cwe": 221
+    },
+    "targets_outside_own_namespace": {},
+    "targets_without_any_description": {},
+    "targets_described_but_not_void_Dataset": {},
+    "nodes_with_several_sourceDatasets": 532,
+    "several_sourceDataset_combinations": {
+     "cisa_csaf + nvd": 532
+    },
+    "dangling_internal_objects": 0
+   },
+   "evidence": [],
+   "tells_us": "Every node in the union can be traced to the download it came from, and no node claims to come from another source's dataset.",
+   "does_not_tell_us": "That the dataset description itself is accurate (dates, URLs) - that is the per-source manifest's job.",
+   "notes": [
+    "532 nodes carry more than one core:sourceDataset (all own): {'cisa_csaf + nvd': 532}"
+   ],
+   "defects": [],
+   "seconds": 8.5
+  },
+  {
+   "id": "A4.provenance.crm_performance",
+   "title": "crm_performance: every node has core:sourceDataset pointing to its own source",
+   "status": "pass",
+   "counts": {
+    "own_subjects_without_provenance": 0,
+    "missing_by_class": {},
+    "dataset_description_nodes": [
+     "https://bmedesign.org/device-reliability-kg/id/dataset/crm_performance",
+     "https://bmedesign.org/device-reliability-kg/id/dataset/gudid_links",
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2017_2",
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2018_1",
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2018_2",
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2019_1",
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2019_2",
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2020_1",
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2020_2",
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2021_1",
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2021_2",
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2022_1",
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2022_2",
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2023_1",
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2023_2",
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2024_1",
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2024_2",
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2025_1",
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2025_2",
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2026_1",
+     "https://bmedesign.org/device-reliability-kg/id/dataset/vocabulary"
+    ],
+    "sourceDataset_targets": {
+     "https://bmedesign.org/device-reliability-kg/id/dataset/vocabulary": 59,
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2017_2": 7741,
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2018_1": 7934,
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2018_2": 7971,
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2019_1": 8214,
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2019_2": 8196,
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2020_1": 8286,
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2020_2": 8145,
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2021_1": 8422,
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2021_2": 8516,
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2022_1": 8485,
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2022_2": 8571,
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2023_1": 8515,
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2023_2": 8424,
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2024_1": 7517,
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2024_2": 7476,
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2025_1": 7391,
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2025_2": 6690,
+     "https://bmedesign.org/device-reliability-kg/id/dataset/ppr_2026_1": 6766,
+     "https://bmedesign.org/device-reliability-kg/id/dataset/gudid_links": 298
+    },
+    "targets_outside_own_namespace": {},
+    "targets_without_any_description": {},
+    "targets_described_but_not_void_Dataset": {},
+    "nodes_with_several_sourceDatasets": 0,
+    "several_sourceDataset_combinations": {},
+    "dangling_internal_objects": 0
+   },
+   "evidence": [],
+   "tells_us": "Every node in the union can be traced to the download it came from, and no node claims to come from another source's dataset.",
+   "does_not_tell_us": "That the dataset description itself is accurate (dates, URLs) - that is the per-source manifest's job.",
+   "notes": [],
+   "defects": [],
+   "seconds": 8.5
+  },
+  {
+   "id": "A4.provenance.hub",
+   "title": "hub: every node has core:sourceDataset pointing to its own source",
+   "status": "fail",
+   "counts": {
+    "own_subjects_without_provenance": 0,
+    "missing_by_class": {},
+    "dataset_description_nodes": [
+     "https://bmedesign.org/device-hub/id/build/20261210t231649z",
+     "https://bmedesign.org/device-hub/id/dataset/device_hub"
+    ],
+    "sourceDataset_targets": {
+     "medical-device-kg on FRINK (https://apps.okn.us/medical-device-kg/sparql); legacy PubMed candidates (http://localhost:3031/mdkg-integrated/sparql); hc_incidents run 20261210T041134Z; open_payments run 20261210T223408Z; device_cyber run 20261210T013428Z; crm_performance run 20261210T050041Z": 1,
+     "https://bmedesign.org/device-hub/id/build/20261210t231649z": 89559
+    },
+    "targets_outside_own_namespace": {
+     "medical-device-kg on FRINK (https://apps.okn.us/medical-device-kg/sparql); legacy PubMed candidates (http://localhost:3031/mdkg-integrated/sparql); hc_incidents run 20261210T041134Z; open_payments run 20261210T223408Z; device_cyber run 20261210T013428Z; crm_performance run 20261210T050041Z": 1
+    },
+    "targets_without_any_description": {},
+    "targets_described_but_not_void_Dataset": {
+     "https://bmedesign.org/device-hub/id/build/20261210t231649z": [
+      "HubBuild"
+     ]
+    },
+    "nodes_with_several_sourceDatasets": 0,
+    "several_sourceDataset_combinations": {},
+    "dangling_internal_objects": 0
+   },
+   "evidence": [],
+   "tells_us": "Every node in the union can be traced to the download it came from, and no node claims to come from another source's dataset.",
+   "does_not_tell_us": "That the dataset description itself is accurate (dates, URLs) - that is the per-source manifest's job.",
+   "notes": [
+    "dataset description nodes not typed void:Dataset (they are described, so provenance resolves): {'https://bmedesign.org/device-hub/id/build/20261210t231649z': ['HubBuild']}"
+   ],
+   "defects": [
+    {
+     "source": "hub",
+     "summary": "core:sourceDataset points outside the source",
+     "evidence": [
+      "medical-device-kg on FRINK (https://apps.okn.us/medical-device-kg/sparql); legacy PubMed candidates (http://localhost:3031/mdkg-integrated/sparql); hc_incidents run 20261210T041134Z; open_payments run 20261210T223408Z; device_cyber run 20261210T013428Z; crm_performance run 20261210T050041Z"
+     ]
+    }
+   ],
+   "seconds": 8.5
+  },
+  {
+   "id": "A3.prefixes",
+   "title": "Prefixes are consistent across all graphs and the shared registry",
+   "status": "warn",
+   "counts": {
+    "prefixes_declared": {
+     "open_payments": 9,
+     "hc_incidents": 10,
+     "device_cyber": 8,
+     "crm_performance": 9,
+     "hub": 6
+    },
+    "prefix_bound_to_several_namespaces": 0,
+    "namespace_with_several_prefixes": 0,
+    "own_vocabulary_not_in_registry": 1
+   },
+   "evidence": [],
+   "tells_us": "A prefixed name (rel:, hci:, cyber:, op:, hub:, core:, ex:) means the same IRI in every graph, in the hub's query templates and in combined queries.",
+   "does_not_tell_us": "That queries use the prefixes correctly; prefixes are not part of the RDF data itself.",
+   "notes": [],
+   "defects": [
+    {
+     "source": "crm_performance",
+     "summary": "vocabulary https://bmedesign.org/device-reliability-kg/ns/ has no prefix in common.iri.PREFIXES (shared registry)",
+     "evidence": [
+      {
+       "rel": [
+        "https://bmedesign.org/device-reliability-kg/ns/"
+       ]
+      }
+     ]
+    }
+   ],
+   "seconds": null
+  },
+  {
+   "id": "B5.reference_integrity",
+   "title": "Every referenced FDA / trials / PubMed IRI exists in its target graph",
+   "status": "pass",
+   "counts": {
+    "per_source_and_type": [
+     {
+      "source": "open_payments",
+      "type": "ctkg:study",
+      "referenced": 682,
+      "triples": 682,
+      "found": 682,
+      "dangling_rate": 0.0
+     },
+     {
+      "source": "open_payments",
+      "type": "mdkg:product-code",
+      "referenced": 838,
+      "triples": 2940,
+      "found": 838,
+      "dangling_rate": 0.0
+     },
+     {
+      "source": "open_payments",
+      "type": "mdkg:udi",
+      "referenced": 2207,
+      "triples": 2991,
+      "found": 2207,
+      "dangling_rate": 0.0
+     },
+     {
+      "source": "open_payments",
+      "type": "mdkg:udi-identifier",
+      "referenced": 2173,
+      "triples": 447644,
+      "found": 2173,
+      "dangling_rate": 0.0
+     },
+     {
+      "source": "open_payments",
+      "type": "pubmed-kg:publication",
+      "referenced": 1021,
+      "triples": 1049,
+      "found": 1021,
+      "pmid_in_legacy_3031": 5,
+      "pmid_in_trials_3032": 1021,
+      "target_iri_published": 0,
+      "dangling_rate": 0.0
+     },
+     {
+      "source": "open_payments",
+      "type": "web",
+      "not_checked": 9
+     },
+     {
+      "source": "hc_incidents",
+      "type": "mdkg:product-code",
+      "referenced": 1851,
+      "triples": 1855,
+      "found": 1851,
+      "dangling_rate": 0.0
+     },
+     {
+      "source": "hc_incidents",
+      "type": "web",
+      "not_checked": 1
+     },
+     {
+      "source": "device_cyber",
+      "type": "mdkg:labeler",
+      "referenced": 227,
+      "triples": 228,
+      "found": 227,
+      "dangling_rate": 0.0
+     },
+     {
+      "source": "device_cyber",
+      "type": "mdkg:product-code",
+      "referenced": 137,
+      "triples": 843,
+      "found": 137,
+      "dangling_rate": 0.0
+     },
+     {
+      "source": "device_cyber",
+      "type": "mdkg:udi",
+      "referenced": 138,
+      "triples": 163,
+      "found": 138,
+      "dangling_rate": 0.0
+     },
+     {
+      "source": "device_cyber",
+      "type": "web",
+      "not_checked": 6
+     },
+     {
+      "source": "crm_performance",
+      "type": "mdkg:labeler",
+      "referenced": 2,
+      "triples": 168,
+      "found": 2,
+      "dangling_rate": 0.0
+     },
+     {
+      "source": "crm_performance",
+      "type": "mdkg:product-code",
+      "referenced": 16,
+      "triples": 129,
+      "found": 16,
+      "dangling_rate": 0.0
+     },
+     {
+      "source": "crm_performance",
+      "type": "mdkg:udi",
+      "referenced": 168,
+      "triples": 168,
+      "found": 168,
+      "dangling_rate": 0.0
+     },
+     {
+      "source": "crm_performance",
+      "type": "mdkg:udi-identifier",
+      "referenced": 168,
+      "triples": 168,
+      "found": 168,
+      "dangling_rate": 0.0
+     },
+     {
+      "source": "crm_performance",
+      "type": "web",
+      "not_checked": 19
+     },
+     {
+      "source": "hub",
+      "type": "mdkg:product-code",
+      "referenced": 6353,
+      "triples": 89499,
+      "found": 6353,
+      "dangling_rate": 0.0
+     },
+     {
+      "source": "hub",
+      "type": "web",
+      "not_checked": 2
+     }
+    ],
+    "referenced_total": 15981,
+    "dangling_total": 0,
+    "dangling_undocumented": 0,
+    "dangling_undocumented_by_source": {},
+    "remote": {
+     "calls": {},
+     "seconds": {}
+    }
+   },
+   "evidence": [],
+   "tells_us": "Every pointer from the new graphs into the FDA, trials and PubMed graphs lands on a node that exists, so federated joins lose no rows to typos, case or stale identifiers.",
+   "does_not_tell_us": "That the pointer is the RIGHT node (exact-id links are right by construction; name-based candidate links need the human review), or that the target graph's own facts are correct.",
+   "notes": [
+    "pubmed-kg publication IRIs use the PI target form, which is not published on FRINK or :3031 yet; they count as found when the PMID exists in the legacy :3031 store or as a clinical-trials-kg publication."
+   ],
+   "defects": [],
+   "seconds": null
+  },
+  {
+   "id": "B6.product_code_spelling",
+   "title": "Product codes are spelled identically (lowercase IRI rule, uppercase literals) across sources and hub",
+   "status": "pass",
+   "counts": {
+    "codes_per_source_graph": {
+     "open_payments": 838,
+     "hc_incidents": 1851,
+     "device_cyber": 137,
+     "crm_performance": 16,
+     "hub": 6353
+    },
+    "codes_per_export": {
+     "open_payments": 838,
+     "hc_incidents": 1544,
+     "device_cyber": 95,
+     "crm_performance": 16
+    },
+    "hub_table_codes": 7393,
+    "bad_iris": 0,
+    "bad_literals": 0,
+    "literal_iri_mismatch_on_link_nodes": 0,
+    "link_nodes_checked": 2940,
+    "codes_with_variant_spellings": 0,
+    "export_vs_graph": {
+     "open_payments": {
+      "in_export_not_graph": [],
+      "n_in_export_not_graph": 0
+     },
+     "hc_incidents": {
+      "in_export_not_graph": [],
+      "n_in_export_not_graph": 0
+     },
+     "device_cyber": {
+      "in_export_not_graph": [],
+      "n_in_export_not_graph": 0
+     },
+     "crm_performance": {
+      "in_export_not_graph": [],
+      "n_in_export_not_graph": 0
+     }
+    },
+    "graph_codes_not_in_hub_code_list": {}
+   },
+   "evidence": [],
+   "tells_us": "A product code joins across Open Payments, Health Canada, device_cyber, the hub and FRINK by exact string match; no rows are lost to case or format differences.",
+   "does_not_tell_us": "That the code is the right one for the device (that is link precision, reviewed by humans).",
+   "notes": [],
+   "defects": [],
+   "seconds": 3.2
+  },
+  {
+   "id": "C7.questions",
+   "title": "At least 25 cross-dataset questions, each joining >= 2 sources",
+   "status": "pass",
+   "counts": {
+    "questions": 33,
+    "federated": 8,
+    "combined_only": 25,
+    "passed": 33,
+    "failed": [],
+    "single_source": []
+   },
+   "evidence": [],
+   "tells_us": "The question set has the breadth the plan asks for (count, joins, federation mix).",
+   "does_not_tell_us": "Whether the answers are right - see the C8.* checks.",
+   "notes": [],
+   "defects": [],
+   "seconds": null
+  },
+  {
+   "id": "C8.X01",
+   "title": "For infusion pumps (FRN), per year 2021-2025: how many Canadian incident reports, how many Open Payments research payments and dollars, and how many CISA advisories?",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "hc_incidents",
+     "open_payments",
+     "device_cyber"
+    ],
+    "federated": [],
+    "persona": "researcher",
+    "compare": "rows",
+    "graph_seconds": 1.02,
+    "oracle_seconds": 2.27,
+    "rows": 5
+   },
+   "evidence": {
+    "columns": [
+     "year",
+     "ca_incidents",
+     "op_payments",
+     "op_usd",
+     "cyber_advisories"
+    ],
+    "equal": true,
+    "expected_rows": 5,
+    "actual_rows": 5,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "year": "2021",
+      "ca_incidents": "2213",
+      "op_payments": "14",
+      "op_usd": "32083.4",
+      "cyber_advisories": "0"
+     },
+     {
+      "year": "2022",
+      "ca_incidents": "3039",
+      "op_payments": "3",
+      "op_usd": "2379",
+      "cyber_advisories": "1"
+     },
+     {
+      "year": "2023",
+      "ca_incidents": "13394",
+      "op_payments": "1",
+      "op_usd": "12.75",
+      "cyber_advisories": "1"
+     },
+     {
+      "year": "2024",
+      "ca_incidents": "8963",
+      "op_payments": "0",
+      "op_usd": "0",
+      "cyber_advisories": "0"
+     },
+     {
+      "year": "2025",
+      "ca_incidents": "1771",
+      "op_payments": "1",
+      "op_usd": "1344",
+      "cyber_advisories": "0"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [],
+   "defects": [],
+   "seconds": 3.29
+  },
+  {
+   "id": "C8.X02",
+   "title": "Insulin pumps (LZG), 2021-2025: Canadian deaths and injuries reported per year, next to the number of distinct research studies Open Payments money went to that year.",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "hc_incidents",
+     "open_payments"
+    ],
+    "federated": [],
+    "persona": "engineer",
+    "compare": "rows",
+    "graph_seconds": 1.69,
+    "oracle_seconds": 5.08,
+    "rows": 5
+   },
+   "evidence": {
+    "columns": [
+     "year",
+     "ca_deaths",
+     "ca_injuries",
+     "op_studies"
+    ],
+    "equal": true,
+    "expected_rows": 5,
+    "actual_rows": 5,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "year": "2021",
+      "ca_deaths": "18",
+      "ca_injuries": "356",
+      "op_studies": "10"
+     },
+     {
+      "year": "2022",
+      "ca_deaths": "14",
+      "ca_injuries": "424",
+      "op_studies": "10"
+     },
+     {
+      "year": "2023",
+      "ca_deaths": "17",
+      "ca_injuries": "324",
+      "op_studies": "11"
+     },
+     {
+      "year": "2024",
+      "ca_deaths": "17",
+      "ca_injuries": "712",
+      "op_studies": "7"
+     },
+     {
+      "year": "2025",
+      "ca_deaths": "12",
+      "ca_injuries": "685",
+      "op_studies": "8"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [
+    "Study = op:Study node (NCT, else manufacturer + study-name slug, open_payments D12); the oracle rebuilds the key from the raw CSV."
+   ],
+   "defects": [],
+   "seconds": 6.78
+  },
+  {
+   "id": "C8.X03",
+   "title": "Which FDA product codes appear in all three new sources (Canadian incidents through an accepted link, Open Payments research payments through GUDID, and a kept cyber candidate link)?",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "hc_incidents",
+     "open_payments",
+     "device_cyber"
+    ],
+    "federated": [],
+    "persona": "student",
+    "compare": "set",
+    "graph_seconds": 4.12,
+    "oracle_seconds": 0.03,
+    "rows": 35
+   },
+   "evidence": {
+    "columns": [
+     "code"
+    ],
+    "equal": true,
+    "expected_rows": 35,
+    "actual_rows": 35,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "code": "BRY"
+     },
+     {
+      "code": "BSZ"
+     },
+     {
+      "code": "BZD"
+     },
+     {
+      "code": "BZQ"
+     },
+     {
+      "code": "CBK"
+     },
+     {
+      "code": "CCK"
+     },
+     {
+      "code": "DQA"
+     },
+     {
+      "code": "DQK"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [],
+   "defects": [],
+   "seconds": 4.16
+  },
+  {
+   "id": "C8.X04",
+   "title": "Which device categories have a known-exploited vulnerability (CISA KEV) affecting a linked product AND Canadian incident reports? Give the number of KEV CVEs and all-time Canadian incidents.",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "device_cyber",
+     "hc_incidents"
+    ],
+    "federated": [],
+    "persona": "engineer",
+    "compare": "rows",
+    "graph_seconds": 2.45,
+    "oracle_seconds": 0.07,
+    "rows": 6
+   },
+   "evidence": {
+    "columns": [
+     "code",
+     "kev_cves",
+     "ca_incidents"
+    ],
+    "equal": true,
+    "expected_rows": 6,
+    "actual_rows": 6,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "code": "LLZ",
+      "kev_cves": "10",
+      "ca_incidents": "29"
+     },
+     {
+      "code": "MHX",
+      "kev_cves": "1",
+      "ca_incidents": "128"
+     },
+     {
+      "code": "DSI",
+      "kev_cves": "1",
+      "ca_incidents": "8"
+     },
+     {
+      "code": "BSZ",
+      "kev_cves": "1",
+      "ca_incidents": "207"
+     },
+     {
+      "code": "CBK",
+      "kev_cves": "1",
+      "ca_incidents": "1317"
+     },
+     {
+      "code": "MSX",
+      "kev_cves": "1",
+      "ca_incidents": "1"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [],
+   "defects": [],
+   "seconds": 2.52
+  },
+  {
+   "id": "C8.X05",
+   "title": "How much Open Payments research money (distinct payments, PY2021-2025) went to device categories that have at least one critical (CVSS v3 >= 9.0) vulnerability in a CISA advisory?",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "device_cyber",
+     "open_payments"
+    ],
+    "federated": [],
+    "persona": "researcher",
+    "compare": "rows",
+    "graph_seconds": 4.3,
+    "oracle_seconds": 0.21,
+    "rows": 1
+   },
+   "evidence": {
+    "columns": [
+     "codes",
+     "payments",
+     "usd"
+    ],
+    "equal": true,
+    "expected_rows": 1,
+    "actual_rows": 1,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "codes": "60",
+      "payments": "39567",
+      "usd": "143589881.51"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [
+    "Codes counted even when they received no payments; a payment reaching several critical codes counts once."
+   ],
+   "defects": [],
+   "seconds": 4.52
+  },
+  {
+   "id": "C8.X06",
+   "title": "Which manufacturers appear in all three new sources (paying for device research in Open Payments, named as manufacturer in a Canadian incident, and vendor in a CISA medical advisory)? Names compared after lowercase, punctuation and legal-suffix normalisation.",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "open_payments",
+     "hc_incidents",
+     "device_cyber"
+    ],
+    "federated": [],
+    "persona": "student",
+    "compare": "set",
+    "graph_seconds": 1.28,
+    "oracle_seconds": 0.76,
+    "rows": 13
+   },
+   "evidence": {
+    "columns": [
+     "name"
+    ],
+    "equal": true,
+    "expected_rows": 13,
+    "actual_rows": 13,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "name": "abbott laboratories"
+     },
+     {
+      "name": "b braun medical"
+     },
+     {
+      "name": "biotronik"
+     },
+     {
+      "name": "boston scientific"
+     },
+     {
+      "name": "fresenius kabi"
+     },
+     {
+      "name": "fujifilm"
+     },
+     {
+      "name": "fujifilm healthcare americas"
+     },
+     {
+      "name": "ge healthcare"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [
+    "No shared company identifier exists across the three sources, so this is a NAME match (precision unknown). Graph side: op:Manufacturer rdfs:label + op:alternateName, hci:Company label of companies with a manufacturer role, cyber:Vendor label + cyber:nameAsPublished; normalisation applied in Python to both sides."
+   ],
+   "defects": [],
+   "seconds": 2.04
+  },
+  {
+   "id": "C8.X07",
+   "title": "Which registered trials received Open Payments device research money, have PubMed papers registered on ClinicalTrials.gov, and test a device whose FDA product code has had at least one recall?",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "open_payments",
+     "clinical-trials-kg",
+     "frink"
+    ],
+    "federated": [
+     "frink"
+    ],
+    "persona": "researcher",
+    "compare": "set",
+    "graph_seconds": 6.29,
+    "oracle_seconds": 0.43,
+    "rows": 127
+   },
+   "evidence": {
+    "columns": [
+     "nct"
+    ],
+    "equal": true,
+    "expected_rows": 127,
+    "actual_rows": 127,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "nct": "NCT00443274"
+     },
+     {
+      "nct": "NCT00738894"
+     },
+     {
+      "nct": "NCT01483027"
+     },
+     {
+      "nct": "NCT01550575"
+     },
+     {
+      "nct": "NCT01556490"
+     },
+     {
+      "nct": "NCT01716117"
+     },
+     {
+      "nct": "NCT01719055"
+     },
+     {
+      "nct": "NCT01736618"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [],
+   "defects": [],
+   "seconds": 6.72
+  },
+  {
+   "id": "C8.X08",
+   "title": "Which device trials received at least $1M of Open Payments research payments (PY2021-2025), and what are their ClinicalTrials.gov status and phase?",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "open_payments",
+     "clinical-trials-kg"
+    ],
+    "federated": [
+     "trials"
+    ],
+    "persona": "researcher",
+    "compare": "set",
+    "graph_seconds": 31.26,
+    "oracle_seconds": 0.05,
+    "rows": 103
+   },
+   "evidence": {
+    "columns": [
+     "nct",
+     "usd",
+     "status",
+     "phase"
+    ],
+    "equal": true,
+    "expected_rows": 103,
+    "actual_rows": 103,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "nct": "NCT00202878",
+      "usd": "6306585",
+      "status": "COMPLETED",
+      "phase": "PHASE3"
+     },
+     {
+      "nct": "NCT01550575",
+      "usd": "2065217.74",
+      "status": "RECRUITING",
+      "phase": ""
+     },
+     {
+      "nct": "NCT01658787",
+      "usd": "1458436.14",
+      "status": "ACTIVE_NOT_RECRUITING",
+      "phase": ""
+     },
+     {
+      "nct": "NCT01719055",
+      "usd": "1547286.45",
+      "status": "RECRUITING",
+      "phase": ""
+     },
+     {
+      "nct": "NCT01957722",
+      "usd": "4426066.37",
+      "status": "ACTIVE_NOT_RECRUITING",
+      "phase": "PHASE3"
+     },
+     {
+      "nct": "NCT02071134",
+      "usd": "1862667.58",
+      "status": "RECRUITING",
+      "phase": ""
+     },
+     {
+      "nct": "NCT02489539",
+      "usd": "1307234.88",
+      "status": "ACTIVE_NOT_RECRUITING",
+      "phase": "NA"
+     },
+     {
+      "nct": "NCT02627196",
+      "usd": "5678295.8",
+      "status": "COMPLETED",
+      "phase": "NA"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [
+    "Trials not in clinical-trials-kg drop out of both sides (inner SERVICE join)."
+   ],
+   "defects": [],
+   "seconds": 31.31
+  },
+  {
+   "id": "C8.X09",
+   "title": "Which 10 device categories had the most Canadian incident reports received in 2024, and how many FDA adverse-event (MDR) reports did each have in 2024?",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "hc_incidents",
+     "hub (FRINK MDR)"
+    ],
+    "federated": [],
+    "persona": "researcher",
+    "compare": "rows",
+    "graph_seconds": 1.26,
+    "oracle_seconds": 0.03,
+    "rows": 10
+   },
+   "evidence": {
+    "columns": [
+     "code",
+     "ca_incidents",
+     "fda_mdr_reports"
+    ],
+    "equal": true,
+    "expected_rows": 10,
+    "actual_rows": 10,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "code": "FRN",
+      "ca_incidents": "8963",
+      "fda_mdr_reports": "57731"
+     },
+     {
+      "code": "MDS",
+      "ca_incidents": "4459",
+      "fda_mdr_reports": "4138"
+     },
+     {
+      "code": "LZG",
+      "ca_incidents": "3439",
+      "fda_mdr_reports": "18228"
+     },
+     {
+      "code": "LHE",
+      "ca_incidents": "1083",
+      "fda_mdr_reports": "0"
+     },
+     {
+      "code": "FTR",
+      "ca_incidents": "954",
+      "fda_mdr_reports": "30284"
+     },
+     {
+      "code": "FPA",
+      "ca_incidents": "931",
+      "fda_mdr_reports": "47209"
+     },
+     {
+      "code": "DTB",
+      "ca_incidents": "753",
+      "fda_mdr_reports": "25689"
+     },
+     {
+      "code": "LLD",
+      "ca_incidents": "726",
+      "fda_mdr_reports": "1"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [],
+   "defects": [],
+   "seconds": 1.28
+  },
+  {
+   "id": "C8.X10",
+   "title": "For the product codes linked to the BD MAX System advisory (NJR, NQX, OOI, OZN): FDA recalls (all years), CISA advisories and Canadian incident reports.",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "device_cyber",
+     "frink",
+     "hc_incidents"
+    ],
+    "federated": [
+     "frink"
+    ],
+    "persona": "engineer",
+    "compare": "rows",
+    "graph_seconds": 1.39,
+    "oracle_seconds": 0.05,
+    "rows": 4
+   },
+   "evidence": {
+    "columns": [
+     "code",
+     "fda_recalls",
+     "cyber_advisories",
+     "ca_incidents"
+    ],
+    "equal": true,
+    "expected_rows": 4,
+    "actual_rows": 4,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "code": "NJR",
+      "fda_recalls": "11",
+      "cyber_advisories": "1",
+      "ca_incidents": "0"
+     },
+     {
+      "code": "NQX",
+      "fda_recalls": "20",
+      "cyber_advisories": "1",
+      "ca_incidents": "83"
+     },
+     {
+      "code": "OOI",
+      "fda_recalls": "30",
+      "cyber_advisories": "2",
+      "ca_incidents": "0"
+     },
+     {
+      "code": "OZN",
+      "fda_recalls": "8",
+      "cyber_advisories": "1",
+      "ca_incidents": "0"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [],
+   "defects": [],
+   "seconds": 1.44
+  },
+  {
+   "id": "C8.X11",
+   "title": "Which device categories have a CISA-listed vulnerability with no vendor fix (only mitigations), and how much Open Payments research money did each receive in program year 2024?",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "device_cyber",
+     "open_payments"
+    ],
+    "federated": [],
+    "persona": "engineer",
+    "compare": "rows",
+    "graph_seconds": 2.47,
+    "oracle_seconds": 0.21,
+    "rows": 20
+   },
+   "evidence": {
+    "columns": [
+     "code",
+     "op_usd_2024"
+    ],
+    "equal": true,
+    "expected_rows": 20,
+    "actual_rows": 20,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "code": "BZD",
+      "op_usd_2024": "4245.61"
+     },
+     {
+      "code": "DPS",
+      "op_usd_2024": "0"
+     },
+     {
+      "code": "DXH",
+      "op_usd_2024": "0"
+     },
+     {
+      "code": "DXJ",
+      "op_usd_2024": "0"
+     },
+     {
+      "code": "DXN",
+      "op_usd_2024": "1053702.57"
+     },
+     {
+      "code": "FRN",
+      "op_usd_2024": "0"
+     },
+     {
+      "code": "ITX",
+      "op_usd_2024": "631612.52"
+     },
+     {
+      "code": "IYN",
+      "op_usd_2024": "563578.02"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [],
+   "defects": [],
+   "seconds": 2.67
+  },
+  {
+   "id": "C8.X13",
+   "title": "For device categories with CISA cybersecurity advisories, how many Canadian incidents were coded with an IMDRF 'Computer Software Problem' (A11...) device problem?",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "hc_incidents",
+     "device_cyber"
+    ],
+    "federated": [],
+    "persona": "engineer",
+    "compare": "rows",
+    "graph_seconds": 1.4,
+    "oracle_seconds": 0.98,
+    "rows": 34
+   },
+   "evidence": {
+    "columns": [
+     "code",
+     "ca_software_incidents"
+    ],
+    "equal": true,
+    "expected_rows": 34,
+    "actual_rows": 34,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "code": "BSZ",
+      "ca_software_incidents": "15"
+     },
+     {
+      "code": "BZD",
+      "ca_software_incidents": "20"
+     },
+     {
+      "code": "CBK",
+      "ca_software_incidents": "77"
+     },
+     {
+      "code": "CCK",
+      "ca_software_incidents": "1"
+     },
+     {
+      "code": "DPS",
+      "ca_software_incidents": "3"
+     },
+     {
+      "code": "DQK",
+      "ca_software_incidents": "3"
+     },
+     {
+      "code": "DRT",
+      "ca_software_incidents": "14"
+     },
+     {
+      "code": "DSI",
+      "ca_software_incidents": "1"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [
+    "Uses the code assigned on the incident (no retired-code resolution) on both sides."
+   ],
+   "defects": [],
+   "seconds": 2.38
+  },
+  {
+   "id": "C8.X14",
+   "title": "Of the registered device trials that received Open Payments research money in program year 2024, how many are in clinical-trials-kg and how many have results posted?",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "open_payments",
+     "clinical-trials-kg"
+    ],
+    "federated": [
+     "trials"
+    ],
+    "persona": "student",
+    "compare": "rows",
+    "graph_seconds": 31.37,
+    "oracle_seconds": 0.03,
+    "rows": 1
+   },
+   "evidence": {
+    "columns": [
+     "studies_with_results",
+     "studies_in_ctkg"
+    ],
+    "equal": true,
+    "expected_rows": 1,
+    "actual_rows": 1,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "studies_with_results": "104",
+      "studies_in_ctkg": "312"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [],
+   "defects": [],
+   "seconds": 31.4
+  },
+  {
+   "id": "C8.X15",
+   "title": "Per program year 2021-2025: how many teaching hospitals received device research payments for a product code that had at least one Canadian death report received in that same year?",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "open_payments",
+     "hc_incidents"
+    ],
+    "federated": [],
+    "persona": "researcher",
+    "compare": "rows",
+    "graph_seconds": 4.02,
+    "oracle_seconds": 0.48,
+    "rows": 5
+   },
+   "evidence": {
+    "columns": [
+     "year",
+     "teaching_hospitals"
+    ],
+    "equal": true,
+    "expected_rows": 5,
+    "actual_rows": 5,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "year": "2021",
+      "teaching_hospitals": "146"
+     },
+     {
+      "year": "2022",
+      "teaching_hospitals": "149"
+     },
+     {
+      "year": "2023",
+      "teaching_hospitals": "153"
+     },
+     {
+      "year": "2024",
+      "teaching_hospitals": "119"
+     },
+     {
+      "year": "2025",
+      "teaching_hospitals": "121"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [
+    "Teaching hospital identity = CCN (open_payments keys op:TeachingHospital on the CCN)."
+   ],
+   "defects": [],
+   "seconds": 4.49
+  },
+  {
+   "id": "C8.X16",
+   "title": "Per year 2021-2025: how many distinct Canadian incident reports concern a device category that received Open Payments research money in that same program year?",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "hc_incidents",
+     "open_payments"
+    ],
+    "federated": [],
+    "persona": "researcher",
+    "compare": "rows",
+    "graph_seconds": 20.04,
+    "oracle_seconds": 0.08,
+    "rows": 5
+   },
+   "evidence": {
+    "columns": [
+     "year",
+     "ca_incidents"
+    ],
+    "equal": true,
+    "expected_rows": 5,
+    "actual_rows": 5,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "year": "2021",
+      "ca_incidents": "12894"
+     },
+     {
+      "year": "2022",
+      "ca_incidents": "13115"
+     },
+     {
+      "year": "2023",
+      "ca_incidents": "25869"
+     },
+     {
+      "year": "2024",
+      "ca_incidents": "13072"
+     },
+     {
+      "year": "2025",
+      "ca_incidents": "10066"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [],
+   "defects": [],
+   "seconds": 20.11
+  },
+  {
+   "id": "C8.X17",
+   "title": "For each known-exploited CVE in a medical advisory: how many linked device categories, and how much Open Payments research money (distinct payments, PY2021-2025) went to those categories?",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "device_cyber",
+     "open_payments"
+    ],
+    "federated": [],
+    "persona": "engineer",
+    "compare": "rows",
+    "graph_seconds": 0.14,
+    "oracle_seconds": 1.68,
+    "rows": 11
+   },
+   "evidence": {
+    "columns": [
+     "cve",
+     "codes",
+     "op_payments",
+     "op_usd"
+    ],
+    "equal": true,
+    "expected_rows": 11,
+    "actual_rows": 11,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "cve": "CVE-2008-4250",
+      "codes": "1",
+      "op_payments": "277",
+      "op_usd": "6745611.48"
+     },
+     {
+      "cve": "CVE-2017-0143",
+      "codes": "1",
+      "op_payments": "277",
+      "op_usd": "6745611.48"
+     },
+     {
+      "cve": "CVE-2017-0144",
+      "codes": "1",
+      "op_payments": "277",
+      "op_usd": "6745611.48"
+     },
+     {
+      "cve": "CVE-2017-0145",
+      "codes": "1",
+      "op_payments": "277",
+      "op_usd": "6745611.48"
+     },
+     {
+      "cve": "CVE-2017-0146",
+      "codes": "1",
+      "op_payments": "277",
+      "op_usd": "6745611.48"
+     },
+     {
+      "cve": "CVE-2017-0147",
+      "codes": "1",
+      "op_payments": "277",
+      "op_usd": "6745611.48"
+     },
+     {
+      "cve": "CVE-2017-0148",
+      "codes": "1",
+      "op_payments": "277",
+      "op_usd": "6745611.48"
+     },
+     {
+      "cve": "CVE-2017-0199",
+      "codes": "1",
+      "op_payments": "277",
+      "op_usd": "6745611.48"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [
+    "Each payment counts once per CVE even when it reaches several of that CVE's codes."
+   ],
+   "defects": [],
+   "seconds": 1.82
+  },
+  {
+   "id": "C8.X18",
+   "title": "Among device categories that appear in at least one CISA medical advisory, which 10 have the most distinct manufacturers named in Canadian incident reports (all years)?",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "device_cyber",
+     "hc_incidents"
+    ],
+    "federated": [],
+    "persona": "student",
+    "compare": "rows",
+    "graph_seconds": 0.98,
+    "oracle_seconds": 0.46,
+    "rows": 10
+   },
+   "evidence": {
+    "columns": [
+     "code",
+     "ca_manufacturers"
+    ],
+    "equal": true,
+    "expected_rows": 10,
+    "actual_rows": 10,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "code": "FRN",
+      "ca_manufacturers": "108"
+     },
+     {
+      "code": "GEI",
+      "ca_manufacturers": "74"
+     },
+     {
+      "code": "CBK",
+      "ca_manufacturers": "58"
+     },
+     {
+      "code": "FNL",
+      "ca_manufacturers": "48"
+     },
+     {
+      "code": "LZG",
+      "ca_manufacturers": "47"
+     },
+     {
+      "code": "NBW",
+      "ca_manufacturers": "32"
+     },
+     {
+      "code": "LWS",
+      "ca_manufacturers": "24"
+     },
+     {
+      "code": "MHX",
+      "ca_manufacturers": "24"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [],
+   "defects": [],
+   "seconds": 1.44
+  },
+  {
+   "id": "C8.X19",
+   "title": "Which exact GUDID device records are both named (by UDI device identifier) in Open Payments research payments and linked to a product in a CISA medical advisory?",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "open_payments",
+     "device_cyber",
+     "frink"
+    ],
+    "federated": [],
+    "persona": "engineer",
+    "compare": "set",
+    "graph_seconds": 0.01,
+    "oracle_seconds": 0.04,
+    "rows": 2
+   },
+   "evidence": {
+    "columns": [
+     "device"
+    ],
+    "equal": true,
+    "expected_rows": 2,
+    "actual_rows": 2,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "device": "https://bmedesign.org/medical-device-kg/id/udi/b59b02ee-c17e-4e53-8347-30496519ff06"
+     },
+     {
+      "device": "https://bmedesign.org/medical-device-kg/id/udi/d0336eb2-6177-4c6f-b074-6df111b7a9bc"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [
+    "Open Payments side: every resolved DI's GUDID device record (FRINK lookup in the oracle); op records op:viaGudidDevice only on product-code links, so a DI whose device has no product code would be missed on the graph side (none expected)."
+   ],
+   "defects": [],
+   "seconds": 0.05
+  },
+  {
+   "id": "C8.X20",
+   "title": "Which device categories had both FDA MDR death reports and Canadian death reports in 2023, and how many of each?",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "hc_incidents",
+     "hub (FRINK MDR)"
+    ],
+    "federated": [],
+    "persona": "researcher",
+    "compare": "rows",
+    "graph_seconds": 1.21,
+    "oracle_seconds": 0.02,
+    "rows": 37
+   },
+   "evidence": {
+    "columns": [
+     "code",
+     "fda_mdr_deaths",
+     "ca_deaths"
+    ],
+    "equal": true,
+    "expected_rows": 37,
+    "actual_rows": 37,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "code": "BTR",
+      "fda_mdr_deaths": "15",
+      "ca_deaths": "2"
+     },
+     {
+      "code": "CAN",
+      "fda_mdr_deaths": "1",
+      "ca_deaths": "1"
+     },
+     {
+      "code": "CBK",
+      "fda_mdr_deaths": "132",
+      "ca_deaths": "1"
+     },
+     {
+      "code": "DQR",
+      "fda_mdr_deaths": "1",
+      "ca_deaths": "1"
+     },
+     {
+      "code": "DQX",
+      "fda_mdr_deaths": "56",
+      "ca_deaths": "1"
+     },
+     {
+      "code": "DRM",
+      "fda_mdr_deaths": "39",
+      "ca_deaths": "1"
+     },
+     {
+      "code": "DSP",
+      "fda_mdr_deaths": "61",
+      "ca_deaths": "3"
+     },
+     {
+      "code": "DSQ",
+      "fda_mdr_deaths": "3503",
+      "ca_deaths": "18"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [],
+   "defects": [],
+   "seconds": 1.23
+  },
+  {
+   "id": "C8.X21",
+   "title": "For device categories that had a Class I recall initiated in 2016-2025, what is the highest CVSS v3 score among vulnerabilities affecting their linked products?",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "device_cyber",
+     "hub (FRINK recalls)"
+    ],
+    "federated": [],
+    "persona": "engineer",
+    "compare": "rows",
+    "graph_seconds": 1.19,
+    "oracle_seconds": 0.18,
+    "rows": 23
+   },
+   "evidence": {
+    "columns": [
+     "code",
+     "max_cvss"
+    ],
+    "equal": true,
+    "expected_rows": 23,
+    "actual_rows": 23,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "code": "DPS",
+      "max_cvss": "10"
+     },
+     {
+      "code": "LZG",
+      "max_cvss": "7.3"
+     },
+     {
+      "code": "FRN",
+      "max_cvss": "8.6"
+     },
+     {
+      "code": "PHC",
+      "max_cvss": "8.6"
+     },
+     {
+      "code": "LON",
+      "max_cvss": "8"
+     },
+     {
+      "code": "BZD",
+      "max_cvss": "4.6"
+     },
+     {
+      "code": "LWS",
+      "max_cvss": "9.3"
+     },
+     {
+      "code": "CCK",
+      "max_cvss": "10"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [],
+   "defects": [],
+   "seconds": 1.38
+  },
+  {
+   "id": "C8.X22",
+   "title": "Which trials funded through Open Payments have a registered paper that is also in the team's in-vitro PubMed slice (legacy :3031 store)?",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "open_payments",
+     "clinical-trials-kg",
+     "legacy PubMed (:3031)"
+    ],
+    "federated": [
+     "legacy"
+    ],
+    "persona": "student",
+    "compare": "set",
+    "graph_seconds": 1.62,
+    "oracle_seconds": 0.05,
+    "rows": 5
+   },
+   "evidence": {
+    "columns": [
+     "nct",
+     "pmid"
+    ],
+    "equal": true,
+    "expected_rows": 5,
+    "actual_rows": 5,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "nct": "NCT03647501",
+      "pmid": "17367852"
+     },
+     {
+      "nct": "NCT04556201",
+      "pmid": "30729311"
+     },
+     {
+      "nct": "NCT04556201",
+      "pmid": "31476349"
+     },
+     {
+      "nct": "NCT04556201",
+      "pmid": "14667517"
+     },
+     {
+      "nct": "NCT05659394",
+      "pmid": "11352511"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [],
+   "defects": [],
+   "seconds": 1.67
+  },
+  {
+   "id": "C8.X23",
+   "title": "Which device categories received Open Payments research money in PY2023 but had no 510(k) or De Novo decision in 2021-2025 (research without a recent clearance)?",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "open_payments",
+     "hub (FRINK 510(k))"
+    ],
+    "federated": [],
+    "persona": "engineer",
+    "compare": "set",
+    "graph_seconds": 14.49,
+    "oracle_seconds": 0.02,
+    "rows": 262
+   },
+   "evidence": {
+    "columns": [
+     "code"
+    ],
+    "equal": true,
+    "expected_rows": 262,
+    "actual_rows": 262,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "code": "BTI"
+     },
+     {
+      "code": "BYD"
+     },
+     {
+      "code": "BYY"
+     },
+     {
+      "code": "BZN"
+     },
+     {
+      "code": "BZO"
+     },
+     {
+      "code": "CAL"
+     },
+     {
+      "code": "CCW"
+     },
+     {
+      "code": "CDM"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [],
+   "defects": [],
+   "seconds": 14.51
+  },
+  {
+   "id": "C8.X24",
+   "title": "For every device category present in all three new sources: Canadian incidents 2021-2025, Open Payments research payments PY2021-2025 and CISA advisories (all years).",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "hc_incidents",
+     "open_payments",
+     "device_cyber"
+    ],
+    "federated": [],
+    "persona": "researcher",
+    "compare": "rows",
+    "graph_seconds": 10.74,
+    "oracle_seconds": 0.36,
+    "rows": 35
+   },
+   "evidence": {
+    "columns": [
+     "code",
+     "ca_incidents",
+     "op_payments",
+     "cyber_advisories"
+    ],
+    "equal": true,
+    "expected_rows": 35,
+    "actual_rows": 35,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "code": "BRY",
+      "ca_incidents": "2",
+      "op_payments": "1",
+      "cyber_advisories": "4"
+     },
+     {
+      "code": "BSZ",
+      "ca_incidents": "107",
+      "op_payments": "4",
+      "cyber_advisories": "2"
+     },
+     {
+      "code": "BZD",
+      "ca_incidents": "145",
+      "op_payments": "40",
+      "cyber_advisories": "1"
+     },
+     {
+      "code": "BZQ",
+      "ca_incidents": "5",
+      "op_payments": "441",
+      "cyber_advisories": "1"
+     },
+     {
+      "code": "CBK",
+      "ca_incidents": "590",
+      "op_payments": "47",
+      "cyber_advisories": "2"
+     },
+     {
+      "code": "CCK",
+      "ca_incidents": "1",
+      "op_payments": "444",
+      "cyber_advisories": "1"
+     },
+     {
+      "code": "DQA",
+      "ca_incidents": "9",
+      "op_payments": "579",
+      "cyber_advisories": "2"
+     },
+     {
+      "code": "DQK",
+      "ca_incidents": "7",
+      "op_payments": "1874",
+      "cyber_advisories": "1"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [],
+   "defects": [],
+   "seconds": 11.1
+  },
+  {
+   "id": "C8.X25",
+   "title": "Which device categories had Open Payments research money in every program year 2021-2025 AND Canadian incident reports in every year 2021-2025?",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "open_payments",
+     "hc_incidents"
+    ],
+    "federated": [],
+    "persona": "researcher",
+    "compare": "set",
+    "graph_seconds": 5.2,
+    "oracle_seconds": 0.1,
+    "rows": 78
+   },
+   "evidence": {
+    "columns": [
+     "code"
+    ],
+    "equal": true,
+    "expected_rows": 78,
+    "actual_rows": 78,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "code": "BZD"
+     },
+     {
+      "code": "CBK"
+     },
+     {
+      "code": "DQK"
+     },
+     {
+      "code": "DQO"
+     },
+     {
+      "code": "DQY"
+     },
+     {
+      "code": "DRA"
+     },
+     {
+      "code": "DRF"
+     },
+     {
+      "code": "DSQ"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [],
+   "defects": [],
+   "seconds": 5.3
+  },
+  {
+   "id": "C8.X26",
+   "title": "For device categories that appear in a CISA medical advisory, how many GUDID device records does FDA list under each product code?",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "device_cyber",
+     "frink"
+    ],
+    "federated": [
+     "frink"
+    ],
+    "persona": "student",
+    "compare": "rows",
+    "graph_seconds": 1.5,
+    "oracle_seconds": 7.84,
+    "rows": 95
+   },
+   "evidence": {
+    "columns": [
+     "code",
+     "gudid_devices"
+    ],
+    "equal": true,
+    "expected_rows": 95,
+    "actual_rows": 95,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "code": "BRY",
+      "gudid_devices": "246"
+     },
+     {
+      "code": "BSZ",
+      "gudid_devices": "377"
+     },
+     {
+      "code": "BZD",
+      "gudid_devices": "5511"
+     },
+     {
+      "code": "BZK",
+      "gudid_devices": "107"
+     },
+     {
+      "code": "BZL",
+      "gudid_devices": "129"
+     },
+     {
+      "code": "BZQ",
+      "gudid_devices": "975"
+     },
+     {
+      "code": "BZR",
+      "gudid_devices": "384"
+     },
+     {
+      "code": "CAP",
+      "gudid_devices": "188"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [
+    "GUDID device record = node with ex:hasProductCode and ex:hasLabeler. Two-step federation (local codes, then one SERVICE call with VALUES) through the combined endpoint."
+   ],
+   "defects": [],
+   "seconds": 9.34
+  },
+  {
+   "id": "C8.X27",
+   "title": "Which 10 device categories had the most Canadian death reports received 2016-2025, and what FDA device class is each?",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "hc_incidents",
+     "frink"
+    ],
+    "federated": [
+     "frink"
+    ],
+    "persona": "student",
+    "compare": "rows",
+    "graph_seconds": 19.47,
+    "oracle_seconds": 0.03,
+    "rows": 10
+   },
+   "evidence": {
+    "columns": [
+     "code",
+     "ca_deaths",
+     "fda_class"
+    ],
+    "equal": true,
+    "expected_rows": 10,
+    "actual_rows": 10,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "code": "FRN",
+      "ca_deaths": "177",
+      "fda_class": "2"
+     },
+     {
+      "code": "LZG",
+      "ca_deaths": "166",
+      "fda_class": "2"
+     },
+     {
+      "code": "DSQ",
+      "ca_deaths": "141",
+      "fda_class": "3"
+     },
+     {
+      "code": "LWR",
+      "ca_deaths": "73",
+      "fda_class": "3"
+     },
+     {
+      "code": "DTB",
+      "ca_deaths": "71",
+      "fda_class": "3"
+     },
+     {
+      "code": "LWS",
+      "ca_deaths": "68",
+      "fda_class": "3"
+     },
+     {
+      "code": "MKJ",
+      "ca_deaths": "52",
+      "fda_class": "3"
+     },
+     {
+      "code": "DXY",
+      "ca_deaths": "36",
+      "fda_class": "3"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [],
+   "defects": [],
+   "seconds": 19.5
+  },
+  {
+   "id": "C8.X28",
+   "title": "Dental implants (DZE), 2021-2025: FDA adverse-event reports, Canadian incident reports and Open Payments research dollars per year.",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "hub (FRINK MDR)",
+     "hc_incidents",
+     "open_payments"
+    ],
+    "federated": [],
+    "persona": "student",
+    "compare": "rows",
+    "graph_seconds": 0.03,
+    "oracle_seconds": 0.17,
+    "rows": 5
+   },
+   "evidence": {
+    "columns": [
+     "year",
+     "fda_mdr_reports",
+     "ca_incidents",
+     "op_usd"
+    ],
+    "equal": true,
+    "expected_rows": 5,
+    "actual_rows": 5,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "year": "2021",
+      "fda_mdr_reports": "479619",
+      "ca_incidents": "57",
+      "op_usd": "146010.55"
+     },
+     {
+      "year": "2022",
+      "fda_mdr_reports": "483224",
+      "ca_incidents": "74",
+      "op_usd": "656200.29"
+     },
+     {
+      "year": "2023",
+      "fda_mdr_reports": "537585",
+      "ca_incidents": "83",
+      "op_usd": "377282.02"
+     },
+     {
+      "year": "2024",
+      "fda_mdr_reports": "697102",
+      "ca_incidents": "92",
+      "op_usd": "390928.9"
+     },
+     {
+      "year": "2025",
+      "fda_mdr_reports": "745835",
+      "ca_incidents": "49",
+      "op_usd": "154654.72"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [],
+   "defects": [],
+   "seconds": 0.19
+  },
+  {
+   "id": "C8.X29",
+   "title": "Which registered trials (NCT) received Open Payments device research money for a device whose product code had a Canadian death report received in 2024?",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "open_payments",
+     "hc_incidents"
+    ],
+    "federated": [],
+    "persona": "researcher",
+    "compare": "set",
+    "graph_seconds": 1.79,
+    "oracle_seconds": 0.19,
+    "rows": 28
+   },
+   "evidence": {
+    "columns": [
+     "nct"
+    ],
+    "equal": true,
+    "expected_rows": 28,
+    "actual_rows": 28,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "nct": "NCT01716117"
+     },
+     {
+      "nct": "NCT01736618"
+     },
+     {
+      "nct": "NCT02489539"
+     },
+     {
+      "nct": "NCT02657707"
+     },
+     {
+      "nct": "NCT02777593"
+     },
+     {
+      "nct": "NCT02787785"
+     },
+     {
+      "nct": "NCT02923726"
+     },
+     {
+      "nct": "NCT03193021"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [],
+   "defects": [],
+   "seconds": 1.98
+  },
+  {
+   "id": "C8.X30",
+   "title": "For the FDA product codes of Abbott CRM models (model -> GUDID DI -> product code), how many Abbott models fall under each code, and how many Canadian incidents (all years) were reported under the matching Canadian device code - in total and with device-fault label device_caused?",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "crm_performance",
+     "hc_incidents"
+    ],
+    "federated": [],
+    "persona": "engineer",
+    "compare": "rows",
+    "graph_seconds": 0.26,
+    "oracle_seconds": 5.5,
+    "rows": 8
+   },
+   "evidence": {
+    "columns": [
+     "code",
+     "abbott_models",
+     "ca_incidents",
+     "ca_device_caused"
+    ],
+    "equal": true,
+    "expected_rows": 8,
+    "actual_rows": 8,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "code": "DSI",
+      "abbott_models": "2",
+      "ca_incidents": "8",
+      "ca_device_caused": "0"
+     },
+     {
+      "code": "DTB",
+      "abbott_models": "2",
+      "ca_incidents": "11235",
+      "ca_device_caused": "177"
+     },
+     {
+      "code": "DXY",
+      "abbott_models": "11",
+      "ca_incidents": "3658",
+      "ca_device_caused": "418"
+     },
+     {
+      "code": "KRG",
+      "abbott_models": "6",
+      "ca_incidents": "78",
+      "ca_device_caused": "12"
+     },
+     {
+      "code": "LWO",
+      "abbott_models": "1",
+      "ca_incidents": "88",
+      "ca_device_caused": "5"
+     },
+     {
+      "code": "LWP",
+      "abbott_models": "2",
+      "ca_incidents": "217",
+      "ca_device_caused": "1"
+     },
+     {
+      "code": "LWS",
+      "abbott_models": "5",
+      "ca_incidents": "4076",
+      "ca_device_caused": "415"
+     },
+     {
+      "code": "MXC",
+      "abbott_models": "7",
+      "ca_incidents": "19",
+      "ca_device_caused": "2"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [
+    "Independent side: the model -> GUDID device record links (links.csv, read as data), product codes looked up again on FRINK, Health Canada's accepted code links, and the device-fault label recomputed from the raw investigation-conclusion codes with the run's D25 mapping and precedence."
+   ],
+   "defects": [],
+   "seconds": 5.75
+  },
+  {
+   "id": "C8.X31",
+   "title": "Which Abbott CRM models have a product code that also appears in Open Payments device research payments, and how many distinct payments (PY2021-2025) reached that code?",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "crm_performance",
+     "open_payments"
+    ],
+    "federated": [],
+    "persona": "researcher",
+    "compare": "rows",
+    "graph_seconds": 7.34,
+    "oracle_seconds": 0.34,
+    "rows": 117
+   },
+   "evidence": {
+    "columns": [
+     "model_number",
+     "code",
+     "op_payments"
+    ],
+    "equal": true,
+    "expected_rows": 117,
+    "actual_rows": 117,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "model_number": "1207-36",
+      "code": "NVZ",
+      "op_payments": "8074"
+     },
+     {
+      "model_number": "1258T",
+      "code": "OJX",
+      "op_payments": "17242"
+     },
+     {
+      "model_number": "1456Q",
+      "code": "NIK",
+      "op_payments": "1825"
+     },
+     {
+      "model_number": "1457Q",
+      "code": "OJX",
+      "op_payments": "17242"
+     },
+     {
+      "model_number": "1458Q",
+      "code": "NIK",
+      "op_payments": "1825"
+     },
+     {
+      "model_number": "1458QL",
+      "code": "NIK",
+      "op_payments": "1825"
+     },
+     {
+      "model_number": "1688T",
+      "code": "DTB",
+      "op_payments": "6124"
+     },
+     {
+      "model_number": "1688TC",
+      "code": "DTB",
+      "op_payments": "6124"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [],
+   "defects": [],
+   "seconds": 7.68
+  },
+  {
+   "id": "C8.X32",
+   "title": "Which Abbott CRM product codes have a CISA medical cybersecurity advisory affecting a linked product (candidate links, score >= 0.50 or accepted, not rejected), and how many Abbott models and advisories are there per code?",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "crm_performance",
+     "device_cyber"
+    ],
+    "federated": [],
+    "persona": "engineer",
+    "compare": "rows",
+    "graph_seconds": 0.3,
+    "oracle_seconds": 0.02,
+    "rows": 6
+   },
+   "evidence": {
+    "columns": [
+     "code",
+     "abbott_models",
+     "cyber_advisories"
+    ],
+    "equal": true,
+    "expected_rows": 6,
+    "actual_rows": 6,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "code": "DSI",
+      "abbott_models": "2",
+      "cyber_advisories": "2"
+     },
+     {
+      "code": "KRG",
+      "abbott_models": "6",
+      "cyber_advisories": "3"
+     },
+     {
+      "code": "LWS",
+      "abbott_models": "5",
+      "cyber_advisories": "3"
+     },
+     {
+      "code": "NIK",
+      "abbott_models": "23",
+      "cyber_advisories": "1"
+     },
+     {
+      "code": "NVZ",
+      "abbott_models": "38",
+      "cyber_advisories": "1"
+     },
+     {
+      "code": "OSR",
+      "abbott_models": "2",
+      "cyber_advisories": "7"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [],
+   "defects": [],
+   "seconds": 0.32
+  },
+  {
+   "id": "C8.X34",
+   "title": "Per receipt year, summed over the hub's product code x year cells: Canadian incidents and each device-fault label column (device_caused, falsified_device, known_inherent_risk, not_device_caused, unknown).",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "hub",
+     "hc_incidents"
+    ],
+    "federated": [],
+    "persona": "student",
+    "compare": "rows",
+    "graph_seconds": 1.19,
+    "oracle_seconds": 2.6,
+    "rows": 29
+   },
+   "evidence": {
+    "columns": [
+     "year",
+     "incidents",
+     "device_caused",
+     "falsified_device",
+     "known_inherent_risk",
+     "not_device_caused",
+     "unknown"
+    ],
+    "equal": true,
+    "expected_rows": 29,
+    "actual_rows": 29,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "year": "1998",
+      "incidents": "85",
+      "device_caused": "0",
+      "falsified_device": "0",
+      "known_inherent_risk": "0",
+      "not_device_caused": "0",
+      "unknown": "85"
+     },
+     {
+      "year": "1999",
+      "incidents": "367",
+      "device_caused": "0",
+      "falsified_device": "0",
+      "known_inherent_risk": "0",
+      "not_device_caused": "0",
+      "unknown": "367"
+     },
+     {
+      "year": "2000",
+      "incidents": "333",
+      "device_caused": "0",
+      "falsified_device": "0",
+      "known_inherent_risk": "0",
+      "not_device_caused": "0",
+      "unknown": "333"
+     },
+     {
+      "year": "2001",
+      "incidents": "359",
+      "device_caused": "3",
+      "falsified_device": "0",
+      "known_inherent_risk": "0",
+      "not_device_caused": "0",
+      "unknown": "356"
+     },
+     {
+      "year": "2002",
+      "incidents": "516",
+      "device_caused": "0",
+      "falsified_device": "0",
+      "known_inherent_risk": "0",
+      "not_device_caused": "0",
+      "unknown": "516"
+     },
+     {
+      "year": "2003",
+      "incidents": "701",
+      "device_caused": "0",
+      "falsified_device": "0",
+      "known_inherent_risk": "0",
+      "not_device_caused": "0",
+      "unknown": "701"
+     },
+     {
+      "year": "2004",
+      "incidents": "834",
+      "device_caused": "0",
+      "falsified_device": "0",
+      "known_inherent_risk": "0",
+      "not_device_caused": "0",
+      "unknown": "834"
+     },
+     {
+      "year": "2005",
+      "incidents": "1243",
+      "device_caused": "0",
+      "falsified_device": "0",
+      "known_inherent_risk": "0",
+      "not_device_caused": "0",
+      "unknown": "1243"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [
+    "Sums over code x year cells count an incident once per linked code, on both sides. The label columns (one per label in hc_incidents fault.PRECEDENCE) must also add up to incidents in every cell (C9.fault_columns_add_up)."
+   ],
+   "defects": [],
+   "seconds": 3.79
+  },
+  {
+   "id": "C8.X35",
+   "title": "For each FDA product code of Abbott CRM models: Abbott models, FDA MAUDE reports in 2023 (FRINK MDR statistics) and Canadian incidents received in 2023.",
+   "status": "pass",
+   "counts": {
+    "sources": [
+     "crm_performance",
+     "frink",
+     "hc_incidents"
+    ],
+    "federated": [
+     "frink"
+    ],
+    "persona": "researcher",
+    "compare": "rows",
+    "graph_seconds": 0.35,
+    "oracle_seconds": 0.02,
+    "rows": 16
+   },
+   "evidence": {
+    "columns": [
+     "code",
+     "abbott_models",
+     "fda_mdr_reports",
+     "ca_incidents"
+    ],
+    "equal": true,
+    "expected_rows": 16,
+    "actual_rows": 16,
+    "missing_in_graph": [],
+    "extra_in_graph": [],
+    "n_missing": 0,
+    "n_extra": 0,
+    "sample": [
+     {
+      "code": "DSI",
+      "abbott_models": "2",
+      "fda_mdr_reports": "1617",
+      "ca_incidents": "0"
+     },
+     {
+      "code": "DTB",
+      "abbott_models": "2",
+      "fda_mdr_reports": "34542",
+      "ca_incidents": "671"
+     },
+     {
+      "code": "DXY",
+      "abbott_models": "11",
+      "fda_mdr_reports": "922",
+      "ca_incidents": "401"
+     },
+     {
+      "code": "KRG",
+      "abbott_models": "6",
+      "fda_mdr_reports": "1069",
+      "ca_incidents": "7"
+     },
+     {
+      "code": "LWO",
+      "abbott_models": "1",
+      "fda_mdr_reports": "16",
+      "ca_incidents": "10"
+     },
+     {
+      "code": "LWP",
+      "abbott_models": "2",
+      "fda_mdr_reports": "12633",
+      "ca_incidents": "2"
+     },
+     {
+      "code": "LWS",
+      "abbott_models": "5",
+      "fda_mdr_reports": "28703",
+      "ca_incidents": "375"
+     },
+     {
+      "code": "MXC",
+      "abbott_models": "7",
+      "fda_mdr_reports": "828",
+      "ca_incidents": "7"
+     }
+    ]
+   },
+   "tells_us": "The combined graph returns exactly the answer recomputed from the raw files (+ the sources' accepted link decisions and direct FRINK / clinical-trials-kg lookups) for this cross-source question.",
+   "does_not_tell_us": "That the link decisions themselves are right (both sides take accepted links as given), or that other questions over the same joins would also agree.",
+   "notes": [
+    "Two-step federation through the combined endpoint (local codes, then one SERVICE call with VALUES)."
+   ],
+   "defects": [],
+   "seconds": 0.37
+  },
+  {
+   "id": "B6.frink_udi_inverse",
+   "title": "FRINK: every GUDID identifier <-> device record link is stated in both directions",
+   "status": "warn",
+   "counts": {
+    "identifiers_looked_up": 2173,
+    "identifier_device_pairs": 2220,
+    "pairs_in_one_direction_only": 47,
+    "by_present_direction": {
+     "hasIdentifier": 47
+    }
+   },
+   "evidence": [
+    {
+     "identifier": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/00191083019512",
+     "device": "https://bmedesign.org/medical-device-kg/id/udi/348c0cf2-81d7-4d1b-9797-fafc2ac1df9d",
+     "only": "hasIdentifier",
+     "product_codes": [
+      "MNH",
+      "MNI",
+      "NKB"
+     ]
+    },
+    {
+     "identifier": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/00191083021225",
+     "device": "https://bmedesign.org/medical-device-kg/id/udi/089c9b68-0eef-4ebf-9a40-f06e44a61ed6",
+     "only": "hasIdentifier",
+     "product_codes": [
+      "KWP",
+      "NKB"
+     ]
+    },
+    {
+     "identifier": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/00380659981623",
+     "device": "https://bmedesign.org/medical-device-kg/id/udi/502e291c-56b2-442d-bb2c-af38f77adc29",
+     "only": "hasIdentifier",
+     "product_codes": [
+      "OOE"
+     ]
+    },
+    {
+     "identifier": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/00813024013297",
+     "device": "https://bmedesign.org/medical-device-kg/id/udi/29ffdd99-0f6a-4153-98e8-4ce6f81bda67",
+     "only": "hasIdentifier",
+     "product_codes": [
+      "DSQ"
+     ]
+    },
+    {
+     "identifier": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/00846468084011",
+     "device": "https://bmedesign.org/medical-device-kg/id/udi/8c10de07-8101-4c46-91d6-5bd07ba4ec72",
+     "only": "hasIdentifier",
+     "product_codes": [
+      "MAX",
+      "ODP"
+     ]
+    },
+    {
+     "identifier": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/00846468086275",
+     "device": "https://bmedesign.org/medical-device-kg/id/udi/b48a2c2d-2ddc-46e0-95d4-2656dd218e66",
+     "only": "hasIdentifier",
+     "product_codes": [
+      "MAX",
+      "ODP"
+     ]
+    },
+    {
+     "identifier": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/00860006566708",
+     "device": "https://bmedesign.org/medical-device-kg/id/udi/f2d659ba-db4f-4511-ae82-52702a77ff33",
+     "only": "hasIdentifier",
+     "product_codes": [
+      "OWW",
+      "OWY"
+     ]
+    },
+    {
+     "identifier": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/00860006566715",
+     "device": "https://bmedesign.org/medical-device-kg/id/udi/6b14d3ce-1c86-43fc-8df7-5b6bf71690e4",
+     "only": "hasIdentifier",
+     "product_codes": [
+      "OWW",
+      "OWY"
+     ]
+    },
+    {
+     "identifier": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/00884999049697",
+     "device": "https://bmedesign.org/medical-device-kg/id/udi/0fe51da8-7a85-4c5a-87eb-ed5e7a679db3",
+     "only": "hasIdentifier",
+     "product_codes": [
+      "QLX"
+     ]
+    },
+    {
+     "identifier": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/00884999049956",
+     "device": "https://bmedesign.org/medical-device-kg/id/udi/c464beef-960f-4a5d-b3d3-75490805b48d",
+     "only": "hasIdentifier",
+     "product_codes": [
+      "PAB"
+     ]
+    },
+    {
+     "identifier": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/04547898304798",
+     "device": "https://bmedesign.org/medical-device-kg/id/udi/8fbf3039-7bc1-42c9-94cc-7ec94ec753ed",
+     "only": "hasIdentifier",
+     "product_codes": [
+      "LPH"
+     ]
+    },
+    {
+     "identifier": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/04547898305658",
+     "device": "https://bmedesign.org/medical-device-kg/id/udi/895d296a-f9ce-4a91-a337-47503fcd9647",
+     "only": "hasIdentifier",
+     "product_codes": [
+      "LPH"
+     ]
+    },
+    {
+     "identifier": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/04547898306204",
+     "device": "https://bmedesign.org/medical-device-kg/id/udi/2caf8b5e-28c2-4489-bec3-f7ea0b45a635",
+     "only": "hasIdentifier",
+     "product_codes": [
+      "LPH"
+     ]
+    },
+    {
+     "identifier": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/04547898308000",
+     "device": "https://bmedesign.org/medical-device-kg/id/udi/f40eaa76-0330-4ac3-b439-8108f1dfbc08",
+     "only": "hasIdentifier",
+     "product_codes": [
+      "LPH"
+     ]
+    },
+    {
+     "identifier": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/04547898308109",
+     "device": "https://bmedesign.org/medical-device-kg/id/udi/aadd1681-728f-4eb2-a591-440d5016ecd0",
+     "only": "hasIdentifier",
+     "product_codes": [
+      "LZO"
+     ]
+    },
+    {
+     "identifier": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/05060116920314",
+     "device": "https://bmedesign.org/medical-device-kg/id/udi/942af223-479f-4c6c-881c-4bf830621028",
+     "only": "hasIdentifier",
+     "product_codes": [
+      "NAW"
+     ]
+    },
+    {
+     "identifier": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/05060497260085",
+     "device": "https://bmedesign.org/medical-device-kg/id/udi/0001bf37-79eb-488d-8a6a-109540bf6601",
+     "only": "hasIdentifier",
+     "product_codes": [
+      "KDI"
+     ]
+    },
+    {
+     "identifier": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/05414734021166",
+     "device": "https://bmedesign.org/medical-device-kg/id/udi/620df0ff-08b7-4508-a04a-7c2639bdd82a",
+     "only": "hasIdentifier",
+     "product_codes": [
+      "LWQ"
+     ]
+    },
+    {
+     "identifier": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/05414734055727",
+     "device": "https://bmedesign.org/medical-device-kg/id/udi/8c951377-4746-4685-9695-b5188091e7ea",
+     "only": "hasIdentifier",
+     "product_codes": [
+      "KRH"
+     ]
+    },
+    {
+     "identifier": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/07630008435431",
+     "device": "https://bmedesign.org/medical-device-kg/id/udi/c39c3899-076a-43ee-b871-690bb199b64f",
+     "only": "hasIdentifier",
+     "product_codes": [
+      "HWC"
+     ]
+    }
+   ],
+   "tells_us": "A lookup PDI -> device record -> product code gives the same answer whichever direction a query follows (open_payments follows hasIdentifier; others may follow belongsToDevice).",
+   "does_not_tell_us": "Anything about identifiers open_payments does not report.",
+   "notes": [
+    "the suite's open_payments recount follows both directions, so these pairs do not cause mismatches; a query that follows only one direction gets a different product code for these identifiers"
+   ],
+   "defects": [
+    {
+     "source": "FRINK medical-device-kg (existing KG)",
+     "severity": "minor",
+     "summary": "47 GUDID identifier <-> device record links stated in one direction only",
+     "evidence": [
+      {
+       "identifier": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/00191083019512",
+       "device": "https://bmedesign.org/medical-device-kg/id/udi/348c0cf2-81d7-4d1b-9797-fafc2ac1df9d",
+       "only": "hasIdentifier",
+       "product_codes": [
+        "MNH",
+        "MNI",
+        "NKB"
+       ]
+      },
+      {
+       "identifier": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/00191083021225",
+       "device": "https://bmedesign.org/medical-device-kg/id/udi/089c9b68-0eef-4ebf-9a40-f06e44a61ed6",
+       "only": "hasIdentifier",
+       "product_codes": [
+        "KWP",
+        "NKB"
+       ]
+      },
+      {
+       "identifier": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/00380659981623",
+       "device": "https://bmedesign.org/medical-device-kg/id/udi/502e291c-56b2-442d-bb2c-af38f77adc29",
+       "only": "hasIdentifier",
+       "product_codes": [
+        "OOE"
+       ]
+      },
+      {
+       "identifier": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/00813024013297",
+       "device": "https://bmedesign.org/medical-device-kg/id/udi/29ffdd99-0f6a-4153-98e8-4ce6f81bda67",
+       "only": "hasIdentifier",
+       "product_codes": [
+        "DSQ"
+       ]
+      },
+      {
+       "identifier": "https://bmedesign.org/medical-device-kg/id/udi-identifier/gs1/00846468084011",
+       "device": "https://bmedesign.org/medical-device-kg/id/udi/8c10de07-8101-4c46-91d6-5bd07ba4ec72",
+       "only": "hasIdentifier",
+       "product_codes": [
+        "MAX",
+        "ODP"
+       ]
+      }
+     ]
+    }
+   ],
+   "seconds": null
+  },
+  {
+   "id": "C9.coverage_semantics",
+   "title": "cov_<src> True => measures filled (0 = none); False => blank",
+   "status": "pass",
+   "counts": {
+    "rows": 377043,
+    "problems": {}
+   },
+   "evidence": [],
+   "tells_us": "Zero and absent are kept apart in the hub table, as the hub contract says.",
+   "does_not_tell_us": "That the coverage flag itself is set for the right code x year cells - see C9.hub_vs_raw.*.",
+   "notes": [],
+   "defects": [],
+   "seconds": null
+  },
+  {
+   "id": "C9.hub_includes_sources",
+   "title": "Every source's category_year.csv is in the hub build",
+   "status": "pass",
+   "counts": {
+    "open_payments": {
+     "read": true,
+     "rows_in": 4190
+    },
+    "hc_incidents": {
+     "read": true,
+     "rows_in": 44776
+    },
+    "device_cyber": {
+     "read": true,
+     "rows_in": 1045
+    },
+    "crm_performance": {
+     "read": true,
+     "rows_in": 142
+    }
+   },
+   "evidence": [],
+   "tells_us": "The hub's product code x year table covers every graph the suite tests.",
+   "does_not_tell_us": "That the copied values are right (C9.hub_vs_export / C9.hub_vs_raw).",
+   "notes": [],
+   "defects": [],
+   "seconds": null
+  },
+  {
+   "id": "C9.fault_columns_add_up",
+   "title": "hub ca_fault_* columns sum to ca_incidents in every covered cell",
+   "status": "pass",
+   "counts": {
+    "covered_cells": 44776,
+    "cells_not_adding_up": 0,
+    "incidents_total": 252796,
+    "fault_totals": {
+     "ca_fault_device_caused": 33838,
+     "ca_fault_falsified_device": 7,
+     "ca_fault_known_inherent_risk": 9773,
+     "ca_fault_not_device_caused": 10467,
+     "ca_fault_unknown": 198711
+    }
+   },
+   "evidence": [],
+   "tells_us": "The device-fault label reached the hub complete: one label per incident, no incident lost or counted twice under a code x year.",
+   "does_not_tell_us": "That the labels are right (C9.hub_vs_raw.hc_incidents recounts them from the raw conclusion codes; the mapping itself is under human review).",
+   "notes": [],
+   "defects": [],
+   "seconds": null
+  },
+  {
+   "id": "C9.hub_vs_raw.hc_incidents",
+   "title": "hub ca_* columns == independent recount from hc_incidents raw files",
+   "status": "pass",
+   "counts": {
+    "recount_cells": 44776,
+    "hub_covered_cells": 44776,
+    "compared_cells": 44776,
+    "columns": [
+     "ca_incidents",
+     "ca_deaths",
+     "ca_injuries",
+     "ca_potential_death_injury",
+     "ca_recall_linked",
+     "ca_fault_device_caused",
+     "ca_fault_falsified_device",
+     "ca_fault_known_inherent_risk",
+     "ca_fault_not_device_caused",
+     "ca_fault_unknown"
+    ],
+    "mismatching_cells_per_column": {},
+    "recount_cells_missing_from_hub": 0,
+    "recount_cells_hub_marks_not_covered": 0,
+    "hub_covered_cells_without_recount": 0,
+    "recount_codes": 1544,
+    "nonzero_cells_recount": 11036
+   },
+   "evidence": {
+    "mismatch_examples": [],
+    "missing_from_hub": [],
+    "hub_not_covered": [],
+    "hub_covered_without_recount": []
+   },
+   "tells_us": "Every covered ca_* hub cell (code x year) equals a count recomputed from the raw hc_incidents files plus its accepted links, without using the source's transform code; zero vs absent agree.",
+   "does_not_tell_us": "That the accepted links are right (both sides use them) or that the columns not recounted here (IMDRF-derived HC columns, link-method text) are right.",
+   "notes": [],
+   "defects": [],
+   "seconds": null
+  },
+  {
+   "id": "C9.hub_vs_export.hc_incidents",
+   "title": "hub ca_* columns == hc_incidents category_year.csv",
+   "status": "fail",
+   "counts": {
+    "export_rows": 44776,
+    "compared": 44776,
+    "columns": 22,
+    "column_totals": {
+     "ca_incidents": {
+      "hub": "252796",
+      "export": "252796",
+      "equal": true
+     },
+     "ca_deaths": {
+      "hub": "2433",
+      "export": "2433",
+      "equal": true
+     },
+     "ca_injuries": {
+      "hub": "39701",
+      "export": "39701",
+      "equal": true
+     },
+     "ca_potential_death_injury": {
+      "hub": "177028",
+      "export": "177028",
+      "equal": true
+     },
+     "ca_recall_linked": {
+      "hub": "8005",
+      "export": "8005",
+      "equal": true
+     },
+     "ca_incidents_with_device_problem_code": {
+      "hub": "202562",
+      "export": "202562",
+      "equal": true
+     },
+     "ca_incidents_with_investigation_conclusion": {
+      "hub": "63124",
+      "export": "63124",
+      "equal": true
+     },
+     "ca_conclusion_design": {
+      "hub": "15450",
+      "export": "15450",
+      "equal": true
+     },
+     "ca_conclusion_component": {
+      "hub": "11269",
+      "export": "11269",
+      "equal": true
+     },
+     "ca_conclusion_manufacturing": {
+      "hub": "5136",
+      "export": "5136",
+      "equal": true
+     },
+     "ca_conclusion_user": {
+      "hub": "8659",
+      "export": "8659",
+      "equal": true
+     },
+     "ca_conclusion_known_inherent_risk": {
+      "hub": "10049",
+      "export": "10049",
+      "equal": true
+     },
+     "ca_fault_device_caused": {
+      "hub": "33838",
+      "export": "33838",
+      "equal": true
+     },
+     "ca_fault_falsified_device": {
+      "hub": "7",
+      "export": "7",
+      "equal": true
+     },
+     "ca_fault_known_inherent_risk": {
+      "hub": "9773",
+      "export": "9773",
+      "equal": true
+     },
+     "ca_fault_not_device_caused": {
+      "hub": "10467",
+      "export": "10467",
+      "equal": true
+     },
+     "ca_fault_unknown": {
+      "hub": "198711",
+      "export": "198711",
+      "equal": true
+     },
+     "ca_partial_year": {
+      "hub": "1544",
+      "export": "1544",
+      "equal": true
+     },
+     "ca_regime_break": {
+      "hub": "3088",
+      "export": "3088",
+      "equal": true
+     }
+    },
+    "export_columns_missing_from_hub": [],
+    "mismatching_cells_per_column": {
+     "ca_top_problem_l1_1": 36874,
+     "ca_top_problem_l1_2": 39238,
+     "ca_top_problem_l1_3": 40930
+    },
+    "export_rows_not_covered_in_hub": 0,
+    "hub_covered_rows_not_in_export": 0
+   },
+   "evidence": {
+    "examples": [
+     {
+      "key": "BRY|1998",
+      "column": "ca_top_problem_l1_1",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|1998",
+      "column": "ca_top_problem_l1_2",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|1998",
+      "column": "ca_top_problem_l1_3",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|1999",
+      "column": "ca_top_problem_l1_1",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|1999",
+      "column": "ca_top_problem_l1_2",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|1999",
+      "column": "ca_top_problem_l1_3",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2000",
+      "column": "ca_top_problem_l1_1",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2000",
+      "column": "ca_top_problem_l1_2",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2000",
+      "column": "ca_top_problem_l1_3",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2001",
+      "column": "ca_top_problem_l1_1",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2001",
+      "column": "ca_top_problem_l1_2",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2001",
+      "column": "ca_top_problem_l1_3",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2002",
+      "column": "ca_top_problem_l1_1",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2002",
+      "column": "ca_top_problem_l1_2",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2002",
+      "column": "ca_top_problem_l1_3",
+      "hub": "0",
+      "other": ""
+     }
+    ],
+    "not_covered": [],
+    "extra": []
+   },
+   "tells_us": "The hub copies hc_incidents's own export cell for cell (all 22 shared columns), every export column is in the hub, and each column's total over the export's rows is the same in both.",
+   "does_not_tell_us": "That the export is right - see C9.hub_vs_raw.",
+   "notes": [],
+   "defects": [],
+   "seconds": null
+  },
+  {
+   "id": "C9.hub_vs_raw.open_payments",
+   "title": "hub op_* columns == independent recount from open_payments raw files",
+   "status": "pass",
+   "counts": {
+    "recount_cells": 4190,
+    "hub_covered_cells": 4190,
+    "compared_cells": 4190,
+    "columns": [
+     "op_payments",
+     "op_amount_usd",
+     "op_studies",
+     "op_manufacturers"
+    ],
+    "mismatching_cells_per_column": {},
+    "recount_cells_missing_from_hub": 0,
+    "recount_cells_hub_marks_not_covered": 0,
+    "hub_covered_cells_without_recount": 0,
+    "recount_codes": 838,
+    "nonzero_cells_recount": 2667
+   },
+   "evidence": {
+    "mismatch_examples": [],
+    "missing_from_hub": [],
+    "hub_not_covered": [],
+    "hub_covered_without_recount": []
+   },
+   "tells_us": "Every covered op_* hub cell (code x year) equals a count recomputed from the raw open_payments files plus its accepted links, without using the source's transform code; zero vs absent agree.",
+   "does_not_tell_us": "That the accepted links are right (both sides use them) or that the columns not recounted here (IMDRF-derived HC columns, link-method text) are right.",
+   "notes": [],
+   "defects": [],
+   "seconds": null
+  },
+  {
+   "id": "C9.hub_vs_export.open_payments",
+   "title": "hub op_* columns == open_payments category_year.csv",
+   "status": "pass",
+   "counts": {
+    "export_rows": 4190,
+    "compared": 4190,
+    "columns": 4,
+    "column_totals": {
+     "op_payments": {
+      "hub": "500083",
+      "export": "500083",
+      "equal": true
+     },
+     "op_amount_usd": {
+      "hub": "2263986433.27",
+      "export": "2263986433.27",
+      "equal": true
+     },
+     "op_studies": {
+      "hub": "17457",
+      "export": "17457",
+      "equal": true
+     },
+     "op_manufacturers": {
+      "hub": "4535",
+      "export": "4535",
+      "equal": true
+     }
+    },
+    "export_columns_missing_from_hub": [],
+    "mismatching_cells_per_column": {},
+    "export_rows_not_covered_in_hub": 0,
+    "hub_covered_rows_not_in_export": 0
+   },
+   "evidence": {
+    "examples": [],
+    "not_covered": [],
+    "extra": []
+   },
+   "tells_us": "The hub copies open_payments's own export cell for cell (all 4 shared columns), every export column is in the hub, and each column's total over the export's rows is the same in both.",
+   "does_not_tell_us": "That the export is right - see C9.hub_vs_raw.",
+   "notes": [],
+   "defects": [],
+   "seconds": null
+  },
+  {
+   "id": "C9.hub_vs_raw.device_cyber",
+   "title": "hub cyber_* columns == independent recount from device_cyber raw files",
+   "status": "fail",
+   "counts": {
+    "recount_cells": 1045,
+    "hub_covered_cells": 1045,
+    "compared_cells": 1045,
+    "columns": [
+     "cyber_advisories",
+     "cyber_cves",
+     "cyber_cves_with_vendor_fix",
+     "cyber_share_cves_vendor_fix",
+     "cyber_max_cvss",
+     "cyber_critical_or_high_cves",
+     "cyber_known_exploited_cves",
+     "cyber_linked_products",
+     "cyber_link_confidence_max",
+     "cyber_link_confidence_min"
+    ],
+    "mismatching_cells_per_column": {
+     "cyber_share_cves_vendor_fix": 904,
+     "cyber_max_cvss": 904
+    },
+    "recount_cells_missing_from_hub": 0,
+    "recount_cells_hub_marks_not_covered": 0,
+    "hub_covered_cells_without_recount": 0,
+    "recount_codes": 95,
+    "nonzero_cells_recount": 141
+   },
+   "evidence": {
+    "mismatch_examples": [
+     {
+      "key": "BRY|2016",
+      "column": "cyber_share_cves_vendor_fix",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2016",
+      "column": "cyber_max_cvss",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2017",
+      "column": "cyber_share_cves_vendor_fix",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2017",
+      "column": "cyber_max_cvss",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2019",
+      "column": "cyber_share_cves_vendor_fix",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2019",
+      "column": "cyber_max_cvss",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2021",
+      "column": "cyber_share_cves_vendor_fix",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2021",
+      "column": "cyber_max_cvss",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2023",
+      "column": "cyber_share_cves_vendor_fix",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2023",
+      "column": "cyber_max_cvss",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2024",
+      "column": "cyber_share_cves_vendor_fix",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2024",
+      "column": "cyber_max_cvss",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2025",
+      "column": "cyber_share_cves_vendor_fix",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2025",
+      "column": "cyber_max_cvss",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2026",
+      "column": "cyber_share_cves_vendor_fix",
+      "hub": "0",
+      "other": ""
+     }
+    ],
+    "missing_from_hub": [],
+    "hub_not_covered": [],
+    "hub_covered_without_recount": []
+   },
+   "tells_us": "Every covered cyber_* hub cell (code x year) equals a count recomputed from the raw device_cyber files plus its accepted links, without using the source's transform code; zero vs absent agree.",
+   "does_not_tell_us": "That the accepted links are right (both sides use them) or that the columns not recounted here (IMDRF-derived HC columns, link-method text) are right.",
+   "notes": [],
+   "defects": [
+    {
+     "source": "device_cyber / hub",
+     "summary": "hub cyber_* disagrees with raw recount",
+     "evidence": {
+      "mismatch_examples": [
+       {
+        "key": "BRY|2016",
+        "column": "cyber_share_cves_vendor_fix",
+        "hub": "0",
+        "other": ""
+       },
+       {
+        "key": "BRY|2016",
+        "column": "cyber_max_cvss",
+        "hub": "0",
+        "other": ""
+       },
+       {
+        "key": "BRY|2017",
+        "column": "cyber_share_cves_vendor_fix",
+        "hub": "0",
+        "other": ""
+       },
+       {
+        "key": "BRY|2017",
+        "column": "cyber_max_cvss",
+        "hub": "0",
+        "other": ""
+       },
+       {
+        "key": "BRY|2019",
+        "column": "cyber_share_cves_vendor_fix",
+        "hub": "0",
+        "other": ""
+       },
+       {
+        "key": "BRY|2019",
+        "column": "cyber_max_cvss",
+        "hub": "0",
+        "other": ""
+       },
+       {
+        "key": "BRY|2021",
+        "column": "cyber_share_cves_vendor_fix",
+        "hub": "0",
+        "other": ""
+       },
+       {
+        "key": "BRY|2021",
+        "column": "cyber_max_cvss",
+        "hub": "0",
+        "other": ""
+       },
+       {
+        "key": "BRY|2023",
+        "column": "cyber_share_cves_vendor_fix",
+        "hub": "0",
+        "other": ""
+       },
+       {
+        "key": "BRY|2023",
+        "column": "cyber_max_cvss",
+        "hub": "0",
+        "other": ""
+       },
+       {
+        "key": "BRY|2024",
+        "column": "cyber_share_cves_vendor_fix",
+        "hub": "0",
+        "other": ""
+       },
+       {
+        "key": "BRY|2024",
+        "column": "cyber_max_cvss",
+        "hub": "0",
+        "other": ""
+       },
+       {
+        "key": "BRY|2025",
+        "column": "cyber_share_cves_vendor_fix",
+        "hub": "0",
+        "other": ""
+       },
+       {
+        "key": "BRY|2025",
+        "column": "cyber_max_cvss",
+        "hub": "0",
+        "other": ""
+       },
+       {
+        "key": "BRY|2026",
+        "column": "cyber_share_cves_vendor_fix",
+        "hub": "0",
+        "other": ""
+       }
+      ],
+      "missing_from_hub": [],
+      "hub_not_covered": [],
+      "hub_covered_without_recount": []
+     }
+    }
+   ],
+   "seconds": null
+  },
+  {
+   "id": "C9.hub_vs_export.device_cyber",
+   "title": "hub cyber_* columns == device_cyber category_year.csv",
+   "status": "fail",
+   "counts": {
+    "export_rows": 1045,
+    "compared": 1045,
+    "columns": 12,
+    "column_totals": {
+     "cyber_advisories": {
+      "hub": "177",
+      "export": "177",
+      "equal": true
+     },
+     "cyber_cves": {
+      "hub": "521",
+      "export": "521",
+      "equal": true
+     },
+     "cyber_cves_with_vendor_fix": {
+      "hub": "427",
+      "export": "427",
+      "equal": true
+     },
+     "cyber_share_cves_vendor_fix": {
+      "hub": "123.422",
+      "export": "123.422",
+      "equal": true
+     },
+     "cyber_max_cvss": {
+      "hub": "1149.1",
+      "export": "1149.1",
+      "equal": true
+     },
+     "cyber_critical_or_high_cves": {
+      "hub": "346",
+      "export": "346",
+      "equal": true
+     },
+     "cyber_known_exploited_cves": {
+      "hub": "16",
+      "export": "16",
+      "equal": true
+     },
+     "cyber_linked_products": {
+      "hub": "4125",
+      "export": "4125",
+      "equal": true
+     },
+     "cyber_link_confidence_max": {
+      "hub": "727.87",
+      "export": "727.87",
+      "equal": true
+     },
+     "cyber_link_confidence_min": {
+      "hub": "647.02",
+      "export": "647.02",
+      "equal": true
+     }
+    },
+    "export_columns_missing_from_hub": [],
+    "mismatching_cells_per_column": {
+     "cyber_share_cves_vendor_fix": 904,
+     "cyber_max_cvss": 904
+    },
+    "export_rows_not_covered_in_hub": 0,
+    "hub_covered_rows_not_in_export": 0
+   },
+   "evidence": {
+    "examples": [
+     {
+      "key": "BRY|2016",
+      "column": "cyber_share_cves_vendor_fix",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2016",
+      "column": "cyber_max_cvss",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2017",
+      "column": "cyber_share_cves_vendor_fix",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2017",
+      "column": "cyber_max_cvss",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2019",
+      "column": "cyber_share_cves_vendor_fix",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2019",
+      "column": "cyber_max_cvss",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2021",
+      "column": "cyber_share_cves_vendor_fix",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2021",
+      "column": "cyber_max_cvss",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2023",
+      "column": "cyber_share_cves_vendor_fix",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2023",
+      "column": "cyber_max_cvss",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2024",
+      "column": "cyber_share_cves_vendor_fix",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2024",
+      "column": "cyber_max_cvss",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2025",
+      "column": "cyber_share_cves_vendor_fix",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2025",
+      "column": "cyber_max_cvss",
+      "hub": "0",
+      "other": ""
+     },
+     {
+      "key": "BRY|2026",
+      "column": "cyber_share_cves_vendor_fix",
+      "hub": "0",
+      "other": ""
+     }
+    ],
+    "not_covered": [],
+    "extra": []
+   },
+   "tells_us": "The hub copies device_cyber's own export cell for cell (all 12 shared columns), every export column is in the hub, and each column's total over the export's rows is the same in both.",
+   "does_not_tell_us": "That the export is right - see C9.hub_vs_raw.",
+   "notes": [],
+   "defects": [],
+   "seconds": null
+  },
+  {
+   "id": "C9.hub_rdf_vs_csv",
+   "title": "hub:ProductCodeYear measure triples == hub category_year.csv",
+   "status": "pass",
+   "counts": {
+    "nodes": 89499,
+    "triples_compared": 1770807,
+    "mismatches_per_column": {},
+    "csv_columns_without_predicate": []
+   },
+   "evidence": [],
+   "tells_us": "What a SPARQL user reads from the hub is what the CSV/SQLite says (no drift between exports).",
+   "does_not_tell_us": "That cells with no RDF node (all-zero rows) are right - they are checked in the CSV.",
+   "notes": [],
+   "defects": [],
+   "seconds": null
+  }
+ ],
+ "summary": {
+  "pass": 58,
+  "warn": 3,
+  "fail": 7,
+  "skip": 0
+ }
+}
