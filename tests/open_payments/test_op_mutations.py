@@ -133,6 +133,33 @@ def copy_subject(old: str, new: str) -> Edit:
     return run
 
 
+def repoint_study(payment: str, like: str) -> Edit:
+    """<payment> now points at the (salted, name-keyed) study node of payment <like> (D28 merge)."""
+
+    def run(out: Path) -> None:
+        target = None
+        for f in sorted(out.glob("*.nt")):
+            for ln in f.read_text(encoding="utf-8").splitlines():
+                if _subj(ln, f"payment/{like}") and _pred(ln, "forStudy"):
+                    target = ln.split()[2]
+        assert target and "/study/name/" in target, "fixture: no name-keyed study to merge into"
+        hit = []
+
+        def fn(lines):
+            res = []
+            for ln in lines:
+                if _subj(ln, f"payment/{payment}") and _pred(ln, "forStudy"):
+                    hit.append(ln)
+                    ln = " ".join([*ln.split()[:2], target, "."]) + "\n"
+                res.append(ln)
+            return res
+
+        edit_nt(out, fn)
+        assert hit, f"mutation found no forStudy of payment/{payment}"
+
+    return run
+
+
 def chain(*edits: Edit) -> Edit:
     def run(out: Path) -> None:
         for e in edits:
@@ -364,6 +391,32 @@ MUTATIONS: dict[str, tuple[Edit, list[str]]] = {
             f'<{ID}study/name/zztwin> <{NS}studyName> "Registry ([investigator]), {FAKE_LAST.upper()} site" .'
         ),
         ["no study name with '[PI]' / '[investigator]' has a twin that shows the redacted surname"],
+    ),
+    "listed_surname_of_another_row_in_study_name": (  # third re-check: 6 surnames in other rows' studies
+        add(f'<{ID}study/name/zzother> <{NS}studyName> "Pump registry {FAKE_LAST.title()} site" .'),
+        ["no study name keeps a word that is any listed recipient / PI surname written like a name"],
+    ),
+    "one_word_study_name_is_own_surname": (  # fourth check: the one-word rule keeps only others' surnames
+        sub(None, "studyName", f'"{STUDY_INITIAL_REDACTED}"', f'"{FAKE_LAST.title()}001"'),
+        ["no study name keeps a surname of its own payment's recipient or PIs", "record-level trace"],
+    ),
+    "own_surname_glued_in_capitals": (  # fifth check: a substring the \\w-bounded checks did not see
+        sub(None, "studyName", f'"{STUDY_INITIAL_REDACTED}"', f'"UMMC{FAKE_LAST.upper()}DECLINICALCT"'),
+        ["no study name keeps a surname of its own payment's recipient or PIs", "record-level trace"],
+    ),
+    "own_surname_one_letter_off": (  # sixth check: a misspelt own surname (a misspelt surname before '/Performance ...')
+        sub(
+            None, "studyName", f'"{STUDY_INITIAL_REDACTED}"', f'"{FAKE_LAST[:4]}x{FAKE_LAST[5:]}/Performance"'
+        ),
+        ["no study name keeps a surname of its own payment's recipient or PIs", "record-level trace"],
+    ),
+    "unlisted_full_name_before_degree": (  # sixth check: '... MD and <first> <middle> <last> MD'
+        sub(None, "studyName", f'"{STUDY_INITIAL_REDACTED}"', '"Study by Zzqmatt Zzqpaul Zzqfeld MD"'),
+        ["no study name keeps a word that is any listed recipient / PI surname"],
+    ),
+    "study_node_merges_two_original_names": (  # third re-check: the IRI came from the redacted name
+        repoint_study("1000000102", like="1000000101"),
+        ["no name-keyed study node combines payments whose original study names differ"],
     ),
     "pi_name_in_product_name": (
         sub("device-mention/1000000101/1", "productName", '"Scanner Q"', '"Scanner Q (Dr. Zzfakelastname)"'),

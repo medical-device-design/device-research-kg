@@ -8,10 +8,21 @@ Builds:
   nothing-new drill and the first full validation (200-row trace) ran on it.
 * `20261209T060621Z`: the rebuild with the fixes from the independent audit (PR #17, §7); passed the
   stricter validator (§6, §8). Built from a working tree with uncommitted changes (manifest `7125c8c+dirty`).
-* `20261209T121931Z`: **now loaded** (18,768,938 triples on :3040). The rebuild with the fixes from the
-  second independent check of this PR (§9), built from a **clean checkout** of commit `d11b026` (manifest
-  `code_git_sha` = `d11b0269598832042ec74474e399cb61c908bb9c`, no `+dirty`). Later commits on the branch change
-  only the update-drill harness (`78d9a6a`, not used by `run.sh`) and Markdown.
+* `20261209T121931Z`: the rebuild with the fixes from the second independent check of PR #14 (§9), built from
+  a **clean checkout** of commit `d11b026` (manifest `code_git_sha` without `+dirty`).
+* `20261209T203151Z`: the rebuild for the third independent check (§10), clean checkout of `546ac7d`.
+* `20261210T055712Z`: the rebuild for the fourth independent check (§11: D28, D24 (c), D29), clean checkout
+  of `450e5e5`. It over-redacted study names (§11).
+* `20261210T094533Z`: the rebuild with the over-redaction fix (§12: D24 (c) one-word rule, 17 hand-kept
+  words), clean checkout of `f63e3c7`.
+* `20261210T143936Z`, `20261210T170646Z`: the rebuilds for the fifth and sixth independent checks (§13), clean
+  checkouts of `d6375a3` and `b3ecdca`.
+* `20261210T192927Z`: the rebuild for the third verification of the sixth check (§13: misspelt surnames from
+  5 letters, degree / title names at every start), clean checkout of `beb6d67`.
+* `20261210T213932Z`: the rebuild for the seventh check (§14: role labels, hash list, merged spans), clean
+  checkout of `8b819a4`.
+* `20261210T223408Z`: **now loaded** (18,770,219 triples on :3040). The rebuild for the eighth check (§14:
+  `DR.` / `DRS.` with the period in any case), clean checkout of `ec6ca16`. Later commits change Markdown only.
 
 Every check below is automated (CI on fixtures and/or a `validate.py` step on every real build) and has been
 shown to **fail** on deliberately broken input.
@@ -21,7 +32,7 @@ shown to **fail** on deliberately broken input.
 | # | Check | Where it runs | Result on the real build | Shown to fail on |
 |---|---|---|---|---|
 | 1 | Record-level trace: 2,000 seeded raw rows (year × PDI status), every kept field via SPARQL, redaction-aware; personal values looked up as literals | validate step 3; `record_trace.py` vs :3040 | **pass** on `20261209T060621Z`: 2,000 rows, 2,531 mentions, 85,662 field checks, 0 mismatches; 7,665 personal values absent from the whole graph, 12,297 absent from their own record (200-row version on `20261208T222611Z`: 8,942 checks, 0 mismatches) | 24 of the 40 mutations (wrong amount, date, year, name, lost hospital link or hospital id, PI name left in, …); rdflib test names the exact fields |
-| 2 | Validator mutation tests: 40 kinds of injected defect | CI (`test_op_mutations.py`, Jena job) | n/a (fixture) | **40 / 40 killed**, each by the checks it was meant to trip (table below) |
+| 2 | Validator mutation tests: 42 kinds of injected defect | CI (`test_op_mutations.py`, Jena job) | n/a (fixture) | **42 / 42 killed**, each by the checks it was meant to trip (table below) |
 | 3 | Determinism: transform twice → byte-identical files, identical sorted N-Triples | CI (fixture, 2 seeds, no stage cache); `determinism_check.py` on the VM | **pass** on both builds: `20261208T222611Z` 8/8 files byte-identical (18,766,903 lines, re-parse 587 s); **`20261209T060621Z` (audit fixes)** 8/8 byte-identical, sorted N-Triples sha256 `f3657188…29ff0fd` both times (18,768,587 lines, re-parse 699 s) | the digest test proves a one-character change is detected and a pure re-ordering is not mistaken for a change |
 | 4a | Update, nothing new upstream | CI (`run.sh` + fake loader); `update_drill.py nothing_new` on the VM | **pass**: `fetch` exit 3 → run.sh exit 0 "nothing new"; latest, cursor sha, :3040 triples (18,767,189) and Q01 unchanged; no files left in raw/ or out/ | CI asserts each of these |
 | 4b | Update, one program year changed | CI (PY2024 gains a row); `update_drill.py one_year` (PY2025 cursor rolled back) | **pass**: only `research-2025` fetched, 6 datasets reused; validated + loaded (run `20261209T031501Z`, 26 min); :3040 triples and Q01 for all 5 years identical. The same route then built `20261209T060621Z` with the audit fixes | CI: only the changed year fetched, others hard-linked (same inode), new row in graph, loaded |
@@ -161,6 +172,8 @@ output and runs `validate.py`. Killed = exit ≠ 0, `passed: false` and **every*
 | pi_title_initial_left_in_study_name (second check, §9) | own-row name check (`Dr. <initial>. <Last>`); record trace | own-row surname check |
 | pi_surname_left_in_study_name (second check, §9) | own-row surname check (D24 `[PI]`); record trace | |
 | redacted_study_name_has_unredacted_twin (third check, §10) | redacted / unredacted twin check (D24 (b)) | |
+| listed_surname_of_another_row_in_study_name (fourth check, §11) | any-listed-surname check (D24 (c)) | |
+| study_node_merges_two_original_names (fourth check, §11) | study-merge check (D28) | |
 | hospital_id_of_one_year_dropped (audit fix) | entities recounted from the raw CSVs ((CCN, id) set); record trace | |
 | shared_di_second_device_code_lost (audit fix) | ProductCodeLink re-derived from FRINK; category_year.csv == SPARQL on every row | |
 | unknown_device_type_value_upstream (`Drugs` in the raw file) | device-type column values all known | |
@@ -356,6 +369,446 @@ own study name. Both were false positives at 2,000 rows (an address line holding
 context identical to the kept, redacted study name). What it no longer tells us: an address line without a
 digit (e.g. a building name) is not looked up, and a context text equal to the study name is checked only
 through the study-name checks. Unchanged here, as agreed.
+
+## 10. Third independent check (PR #14, round 3), before → after
+
+The third check found surnames that the redaction itself gave away (`… [PI] Body …` next to
+`… <surname> Body …` on rows of one study without an NCT) and one company name redacted. Fixes (D24 (b)):
+the text-group rule, the company stop-list, the first-name rule and the twin rule, with a new required
+check (no redacted study name has a twin that shows a removed word) and mutation
+`redacted_study_name_has_unredacted_twin` (killed; 40 mutations). Rebuild `20261209T203151Z`, clean
+checkout of `546ac7d`, passed validation and is loaded (18,768,562 triples).
+
+| Measure | Before (`20261209T121931Z`) | After (`20261209T203151Z`) |
+|---|---|---|
+| redacted / unredacted study-name pairs (11,194 names checked) | 13 | **0** |
+| surname words removed by `[PI]` that are still visible in some other study name (of 147) | 21 | 11 (rows that do not list that person; §11) |
+| device rows whose study name had an own-row surname → `[PI]` | 1,578 | 1,622 (518 company words never redacted) |
+| rows changed by the first-name rule / the twin rule | — | 5 / 1 |
+| full names → `[investigator]` (cross-row pass) | 364 (14) | 364 (14) |
+| study-name texts with `[PI]` | 220 | 221 |
+| own-row name / own-row surname / whole-graph scan hits | 0 / 0 / 0 | 0 / 0 / 0 |
+
+**Study names that changed:** 54 payments, 19 distinct texts: 47 payments gained a `[PI]` (text-group and twin
+rules), 2 lost one (a company word no longer redacted), 5 lost a first name next to `[PI]`. All 19 were checked
+by eye with names masked.
+
+**Link sets:** `op:ProductCodeLink` 2,940, `op:udiIdentifier` 442,531, `op:PublicationLink` 1,049, all
+unchanged; payment → study: **53 payments** moved to another name-keyed study, 0 NCT-keyed; study nodes
+11,011 → 10,998. That drop is the defect the fourth check found: the study key was the *redacted* name, so
+studies of different PIs that read alike after `[PI]` merged (fixed in §11, D28). Review sheet: 0 of 50 items change.
+
+**Audit re-run** (`run_audit.py --op` on `20261209T203151Z`): identical to §9 (privacy scan 0 / 0 / 0,
+`study_name` 294/297, FRINK product codes 200/200, live AccessGUDID 198/200); the graph was not reloaded
+during the run.
+
+## 11. Fourth independent check (PR #26), before → after
+
+The fourth check found three things: study nodes merged across PIs because the study key was the redacted name,
+surnames still visible in study names of rows that do not list that person, and family-conformance gaps that
+kgctl reports at L2. Fixes: **D28** (name-keyed studies keyed on the salted original text), **D24 (c)** (any
+listed surname, with stop words), **D29** (`op:matchScore`, `core:Organization`, `xsd:date`, `common/void.py`).
+Each new check is required in `validate.py` and has a mutation that is killed (42 mutations).
+
+**Build.** `20261210T055712Z`, from a clean `git clone` of `450e5e5` (manifest `code_git_sha` without `+dirty`),
+under `heavy.lock`, detached. It passed validation and **is loaded** on :3040 (`open_payments.20261210T055712Z`,
+18,770,219 triples; 18,769,926 N-Triples lines). The first build with (c), `20261210T050946Z` (clean checkout of
+the commit before), **failed** validation and was not loaded: the twin check found 13 pairs, all from 8 studies
+whose whole name had become `[PI]`. With no word outside the tag, the twin rule read the name as a bare
+wildcard that matched 13 unrelated short study names. Fix `450e5e5`: a text needs a word outside its tags to
+have a twin, on both sides (transform `records.close_twins`, validator `record_trace.redaction_pairs`); test
+`test_twin_rule_needs_a_word_outside_the_tags` fails without either side's condition. A second fix, `9890ad7`:
+`determinism_check.py` copied only `cache/` into its scratch source dir, so the re-run minted a new salt
+and would have renamed every name-keyed study; it now copies `secrets/` too, and
+`test_determinism_check_reuses_the_study_salt` shows the check fails (exit 1) when the salt differs.
+
+| Measure | Before (`20261209T203151Z`) | After (`20261210T055712Z`) |
+|---|---|---|
+| validate.py (all steps required) | pass | **pass** (format, identifiers, reconciliation, connections, competency queries, EDA; human spot-check skipped as always) |
+| record trace (2,000 rows) | 85,662 field checks, 0 problems | 85,662 field checks, **0** problems |
+| SHACL violations / classes / predicates | 0 / 9 / 56 | **0** / 9 / 56 |
+| name-keyed study nodes whose payments have different original names (D28 check) | 3 (found by the fourth check) | **0** (10,279 nodes, 363,887 payments) |
+| study nodes: all / name-keyed / NCT | 10,998 / 10,267 / 731 | 11,010 / 10,279 / 731 (9 old nodes split, 0 merged) |
+| payments whose study grouping changed | — | **51**, all on name-keyed studies (0 on NCT studies) |
+| name-keyed study IRIs unchanged | — | 0 of 10,279 (the salt renames all of them, by design) |
+| words replaced by any-listed-surname (D24 (c)) | — | **3,425 words in 3,414 payments** (121 distinct texts, 72 distinct words) |
+| device rows with `[PI]` in the study name | 1,622 | 4,987 |
+| study-name texts with `[PI]` | 221 | 314 |
+| study names keeping a surname of any listed person (D24 (c) check) | not checked (§10: 11 removed surnames still visible elsewhere) | **0** (10,984 surname words; 1,689 kept as stop words) |
+| redacted / unredacted twin pairs (11,186 names, 462 with a tag) | 0 | **0** |
+| own-row name / own-row surname / whole-graph scan | 0 / 0 / 0 | **0 / 0 / 0** |
+| removed surname words still a word of some study name | 11 | 8 (all stop words, below) |
+| determinism (stage cache empty, all years re-parsed) | pass | **pass**: all files byte-identical, sorted N-Triples identical (720 s) |
+| `core:Organization` nodes | 0 | 1,279 (596 manufacturers + 683 teaching hospitals) |
+
+**Link sets:** `op:ProductCodeLink` 2,940 → 2,940 (same IRIs, same scores, now `op:matchScore`),
+`op:udiIdentifier` 442,531 → 442,531, `op:PublicationLink` 1,049 → 1,049; payment → study: 446,951 payments,
+51 regrouped (above). Review sheet `eval/review/open_payments.csv`: **0 of 50 items change**. 44 items sit on
+name-keyed studies whose IRI the salt renamed, but the sheet carries no study IRI; it is not regenerated.
+
+**kgctl** (`scripts/kgctl_check.sh open_payments --run-id 20261210T055712Z --conform`, own `KGCTL_WORK` /
+`KGCTL_REPORTS`, sample 361,512 of 18,769,926 triples, seed 20261208): measured level **L1** both as built and
+after `kgctl conform`. L2 errors **28,742 → 4** as built (6 → 4 after conform). Gone: `retrievedAt-datetime`
+(28,735), `organization-not-typed-core`, `void-no-dcterms-title`, `confidence-name-collision`, all class a
+(defects in our output). The 4 left are not defects in our output: 3 `local-id-property-unmapped` (class b,
+provisional registration: the master has no `mappings/open-payments-kg.sssom.tsv` yet) and 1
+`nih-pattern-false-positive` (class c, kgctl limitation: `op:reportedTrialIdentifier` values such as `CIMRD` +
+6 digits match the NIH regex). Both are PI-owned (docs/CONFORMANCE.md). L2-SHAPES, L2-METADATA, L2-MAPPING,
+L2-CANONICAL and L2-IDFORMAT pass.
+
+**Audit re-run** (`run_audit.py --op` on `20261210T055712Z`, graph not reloaded during the run): device rows per
+year graph == live CMS API (0 difference, all 5 years); reverse sample 100/100; 25 of 27 fields exact on all
+applicable rows. `study_name` 290/297 (was 294/297): each of the 7 is the graph text equal to the live text with one
+tag in place of the removed words (checked by pattern, not by eye), 4 more than before because of (c).
+`teaching_hospital_id` prints 0/63 as before (multi-valued since D25; the live id is among the graph's ids
+for 63/63). FRINK product codes == graph links 200/200; live AccessGUDID found 200/200, product codes 198/200
+(upstream changes, as before). Privacy scan: `npi` 0, `street_address` 0; `npi_equal_to_record_id` 109
+(CMS record ids that pass the NPI check digit, kept as provenance, as before).
+
+**Update drills on the final code** (`450e5e5`, VM, under `heavy.lock`):
+
+| Drill | Result |
+|---|---|
+| one-year rebuild (PY2025 cursor rolled back) | built **this** build: only `research-2025` fetched, 6 datasets reused, validated and loaded; :3040 18,768,848 → 18,770,219 triples; Q01 identical for all 5 years. The drill prints `ok: false` because it requires the same graph (`same_graph`), and this rebuild changes the graph on purpose (D28 IRIs, D24 (c), D29); every other condition holds |
+| `raw_changed` (PY2021 without every 100th device row: 965 of 96,525) | **ok**: run `20261210T074004Z` validated with q01 = expected from its own raw (95,560 payments / $447,884,292.79), `load` skipped; latest, cursor (restored) and :3040 (18,770,219) unchanged |
+| `nothing_new` | **ok**: fetch exit 3 ("nothing new upstream"); latest, cursor, :3040 unchanged |
+| `corrupt` (PY2025 cut to 465,979 of 931,959 records) | **ok**: run `20261210T081550Z` failed validation (reconciliation, connections, competency queries), not loaded; latest, cursor, :3040 unchanged |
+
+**What (c) redacted, and over-redaction.** Old vs new study names per payment (446,951 payments in both
+builds): 3,414 payments changed (3,413 gained a `[PI]`, 1 lost one); 121 distinct texts; 72 distinct words
+replaced. Each word was classified on the VM by features, without printing it: is it a surname of a person
+listed on the same row, does it occur in the CMS device-name columns, how is it written, and in what context
+(other name words masked). A word is named below only where it is an ordinary, medical or product term.
+
+| Class | Words | Payments | Verdict |
+|---|---|---|---|
+| surname of a person listed **on the same row**, joined to other text by `_` or digits (`<site>_[PI]_<modality>_CT`, `IRB_[PI], [PI]_<protocol>`) | 15 | 38 | **correct**. Rule (b) matches whole words, and `_` counts as a word character, so 203151Z still showed these (one of them was a full name); (c) splits on letters |
+| a listed person's surname in a name position, not listed on that row (`UCSF [PI]/[PI] AX …`, `[PI]-<grant code>`, `(O'[PI])`, `[PI]/<sponsor> <protocol>`) | 20 | 105 | **correct**: the case (c) was made for |
+| unclear: inside a code (`VAS/[PI]-105`, `[PI]003`, `RX-[PI]-001`, `PRO [PI] C`) or a word I could not place (`MDA 2023 AT [PI] Oncology`, `UWMadison [PI] Advanced Guidance`) | 14 | 48 | not settled |
+| **over-redaction, all-capitals texts**: one study label after a device name (`WAVEWRITER [PI]`; 2,681 payments, no row lists a person of that name, not in any device name); 5 one-word all-capitals study names that became just `[PI]` (230 payments; probably acronyms); `MAC-ECHO` → `[PI]` (27, `Echo` also as a first name before the tag); `LAL` (light adjustable lens, 72, also in the device names); `SUR` inside a code (`21[PI]`, 20) | 10 | 3,030 | **wrong** |
+| **over-redaction, eponyms / product terms / typo**: Barrett (esophagus; Universal II formula), Crawford (aneurysm type), Brady (MRI pacing study), Luna and Vega (device names), Evans (wedge), Brostrom (repair), Ross (probably the procedure, in a consortium name), Ehlers(-Danlos), Wagner (ulcer grade), Brian (typo for "Brain") | 11 | 182 | **wrong** |
+| **over-redaction, month / institution**: June (`In-kind shipment 02 [PI] 2023`), Grossman (`NYU [PI] School of Medicine`) | 2 | 16 | **wrong** |
+
+(A payment can count in two rows of the table.) So of the 3,414 payments (c) changed, about **143 are real names**
+(38 own-row + 105 cross-row), **about 3,230 are over-redaction**, and 48 are unclear. The over-redaction comes
+almost entirely from one rule: in an all-capitals text every capitalised word that is a listed surname is read
+as a name. Product and study labels in all-capitals texts hit it; one label alone accounts for 2,681 payments.
+The redacted words stay out of the graph, so this is lost information, not a privacy problem. A follow-up could
+add the listed terms to `wordlists/name_stop_words.txt` (as with Davis or Cooper) and stop treating a one-word
+all-capitals study name as a name. Both changes were made and rebuilt in §12.
+
+**Spot-check by eye** (30 random changed texts, seed 15, names masked as `[N]`, output kept on the VM):
+**11 correct** (own-row full name `IRB_[PI], [PI]_…`; `Duke_[PI]_PCCT…`; `(O'[PI])`; `UCSF [PI]/[PI] AX CBF`;
+`UCSF [PI] [PI] AX 4D DSA`; `[PI] [PI] 2023 AT …`; `IRB, [PI]/[PI], MDRG…`; `[PI]-TCMF-2021-029`;
+`[PI]-TCMF-2022-081 … Drs. [PI] and [PI]`; `[PI]-SPINE-2022-023`; `[PI]/Masimo INVSENSOR00072`), **11 over-redacted**
+(Wagner grade, Barrett's epithelium, Barrett Universal formula, `June` ×2, `21[PI]` code, `LAL`, Ehlers-Danlos, the
+219-payment one-word name, a 1-payment one-word name, `MAC-ECHO`), **8 unclear** (`AKI/[PI]-111`, `AKI/[PI]-106`,
+`[PI]003`, `RX-[PI]-001`, `PRO [PI] C`, `MDA 2023 AT [PI] Oncology`, `Non-Anticoagulated [PI] and Arterl Specimens`,
+`[PI] Research & … Foundation`).
+
+**Surnames still visible.** The D24 (c) check is 0: no study name keeps a word that is a surname of any listed
+person, except stop words. 1,689 of the 10,984 surname words are stop words (company, teaching-hospital or
+city, English, hand-kept). Of the 221 surname words that a tag removed somewhere, 8 are still a word of some
+other study name (§10: 11). They are 7 stop words (**Angle, Cooper, Davis, Hammer, Strain** (English or
+hand-kept), **NAM, SAH** (acronyms, hand-kept)) and 1 company word: the second half of a cochlear-implant
+maker's hyphenated capitals name (`MED-…`), which the acronym rule keeps. **No real surname is visible**
+under the D24 (c) definition. The two strings the check named: the hyphenated first-name fragment before
+`[PI]` (3 N-Triples lines in 203151Z) is gone (0 lines; the fragment goes with the tag), and the `MD <surname>` form
+does not occur in 203151Z or in this build (0 lines each, case-insensitive whole-word search).
+
+## 12. Over-redaction fix (PR #26), before → after
+
+§11 found that D24 (c) cut words that are not people in about 3,230 payments. Fix `f63e3c7`:
+**one-word rule** (a study name with no tag and exactly one word is never cut to nothing by (c); its word
+goes only if it is a surname word of its own text / NCT group, any case, also joined to digits or `_`) and
+**17 hand-kept words** (`wordlists/name_stop_words.txt`, one reason and count each in DECISIONS D24). The
+own-row surname check in `validate.py` / `privacy_scan.py` now also applies the one-word rule, and the
+any-listed-surname check counts kept one-word names (`one_word_names_kept`). Tests
+`test_one_word_study_name_is_not_cut_to_nothing`, `test_privacy_scan_one_word_rule` and the mutation
+`one_word_study_name_is_own_surname` (43 mutations, all killed) fail with each part of the change removed.
+
+**Build.** `20261210T094533Z`, from a clean `git clone` of `f63e3c7` (manifest `code_git_sha` without
+`+dirty`), under `heavy.lock`, detached, by the one-year update route (only `research-2025` fetched, 6
+datasets reused). It passed validation and **is loaded** on :3040 (`open_payments.20261210T094533Z`,
+18,770,219 triples; 18,769,926 N-Triples lines).
+
+| Measure | Before (`20261210T055712Z`) | After (`20261210T094533Z`) |
+|---|---|---|
+| validate.py (all steps required) | pass | **pass** (human spot-check skipped as always) |
+| record trace (2,000 rows) | 85,662 field checks, 0 problems | 85,662 field checks, **0** problems |
+| SHACL violations / classes / predicates | 0 / 9 / 56 | **0** / 9 / 56 |
+| D28 check (name-keyed node with different original names) | 0 | **0** (10,279 nodes, 363,887 payments) |
+| study nodes: all / name-keyed / NCT | 11,010 / 10,279 / 731 | 11,010 / 10,279 / 731; **0** payments regrouped, all 10,279 name-keyed IRIs unchanged |
+| own-row name / own-row surname (with the one-word rule) / whole-graph scan | 0 / 0 / 0 | **0 / 0 / 0** |
+| study names keeping any listed surname outside the stop list (D24 (c) check) | 0 | **0** (10,984 surname words; 1,709 texts keep only stop words; 10 one-word names kept by the one-word rule, 236 payments) |
+| redacted / unredacted twin pairs | 0 (11,186 names, 462 with a tag) | **0** (11,192 names, 420 with a tag) |
+| words replaced by (c), in device rows | 3,425 in 3,414 | **186 in 180** |
+| device rows with `[PI]` in the study name (`20261209T203151Z`: 1,622) | 4,987 | **1,773** |
+| study-name texts with `[PI]` (`20261209T203151Z`: 221) | 314 | **272** |
+| first names removed before a tag (rows) | 32 | 5 |
+| removed surname words still a word of some study name | 8 | **5**: Angle, Cooper, Hammer, Strain (English / hand-kept) and the same company word as in §11 |
+| determinism (stage cache empty, all years re-parsed) | pass | **pass**: 8/8 files byte-identical, sorted N-Triples identical (sha256 `8e64ea33…e7b6894`, 718 s) |
+
+**Payments given back.** Old vs new study name per payment (446,951 payments in both builds): **3,234
+payments** (53 distinct texts) have fewer `[PI]` tags than in `20261210T055712Z`, none has more. 24 words are
+no longer replaced anywhere: the 17 hand-kept words, `Echo` (the first-name rule beside the `MAC` tag), the
+words of the 5 one-word all-capitals study names that had become just `[PI]` (230 payments), and one word
+written with digits in 5 one-word study names (6 payments; not a surname of anyone on those rows).
+Link sets unchanged: `op:ProductCodeLink` 2,940 (same IRIs), `op:udiIdentifier` 442,531,
+`op:PublicationLink` 1,049; review sheet `eval/review/open_payments.csv` **0 of 50 items change**.
+
+**What is still redacted** compared with `20261209T203151Z` (the build before (c)): 180 payments, 48 words,
+classified on the VM by features (own-row person, device-name use, how the word is written across all study
+names, English / first-name / surname counts) and masked context, without printing the word:
+
+| Class | Words | Payments | Verdict |
+|---|---|---|---|
+| surname of a person listed **on the same row**, joined by `_` or digits (`<site>_[PI]_<modality>_CT`, `IRB_[PI], [PI]_…`, `Dr. [PI]_<product>`) | 15 | 38 | **correct**: the 38 catches of §11, all kept |
+| a listed person's surname in a name position on other rows (`UCSF [PI] [PI] AX …`, `<institution> [PI] Advanced Guidance`, `[PI]-TCMF-…`, `[PI]/Masimo …`, `Mount Sinai [PI] [PI] Neuro …`, `(O'[PI])`) | 19 | 77 | **correct** |
+| **over-redaction still left**: `Ganz` (the Swan-Ganz catheter, also in 37 device names), the Kirschner wire (1), an acronym written in capitals 1,210 times in study names (`AKI/[PI]-106`, 7), a specimen term written in capitals 1,695 times (6) | 4 | 51 | **wrong** |
+| unclear: inside codes (`[PI] PS-607 [PI]`, `RX-[PI]-001`, `SRC_NRC-…`), a foundation name, `[PI] Project`, `[PI]-gated` | 10 | 19 | not settled |
+
+(A payment can count in two rows.) §11 put `Ganz` (37 payments) among the cross-row names; it is a catheter
+eponym, so §11's over-redaction count was about 37 too low. Of the about 3,270 payments §11 should have
+counted as over-redaction, 3,234 are given back and **51 are left** (4 words). **Known limitation,
+recorded in DECISIONS D24:**
+
+| Word | Payments | What it is |
+|---|---|---|
+| `ganz` | 37 | the Swan-Ganz catheter (also in 37 device names) |
+| `kirschner` | 1 | Kirschner wire |
+| hash `bdab28c8` | 7 | an acronym in capitals protocol codes (`AKI/[PI]-106`, `VAS/[PI]-105`), written in capitals 1,210 times in study names |
+| hash `f734ad4e` | 6 | a specimen term, written in capitals 1,695 times in study names |
+
+(Hash: first 8 hex digits of SHA-256 of the case-folded word; `replaced_words.py` prints it.) Planned fix: add
+them to the stop list in the next scheduled build. The stop list in code is not changed now, so the loaded
+build matches the code.
+
+**Spot-check by eye** (30 random texts still redacted vs `20261209T203151Z`, seed 16, names masked as `[N]`,
+output kept on the VM): **25 correct** (10 own-row `_` / digit joins such as `UMMC_[PI]_AI_Clinical_CT`,
+`Dr. [PI]_Attune LPS`; `[PI] / Ascada research / …`; `UWMadison [PI] AdvancedImaging …`; `UWMadison [PI]
+Advanced Guidance`; `MUSC 2023 Ct 03 01 [PI] <number>`; `[PI] [PI] [PI] Neuro Clinical 2023`; `IRB, [PI]/[PI],
+MDRG…`; `[PI]-[PI]/Clinical Permance of Masimo …`; `[PI]-SPINE-2022-023`; `[PI]-TCMF-2022-081 … Drs. [PI] and
+[PI]`; `[PI]-TCMF-2023-007`; `UCSF [PI] [PI] AX CBF`; `UCSF [PI] [PI] AX 4D DSA`; `UCSF [PI]/[PI] AT Neuro
+Detection`; `S/M [PI]/[PI] Neuro Clinical AT`; `[N] [PI], In-Kind Shipment`), **2 over-redacted** (`AMI001-08
+AKI/[PI]-106`, `AMI003-08 VAS/[PI]-105`: the capitals acronym above), **3 unclear** (`[PI] PS-607 [PI]`,
+`iCAST RX-[PI]-001`, `[PI] Research & [N] Foundation`). §11's sample (seed 15) was 11 / 11 / 8.
+
+**One-word names kept.** 10 one-word study names (236 payments) have a word that is a listed surname of someone on **other** rows, and the one-word rule keeps them, as the request asked: the 5 all-capitals names that §11 cut to just `[PI]` (219, 5, 4, 1 and 1 payments) and 5 texts of one `Lum001`-style word joined to digits (6 payments). None is a surname of anyone on its own rows (own-row surname check 0, one-word rule included). Masked features: the 219-payment word is no listed person's first name and is in capitals in its only text; two of the 5 capitals words are also common first names (405 and 4,334 rows), which fits acronyms or labels more than surnames.
+
+**kgctl** (`--run-id 20261210T094533Z --conform`, own work dirs, seed 20261208): **L1** as built and after
+conform; L2 errors **4** as built and 4 after conform (§11: 4 after conform), the same 3
+`local-id-property-unmapped` (b) and 1 `nih-pattern-false-positive` (c), both PI-owned; the other L2 checks pass.
+
+**Audit re-run** (`run_audit.py --op` on `20261210T094533Z`, graph not reloaded during the run): device rows
+per year == live CMS API (0 difference, 5 years); reverse sample 100/100; 25 of 27 fields exact on all
+applicable rows. `study_name` **291/297** (was 290/297): each of the 6 is the graph text equal to the live
+text with one tag in place of the removed words (checked by pattern). `teaching_hospital_id` 0/63 as before
+(multi-valued; set membership 63/63). FRINK product codes == graph links 200/200; live AccessGUDID found
+200/200, product codes 198/200 (upstream, as before). Privacy scan: `npi` 0, `full_name` 0, `street_address` 0;
+`npi_equal_to_record_id` 109 (provenance, as before); non-covered entity (organisation) names 614 (was 612,
+kept by design; one more study-name text now shows one).
+
+**Update drills on the final code** (`f63e3c7`, VM, under `heavy.lock`):
+
+| Drill | Result |
+|---|---|
+| one-year rebuild (PY2025 cursor rolled back) | built **this** build: only `research-2025` fetched, validated and loaded; :3040 18,770,219 → 18,770,219 triples; Q01 identical for all 5 years; **ok** |
+| `raw_changed` (PY2021 without every 100th device row: 965 of 96,525) | **ok**: run `20261210T111345Z` validated with q01 = expected from its own raw (95,560 payments / $447,884,292.79), `load` skipped; latest, cursor (restored) and :3040 unchanged |
+| `nothing_new` | **ok**: fetch "nothing new"; latest, cursor, :3040 unchanged |
+| `corrupt` (PY2025 cut to 465,979 of 931,959 records) | **ok**: run `20261210T115043Z` failed validation (reconciliation, connections, competency queries, record trace), not loaded; latest, cursor, :3040 unchanged |
+
+## 13. Fifth and sixth independent checks (PR #26), before → after
+
+**Corrections to §11 / §12.** (1) The "278" study-name texts with `[PI]` given in a message for `094533Z` was a
+triple count; the distinct count is **272**, as in the §12 table. (2) §12 put the over-redaction left in
+`094533Z` at 51 payments (4 words); the fifth check's recount is **71 payments**. A further 11 payments are
+institutions named after a person, still redacted on purpose; with them the verifier counted 82. All 71 are
+given back in `20261210T192927Z` (below).
+
+**What changed** (each part has a test that fails with the part removed; all in DECISIONS D24):
+* fifth check (`6816c5a`, `d6375a3`): own-row surnames matched letter by letter (camelCase glue, `_`, digits, a
+  glued `MD` / initial / particle, a possessive `s`); own and group surnames beat every stop list; an
+  independent own-row check in `validate.py` / `privacy_scan.py` (plain substring of every own surname word of
+  4+ letters, no stop list, separate from the redactor, hits explained one by one by key in
+  `wordlists/own_surname_substrings_ok.txt`); `Dr. <surname>s` and code-like names on other rows; 9 hand-kept
+  words (DUA, AST, ARAS, Ver, Ven, Mali, Dev, Ganz, Kirschner);
+* sixth check (`b99b827`, `b3ecdca`): (A) an own / group surname word also matches a word one edit away;
+  (B) a full name, listed or not, before `MD` / `M.D.` / `DO` / `PhD` / `RN` or after `Dr.` becomes
+  `[investigator]`; (D) the paying company's name words are never a group or other-row surname, and on its own
+  rows the payer's first word stays only in the company-name form (next payer word, or a division word listed
+  by hash in `wordlists/payer_name_forms_ok.txt`: one entry, `<word> Vascular`);
+* third verification of the sixth check (`beb6d67`): (A) from **5** letters (was 6) in the redactor and the
+  validator; (B) every start position is tried, words in capitals, particles (`de la`), `O'` / hyphen / `Mc`
+  forms count, trailing English words after `Dr.` are kept (`Dr. <last> Trial`); the validator's degree check
+  is written independently (string methods, not the redactor's regex). 0 cases of the new (B) forms in this
+  data; tests only.
+
+**Leaks and over-redaction by build** (payments; `192927Z` was loaded until §14):
+
+| Case | `094533Z` | `143936Z` | `170646Z` | **`192927Z`** |
+|---|---|---|---|---|
+| own-row surname glued in a code / `_` / digits (letter level) | 32 | 0 | 0 | **0** |
+| possessive / code-name leaks (cross-row) | 3 / 3 | 0 / 0 | 0 / 0 | **0 / 0** |
+| (A) own-row surname misspelt, 6+ letters | 23 | 23 | 0 | **0** |
+| (A) own-row surname misspelt, 5 letters | 2 | 2 | 2 | **0** |
+| (B) unlisted full name before a degree | 2 | 2 | 0 | **0** |
+| (C) 2-letter surname glued into a code | 1 | 1 | 1 | **1**, documented gap |
+| (D) paying company's word cut | 0 | 195 | 0 | **0** |
+| over-redaction of §12 (corrected count) | 71 | 0 | 0 | **0** |
+
+Old vs new study name per payment, `094533Z` → `192927Z` (446,951 payments in both): **135 change**; **71**
+have fewer tags (16 texts: all the over-redaction above given back) and **64** more (35 texts: the leak rows
+above; a payment can fall in two rows). `170646Z` → `192927Z`: exactly **2 payments** change, both one more
+`[PI]`: the two 5-letter misspellings (masked: `MGH [S] Neurosurgery Clinical AT`, `[S] / UTSouthwestern [N] /
+Evaluation of SEDLine EEG monitoring …`). No other text changes, so no new over-redaction. Study-name texts
+with `[PI]`: 289 → 290.
+
+**Spot-check by eye** (30 random payments of the 135, seed 20, unknown words masked as `[N]`, output kept on
+the VM): **17 newly redacted, all correct** (own-row surnames in name positions: `CCF[PI][N]`, `BWH [PI][N]`,
+`UMMC[PI]Liver [N]`, `NYU[PI][N] [N]`, `HUP[PI][N]`, `SM [PI][PI] [N] Clinical AT`, `[PI]/Performance of [N]
+[N]00057 …` ×5, the (B) text `… [investigator] MD and [investigator] MD`); **13 given back** (`[N] Data
+Collection Study` ×7, `AMI00x AKI/AST-1xx` ×2, `NG3DEV`, `Clinical Evaluation of the [N] CG4+ Cartridge …` ×2,
+`[N]2022-023 - UC [N]`). 0 over-redacted, 0 unclear.
+
+**Validator on `20261210T192927Z`** (all required steps pass):
+
+| Check | Result |
+|---|---|
+| own-row surname, independent (4+ letters as substring; one edit from 5+ letters) | **0** payments with an unexplained hit; 328 hits in 1,049,022 study texts, all from the 9 listed keys; payer-form allowance on 4 texts (2 payments) |
+| own-row name in study / product / mention text | **0** (3,854,173 texts, 441,735 payments) |
+| any listed surname written like a name / full name before a degree or after `Dr.` | **0 / 0** (91 words in 89 rows replaced by the cross-row rule; 10 one-word names kept) |
+| redacted / unredacted twin pairs | **0** (11,191 names, 438 with a tag) |
+| D28 (name-keyed node with different original names) | **0** (10,279 nodes, 363,887 payments) |
+| whole-graph scan: NPI / full name / street address | **0 / 0 / 0** (18,769,926 lines) |
+| record trace (2,000 rows) | 85,662 field checks, **0** problems |
+| SHACL | **0** violations |
+
+The own-row check's label in this build's `validation.json` still said "6+ letters"; the check ran at 5 (the two
+5-letter keys are among its explained hits). The label is fixed in the code after the build (text only).
+
+**Link sets** (`192927Z` vs `170646Z`): `op:ProductCodeLink` 2,940, same IRIs; `op:udiIdentifier` 442,531;
+`op:PublicationLink` 1,049; study nodes 11,010 / 10,279 name-keyed / 731 NCT, **0** payments regrouped, all
+10,279 name-keyed IRIs unchanged; review sheet `eval/review/open_payments.csv` **0 of 50 items change**.
+
+**Determinism** (`192927Z`, stage cache empty, all years re-parsed, 736 s): **8/8 files byte-identical**,
+sorted N-Triples identical (sha256 `d4e4fedd…1e050cf2e`, 18,769,926 lines).
+
+**kgctl** (`--run-id 20261210T192927Z --conform`, sample 361,512 of 18,769,926 triples, seed 20261208):
+**L1** as built and after conform; L2 errors **4** both times, the same 3 `local-id-property-unmapped` (b) and
+1 `nih-pattern-false-positive` (c), both PI-owned; the other L2 checks pass.
+
+**Audit re-run** (`run_audit.py --op` on `192927Z`, graph not reloaded during the run): device rows per year ==
+live CMS API (0 difference, 5 years); reverse sample 100/100; 25 of 27 fields exact on all applicable rows.
+`study_name` **292/297** (was 291/297): each of the 5 is the graph text equal to the live text with one tag in
+place of words (checked by pattern). `teaching_hospital_id` 0/63 as before (multi-valued; set membership
+63/63). FRINK identifier, device, DI and product codes 200/200; live AccessGUDID found 200/200, product codes
+198/200 (upstream, as before); the 41 unresolved DIs are absent from FRINK and live GUDID 41/41. Privacy scan:
+`npi` 0, `full_name` 0, `street_address` 0; `npi_equal_to_record_id` 109 (provenance); non-covered entity
+(organisation) names 614 (kept by design, as in §12).
+
+**Update drills.** The one-year rebuild ran at `beb6d67` and built this build: only `research-2025` fetched,
+6 datasets reused, validated and loaded; :3040 18,770,219 → 18,770,219 triples; Q01 identical for all 5 years;
+**ok**. The other three ran at `b3ecdca` against `20261210T170646Z`:
+
+| Drill | Result |
+|---|---|
+| `raw_changed` (PY2021 without every 100th device row: 965 of 96,525) | **ok**: run `20261210T182352Z` validated with q01 = expected from its own raw (95,560 payments / $447,884,292.79), `load` skipped; cursor restored from backup; latest and :3040 unchanged |
+| `nothing_new` | **ok**: run `20261210T185831Z`, fetch "nothing new" (6 s); latest, cursor, :3040 unchanged |
+| `corrupt` (PY2025 cut to 465,979 of 931,959 records) | **ok**: run `20261210T185909Z` failed validation (7 checks: q20, PDI → GUDID resolution, product-code reach, publication links, CMS API row count 24,988 vs 93,708, record trace, truncation guard), not loaded; cursor, latest and :3040 unchanged |
+
+Why `b3ecdca` stands for `beb6d67` here: the drills test the update path (fetch, cursor, validation gate,
+`latest`, the load switch and rollback). From `b3ecdca` to `beb6d67` only `records.py` and `record_trace.py`
+(study-name redaction and its independent check), one wordlist, tests and DECISIONS changed; none of the
+update-path code. The one-year drill exercised that path again at `beb6d67` itself.
+
+**Known gaps** (DECISIONS D24): (1) a single surname of a person listed on **no** device row (for example a
+site code with a PI's surname, where the PI is no recipient or listed PI of any row) has nothing to match; the
+third verification's heuristic estimate is **about 26–34 payments** in site-code slots, and the true count is
+unknowable without a name dictionary. (2) (C) a 2-letter surname glued into a code on a row that lists no
+people: 1 payment. (3) Payer exemption: a one-word payer never protects its word on its own rows, and a division
+word not on the list is not protected (a new one needs a line in `payer_name_forms_ok.txt` after a check by eye).
+
+## 14. Seventh and eighth independent checks (PR #26), before → after
+
+**What changed** (each part has a test that fails with the part removed; all in DECISIONS D24):
+* seventh check (`8b819a4`, fourth verification of `192927Z`, which found 1 payment): (1) the value after a
+  CMS-style role label (`Professional =`, `PI:`, `Covered Recipient … =` and the like) becomes `[investigator]`
+  when it looks like a person (up to 3 name words, a listed first name or an initial first, else no English
+  word); (2) a hand-kept backstop list by hash, `wordlists/names_redacted_by_hash.txt` (1 key, no name
+  written); (3) overlapping degree / title / role spans are merged before replacing; (4) an all-capitals word of
+  2-4 letters never starts a name before `DO` / `RN`, and `DO` / `RN` is a degree only after a name-like word;
+  (5) `Drs. X and Y`, `Dr.X`, `Dr X's` and `Last, First MD` forms. The validator restates each part
+  independently (`record_trace.degree_names`: string methods, its own role-word list and key reader);
+* eighth check (`ec6ca16`, fifth verification of `213932Z`, which found 1 payment; final, minimal): `DR.` /
+  `DRS.` **with the period** is a title in any case, in the redactor and the validator; an all-capitals `DR`
+  without the period stays (`AutoDx-DR`, `FiberTak DR Bridge`, `Aveir DR`, tests). No other logic changed.
+  D24 records the over-redaction risks the verifier named, **0 cases in this data** (`Provider: Medtronic`,
+  `PI: TAVR Registry`, `Clinician = CRNA Staff`, `Dr. Reddy's` / `Dr. Scholl's`), and the gap of a name
+  after `[investigator]:`.
+
+Each fix was dry-run on the previous build's raw files before its build: exactly 1 payment had to change, and
+exactly 1 did.
+
+**Old vs new study name per payment** (446,951 payments in all three builds; 0 added or dropped):
+
+| Step | Payments changed | The change (name masked) |
+|---|---|---|
+| `192927Z` → `213932Z` | **1** | `… CA2 Professional = [investigator]` (role label; also on the hash list) |
+| `213932Z` → `223408Z` | **1** | `ISR STUDY DR.[investigator] 1ST MILESTONE …` (all-capitals `DR.`) |
+
+No other text changed in either step, so neither fix over-redacted. Role labels in `213932Z`: 17 study-name
+texts (57 payments): 15 already redacted, the 1 new one, and `THE NEW SURGEON: TIME UTILIZATION AND …`
+(2 payments) kept correctly (a looser first version of the rule cut it; the dry run caught that). The other
+seventh-check parts found **0** cases in this data (no garbled overlapping spans, no acronym before `DO` / `RN`
+read as a name, none of the four title / comma forms left): tests only. The validator of `ec6ca16` run on
+`213932Z` flags 1 text (the `DR.` payment); on `223408Z` it flags 0.
+
+**Validator on `20261210T223408Z`** (all required steps pass):
+
+| Check | Result |
+|---|---|
+| full name before a degree, after `Dr.` / `DR.` or a role label, or on the hash list (independent) | **0** |
+| own-row surname, independent (4+ letters as substring; one edit from 5+ letters) | **0** payments with an unexplained hit; 328 hits, all from the 9 listed keys; payer-form allowance on 4 texts; 1,773 surname rows by transform |
+| own-row name in study / product / mention text | **0** (3,854,173 texts, 441,735 payments) |
+| any listed surname written like a name | **0** (91 words in 89 rows replaced by the cross-row rule; 10 one-word names kept) |
+| redacted / unredacted twin pairs | **0** (11,191 names, 440 with a tag) |
+| D28 (name-keyed node with different original names) | **0** (10,279 nodes, 363,887 payments) |
+| whole-graph scan: NPI / full name / street address | **0 / 0 / 0** (18,769,926 lines) |
+| record trace (2,000 rows) | 85,662 field checks, **0** problems |
+| SHACL | **0** violations |
+
+**Link sets** (`223408Z` vs `213932Z`): `op:ProductCodeLink` 2,940, same IRIs, 0 products whose codes changed;
+`op:udiIdentifier` 442,531; `op:PublicationLink` 1,049; study nodes 11,010 / 10,279 name-keyed / 731 NCT,
+**0** payments regrouped, all 10,279 name-keyed IRIs unchanged; review sheet `eval/review/open_payments.csv`
+**0 of 50 items change**.
+
+**Determinism** (`223408Z`, stage cache empty, all years re-parsed, 751 s): **8/8 files byte-identical**,
+sorted N-Triples identical (sha256 `38c43a51…2f6a3`, 18,769,926 lines).
+
+**kgctl** (`--run-id 20261210T223408Z --conform`, sample 361,512 of 18,769,926 triples, seed 20261208):
+**L1** as built and after conform; L2 errors **4** both times, the same 3 `local-id-property-unmapped` (b) and
+1 `nih-pattern-false-positive` (c), both PI-owned; the other L2 checks pass.
+
+**Audit re-run** (`run_audit.py --op` on `223408Z`, graph not reloaded during the run): device rows per year ==
+live CMS API (0 difference, 5 years); reverse sample 100/100; 25 of 27 fields exact on all applicable rows.
+`study_name` **292/297**: each of the 5 is the live text with one tag in place of words (checked by pattern,
+5/5). `teaching_hospital_id` 0/63 as before (multi-valued; set membership 63/63). FRINK identifier, device,
+DI and product codes 200/200; live AccessGUDID found 200/200, product codes 198/200 (changed upstream, as
+before); the 41 unresolved DIs are absent from FRINK and live GUDID 41/41. Privacy scan: `npi` 0,
+`full_name` 0, `street_address` 0; `npi_equal_to_record_id` 109 (provenance); non-covered entity
+(organisation) names 614 (kept by design).
+
+**Update drills: not re-run.** They test the update path (fetch, cursor, validation gate, `latest`, the load
+switch and rollback); from `b3ecdca` (§13 drills) to `ec6ca16` only the study-name redaction, its independent
+check, one new wordlist, tests and Markdown changed, none of the update-path code. Both builds here went
+through that path end to end (fetch, transform, validate, load on :3040 through the locked loader).
+
+**Known gaps** (DECISIONS D24), unchanged except for one addition: (1) a single surname of a person listed on
+**no** device row, estimated at **about 26–34 payments**; (2) (C) a 2-letter surname glued into a code on a
+row that lists no people: still 1 payment; (3) the payer exemption limits of §13; (4) new: a name after a label
+that is itself a tag (`[investigator]: <name>`) is not read as a role label; and the over-redaction risks
+above (0 cases).
 
 ## Reproduce
 

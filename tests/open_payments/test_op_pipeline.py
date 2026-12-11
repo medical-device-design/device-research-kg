@@ -117,14 +117,14 @@ def test_product_code_and_publication_link_nodes(built):
     assert codes == ["DXY", "LLN", "LWP", "MQB"]  # MQB: second GUDID device record sharing the HIBCC DI
     for link in links:
         assert g.value(link, OP.method) == Literal("gudid-di-exact")
-        assert Decimal(str(g.value(link, OP.confidence))) == 1
+        assert Decimal(str(g.value(link, OP.matchScore))) == 1
         assert "GUDID" in str(g.value(link, OP.evidence))
     study = URIRef(ID + "study/nct/nct01234567")
     assert g.value(study, OP.clinicalTrialsStudy) == URIRef(
         "https://bmedesign.org/clinical-trials-kg/id/study/NCT01234567"
     )
     pubs = {
-        str(g.value(x, OP.pmid)): Decimal(str(g.value(x, OP.confidence)))
+        str(g.value(x, OP.pmid)): Decimal(str(g.value(x, OP.matchScore)))
         for x in g.subjects(RDF.type, OP.PublicationLink)
     }
     assert pubs == {"12345678": Decimal("1.0"), "23456789": Decimal("0.5")}
@@ -193,3 +193,27 @@ def test_validate_passes_on_fixture(built):
     steps = {k: s["status"] for k, s in val["steps"].items()}
     assert r.returncode == 0, json.dumps(val["steps"], indent=1)[:4000]
     assert steps["reconciliation"] == "pass" and steps["connections"] == "pass" and steps["format"] == "pass"
+
+
+def test_family_conformance(built):
+    """docs/CONFORMANCE.md step 2 for open_payments: A1 retrievedAt is xsd:date, A2 void.ttl in the family
+    form, A6 the 0-1 link score is op:matchScore (never op:confidence), A7 organisations are core:Organization."""
+    from common import void
+
+    _, _, out, g = built
+    core = Namespace("https://bmedesign.org/core/ns/")
+    vt = (out / "void.ttl").read_text(encoding="utf-8")
+    assert void.problems(vt) == []
+    assert void.problems(vt.replace("owl:versionInfo", "rdfs:comment")) != []  # the check can fail
+    assert void.top_datasets(vt) == {
+        URIRef("https://bmedesign.org/open-payments-kg/id/dataset/open_payments_kg")
+    }
+    dates = {o.datatype for o in g.objects(None, core.retrievedAt)}
+    vdates = {o.datatype for o in Graph().parse(data=vt, format="turtle").objects(None, core.retrievedAt)}
+    assert dates == vdates == {XSD.date}
+    assert not list(g.subjects(OP.confidence, None)) and list(g.subjects(OP.matchScore, None))
+    orgs = set(g.subjects(RDF.type, core.Organization))
+    assert orgs == set(g.subjects(RDF.type, OP.Manufacturer)) | set(g.subjects(RDF.type, OP.TeachingHospital))
+    assert orgs and all(
+        len(list(g.objects(o, URIRef("http://www.w3.org/2000/01/rdf-schema#label")))) == 1 for o in orgs
+    )

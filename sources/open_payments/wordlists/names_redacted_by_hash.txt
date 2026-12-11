@@ -1,0 +1,4 @@
+# Names redacted to '[investigator]' wherever they stand in a study name: a backstop for full names of people
+# listed on no device row that no rule may catch (D24, seventh check). One per line:
+# <sha256 of the name's letter runs, case-folded, joined by one space; first 16 hex>	<reason>. No name is written.
+27d8d86dbaebc640	5 + 8 letters: an unlisted person's full name after 'Professional =' in one site-code study name (1 payment, fourth verification of build 20261210T192927Z); also caught by the role-label rule
