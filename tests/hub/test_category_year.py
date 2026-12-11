@@ -120,6 +120,19 @@ def test_read_export_rejects_bad_keys(tmp_path):
         sources.read_export(p, "open_payments")
 
 
+def test_crm_export_keeps_edition_and_is_not_cc0(tmp_path):
+    p = tmp_path / "category_year.csv"
+    p.write_text(
+        "product_code,year,edition,us_malfunctions,coverage\n"
+        "DXY,2017,2017-2,1765,Abbott CRM PPR 2017-2 (cumulative since approval; Abbott models only)\n"
+    )
+    df, info = sources.read_export(p, "crm_performance")
+    assert list(df.columns) == ["product_code", "year", "crm_edition", "crm_us_malfunctions"]
+    assert df.loc[0, "crm_edition"] == "2017-2" and info["coverage"]
+    g = table.Group("crm", "Abbott CRM", (2017, 2017), {"DXY"}, df, [])
+    assert rdf.licence([g])[0] != rdf.CC0
+
+
 def test_checks_pass_and_detect_violation(drkg_root):
     _, df, groups, _ = build(drkg_root)
     assert check_table(df, groups)["passed"]
