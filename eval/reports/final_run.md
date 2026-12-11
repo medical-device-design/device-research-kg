@@ -28,7 +28,7 @@ coordinating session (not re-counted in this run).
 | step | result | time |
 |---|---|---:|
 | integration suite (`scripts/integration_check.sh --benchmark`) | 68 checks: **58 pass, 3 warn, 7 fail, 0 skip** (rc 1); cross-dataset benchmark rebuilt | 16.6 min |
-| kgctl (`scripts/kgctl_check.sh all`, gate L2) | device_cyber **L2**; open_payments, hc_incidents, crm_performance, hub **L1** (L1 0 errors everywhere) (rc 1) | 28.1 min |
+| kgctl (`scripts/kgctl_check.sh all`, gate L2) | **L1 for all five, 0 L1 errors**; device_cyber **L2**; the other four fail the L2 gate (licence not CC0, OP core-id mappings) (rc 1) | 28.1 min |
 | pytest (offline) | **742 passed**, 9 skipped, 1 xfailed, 0 failed | 19.1 min |
 | pytest `-m vm` | 1 passed | 14 s |
 | pytest `-m network` | 1 passed | 1 s |
@@ -50,27 +50,38 @@ exited 0 at 23:55Z).
   of the earlier run are gone with #26's study key); hub includes all four sources; fault columns add up; hub RDF
   equals the hub CSV.
 
-### Integration: the 7 failures (all upstream defects found earlier, none a suite fault)
+### Integration: the 7 failures, triaged (all 7 also failed in the 2026-12-10 dry run; none is a suite fault)
 
-| check | defect | owner |
-|---|---|---|
-| `C9.hub_vs_raw.device_cyber`, `C9.hub_vs_export.device_cyber` | hub writes **0** where the source has no value: `cyber_max_cvss` and `cyber_share_cves_vendor_fix` in 904 of 1,045 cells (e.g. BRY 2016). Totals agree; blank ≠ 0 | hub |
-| `C9.hub_vs_export.hc_incidents` | same blank → 0 for `ca_top_problem_l1_1..3` (36,874 / 39,238 / 40,930 of 44,776 rows); every count column total equal | hub |
-| `A4.provenance.hub` | the hub's `core:sourceDataset` is one string literal ("medical-device-kg on FRINK …; hc_incidents run …"), not a dataset IRI | hub |
-| `A4.provenance.hc_incidents` | `…/hc-device-incidents-kg/id/licence/health-canada-mdi-terms-of-use` (dct:LicenseDocument) has no `core:sourceDataset` | hc_incidents |
-| `A3.shared_property_datatypes` | `core:sourceDataset` is an IRI everywhere except the hub literal above (`core:retrievedAt` is now `xsd:date` in every source) | hub |
-| `A3.predicate_datatypes` | 4 predicates mix term kinds (`dct:license` IRI vs string in crm / hub; `skos:prefLabel` / `skos:definition` plain string in hc vs `@en` in crm; `core:sourceDataset` above) and 4 hub predicates mix `xsd:decimal` with `xsd:integer` (`opAmountUsd`, `cyberMaxCvss`, `cyberShareCvesVendorFix`, `crmUsMalfunctionsPer1000Registered`) | hub, hc_incidents, crm_performance |
+Kinds: **data** = a wrong value in the published data; **model** = right values, but a modelling / datatype
+convention the union needs is broken. No failure is a precision or formatting difference.
+
+| check | kind | evidence | owner |
+|---|---|---|---|
+| `C9.hub_vs_raw.device_cyber`, `C9.hub_vs_export.device_cyber` | data | `cyber_max_cvss` and `cyber_share_cves_vendor_fix`: in all 904 mismatching cells (of 1,045) the export and the raw recount are **blank** (no CVE linked that year) and the hub has `0.0`. Example: BRY 2016 hub `0.0` / export blank / raw blank; same for BRY 2017 and BRY 2019. Every cell where both have a value is equal (e.g. BRY 2018 max CVSS 6.8 = 6.8; `1.0` vs `1.000` is normalized by the check). A max CVSS of 0.0 reads as a real score. | hub |
+| `C9.hub_vs_export.hc_incidents` | data | `ca_top_problem_l1_1..3`: in all 36,874 / 39,238 / 40,930 mismatching rows (of 44,776) the export is **blank** (no problem code that year) and the hub has the label `0`. Every row where both are filled is identical (e.g. BRY 2022 "A05 Mechanical Problem (1)"), so it is not tie-breaking. `hub_vs_raw.hc_incidents` passes because its recount covers the count and fault columns, not the top-problem labels. | hub |
+| `A4.provenance.hub` | model | the hub's `core:sourceDataset` is one string literal listing its inputs ("medical-device-kg on FRINK …; hc_incidents run 20261210T041134Z; …"); `core:sourceDataset` is an IRI to the node's own dataset in every other graph. Citing the inputs is intended; the property used for it is not. | hub |
+| `A3.shared_property_datatypes` | model | the same literal: `core:sourceDataset` is an IRI in 2.68 M triples and a string in 1 (hub). `core:retrievedAt` is now `xsd:date` everywhere. | hub |
+| `A3.predicate_datatypes` | model | 4 predicates mix term kinds: `dct:license` IRI (OP, hc, cyber) vs string (crm, hub); `skos:prefLabel` / `skos:definition` plain string in hc vs `@en` in crm; `core:sourceDataset` (above). 4 hub predicates mix `xsd:decimal` with `xsd:integer`: `opAmountUsd`, `cyberMaxCvss`, `cyberShareCvesVendorFix`, `crmUsMalfunctionsPer1000Registered`. | hub, hc_incidents, crm_performance |
+| `A4.provenance.hc_incidents` | model | 1 node without `core:sourceDataset`: `…/hc-device-incidents-kg/id/licence/health-canada-mdi-terms-of-use` (dct:LicenseDocument); every other hc node has it. | hc_incidents |
 
 Warnings: `rel:` (device-reliability-kg) not in `common.iri.PREFIXES`; device_cyber's description nodes are
 several per-feed datasets; FRINK states 47 GUDID identifier → device links in one direction only (owner: the
 existing FRINK medical-device-kg; the suite follows both directions).
 
-### kgctl L2 errors (as built)
+### kgctl
 
-open_payments `L2-COREIDS` 4 errors (28,742 in the first build); hc_incidents, crm_performance and hub
-`L2-METADATA` 1 error each, the same class main's `eval/reports/kgctl.md` records, where `kgctl conform` brings
-crm_performance and the hub to L2. Details: `final-20261211T011001Z/kgctl-reports/kgctl.md` on the VM;
-`eval/reports/kgctl*.json` in the repo were not overwritten by this run.
+**L1 passes for all five graphs with 0 errors** (L1-SYNTAX, L1-LICENSED, L1-PROV, L1-LABEL, L1-SCRUB,
+L1-CORE-OWNERSHIP). L2, as built:
+
+* device_cyber: **L2**, 0 errors.
+* hc_incidents, crm_performance, hub: 1 `L2-METADATA` error each, "dataset licence is not CC0". The licence is the
+  sources' terms (an open-licence decision for the PI), not a data defect.
+* open_payments: 4 `L2-COREIDS` errors, "local property carries a shared identifier but has no core mapping":
+  `nctId`, `pmid`, `fdaProductCode`, `nihProjectNumber` (suggested `core:` rows). The first build had 28,742.
+
+kgctl also prints "shortname must be lowercase, hyphenated and end in -kg" for every graph, device_cyber's
+included, without failing a level. Details: `final-20261211T011001Z/kgctl-reports/kgctl.md` on the VM; the repo's
+`eval/reports/kgctl*.json` were not overwritten.
 
 ## Open Payments privacy limits (DECISIONS D24, documented, unchanged)
 
