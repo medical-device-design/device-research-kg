@@ -90,6 +90,7 @@ def column_doc(groups) -> list[dict]:
             "label": m.label,
             "source": m.source,
             "description": m.description,
+            "blank_when_covered": m.blank_ok,
             "coverage_years": list(g.years),
             "codes": "all product codes" if g.codes is None else f"{len(g.codes)} linked codes",
         }

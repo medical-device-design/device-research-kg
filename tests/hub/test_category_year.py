@@ -142,6 +142,43 @@ def test_checks_pass_and_detect_violation(drkg_root):
     assert not res["passed"] and "fda_mdr_reports" in res["zero_vs_missing_violations"]
 
 
+def test_undefined_measures_stay_blank_not_zero(drkg_root, tmp_path):
+    """A year with no CVEs has no vendor-fix share and no max CVSS; a year with no problem code has no top
+    problem. Covered, but undefined: blank in the table and no RDF triple, never 0 / "0"."""
+    out = drkg_root / "device_cyber" / "out" / "r1"
+    out.mkdir(parents=True)
+    (out / "category_year.csv").write_text(
+        "product_code,year,advisories,cves,share_cves_vendor_fix,max_cvss\n"
+        "DZI,2023,1,0,,\n"
+        "DZI,2024,1,2,0.5,7.5\n"
+    )
+    _, df, groups, _ = build(drkg_root)
+    # HC: 2025 has no problem code -> blank label; 2024 keeps its label; counts stay 0 when covered
+    assert pd.isna(cell(df, "DZI", 2025, "ca_top_problem_l1_1"))
+    assert cell(df, "DZI", 2024, "ca_top_problem_l1_1") == "A05 Mechanical Problem (2)"
+    assert cell(df, "DZI", 2025, "ca_incidents") == 0
+    # cyber: no CVEs -> share and max undefined; the counts are observed zeros
+    assert pd.isna(cell(df, "DZI", 2023, "cyber_share_cves_vendor_fix"))
+    assert pd.isna(cell(df, "DZI", 2023, "cyber_max_cvss"))
+    assert cell(df, "DZI", 2023, "cyber_cves") == 0
+    assert cell(df, "DZI", 2024, "cyber_max_cvss") == 7.5
+    assert cell(df, "DZI", 2024, "cyber_share_cves_vendor_fix") == 0.5
+    by_col = {m.column: m for g in groups for m in g.measures}
+    assert by_col["cyber_max_cvss"].blank_ok and not by_col["cyber_cves"].blank_ok
+    assert check_table(df, groups)["passed"]
+    rdf_out = tmp_path / "rdf"
+    rdf.write_graph(df, groups, rdf_out, "20261208T000000Z", "2026-12-08T00:00:00Z")
+    g = Graph()
+    for p in rdf_out.glob("*.nt"):
+        g.parse(p, format="nt")
+    node = URIRef("https://bmedesign.org/device-hub/id/product-code-year/dzi/2023")
+    vals = {str(p).removeprefix(HUBNS): o.toPython() for p, o in g.predicate_objects(node)}
+    assert vals["cyberCves"] == 0
+    assert "cyberMaxCvss" not in vals and "cyberShareCvesVendorFix" not in vals
+    n25 = URIRef("https://bmedesign.org/device-hub/id/product-code-year/dzi/2025")
+    assert not any(str(p).endswith("caTopProblemL11") for p in g.predicates(n25))
+
+
 def test_rdf_summary(drkg_root, tmp_path):
     f, df, groups, _ = build(drkg_root)
     out = tmp_path / "out"

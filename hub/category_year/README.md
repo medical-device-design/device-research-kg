@@ -20,8 +20,14 @@ Outputs in `$DRKG_ROOT/hub/out/<run-id>/` (`hub/latest` points at the last good 
 * **`0` = observed zero**: the source covers this code in this year and recorded nothing.
 * **empty / null = not covered**: the year is outside the source's window, or the source does not link this
   product code at all (e.g. Health Canada uses its own codes; only accepted links are covered).
+* **empty / null in a covered year = undefined**, only for measures that are not counts: a ratio with no
+  denominator, a maximum of nothing, a top-N label when there was nothing to rank
+  (`cyber_share_cves_vendor_fix` and `cyber_max_cvss` in a year with no CVEs, `ca_top_problem_l1_1..3` in a
+  year with no problem code). The hub keeps the source's blank there: never `0`, and no RDF triple.
+  `category_year.json` marks them `"blank_when_covered": true`; a source column gets the mark when its
+  export has blanks.
 * Every column group has a boolean **`cov_<group>`** column. `hub/build.py` refuses to publish a build where
-  a covered numeric cell is null or an uncovered cell has a value (`validation.json` →
+  a covered count cell is null or an uncovered cell has a value (`validation.json` →
   `zero_vs_missing_consistent`).
 * `partial_year` = 2026 (data run to Oct–Dec 2026 depending on the source); never compare it with full years.
 

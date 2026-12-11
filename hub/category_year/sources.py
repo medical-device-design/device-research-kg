@@ -80,6 +80,8 @@ def source_group(key: str, root: Path | None = None) -> tuple[Group | None, dict
             c,
             title,
             f"Column `{c.split('_', 1)[1]}` of {key}/category_year.csv",
+            # a blank in a covered row means "undefined" (e.g. share or max with no CVEs, no top problem)
+            blank_ok=bool(df[c].isna().any()),
         )
         for c in df.columns
         if c not in ("product_code", "year")
