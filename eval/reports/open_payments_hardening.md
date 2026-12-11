@@ -17,9 +17,12 @@ Builds:
   words), clean checkout of `f63e3c7`.
 * `20261210T143936Z`, `20261210T170646Z`: the rebuilds for the fifth and sixth independent checks (§13), clean
   checkouts of `d6375a3` and `b3ecdca`.
-* `20261210T192927Z`: **now loaded** (18,770,219 triples on :3040). The rebuild for the third verification of
-  the sixth check (§13: misspelt surnames from 5 letters, degree / title names at every start), clean checkout
-  of `beb6d67`. Later commits change Markdown, one check label and a test docstring only.
+* `20261210T192927Z`: the rebuild for the third verification of the sixth check (§13: misspelt surnames from
+  5 letters, degree / title names at every start), clean checkout of `beb6d67`.
+* `20261210T213932Z`: the rebuild for the seventh check (§14: role labels, hash list, merged spans), clean
+  checkout of `8b819a4`.
+* `20261210T223408Z`: **now loaded** (18,770,219 triples on :3040). The rebuild for the eighth check (§14:
+  `DR.` / `DRS.` with the period in any case), clean checkout of `ec6ca16`. Later commits change Markdown only.
 
 Every check below is automated (CI on fixtures and/or a `validate.py` step on every real build) and has been
 shown to **fail** on deliberately broken input.
@@ -641,9 +644,9 @@ given back in `20261210T192927Z` (below).
   is written independently (string methods, not the redactor's regex). 0 cases of the new (B) forms in this
   data; tests only.
 
-**Leaks and over-redaction by build** (payments; "now" is the loaded build):
+**Leaks and over-redaction by build** (payments; `192927Z` was loaded until §14):
 
-| Case | `094533Z` | `143936Z` | `170646Z` | **`192927Z` (now)** |
+| Case | `094533Z` | `143936Z` | `170646Z` | **`192927Z`** |
 |---|---|---|---|---|
 | own-row surname glued in a code / `_` / digits (letter level) | 32 | 0 | 0 | **0** |
 | possessive / code-name leaks (cross-row) | 3 / 3 | 0 / 0 | 0 / 0 | **0 / 0** |
@@ -725,6 +728,87 @@ third verification's heuristic estimate is **about 26–34 payments** in site-co
 unknowable without a name dictionary. (2) (C) a 2-letter surname glued into a code on a row that lists no
 people: 1 payment. (3) Payer exemption: a one-word payer never protects its word on its own rows, and a division
 word not on the list is not protected (a new one needs a line in `payer_name_forms_ok.txt` after a check by eye).
+
+## 14. Seventh and eighth independent checks (PR #26), before → after
+
+**What changed** (each part has a test that fails with the part removed; all in DECISIONS D24):
+* seventh check (`8b819a4`, fourth verification of `192927Z`, which found 1 payment): (1) the value after a
+  CMS-style role label (`Professional =`, `PI:`, `Covered Recipient … =` and the like) becomes `[investigator]`
+  when it looks like a person (up to 3 name words, a listed first name or an initial first, else no English
+  word); (2) a hand-kept backstop list by hash, `wordlists/names_redacted_by_hash.txt` (1 key, no name
+  written); (3) overlapping degree / title / role spans are merged before replacing; (4) an all-capitals word of
+  2-4 letters never starts a name before `DO` / `RN`, and `DO` / `RN` is a degree only after a name-like word;
+  (5) `Drs. X and Y`, `Dr.X`, `Dr X's` and `Last, First MD` forms. The validator restates each part
+  independently (`record_trace.degree_names`: string methods, its own role-word list and key reader);
+* eighth check (`ec6ca16`, fifth verification of `213932Z`, which found 1 payment; final, minimal): `DR.` /
+  `DRS.` **with the period** is a title in any case, in the redactor and the validator; an all-capitals `DR`
+  without the period stays (`AutoDx-DR`, `FiberTak DR Bridge`, `Aveir DR`, tests). No other logic changed.
+  D24 records the over-redaction risks the verifier named, **0 cases in this data** (`Provider: Medtronic`,
+  `PI: TAVR Registry`, `Clinician = CRNA Staff`, `Dr. Reddy's` / `Dr. Scholl's`), and the gap of a name
+  after `[investigator]:`.
+
+Each fix was dry-run on the previous build's raw files before its build: exactly 1 payment had to change, and
+exactly 1 did.
+
+**Old vs new study name per payment** (446,951 payments in all three builds; 0 added or dropped):
+
+| Step | Payments changed | The change (name masked) |
+|---|---|---|
+| `192927Z` → `213932Z` | **1** | `… CA2 Professional = [investigator]` (role label; also on the hash list) |
+| `213932Z` → `223408Z` | **1** | `ISR STUDY DR.[investigator] 1ST MILESTONE …` (all-capitals `DR.`) |
+
+No other text changed in either step, so neither fix over-redacted. Role labels in `213932Z`: 17 study-name
+texts (57 payments): 15 already redacted, the 1 new one, and `THE NEW SURGEON: TIME UTILIZATION AND …`
+(2 payments) kept correctly (a looser first version of the rule cut it; the dry run caught that). The other
+seventh-check parts found **0** cases in this data (no garbled overlapping spans, no acronym before `DO` / `RN`
+read as a name, none of the four title / comma forms left): tests only. The validator of `ec6ca16` run on
+`213932Z` flags 1 text (the `DR.` payment); on `223408Z` it flags 0.
+
+**Validator on `20261210T223408Z`** (all required steps pass):
+
+| Check | Result |
+|---|---|
+| full name before a degree, after `Dr.` / `DR.` or a role label, or on the hash list (independent) | **0** |
+| own-row surname, independent (4+ letters as substring; one edit from 5+ letters) | **0** payments with an unexplained hit; 328 hits, all from the 9 listed keys; payer-form allowance on 4 texts; 1,773 surname rows by transform |
+| own-row name in study / product / mention text | **0** (3,854,173 texts, 441,735 payments) |
+| any listed surname written like a name | **0** (91 words in 89 rows replaced by the cross-row rule; 10 one-word names kept) |
+| redacted / unredacted twin pairs | **0** (11,191 names, 440 with a tag) |
+| D28 (name-keyed node with different original names) | **0** (10,279 nodes, 363,887 payments) |
+| whole-graph scan: NPI / full name / street address | **0 / 0 / 0** (18,769,926 lines) |
+| record trace (2,000 rows) | 85,662 field checks, **0** problems |
+| SHACL | **0** violations |
+
+**Link sets** (`223408Z` vs `213932Z`): `op:ProductCodeLink` 2,940, same IRIs, 0 products whose codes changed;
+`op:udiIdentifier` 442,531; `op:PublicationLink` 1,049; study nodes 11,010 / 10,279 name-keyed / 731 NCT,
+**0** payments regrouped, all 10,279 name-keyed IRIs unchanged; review sheet `eval/review/open_payments.csv`
+**0 of 50 items change**.
+
+**Determinism** (`223408Z`, stage cache empty, all years re-parsed, 751 s): **8/8 files byte-identical**,
+sorted N-Triples identical (sha256 `38c43a51…2f6a3`, 18,769,926 lines).
+
+**kgctl** (`--run-id 20261210T223408Z --conform`, sample 361,512 of 18,769,926 triples, seed 20261208):
+**L1** as built and after conform; L2 errors **4** both times, the same 3 `local-id-property-unmapped` (b) and
+1 `nih-pattern-false-positive` (c), both PI-owned; the other L2 checks pass.
+
+**Audit re-run** (`run_audit.py --op` on `223408Z`, graph not reloaded during the run): device rows per year ==
+live CMS API (0 difference, 5 years); reverse sample 100/100; 25 of 27 fields exact on all applicable rows.
+`study_name` **292/297**: each of the 5 is the live text with one tag in place of words (checked by pattern,
+5/5). `teaching_hospital_id` 0/63 as before (multi-valued; set membership 63/63). FRINK identifier, device,
+DI and product codes 200/200; live AccessGUDID found 200/200, product codes 198/200 (changed upstream, as
+before); the 41 unresolved DIs are absent from FRINK and live GUDID 41/41. Privacy scan: `npi` 0,
+`full_name` 0, `street_address` 0; `npi_equal_to_record_id` 109 (provenance); non-covered entity
+(organisation) names 614 (kept by design).
+
+**Update drills: not re-run.** They test the update path (fetch, cursor, validation gate, `latest`, the load
+switch and rollback); from `b3ecdca` (§13 drills) to `ec6ca16` only the study-name redaction, its independent
+check, one new wordlist, tests and Markdown changed, none of the update-path code. Both builds here went
+through that path end to end (fetch, transform, validate, load on :3040 through the locked loader).
+
+**Known gaps** (DECISIONS D24), unchanged except for one addition: (1) a single surname of a person listed on
+**no** device row, estimated at **about 26–34 payments**; (2) (C) a 2-letter surname glued into a code on a
+row that lists no people: still 1 payment; (3) the payer exemption limits of §13; (4) new: a name after a label
+that is itself a tag (`[investigator]: <name>`) is not read as a role label; and the over-redaction risks
+above (0 cases).
 
 ## Reproduce
 
