@@ -21,12 +21,18 @@ FRINK = os.environ.get("HUB_FRINK", sparql.FRINK_MDKG)
 LEGACY = os.environ.get("HUB_LEGACY", sparql.LEGACY_3031)
 LOCAL = os.environ.get("HUB_LOCAL", sparql.LOCAL_3040)
 
-# The three new sources (spec §2) and the prefix their columns get in the hub table.
-SOURCE_PREFIX = {"hc_incidents": "ca", "open_payments": "op", "device_cyber": "cyber"}
+# The new sources (spec §2) and the prefix their columns get in the hub table.
+SOURCE_PREFIX = {
+    "hc_incidents": "ca",
+    "open_payments": "op",
+    "device_cyber": "cyber",
+    "crm_performance": "crm",
+}
 SOURCE_TITLE = {
     "hc_incidents": "Health Canada Medical Device Incidents",
     "open_payments": "CMS Open Payments (research payments)",
     "device_cyber": "CISA ICS medical advisories + NVD",
+    "crm_performance": "Abbott CRM Product Performance Reports",
 }
 
 # Sources whose data is not CC0. Their columns in the hub are counts derived from that data, so the hub's
@@ -34,10 +40,12 @@ SOURCE_TITLE = {
 NON_CC0_SOURCES = {
     "hc_incidents": "Health Canada Medical Devices System incident extract, used under Health Canada's terms of "
     "use (reference the data; not CC0)",
+    "crm_performance": "facts (numbers, model numbers, dates) from the Abbott CRM Product Performance Report, "
+    "(c) Abbott, each cited to edition and page; not CC0 (pending PI decision)",
 }
 
 # Named endpoints the MCP server and templates may use. ``local:<dataset>`` = :3040 dataset.
-LOCAL_DATASETS = ("hub", "open_payments", "hc_incidents", "device_cyber")
+LOCAL_DATASETS = ("hub", "open_payments", "hc_incidents", "device_cyber", "crm_performance")
 
 
 def endpoint_url(name: str) -> str:

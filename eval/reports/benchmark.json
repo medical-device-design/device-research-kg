@@ -104,18 +104,18 @@
  "latency": {
   "web_search": {
    "n": 48,
-   "p50": 0.076,
-   "p95": 0.19
+   "p50": 0.012,
+   "p95": 0.122
   },
   "web_category": {
    "n": 42,
    "p50": 0.014,
-   "p95": 0.023
+   "p95": 0.02
   },
   "web_source_entity": {
    "n": 3,
-   "p50": 0.081,
-   "p95": 0.128
+   "p50": 0.039,
+   "p95": 0.144
   },
   "mcp_find_entity": {
    "n": 47,
@@ -124,18 +124,18 @@
   },
   "mcp_category_summary": {
    "n": 42,
-   "p50": 0.007,
-   "p95": 0.014
+   "p50": 0.008,
+   "p95": 0.015
   },
   "mcp_run_verified_query": {
    "n": 60,
-   "p50": 0.053,
-   "p95": 0.448
+   "p50": 0.052,
+   "p95": 0.434
   },
   "sparql_template": {
    "n": 60,
    "p50": 0.05,
-   "p95": 0.452
+   "p95": 0.43
   }
  },
  "per_question": [
@@ -274,7 +274,7 @@
    "route_ok1": true,
    "route_ok3": true,
    "answer_reproduced": true,
-   "rows": 46
+   "rows": 60
   },
   {
    "id": "R14",
@@ -612,7 +612,7 @@
    "route_ok3": true,
    "search_rank": 1,
    "answer_reproduced": true,
-   "rows": 9
+   "rows": 8
   },
   {
    "id": "D15",
@@ -803,57 +803,57 @@
   {
    "path": "/code/DZE",
    "status": 200,
-   "first": 0.017,
+   "first": 0.018,
    "p50": 0.017
   },
   {
    "path": "/cve/CVE-2016-5084",
    "status": 200,
-   "first": 0.077,
-   "p50": 0.043
+   "first": 0.051,
+   "p50": 0.051
   },
   {
    "path": "/advisory/ICSMA-16-279-01",
    "status": 200,
-   "first": 0.068,
-   "p50": 0.046
+   "first": 0.041,
+   "p50": 0.041
   },
   {
    "path": "/cwe/CWE-798",
    "status": 200,
-   "first": 0.036,
-   "p50": 0.034
+   "first": 0.033,
+   "p50": 0.032
   },
   {
    "path": "/entity?iri=https%3A%2F%2Fbmedesign.org%2Fopen-payments-kg%2Fid%2Fstudy%2Fnct%2Fnct03735667",
    "status": 200,
-   "first": 0.149,
-   "p50": 0.134
+   "first": 0.133,
+   "p50": 0.129
   },
   {
    "path": "/search?q=insulin+pump",
    "status": 200,
-   "first": 0.006,
-   "p50": 0.005
+   "first": 0.007,
+   "p50": 0.006
   }
  ],
- "raw_all_codes_recalls_by_year_s": 1.5,
+ "raw_all_codes_recalls_by_year_s": 1.0,
  "perf": [
   {
    "code": "DZE",
-   "recalls_by_year": 0.16,
-   "k510_by_year": 0.04,
+   "recalls_by_year": 0.02,
+   "k510_by_year": 0.03,
    "mdr_by_year": 0.02,
-   "raw_total": 0.22,
-   "page": 0.019
+   "raw_total": 0.07,
+   "page": 0.02
   },
   {
    "code": "FRN",
-   "recalls_by_year": 0.03,
-   "k510_by_year": 0.03,
+   "recalls_by_year": 0.02,
+   "k510_by_year": 0.02,
    "mdr_by_year": 0.01,
-   "raw_total": 0.07,
-   "page": 0.013
+   "raw_total": 0.05,
+   "page": 0.014
   },
   {
    "code": "LZG",
@@ -861,23 +861,23 @@
    "k510_by_year": 0.01,
    "mdr_by_year": 0.01,
    "raw_total": 0.03,
-   "page": 0.01
+   "page": 0.011
   },
   {
    "code": "DQY",
-   "recalls_by_year": 0.03,
-   "k510_by_year": 0.03,
+   "recalls_by_year": 0.02,
+   "k510_by_year": 0.02,
    "mdr_by_year": 0.01,
-   "raw_total": 0.07,
-   "page": 0.014
+   "raw_total": 0.06,
+   "page": 0.015
   },
   {
    "code": "QKQ",
    "recalls_by_year": 0.01,
-   "k510_by_year": 0.35,
-   "mdr_by_year": 0.15,
-   "raw_total": 0.51,
-   "page": 0.007
+   "k510_by_year": 0.01,
+   "mdr_by_year": 0.01,
+   "raw_total": 0.03,
+   "page": 0.008
   }
  ]
 }

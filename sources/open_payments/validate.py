@@ -78,6 +78,7 @@ OTHER_TERMS = {
     "https://bmedesign.org/core/ns/retrievedAt",
     "https://bmedesign.org/core/ns/sourceRecordId",
     "https://bmedesign.org/core/ns/sourceUrl",
+    "https://bmedesign.org/core/ns/Organization",  # D29: Manufacturer / TeachingHospital are also typed core:Organization
     "http://rdfs.org/ns/void#Dataset",
     "http://rdfs.org/ns/void#subset",
     "http://rdfs.org/ns/void#triples",
@@ -85,6 +86,13 @@ OTHER_TERMS = {
     "http://purl.org/dc/terms/publisher",
     "http://purl.org/dc/terms/license",
     "http://purl.org/dc/terms/modified",
+    # D29: the family void block written by common/void.py on the top dataset
+    "http://purl.org/dc/terms/title",
+    "http://purl.org/dc/terms/issued",
+    "http://purl.org/dc/terms/creator",
+    "http://www.w3.org/2002/07/owl#versionInfo",
+    "http://rdfs.org/ns/void#uriSpace",
+    "http://rdfs.org/ns/void#vocabulary",
 }
 # Checks that may legitimately not run, and why (anything else that skips fails the gate).
 ALLOWED_SKIPS = {
@@ -163,7 +171,7 @@ GUARDS = {
           FILTER NOT EXISTS { ?s ?p ?o } }
         UNION { ?s a op:DeviceMention . VALUES ?p { op:inPayment op:slot op:productType op:pdiStatus }
           FILTER NOT EXISTS { ?s ?p ?o } }
-        UNION { ?s a op:ProductCodeLink . VALUES ?p { op:productCode op:method op:confidence op:evidence op:viaUdiIdentifier }
+        UNION { ?s a op:ProductCodeLink . VALUES ?p { op:productCode op:method op:matchScore op:evidence op:viaUdiIdentifier }
           FILTER NOT EXISTS { ?s ?p ?o } }
         UNION { ?s a op:TeachingHospital . VALUES ?p { op:ccn } FILTER NOT EXISTS { ?s ?p ?o } }
         UNION { ?s a op:Manufacturer . VALUES ?p { op:cmsManufacturerId } FILTER NOT EXISTS { ?s ?p ?o } } }""",
@@ -639,6 +647,15 @@ def main() -> int:
         # D24 (b) restated: company words (first word of a manufacturer / GPO name) are never '[PI]'
         company_names = set(raw["manufacturer_names"]) - {""}  # the device rows' paying companies
         company_stop = T.company_words(company_names)
+        # D24 (c) restated: what a listed surname may still be in a study name as (teaching hospitals:
+        # profile names and cities, plus the device rows' hospital names)
+        th_names = set(raw["hospital_names"])
+        for e in info:
+            if e["key"] == "teaching-hospital-profile":
+                with open(a.raw_dir / e["file"], encoding="utf-8-sig", newline="") as fh:
+                    for r_ in csv.DictReader(fh):
+                        th_names.update((r_.get("Teaching_Hospital_NAME"), r_.get("Teaching_Hospital_CITY")))
+        name_stop = T.name_stop_words(company_names, th_names - {None})
         rep.check(
             3,
             "device-type column values are all known (a new CMS value must be classified first)",
@@ -1012,7 +1029,7 @@ def main() -> int:
             )
         guards = v.run_guard_queries(GUARDS, store.count)
         rep.check(4, "guard queries (all must be 0)", guards["ok"], **guards)
-        priv = PS.scan(nts, raw, stop=company_stop)
+        priv = PS.scan(nts, raw, stop=company_stop, name_stop=name_stop)
         rep.check(
             4,
             "whole-graph personal-data scan: no raw NPI token, recipient / PI full name or street address in any literal",
@@ -1026,6 +1043,8 @@ def main() -> int:
                     "own_row_names",
                     "own_row_surnames_in_study_names",
                     "redacted_unredacted_study_name_pairs",
+                    "any_listed_surname_in_study_names",
+                    "name_keyed_studies_merging_names",
                 )
             },
         )
@@ -1039,7 +1058,7 @@ def main() -> int:
         )
         rep.check(
             4,
-            "no study name keeps a surname of its own payment's recipient or PIs (D24: '[PI]')",
+            "no study name keeps a surname of its own payment's recipient or PIs: plain substring of every surname word of 4+ letters and any word one edit away from one of 5+ letters, independent of the transform, no stop list; explained hits listed by key (D24: '[PI]')",
             priv["own_row_surnames_in_study_names"]["count"] == 0
             and priv["own_row_surnames_in_study_names"]["study_texts_checked"] > 0,
             **priv["own_row_surnames_in_study_names"],
@@ -1052,6 +1071,23 @@ def main() -> int:
             and priv["redacted_unredacted_study_name_pairs"]["study_names_checked"] > 0,
             **priv["redacted_unredacted_study_name_pairs"],
             first_name_rows_by_transform=stats.get("rows_study_first_name_redacted"),
+        )
+        rep.check(
+            4,
+            "no study name keeps a word that is any listed recipient / PI surname written like a name, stop words aside (D24 (c)), nor a full name before 'MD' / 'PhD' / 'RN' / 'DO', after 'Dr.' or a role label ('Professional ='), or on the hand-kept list by hash (sixth / seventh checks)",
+            priv["any_listed_surname_in_study_names"]["count"] == 0
+            and priv["any_listed_surname_in_study_names"]["study_names_checked"] > 0
+            and priv["any_listed_surname_in_study_names"]["surname_words"] > 0,
+            **priv["any_listed_surname_in_study_names"],
+            rows_by_transform=stats.get("rows_study_any_listed_surname_redacted"),
+            words_by_transform=stats.get("words_study_any_listed_surname_redacted"),
+        )
+        rep.check(
+            4,
+            "no name-keyed study node combines payments whose original study names differ beyond case, spacing or punctuation (D28)",
+            priv["name_keyed_studies_merging_names"]["count"] == 0
+            and priv["name_keyed_studies_merging_names"]["payments_checked"] > 0,
+            **priv["name_keyed_studies_merging_names"],
         )
         quarantined = set(stats.get("quarantined_pdis", [])) - {""}
         q_as_di = cnt(
@@ -1081,6 +1117,7 @@ def main() -> int:
             f"{TRACE_N} seeded raw rows (year x PDI status) match the graph field by field;",
             "every device link points at a UDI identifier that exists on FRINK and every product-code link is re-derived from FRINK; quarantined PDIs are never identifiers;",
             "no raw NPI, street address or recipient / PI full name occurs in any literal, and no free text names its own payment's recipient or PIs;",
+            "no study name keeps a listed recipient / PI surname written like a name (stop words aside), and no name-keyed study node merges studies with different original names;",
             "category_year.csv equals SPARQL on every row and column; the competency queries return the values computed from the raw CSVs.",
         ],
         [
@@ -1088,6 +1125,7 @@ def main() -> int:
             "how a payment naming several devices was split between them (CMS gives one total; per-device / per-code sums double count);",
             "anything about payments whose devices have no usable PDI (about a quarter of device mentions) beyond name and category;",
             "names of people other than the row's recipient / PIs written into free text (only names CMS lists in some device row are scanned for);",
+            "whether a kept stop word (company, hospital / city or English word) is in fact someone's surname in that study name;",
             "causation: research money for a product code does not imply safety, quality or clinical benefit;",
             "whether a ClinicalTrials.gov registered reference reports the device's results (BACKGROUND references often do not).",
         ],

@@ -1,0 +1,5 @@
+# Company-name forms '<payer's first name word> <next word>' checked by eye (sixth check, D24). Each line:
+# sha256('<w>|<w> <next>')[:16] <TAB> why. The payer's word in such a form is the company on every row the
+# payer pays (its own PIs' rows included); the redactor keeps it and validate's own-row check allows it.
+# The validator allows ONLY the forms listed here (the payer's own next name word too must be listed).
+2af31dc0f61463d0	division name: the payer's first word + 'Vascular' (the payer's vascular division), one study text, 195 payments in build inputs 20261210T094533Z; payer name is '<word> Laboratories'
