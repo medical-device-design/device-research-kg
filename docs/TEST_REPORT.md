@@ -14,8 +14,9 @@ Canadian top-problem values, totals identical; the hub's `core:sourceDataset` is
 licence node lacks `core:sourceDataset`; mixed datatypes for `dct:license`, SKOS labels and 4 hub predicates). All 33
 cross-dataset questions pass; the hub equals a raw recount for Open Payments and Health Canada. kgctl: every source L1
 with 0 L1 errors, device_cyber L2. pytest: 742 passed, 9 skipped, 1 xfailed, 0 failed (`-m vm` 1 passed, `-m network`
-1 passed). Independent audit against live sources: in progress at the deadline, result added after; each source
-passed its own audit earlier the same night. Union of the new graphs 43,290,967 triples, 0 shared.
+1 passed). Independent audit against live sources (finished 04:02Z): no data defect in the final builds; every field
+below 100% is a redaction, an upstream change after the build or a comparison artefact; privacy scan 0 NPI / name /
+address hits; the stale published numbers it found are corrected (details in `final_run.md`). Union of the new graphs 43,290,967 triples, 0 shared.
 
 ## 1. The validation ladder
 
@@ -97,14 +98,15 @@ code's link (e.g. 769 HeartWare device rows under `80FRN`, infusion pump).
 
 ### 2.3 Device cybersecurity (`device_cyber`)
 
-**Latest build** `20261210T013428Z` (PR #27), 120,084 triples loaded. All 843 candidate links stay in the graph with
+**Latest build** `20261210T013428Z` (PR #27), 120,084 triples loaded: 119,746 instance triples plus ontology and VoID;
+586 products. All 843 candidate links stay in the graph with
 their score; `category_year` counts only links scoring ≥ 0.50 (was 0.25), which covers 95 product codes. kgctl: L2.
 
 PR #9. VM run `20261208T231047Z`, loaded into the `:3040` test store `device_cyber`. Sources: CISA ICS medical advisories
 (ICSMA, CSAF 2.0), NVD CVE API 2.0, MITRE CWE 5.0 and CISA Known Exploited Vulnerabilities (KEV). Source of every number:
 the run's `validation.json` and `cq_fuseki.json`, `sources/device_cyber/EDA.md`, `DECISIONS.md` and the PR description.
-The graph has 119,853 triples: 193 advisories (2016–2026), 532 CVEs, 2,376 remediations (1,263 vendor fixes, 1,113
-mitigations), 148 CWEs used, 12 known-exploited CVEs, 83 vendors and 616 products.
+The graph has 119,853 N-Triples lines (119,721 distinct triples; 132 duplicate lines, gone in later builds): 193 advisories (2016–2026), 532 CVEs, 2,376 remediations (1,263 vendor fixes, 1,113
+mitigations), 148 CWEs used, 12 known-exploited CVEs, 83 vendors and 616 products (586 in the latest build, D25).
 
 | Step | Result | Evidence |
 |---|---|---|
