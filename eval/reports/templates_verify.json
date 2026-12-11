@@ -5,7 +5,7 @@
   "params": {
    "code": "DZE"
   },
-  "seconds": 0.03,
+  "seconds": 1.15,
   "rows": 5,
   "status": "verified",
   "sample": [
@@ -26,7 +26,7 @@
    "code": "DZE",
    "limit": "15"
   },
-  "seconds": 0.02,
+  "seconds": 0.05,
   "rows": 15,
   "status": "verified",
   "sample": [
@@ -44,7 +44,7 @@
   "id": "class3_implants",
   "endpoint": "frink",
   "params": {},
-  "seconds": 0.07,
+  "seconds": 0.25,
   "rows": 235,
   "status": "verified",
   "sample": [
@@ -66,7 +66,7 @@
   "params": {
    "number": "K033394"
   },
-  "seconds": 0.05,
+  "seconds": 0.18,
   "rows": 1,
   "status": "verified",
   "sample": [
@@ -88,7 +88,7 @@
    "code": "QKQ",
    "limit": "25"
   },
-  "seconds": 0.05,
+  "seconds": 0.08,
   "rows": 14,
   "status": "verified",
   "sample": [
@@ -114,7 +114,7 @@
   "params": {
    "specialty": "Dental"
   },
-  "seconds": 0.07,
+  "seconds": 0.63,
   "rows": 329,
   "status": "verified",
   "sample": [
@@ -136,7 +136,7 @@
   "params": {
    "code": "DZE"
   },
-  "seconds": 0.05,
+  "seconds": 0.08,
   "rows": 3,
   "status": "verified",
   "sample": [
@@ -161,7 +161,7 @@
    "code": "DZE",
    "limit": "25"
   },
-  "seconds": 0.05,
+  "seconds": 0.31,
   "rows": 25,
   "status": "verified",
   "sample": [
@@ -181,7 +181,7 @@
   "params": {
    "cve": "CVE-2016-5084"
   },
-  "seconds": 0.01,
+  "seconds": 0.02,
   "rows": 7,
   "status": "verified",
   "sample": [
@@ -206,7 +206,7 @@
   "params": {
    "cwe": "CWE-798"
   },
-  "seconds": 0.01,
+  "seconds": 0.04,
   "rows": 5,
   "status": "verified",
   "sample": [
@@ -230,7 +230,7 @@
   "params": {
    "limit": "15"
   },
-  "seconds": 0.02,
+  "seconds": 0.06,
   "rows": 15,
   "status": "verified",
   "sample": [
@@ -254,8 +254,8 @@
   "params": {
    "code": "FRN"
   },
-  "seconds": 0.01,
-  "rows": 9,
+  "seconds": 0.04,
+  "rows": 8,
   "status": "verified",
   "sample": [
    {
@@ -282,7 +282,7 @@
   "id": "cyber_known_exploited",
   "endpoint": "local:device_cyber",
   "params": {},
-  "seconds": 0.01,
+  "seconds": 0.03,
   "rows": 13,
   "status": "verified",
   "sample": [
@@ -306,7 +306,7 @@
   "id": "cyber_no_vendor_fix",
   "endpoint": "local:device_cyber",
   "params": {},
-  "seconds": 0.03,
+  "seconds": 0.05,
   "rows": 106,
   "status": "verified",
   "sample": [
@@ -330,7 +330,7 @@
   "params": {
    "code": "DZE"
   },
-  "seconds": 0.05,
+  "seconds": 0.39,
   "rows": 1,
   "status": "verified",
   "sample": [
@@ -350,7 +350,7 @@
    "code": "DZE",
    "limit": "25"
   },
-  "seconds": 0.05,
+  "seconds": 0.21,
   "rows": 25,
   "status": "verified",
   "sample": [
@@ -373,7 +373,7 @@
    "year": "2020",
    "limit": "20"
   },
-  "seconds": 0.37,
+  "seconds": 0.66,
   "rows": 20,
   "status": "verified",
   "sample": [
@@ -393,7 +393,7 @@
   "params": {
    "code": "DZE"
   },
-  "seconds": 0.01,
+  "seconds": 0.02,
   "rows": 51,
   "status": "verified",
   "sample": [
@@ -413,8 +413,8 @@
   "id": "hub_measures",
   "endpoint": "local:hub",
   "params": {},
-  "seconds": 0.01,
-  "rows": 46,
+  "seconds": 0.02,
+  "rows": 60,
   "status": "verified",
   "sample": [
    {
@@ -440,7 +440,7 @@
    "year": "2024",
    "limit": "20"
   },
-  "seconds": 0.04,
+  "seconds": 0.07,
   "rows": 20,
   "status": "verified",
   "sample": [
@@ -486,7 +486,7 @@
   "params": {
    "limit": "20"
   },
-  "seconds": 0.05,
+  "seconds": 0.08,
   "rows": 20,
   "status": "verified",
   "sample": [
@@ -510,7 +510,7 @@
   "params": {
    "code": "DZE"
   },
-  "seconds": 0.05,
+  "seconds": 0.1,
   "rows": 34,
   "status": "verified",
   "sample": [
@@ -536,7 +536,7 @@
   "params": {
    "code": "DZE"
   },
-  "seconds": 0.05,
+  "seconds": 0.34,
   "rows": 4,
   "status": "verified",
   "sample": [
@@ -557,7 +557,7 @@
    "code": "DZE",
    "limit": "20"
   },
-  "seconds": 0.01,
+  "seconds": 0.03,
   "rows": 4,
   "status": "verified",
   "sample": [
@@ -579,7 +579,7 @@
   "params": {
    "code": "DZE"
   },
-  "seconds": 0.01,
+  "seconds": 0.02,
   "rows": 5,
   "status": "verified",
   "sample": [
@@ -641,7 +641,7 @@
   "params": {
    "limit": "20"
   },
-  "seconds": 5.85,
+  "seconds": 8.82,
   "rows": 20,
   "status": "verified",
   "sample": [
@@ -663,7 +663,7 @@
   "params": {
    "pmid": "25581979"
   },
-  "seconds": 0.01,
+  "seconds": 0.02,
   "rows": 1,
   "status": "verified",
   "sample": [
@@ -683,7 +683,7 @@
   "params": {
    "code": "DQY"
   },
-  "seconds": 0.02,
+  "seconds": 0.03,
   "rows": 127,
   "status": "verified",
   "sample": [
@@ -729,7 +729,7 @@
   "params": {
    "code": "LWP"
   },
-  "seconds": 0.06,
+  "seconds": 0.08,
   "rows": 18,
   "status": "verified",
   "sample": [
@@ -753,7 +753,7 @@
   "params": {
    "code": "DZE"
   },
-  "seconds": 0.08,
+  "seconds": 0.14,
   "rows": 1,
   "status": "verified",
   "sample": [
@@ -777,7 +777,7 @@
    "code": "DZE",
    "limit": "20"
   },
-  "seconds": 0.05,
+  "seconds": 0.1,
   "rows": 20,
   "status": "verified",
   "sample": [
@@ -799,7 +799,7 @@
   "params": {
    "code": "DZE"
   },
-  "seconds": 0.05,
+  "seconds": 0.06,
   "rows": 22,
   "status": "verified",
   "sample": [
@@ -820,7 +820,7 @@
    "code": "DZE",
    "limit": "25"
   },
-  "seconds": 0.05,
+  "seconds": 0.1,
   "rows": 25,
   "status": "verified",
   "sample": [
@@ -848,7 +848,7 @@
   "params": {
    "code": "QKQ"
   },
-  "seconds": 0.05,
+  "seconds": 0.07,
   "rows": 5,
   "status": "verified",
   "sample": [
@@ -868,7 +868,7 @@
   "id": "software_recalls_by_year",
   "endpoint": "frink",
   "params": {},
-  "seconds": 0.06,
+  "seconds": 0.24,
   "rows": 24,
   "status": "verified",
   "sample": [
@@ -889,7 +889,7 @@
    "code": "DZE",
    "limit": "15"
   },
-  "seconds": 0.06,
+  "seconds": 0.11,
   "rows": 15,
   "status": "verified",
   "sample": [
@@ -910,7 +910,7 @@
    "code": "DZE",
    "limit": "15"
   },
-  "seconds": 0.05,
+  "seconds": 0.11,
   "rows": 15,
   "status": "verified",
   "sample": [
@@ -930,7 +930,7 @@
   "params": {
    "di": "08806344381971"
   },
-  "seconds": 0.07,
+  "seconds": 76.4,
   "rows": 1,
   "status": "verified",
   "sample": [

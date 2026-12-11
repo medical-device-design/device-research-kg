@@ -2,7 +2,8 @@
 
 The raw CSVs of ``--run-id`` are transformed again into a scratch source dir with an EMPTY stage cache
 (every program year is re-parsed from the CSVs) and a different PYTHONHASHSEED. The GUDID / CT
-resolution cache is copied, so the same identifier resolution is applied and no network is used.
+resolution cache is copied, so the same identifier resolution is applied and no network is used, and so is
+the study-IRI salt (``secrets/``, D28), so the same study IRIs are minted.
 Then both of these must equal the original ``out/<run-id>``:
   * sha256 of every output file (byte-identical files, same order), and
   * sha256 of all N-Triples lines sorted with ``LC_ALL=C sort`` (identical graph).
@@ -61,6 +62,10 @@ def main() -> int:
     if scratch.exists():
         shutil.rmtree(scratch)
     shutil.copytree(a.source_dir / "cache", scratch / "cache")
+    # D28: name-keyed study IRIs are salted; the scratch source dir must use the run's salt (copied with its
+    # 0600 mode), or the transform would mint a new one and every name-keyed study IRI would differ.
+    if (a.source_dir / "secrets").is_dir():
+        shutil.copytree(a.source_dir / "secrets", scratch / "secrets")
     t0 = time.monotonic()
     r = subprocess.run(
         [

@@ -241,7 +241,12 @@ def _parse_summary_row(block: dict, table: str, fields: list[str]) -> tuple[str,
         # and the 2-year value under "1 YEAR", ..., with one value more than there are year headers. Checked
         # against the neighbouring editions (2025-1 5620: 99.97 / 99.94 / 99.92 = y1 / y2 / y3 in 2024-2 and
         # 2025-2): the FAMILY-column value is y1 and every header column holds the next interval (DECISIONS D19).
-        rest = ["y1"] + [f"y{int(y[1:]) + 1}" for y in rest]
+        # The column under the LAST year header is not the next interval: where the row fills it, it reprints
+        # the previous edition's value for that year (18 of 18 rows, e.g. 2025-1 5610 66.77% = 2024-2 y10), so
+        # it is kept out of the curve and listed (layout.stale_last_year_column, D19).
+        rest = ["y1"] + [f"y{int(y[1:]) + 1}" for y in rest[:-1]]
+        if len(nums) == len(rest) + 1 and all(PCT.match(t) for t in nums):
+            out["layout.stale_last_year_column"] = _raw(nums.pop())
         y1_in_family = True
     elif has_family and not text and nums:
         # a FAMILY cell without text in another table: the left-most value is reported as the family cell (the

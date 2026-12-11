@@ -28,7 +28,7 @@ op:Study a owl:Class ; rdfs:label "Study" ;
 op:Manufacturer a owl:Class ; rdfs:subClassOf core:Organization ; rdfs:label "Applicable manufacturer / GPO" .
 op:TeachingHospital a owl:Class ; rdfs:subClassOf core:Organization ; rdfs:label "Teaching hospital" .
 op:LinkAssertion a owl:Class ; rdfs:label "Link assertion" ;
-    rdfs:comment "A derived link stated with method, confidence (0-1) and evidence; never owl:sameAs." .
+    rdfs:comment "A derived link stated with method, matchScore (0-1) and evidence; never owl:sameAs." .
 op:ProductCodeLink a owl:Class ; rdfs:subClassOf op:LinkAssertion ; rdfs:label "Product to FDA product code link" ;
     rdfs:comment "Derived through GUDID: reported PDI = GUDID identifierId, whose device record lists this product code (method gudid-di-exact)." .
 op:PublicationLink a owl:Class ; rdfs:subClassOf op:LinkAssertion ; rdfs:label "Study to publication link" ;
@@ -88,7 +88,8 @@ op:cmsTeachingHospitalId a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:l
 op:linkSubject a owl:ObjectProperty ; rdfs:domain op:LinkAssertion ; rdfs:label "link subject" .
 op:linkObject a owl:ObjectProperty ; rdfs:domain op:LinkAssertion ; rdfs:label "link object" .
 op:method a owl:DatatypeProperty ; rdfs:domain op:LinkAssertion ; rdfs:range xsd:string ; rdfs:label "link method" .
-op:confidence a owl:DatatypeProperty ; rdfs:domain op:LinkAssertion ; rdfs:range xsd:decimal ; rdfs:label "confidence (0-1)" .
+op:matchScore a owl:DatatypeProperty ; rdfs:domain op:LinkAssertion ; rdfs:range xsd:decimal ; rdfs:label "match score (0-1)" ;
+  rdfs:comment "Named confidence before 2026-12-09; renamed because core:confidence is high|medium|low. Maps to core:matchScore." .
 op:evidence a owl:DatatypeProperty ; rdfs:domain op:LinkAssertion ; rdfs:range xsd:string ; rdfs:label "evidence" .
 op:productCode a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "FDA product code (3 letters)" .
 op:viaUdiIdentifier a owl:ObjectProperty ; rdfs:label "via UDI identifier" .

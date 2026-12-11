@@ -15,6 +15,11 @@ study names with an investigator's name that led to D24. Personal values come fr
   company words (first word of a manufacturer / GPO name) excepted.
 * Pairs: no study name with '[PI]' / '[investigator]' may have a twin study name that differs only by a
   listed surname where the tag is (the twin would show whose name was removed, D24 (b)).
+* Any listed surname: no study name may keep a word that is the surname (word) of ANY recipient / PI on a
+  device row, written like a name (initial capital; all capitals only in an all-capitals text), unless it
+  is a stop word: company, teaching-hospital name / city, English or hand-kept word (D24 (c)).
+* Merged studies: a name-keyed study node holds the payments of ONE original study name (case, spacing
+  and punctuation aside); different studies that read alike after '[PI]' are different nodes (D28).
 """
 
 from __future__ import annotations
@@ -38,6 +43,7 @@ KEY_PREFIX = re.compile(
 )  # 'study-name:<manufacturer id>|' of a name-keyed node's record id
 ESC = re.compile(r"\\(u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8}|.)")
 SIMPLE = {"n": "\n", "t": "\t", "r": "\r", '"': '"', "\\": "\\", "b": "\b", "f": "\f", "'": "'"}
+HEX_KEY = re.compile(r"[0-9a-f]{16,64}")
 STUDY_TEXT = {OP + "studyName", LABEL, CORE + "sourceRecordId"}
 MENTION_TEXT = {OP + "productName", LABEL}
 PRODUCT_TEXT = {OP + "reportedName", LABEL}
@@ -67,7 +73,15 @@ def literal_grams(text: str, n: int) -> set[str]:
     return {x.casefold() for x in g}
 
 
-def scan(nt_files: list[Path], raw: dict, max_subjects: int = 50, stop: frozenset[str] = frozenset()) -> dict:
+def scan(
+    nt_files: list[Path],
+    raw: dict,
+    max_subjects: int = 50,
+    stop: frozenset[str] = frozenset(),
+    name_stop: frozenset[str] = frozenset(),
+) -> dict:
+    """stop: company words (a row's own surnames, D24 (b)); name_stop: every word a listed surname may
+    still be in a study name as (D24 (c): company, teaching hospital / city, English, hand-kept)."""
     t0 = time.monotonic()
     npis = raw["npis"]
     sets = {"full_name": raw["full_names"], "street_address": raw["streets"]}
@@ -81,6 +95,7 @@ def scan(nt_files: list[Path], raw: dict, max_subjects: int = 50, stop: frozense
     men_prod: dict[str, str] = {}
     texts: dict[str, list[str]] = defaultdict(list)  # study / mention / product IRI -> its free text
     study_names: dict[str, set[str]] = defaultdict(set)  # op:studyName text -> study IRIs
+    names_of_study: dict[str, list[str]] = defaultdict(list)  # study IRI -> its op:studyName texts
     lines = lit_lines = 0
 
     def hit(k, s, p):
@@ -129,6 +144,7 @@ def scan(nt_files: list[Path], raw: dict, max_subjects: int = 50, stop: frozense
                     texts[s].append(KEY_PREFIX.sub("", text) if p == CORE + "sourceRecordId" else text)
                     if p == OP + "studyName":
                         study_names[text].add(s)
+                        names_of_study[s].append(text)
                 found = memo.get(o_lit)
                 if found is None:
                     found = ()
@@ -144,19 +160,47 @@ def scan(nt_files: list[Path], raw: dict, max_subjects: int = 50, stop: frozense
     for mnt, pay in men_pay.items():
         mentions_of[pay].append(mnt)
     own = {"payments_checked": 0, "texts_checked": 0, "count": 0, "by_node": Counter(), "subjects": set()}
-    sur = {"study_texts_checked": 0, "count": 0, "subjects": set()}
+    # own-row surnames, independent of the transform's matcher: a plain case-insensitive substring of every
+    # surname word of 4+ letters (3-letter words where they stand as a letter-level word), tags -> '|';
+    # no stop list. Hits explained one by one by eye are listed by key (record_trace.explained_substrings).
+    explained = T.explained_substrings()
+    sur = {
+        "study_texts_checked": 0,
+        "count": 0,
+        "payments_with_hits": 0,
+        "hits": 0,
+        "explained_hits": Counter(),
+        "payer_form_texts": 0,
+        "subjects": set(),
+    }
     for rid, people in raw["people_by_record"].items():
         pay = pay_rid.get(rid)
         if pay is None:
             continue
         rx = T.person_regex(people)
-        srx = T.surname_regex(people, stop)
+        own_words = T.own_surname_words(p[2] for p in people)
+        bad = False
         for t in texts.get(pay_study.get(pay), ()):
+            if HEX_KEY.fullmatch(t):
+                continue  # a name-keyed study's record id is a keyed hash (D28), not text
             sur["study_texts_checked"] += 1
-            if T.names_surname(t, srx):
-                sur["count"] += 1
-                if len(sur["subjects"]) < max_subjects:
-                    sur["subjects"].add(pay_study[pay])
+            payer = raw.get("payer_by_record", {}).get(rid)
+            v = T.mask_payer_name(t, payer)  # listed '<Company> <word>' forms only
+            if v != t and (T.LETTER_RUN.findall((payer or "").casefold()) or [""])[0] in own_words:
+                sur["payer_form_texts"] += (
+                    1  # an own-row surname that is the payer's word, kept as the company
+                )
+            for w, run in T.own_surname_substrings(v, own_words) + T.own_surname_near(v, own_words):
+                sur["hits"] += 1
+                key = T.substring_key(w, run)
+                if key in explained:
+                    sur["explained_hits"][key] += 1
+                else:
+                    sur["count"] += 1
+                    bad = True
+                    if len(sur["subjects"]) < max_subjects:
+                        sur["subjects"].add(pay_study[pay])
+        sur["payments_with_hits"] += bad
         nodes = (
             [pay_study.get(pay)]
             + mentions_of.get(pay, [])
@@ -173,6 +217,43 @@ def scan(nt_files: list[Path], raw: dict, max_subjects: int = 50, stop: frozense
                         own["subjects"].add(node)
     pairs = T.redaction_pairs(study_names, raw["study_text_surnames"], stop)
     twin_iris = sorted({i for _t, twin in pairs for i in study_names[twin]})
+    # D24 (c): no study name keeps a word that is ANY listed surname written like a name (stop words aside)
+    surnames = raw.get("surname_words", frozenset())
+    anyn = {
+        "study_names_checked": 0,
+        "count": 0,
+        "subjects": set(),
+        "kept_as_stop_words": 0,
+        "one_word_names_kept": 0,
+        "degree_or_title_names": 0,
+    }
+    first_names, english = raw.get("first_name_words", frozenset()), T.english_set()
+    for text, iris in study_names.items():
+        anyn["study_names_checked"] += 1
+        if T.degree_names(
+            text, first_names, english
+        ):  # a full name before 'MD', after 'Dr.' / a role label, or listed by hash
+            anyn["degree_or_title_names"] += 1
+            anyn["count"] += 1
+            anyn["subjects"].update(sorted(iris)[: max(0, max_subjects - len(anyn["subjects"]))])
+            continue
+        if T.lone_word(text) is not None:
+            # one-word rule: never cut to nothing; the own-row surname check above still covers it
+            if T.listed_surnames_in(text, surnames, name_stop):
+                anyn["one_word_names_kept"] += 1
+            continue
+        if T.listed_surnames_in(text, surnames, name_stop):
+            anyn["count"] += 1
+            anyn["subjects"].update(sorted(iris)[: max(0, max_subjects - len(anyn["subjects"]))])
+        elif T.listed_surnames_in(text, surnames, frozenset()):
+            anyn["kept_as_stop_words"] += 1  # informational: texts whose only such words are stop words
+    # D28: a name-keyed study node holds payments of ONE original study name (case / spacing / punctuation)
+    node_names: dict[str, set[str]] = defaultdict(set)
+    for rid, norm in raw.get("study_original_by_record", {}).items():
+        st = pay_study.get(pay_rid.get(rid, ""))
+        if st and st.startswith(ID + "study/name/"):
+            node_names[st].add(norm)
+    merged = sorted(n for n, v in node_names.items() if len(v) > 1)
     out = {
         "lines": lines,
         "literal_lines": lit_lines,
@@ -199,12 +280,26 @@ def scan(nt_files: list[Path], raw: dict, max_subjects: int = 50, stop: frozense
             "count": len(pairs),
             "subjects": twin_iris[:max_subjects],
         },
+        "any_listed_surname_in_study_names": {
+            **{k: v for k, v in anyn.items() if k != "subjects"},
+            "surname_words": len(surnames),
+            "stop_words": len(name_stop),
+            "subjects": sorted(anyn["subjects"]),
+        },
+        "name_keyed_studies_merging_names": {
+            "nodes_checked": len(node_names),
+            "payments_checked": sum(1 for r in raw.get("study_original_by_record", {}) if r in pay_rid),
+            "count": len(merged),
+            "subjects": merged[:max_subjects],
+        },
         "seconds": round(time.monotonic() - t0, 1),
     }
     out["ok"] = (
         out["own_row_names"]["count"] == 0
         and sur["count"] == 0
         and not pairs
+        and anyn["count"] == 0
+        and not merged
         and all(h["count"] == 0 for h in out["hits"].values())
     )
     return out

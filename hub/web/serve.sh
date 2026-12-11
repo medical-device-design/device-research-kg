@@ -16,7 +16,13 @@ start() {
   echo $! > "$PIDF"; sleep 3
   curl -fsS "http://127.0.0.1:$PORT/healthz" && echo " started pid $(cat "$PIDF") on 127.0.0.1:$PORT"
 }
-stop() { if running; then kill "$(cat "$PIDF")"; sleep 1; fi; rm -f "$PIDF"; echo stopped; }
+stop() {  # wait for the old server to exit, or the restart races it for the port
+  if running; then
+    kill "$(cat "$PIDF")"
+    for _ in $(seq 1 30); do running || break; sleep 0.5; done
+  fi
+  rm -f "$PIDF"; echo stopped
+}
 case "${1:-status}" in
   start) start ;; stop) stop ;; restart) stop; start ;;
   status) if running; then echo "running pid $(cat "$PIDF")"; else echo "not running"; fi ;;

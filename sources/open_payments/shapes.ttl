@@ -71,7 +71,7 @@ op:LinkShape a sh:NodeShape ;
     sh:property [ sh:path op:linkSubject ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
     sh:property [ sh:path op:linkObject ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
     sh:property [ sh:path op:method ; sh:minCount 1 ; sh:maxCount 1 ] ;
-    sh:property [ sh:path op:confidence ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ;
+    sh:property [ sh:path op:matchScore ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ;
                   sh:minInclusive 0 ; sh:maxInclusive 1 ] ;
     sh:property [ sh:path op:evidence ; sh:minCount 1 ; sh:minLength 10 ] .
 

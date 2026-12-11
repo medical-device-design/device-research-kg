@@ -64,7 +64,8 @@ def test_parse_payment_drug_only_is_dropped():
 def test_invalid_nct_is_quarantined():
     p = R.parse_payment(row("3", 2023, "5", [("Device", "X", "")], nct="CIMRD003369"))
     assert p.nct is None and p.nct_raw == "CIMRD003369"
-    assert R.study_key(p) == ("name", "100000000001|STUDY A")
+    # D28: manufacturer + hash of the original study text (case and spacing ignored), not the text
+    assert R.study_key(p) == ("name", f"100000000001|{R.study_text_key('study  a')}")
 
 
 def test_product_and_study_keys():
@@ -91,7 +92,12 @@ def test_iris_are_deterministic_and_namespaced():
     assert str(I.payment("1000000001")) == base + "payment/1000000001"
     assert str(I.mention("1000000001", 2)) == base + "device-mention/1000000001/2"
     assert str(I.study("nct", "NCT01234567")) == base + "study/nct/nct01234567"
-    assert I.study("name", "m|A") == I.study("name", "m|A") != I.study("name", "m|B")
+    salt = b"test-salt-test-salt-test-salt-test"
+    assert (
+        I.study("name", "m|A", salt=salt)
+        == I.study("name", "m|A", salt=salt)
+        != I.study("name", "m|B", salt=salt)
+    )
     assert str(I.product("di", GTIN_OK)) == base + f"product/di/{GTIN_OK}"
     with pytest.raises(ValueError):
         I.payment("")
